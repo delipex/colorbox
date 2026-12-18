@@ -1,0 +1,54 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>COLORBOX: livro de habilidades</title>
+<style>
+  body { margin: 0; background: #17161a; color: #e4ddd0; font: 15px/1.5 Georgia, serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 70px; }
+  h1 { font-weight: normal; font-size: 30px; margin: 0 0 4px; } h2 { font-weight: normal; font-size: 24px; margin: 46px 0 2px; }
+  h3 { font-weight: normal; font-size: 18px; margin: 18px 0 8px; }
+  .suave { color: #9b9488; font-family: system-ui, sans-serif; font-size: 13px; }
+  nav { position: sticky; top: 0; background: #17161aee; padding: 10px 0; z-index: 2; font-family: system-ui, sans-serif; font-size: 13px; border-bottom: 1px solid #2e2c33; }
+  nav a { color: #c8ab62; margin-right: 14px; text-decoration: none; }
+  ol.regras { font-family: system-ui, sans-serif; font-size: 13.5px; color: #cfc7b8; padding-left: 20px; }
+  .cores { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .cor { display: flex; gap: 8px; align-items: center; background: #1f1e23; border: 1px solid #2e2c33; border-left: 3px solid var(--c); border-radius: 4px; padding: 6px 10px; font-family: system-ui, sans-serif; font-size: 12.5px; max-width: 540px; }
+  .cor img { width: 44px; height: 44px; image-rendering: pixelated; }
+  .habs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .hab { display: flex; gap: 10px; align-items: flex-start; background: #19181c; border: 1px solid #29272d; border-left: 3px solid var(--c); border-radius: 4px; padding: 8px; }
+  .hab img { width: 66px; height: 66px; image-rendering: pixelated; flex: none; }
+  .hab b { font-weight: normal; font-size: 15px; display: block; }
+  .hab .meta { font-family: system-ui, sans-serif; font-size: 11.5px; color: #9b9488; }
+  .hab .meta i { font-style: normal; color: #e8c66a; }
+  .hab p { margin: 3px 0 0; font-family: system-ui, sans-serif; font-size: 12.5px; color: #cfc7b8; line-height: 1.4; }
+  .tag { font-family: system-ui, sans-serif; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
+  .sub { background: #1f1e23; border: 1px solid #2e2c33; border-radius: 4px; padding: 12px 14px; margin-top: 14px; }
+  .mec { font-family: system-ui, sans-serif; font-size: 13px; color: #cfc7b8; columns: 3; }
+</style></head><body><main>
+<p class="suave">COLORBOX · textos tirados das regras do jogo · <a href="../conceito-v2.html" style="color:#c8ab62">conceito</a></p>
+<h1>Livro de habilidades</h1>
+<p class="suave">4 classes, cada uma com 2 subclasses (níveis 20 e 40) e 24 habilidades. Cada habilidade é neutra ou de uma das 4 cores.</p>
+<nav id="nav"></nav>
+<h2>Como funciona</h2>
+<ol class="regras" id="regras"></ol>
+<div class="cores" id="cores"></div>
+<div id="classes"></div>
+<h2>Mecânicas do combate</h2>
+<div class="mec" id="mec"></div>
+</main>
+<script src="dados.js"></script>
+<script>
+  const { LIVRO, REGRAS_COR, NOVAS_MECANICAS, COR_IDS, INFO } = window.LIVRO;
+  const COR = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
+  const NOME = { neutra: 'neutra', rubro: 'Rubro', anil: 'Anil', aureo: 'Áureo', violeta: 'Violeta' };
+  document.getElementById('regras').innerHTML = REGRAS_COR.map(r => `<li>${r}</li>`).join('');
+  document.getElementById('cores').innerHTML = COR_IDS.map(c => `<div class="cor" style="--c:${COR[c]}"><img src="cor-${c}.png" alt=""><div><b style="color:${COR[c]}">${INFO[c].nome}</b> · ${INFO[c].tema}<br>${INFO[c].bonus}</div></div>`).join('');
+  document.getElementById('mec').innerHTML = NOVAS_MECANICAS.map(m => `<div>· ${m}</div>`).join('');
+  document.getElementById('nav').innerHTML = Object.entries(LIVRO).map(([k, L]) => `<a href="#${k}">${L.nome}</a>`).join('');
+  const card = (h) => `<div class="hab" style="--c:${COR[h.cor]}"><img src="${h.id}.png" alt="${h.n}"><div><span class="tag">nível ${h.nivel} · ${NOME[h.cor]}</span><b>${h.n}</b><span class="meta"><i>${h.c} energia</i> · ${h.a}</span><p>${h.e}</p></div></div>`;
+  document.getElementById('classes').innerHTML = Object.entries(LIVRO).map(([k, L]) => {
+    let s = `<h2 id="${k}">${L.nome}</h2><p class="suave">${L.papel}</p>`;
+    s += `<h3>Kit da classe, níveis 1 a 20</h3><div class="habs">${L.kit.filter(h => !h.sub).map(card).join('')}</div>`;
+    L.subclasses.forEach((sc, i) => {
+      s += `<div class="sub"><h3 style="margin-top:0">${sc.nome} <span class="suave">· subclasse do nível ${sc.nivel} · passiva ${sc.passiva}: ${sc.desc}</span></h3><div class="habs">${L.kit.filter(h => h.sub === i + 1).map(card).join('')}</div></div>`;
+    });
+    return s;
+  }).join('');
+</script></body></html>

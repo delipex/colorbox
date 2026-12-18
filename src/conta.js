@@ -3,11 +3,30 @@
 // (usuario@jogadores.reino), por isso "Confirm email" precisa estar desligado no Supabase.
 
 const CLASSES = [
-  { id: 'guardiao', nome: 'Guardião', papel: 'Tanque ou controle' },
-  { id: 'lamina',   nome: 'Lâmina',   papel: 'Corpo a corpo' },
-  { id: 'atirador', nome: 'Atirador', papel: 'Distância ou suporte' },
-  { id: 'tecelao',  nome: 'Tecelão',  papel: 'Cura ou invocação' },
+  { id: 'guardiao', nome: 'Guardião', papel: 'Linha de frente e proteção', cor: 'anil' },
+  { id: 'lamina',   nome: 'Lâmina',   papel: 'Dano de perto e mobilidade', cor: 'violeta' },
+  { id: 'atirador', nome: 'Atirador', papel: 'Dano à distância e campo', cor: 'rubro' },
+  { id: 'tecelao',  nome: 'Tecelão',  papel: 'Magia, cura e controle', cor: 'aureo' },
 ];
+
+// Regras de usuário e senha (as mesmas mostradas na tela)
+const REGRAS_CONTA = {
+  usuario: [
+    ['3 a 16 caracteres', (u) => u.length >= 3 && u.length <= 16],
+    ['começa com letra', (u) => /^[a-z]/.test(u)],
+    ['só letras minúsculas, números e _', (u) => /^[a-z0-9_]*$/.test(u) && u.length > 0],
+  ],
+  senha: [
+    ['8 a 64 caracteres', (s) => s.length >= 8 && s.length <= 64],
+    ['pelo menos uma letra', (s) => /[A-Za-zÀ-ÿ]/.test(s)],
+    ['pelo menos um número', (s) => /[0-9]/.test(s)],
+    ['diferente do usuário', (s, u) => s.length > 0 && s.toLowerCase() !== (u || '').toLowerCase()],
+  ],
+};
+const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png`;
+const VAGAS = 2; // personagens por conta
+const logo = (sub) => `<div class="logo"><h1>COLORBOX</h1><div class="gemas"><i class="g-rubro"></i><i class="g-aureo"></i><i class="g-anil"></i><i class="g-violeta"></i></div><p>${sub}</p><span class="beta">beta</span></div>`;
+const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${retrato(k.id, k.cor, 'SE')}" alt="">`).join('')}</div>`;
 
 (function () {
   if (location.search.includes('offline')) return; // modo de teste: main.js cuida de tudo
@@ -33,71 +52,142 @@ const CLASSES = [
   const erro = (msg) => { const e = document.getElementById('erro'); if (e) e.textContent = msg; };
 
   async function iniciar() {
+    // ?entrada: só mostra a tela de entrada (para conferir o visual), sem usar a sessão salva
+    if (location.search.includes('entrada')) {
+      const qual = new URLSearchParams(location.search).get('entrada') || 'entrar';
+      // só para conferir o visual do lobby, com um personagem de exemplo (não salva nada)
+      if (qual === 'lobby') return mostrarLobby({ id: 'exemplo' }, [{ id: 'exemplo', nome: 'Aldren', classe: 'guardiao', nivel: 24, matizes: { anil: 20 } }]);
+      return mostrarLogin(qual);
+    }
     const { data: { session } } = await sb.auth.getSession();
     if (session) carregarPersonagem(session.user);
     else mostrarLogin();
   }
 
-  function mostrarLogin() {
+  function mostrarLogin(aba = 'entrar') {
+    const criar = aba === 'criar';
+    const lista = (regras) => regras.map(([t]) => `<li>${t}</li>`).join('');
     el(`
-      <form class="caixa" id="form-login">
-        <h1>COLORBOX</h1>
-        <label>Usuário<input id="usuario" autocomplete="username" maxlength="16" required></label>
-        <label>Senha<input id="senha" type="password" autocomplete="current-password" minlength="6" required></label>
-        <p id="erro" class="erro"></p>
-        <button type="submit" data-acao="entrar">Entrar</button>
-        <button type="submit" data-acao="criar" class="secundario">Criar conta</button>
-        <p class="dica">Usuário: 3 a 16 letras minúsculas, números ou _. Senha: mínimo 6 caracteres.</p>
+      <form class="caixa caixa-entrada" id="form-login" novalidate>
+        ${logo('O reino perdeu as cores. Recupere-as.')}
+        ${vitrine()}
+        <div class="abas" role="tablist">
+          <button type="button" role="tab" data-aba="entrar" class="${criar ? '' : 'ativa'}">Entrar</button>
+          <button type="button" role="tab" data-aba="criar" class="${criar ? 'ativa' : ''}">Criar conta</button>
+        </div>
+        <label>Usuário<input id="usuario" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="none"></label>
+        ${criar ? `<ul class="regras" data-regras="usuario">${lista(REGRAS_CONTA.usuario)}</ul>` : ''}
+        <label>Senha<span class="campo-senha"><input id="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" maxlength="64"><button type="button" class="ver" aria-label="Mostrar senha">ver</button></span></label>
+        ${criar ? `<ul class="regras" data-regras="senha">${lista(REGRAS_CONTA.senha)}</ul>
+        <label>Confirmar senha<input id="senha2" type="password" autocomplete="new-password" maxlength="64"></label>` : ''}
+        <p id="erro" class="erro" role="alert"></p>
+        <button type="submit" class="principal">${criar ? 'Criar conta' : 'Entrar'}</button>
+        <p class="dica">${criar ? 'Guarde bem a senha: ainda não há recuperação por e-mail.' : 'Ainda não tem conta? Use a aba Criar conta.'}</p>
       </form>`);
 
     const form = document.getElementById('form-login');
+    const campoU = document.getElementById('usuario'), campoS = document.getElementById('senha');
+    form.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => mostrarLogin(b.dataset.aba));
+    form.querySelector('.ver').onclick = (ev) => {
+      const mostrar = campoS.type === 'password';
+      campoS.type = mostrar ? 'text' : 'password';
+      const c2 = document.getElementById('senha2'); if (c2) c2.type = campoS.type;
+      ev.target.textContent = mostrar ? 'ocultar' : 'ver';
+    };
+    // regras acendem enquanto a pessoa digita
+    const conferir = () => {
+      const u = campoU.value.trim().toLowerCase(), s = campoS.value;
+      for (const [tipo, regras] of Object.entries(REGRAS_CONTA)) {
+        const ul = form.querySelector(`[data-regras="${tipo}"]`); if (!ul) continue;
+        [...ul.children].forEach((li, i) => li.classList.toggle('ok', regras[i][1](tipo === 'usuario' ? u : s, u)));
+      }
+    };
+    campoU.addEventListener('input', () => { campoU.value = campoU.value.toLowerCase(); conferir(); });
+    campoS.addEventListener('input', conferir);
+    campoU.focus();
+
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const acao = ev.submitter?.dataset.acao || 'entrar';
-      const usuario = document.getElementById('usuario').value.trim().toLowerCase();
-      const senha = document.getElementById('senha').value;
-      if (!/^[a-z0-9_]{3,16}$/.test(usuario)) return erro('Usuário inválido. Use 3 a 16 letras minúsculas, números ou _.');
-      if (senha.length < 6) return erro('A senha precisa de pelo menos 6 caracteres.');
+      const usuario = campoU.value.trim().toLowerCase();
+      const senha = campoS.value;
+      if (!usuario || !senha) return erro('Preencha usuário e senha.');
+      if (criar) {
+        const falhaU = REGRAS_CONTA.usuario.find(([, f]) => !f(usuario));
+        if (falhaU) return erro(`Usuário: ${falhaU[0]}.`);
+        const falhaS = REGRAS_CONTA.senha.find(([, f]) => !f(senha, usuario));
+        if (falhaS) return erro(`Senha: ${falhaS[0]}.`);
+        if (senha !== document.getElementById('senha2').value) return erro('As senhas não são iguais.');
+      }
+      const botao = form.querySelector('.principal');
+      botao.disabled = true;
       erro('Aguarde...');
-
-      if (acao === 'criar') {
+      if (criar) {
         const { data, error } = await sb.auth.signUp({ email: emailDe(usuario), password: senha });
-        if (error) return erro(error.message.includes('registered') ? 'Esse usuário já existe.' : 'Não deu para criar: ' + error.message);
-        if (!data.session) return erro('Conta criada, mas o Supabase pediu confirmação de e-mail. Desligue "Confirm email" no Supabase.');
+        botao.disabled = false;
+        if (error) return erro(/registered|exists/i.test(error.message) ? 'Esse usuário já existe.' : /weak|password/i.test(error.message) ? 'Senha fraca demais para o servidor.' : 'Não deu para criar: ' + error.message);
+        if (!data.session) return erro('Conta criada, mas o servidor pediu confirmação de e-mail. Desligue "Confirm email" no Supabase.');
         return carregarPersonagem(data.user);
       }
       const { data, error } = await sb.auth.signInWithPassword({ email: emailDe(usuario), password: senha });
+      botao.disabled = false;
       if (error) return erro('Usuário ou senha incorretos.');
       carregarPersonagem(data.user);
     });
   }
 
+  // depois do login: lobby com as vagas de personagem
   async function carregarPersonagem(user) {
-    const { data, error } = await sb.from('personagens').select('*').eq('user_id', user.id).maybeSingle();
+    const { data, error } = await sb.from('personagens').select('*').eq('user_id', user.id).order('criado_em');
     if (error) {
-      el(`<div class="caixa"><h1>COLORBOX</h1><p class="erro">Erro ao carregar: ${error.message}</p>
+      el(`<div class="caixa caixa-entrada">${logo('Erro ao carregar')}<p class="erro">${error.message}</p>
         <p class="dica">Confira se o SQL do arquivo supabase/schema.sql foi rodado no projeto.</p></div>`);
       return;
     }
-    if (data) entrar(user, data);
-    else mostrarCriacao(user);
+    mostrarLobby(user, data || []);
   }
 
-  function mostrarCriacao(user) {
-    const cartoes = CLASSES.map((c, i) => `
-      <label class="classe classe-${c.id}">
-        <input type="radio" name="classe" value="${c.id}" ${i === 0 ? 'checked' : ''}>
-        <span class="bolinha"></span>
-        <strong>${c.nome}</strong><small>${c.papel}</small>
+  function mostrarLobby(user, lista) {
+    const porVaga = [];
+    for (let v = 1; v <= VAGAS; v++) porVaga.push(lista.find((p) => (p.slot || 1) === v) || (v > 1 ? lista.filter((p) => !p.slot || p.slot === 1)[1] : null) || null);
+    const cartao = (p, v) => {
+      if (!p) return `<button type="button" class="vaga vazia" data-criar="${v}"><span class="mais">+</span><strong>Criar personagem</strong><small>vaga ${v}</small></button>`;
+      const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
+      const a = REGRAS.atributos(p);
+      const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1);
+      return `<button type="button" class="vaga" data-jogar="${p.id}">
+        <img src="${retrato(p.classe, a.primaria || 'neutro', 'SE')}" alt="">
+        <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
+        <span class="jogar">Jogar</span></button>`;
+    };
+    el(`
+      <div class="caixa caixa-entrada caixa-lobby">
+        ${logo('Escolha seu personagem')}
+        <div class="vagas">${porVaga.map((p, i) => cartao(p, i + 1)).join('')}</div>
+        <p id="erro" class="erro" role="alert"></p>
+        <button type="button" class="secundario" id="sair-conta">Sair da conta</button>
+      </div>`);
+    tela.querySelectorAll('[data-jogar]').forEach((b) => b.onclick = () => entrar(user, lista.find((p) => p.id === b.dataset.jogar)));
+    tela.querySelectorAll('[data-criar]').forEach((b) => b.onclick = () => mostrarCriacao(user, Number(b.dataset.criar), lista));
+    document.getElementById('sair-conta').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  }
+
+  function mostrarCriacao(user, vaga = 1, lista = []) {
+    const cartoes = CLASSES.map((k, i) => `
+      <label class="classe">
+        <input type="radio" name="classe" value="${k.id}" ${i === 0 ? 'checked' : ''}>
+        <img src="${retrato(k.id, 'neutro', 'SE')}" alt="">
+        <strong>${k.nome}</strong><small>${k.papel}</small>
       </label>`).join('');
     el(`
-      <form class="caixa" id="form-criacao">
-        <h1>Crie seu personagem</h1>
+      <form class="caixa caixa-entrada" id="form-criacao">
+        ${logo('A classe define o papel. As cores, o jeito de lutar.')}
         <label>Nome<input id="nome" maxlength="16" required></label>
         <div class="classes">${cartoes}</div>
-        <p id="erro" class="erro"></p>
-        <button type="submit">Entrar no reino</button>
+        <p id="erro" class="erro" role="alert"></p>
+        <button type="submit" class="principal">Entrar no reino</button>
+        <button type="button" class="secundario" id="voltar-lobby">Voltar</button>
       </form>`);
+    document.getElementById('voltar-lobby').onclick = () => mostrarLobby(user, lista);
 
     document.getElementById('form-criacao').addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -105,8 +195,12 @@ const CLASSES = [
       const classe = document.querySelector('input[name=classe]:checked').value;
       if (!/^[A-Za-zÀ-ÿ0-9_ ]{3,16}$/.test(nome)) return erro('Nome com 3 a 16 letras, números, espaço ou _.');
       erro('Criando...');
-      const { data, error } = await sb.from('personagens').insert({ nome, classe }).select().single();
-      if (error) return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro: ' + error.message);
+      let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga }).select().single();
+      if (error && /slot/.test(error.message || '')) ({ data, error } = await sb.from('personagens').insert({ nome, classe }).select().single());
+      if (error) {
+        if (error.code === '23505' && /user_id/.test(error.message || '')) return erro('A segunda vaga será liberada na próxima atualização do servidor.');
+        return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro: ' + error.message);
+      }
       entrar(user, data);
     });
   }

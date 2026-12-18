@@ -6,12 +6,9 @@ const B = require('../src/boneco');
 const { Img, salvar } = require('./pixel-util');
 
 const PASTA = path.join(__dirname, 'boneco3d');
-const SUBCLASSES = {
-  guardiao: { nome: 'Guardião', rubro: 'Carrasco', ambar: 'Fornalha', aureo: 'Baluarte', verdete: 'Muro de Espinhos', anil: 'Quebra-mar', violeta: 'Sentinela do Vazio', neutro: 'Guardião' },
-  lamina:   { nome: 'Lâmina',   rubro: 'Sanguinária', ambar: 'Incendiária', aureo: 'Juíza', verdete: 'Peçonhenta', anil: 'Lâmina da Maré', violeta: 'Sombra', neutro: 'Lâmina' },
-  atirador: { nome: 'Atirador', rubro: 'Caçador', ambar: 'Artilheiro', aureo: 'Arauto', verdete: 'Armadilheiro', anil: 'Arpoador', violeta: 'Fantasma', neutro: 'Atirador' },
-  tecelao:  { nome: 'Tecelão',  rubro: 'Hemomante', ambar: 'Piromante', aureo: 'Sacerdote', verdete: 'Druida da Pátina', anil: 'Maremante', violeta: 'Ilusionista', neutro: 'Tecelão' },
-};
+// nome mostrado em cada combinação de classe e cor (a cor não define subclasse)
+const NOMES = { guardiao: 'Guardião', lamina: 'Lâmina', atirador: 'Atirador', tecelao: 'Tecelão' };
+const SUBCLASSES = Object.fromEntries(Object.entries(NOMES).map(([k, nome]) => [k, { nome, ...Object.fromEntries(Object.keys(B.CORES).map((c) => [c, c === 'neutro' ? nome : nome + ' ' + B.CORES[c].nome])) }]));
 const paraImg = q => { const i = new Img(q.w, q.h); i.p = q.px.map(p => p && p.slice()); return i; };
 
 if (require.main === module) {

@@ -5,7 +5,7 @@
 const VISUAL = (() => {
   const { DIRS, FASES, DIM } = BONECO;
   const NQ = FASES.length;             // quadros por direção (parado + andar)
-  const ESCALA = 0.8;                  // tamanho do boneco no mapa
+  const ESCALA = 1;                    // 1:1; o zoom inteiro da câmera define o tamanho na tela
   const ORIGEM_Y = (DIM.CY + 21 * Math.cos(Math.PI / 6) / DIM.ESC + 4) / DIM.H; // pés 4 px acima da âncora
   const pendentes = new Map();         // chave → Promise
   let worker = null, seq = 0;

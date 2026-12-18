@@ -3,8 +3,8 @@
 
 function criarRede(sb, userId, personagem) {
   const jogadores = new Map(); // id → { nome, classe, x, y }
-  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null };
-  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y,
+  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null };
+  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira',
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
 
@@ -37,7 +37,12 @@ function criarRede(sb, userId, personagem) {
 
   canal.on('broadcast', { event: 'passo' }, ({ payload }) => {
     if (!payload || payload.id === userId) return;
-    ouvintes.passo?.(payload.id, payload.x, payload.y);
+    ouvintes.passo?.(payload.id, payload.x, payload.y, payload.zona || 'clareira');
+  });
+
+  canal.on('broadcast', { event: 'chat' }, ({ payload }) => {
+    if (!payload || payload.id === userId || typeof payload.texto !== 'string') return;
+    ouvintes.chat?.({ nome: String(payload.nome || '?').slice(0, 16), texto: payload.texto.slice(0, 120) });
   });
 
   canal.subscribe(async (status) => {
@@ -52,16 +57,19 @@ function criarRede(sb, userId, personagem) {
       // Quem já estava online antes da cena ficar pronta
       if (evento === 'entrou') for (const [id, d] of jogadores) fn(id, d);
     },
+    enviarChat(texto) {
+      canal.send({ type: 'broadcast', event: 'chat', payload: { id: userId, nome: meusDados.nome, texto: String(texto).slice(0, 120) } });
+    },
     enviarPasso(x, y) {
       meusDados = { ...meusDados, x, y };
-      canal.send({ type: 'broadcast', event: 'passo', payload: { id: userId, x, y } });
+      canal.send({ type: 'broadcast', event: 'passo', payload: { id: userId, x, y, zona: meusDados.zona } });
     },
     parou(x, y) {
       meusDados = { ...meusDados, x, y };
       canal.track(meusDados);
       clearTimeout(timerSalvar);
       timerSalvar = setTimeout(() => {
-        sb.from('personagens').update({ x, y }).eq('user_id', userId).then(({ error }) => {
+        sb.from('personagens').update({ x, y, zona: meusDados.zona }).eq('id', personagem.id).then(({ error }) => {
           if (error) console.warn('Não salvou a posição:', error.message);
         });
       }, 1200);
@@ -72,6 +80,14 @@ function criarRede(sb, userId, personagem) {
       meusDados = { ...meusDados, nivel };
       canal.track(meusDados);
     },
+    // mudou de região: os outros passam a ver você lá
+    mudarZona(zona, x, y) {
+      meusDados = { ...meusDados, zona, x, y };
+      canal.track(meusDados);
+      sb.from('personagens').update({ x, y, zona }).eq('id', personagem.id).then(({ error }) => {
+        if (error) console.warn('Não salvou a região:', error.message);
+      });
+    },
     // cor principal: muda o visual que os outros veem
     atualizarCor(cor) {
       if (meusDados.cor === cor) return;
@@ -80,7 +96,7 @@ function criarRede(sb, userId, personagem) {
     },
     async sair() {
       clearTimeout(timerSalvar);
-      await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y }).eq('user_id', userId);
+      await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona }).eq('id', personagem.id);
       await canal.untrack();
       await sb.removeChannel(canal);
     },

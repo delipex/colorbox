@@ -8,6 +8,12 @@ const STEP_MS = 160;        // tempo para andar uma casa
 
 // ---------- Utilidades ----------
 
+// Pixels da tela por pixel CSS (telas de celular e Windows com 125% passam de 1)
+const DPR = () => Math.min(3, window.devicePixelRatio || 1);
+// Zoom inteiro em pixels reais da tela, o mais perto do tamanho desejado (em pixels CSS)
+function zoomInteiro(desejado) { return Math.max(1, Math.round(desejado * DPR())); }
+const celular = () => window.innerWidth < 760;
+
 // Casa (x, y) → posição na tela (centro do losango)
 function isoParaTela(x, y) {
   return { x: (x - y) * (TILE_W / 2), y: (x + y) * (TILE_H / 2) };
@@ -83,7 +89,13 @@ class CenaMundo extends Phaser.Scene {
   create() {
     this.personagem = REGRAS.normalizar(this.registry.get('personagem'));
     this.rede = this.registry.get('rede');
-    this.mapa = gerarMapa();
+    this.zona = ZONAS[this.personagem.zona] ? this.personagem.zona : ZONA_INICIAL;
+    const zona = gerarZona(this.zona);
+    this.mapa = zona.mapa;
+    this.portais = zona.portais;
+    this.inicioZona = zona.inicio;
+    this.tema = zona.cfg.tema;
+    this.atravessando = false;
     this.criarTexturas();
     this.desenharMapa();
     this.criarJogador();
@@ -95,7 +107,7 @@ class CenaMundo extends Phaser.Scene {
     this.criarObjetos();
 
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
-    this.cameras.main.setZoom(this.scale.width < 700 ? 1.1 : 1.4);
+    this.cameras.main.setZoom(zoomInteiro(celular() ? 1 : 1.3));
   }
 
   // Todas as formas são desenhadas por código (arte provisória).
@@ -118,6 +130,34 @@ class CenaMundo extends Phaser.Scene {
     losango(0x6b6b70, 0x5a5a5f, 'chao_a');
     losango(0x737378, 0x5a5a5f, 'chao_b');
     losango(0x4a4f57, 0x3f444b, 'agua');
+    losango(0x5c605a, 0x4c4f4a, 'bosque_a');
+    losango(0x62665f, 0x4c4f4a, 'bosque_b');
+    losango(0x6c727c, 0x5a606a, 'margem_a');
+    losango(0x747a84, 0x5a606a, 'margem_b');
+    losango(0x3f3d46, 0x302e36, 'cripta_a');
+    losango(0x45434c, 0x302e36, 'cripta_b');
+    // parede da cripta: bloco de pedra com topo e duas faces
+    {
+      const PT = (x, y) => new Phaser.Geom.Point(x, y), H = 34;
+      g.clear();
+      g.fillStyle(0x2a2830, 1); g.fillPoints([PT(0, 16 + H), PT(32, 32 + H), PT(32, 32), PT(0, 16)], true);
+      g.fillStyle(0x34323b, 1); g.fillPoints([PT(32, 32 + H), PT(64, 16 + H), PT(64, 16), PT(32, 32)], true);
+      g.fillStyle(0x4a4854, 1); g.fillPoints([PT(32, 0), PT(64, 16), PT(32, 32), PT(0, 16)], true);
+      g.lineStyle(1, 0x1c1a20, 1); g.strokePoints([PT(32, 0), PT(64, 16), PT(64, 16 + H), PT(32, 32 + H), PT(0, 16 + H), PT(0, 16)], true);
+      g.lineStyle(1, 0x26242c, 0.8); g.lineBetween(4, 30, 30, 43); g.lineBetween(36, 47, 60, 35);
+      g.generateTexture('parede', 64, 32 + H + 1);
+    }
+    // portal: arco de pedra com luz dourada
+    {
+      g.clear();
+      g.fillStyle(0xf2c14e, 0.18); g.fillEllipse(26, 52, 52, 18);
+      g.fillStyle(0x4a4854, 1); g.fillRect(6, 10, 9, 44); g.fillRect(37, 10, 9, 44);
+      g.fillStyle(0x5a5864, 1); g.fillRoundedRect(3, 2, 46, 11, 4);
+      g.fillStyle(0xf8e2a0, 0.85); g.fillRoundedRect(15, 13, 22, 40, 8);
+      g.fillStyle(0xffffff, 0.9); g.fillRoundedRect(20, 18, 12, 30, 6);
+      g.lineStyle(1, 0x1c1a20, 1); g.strokeRect(6, 10, 9, 44); g.strokeRect(37, 10, 9, 44);
+      g.generateTexture('portal', 52, 60);
+    }
 
     const P = (x, y) => new Phaser.Geom.Point(x, y);
 
@@ -275,17 +315,30 @@ class CenaMundo extends Phaser.Scene {
       for (let x = 0; x < MAP_SIZE; x++) {
         const tipo = this.mapa[y][x];
         const p = isoParaTela(x, y);
-        const textura = tipo === T.AGUA ? 'agua' : ((x + y) % 2 ? 'chao_a' : 'chao_b');
+        const base = { campo: 'chao', bosque: 'bosque', margem: 'margem', cripta: 'cripta' }[this.tema] || 'chao';
+        const textura = tipo === T.AGUA ? 'agua' : `${base}_${(x + y) % 2 ? 'a' : 'b'}`;
         chao.batchDraw(textura, p.x - TILE_W / 2 - minX, p.y - TILE_H / 2 - minY);
         const sorte = rnd();
-        if (tipo === T.PEDRA) {
+        if (tipo === T.PEDRA && this.tema === 'cripta') {
+          this.add.image(p.x, p.y + TILE_H / 2, 'parede').setOrigin(0.5, 1).setDepth(x + y);
+        } else if (tipo === T.SAIDA) {
+          const portal = this.portais.find((o) => o.x === x && o.y === y);
+          const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
+          if (meio) {
+            const img = this.add.image(p.x, p.y + 8, 'portal').setOrigin(0.5, 1).setDepth(x + y + 0.2);
+            this.tweens.add({ targets: img, alpha: 0.75, duration: 900, yoyo: true, repeat: -1 });
+            this.add.text(p.x, p.y - 56, '→ ' + (ZONAS[portal.para] || {}).nome, {
+              fontFamily: 'Cinzel, Georgia, serif', fontSize: '12px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
+            }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+          }
+        } else if (tipo === T.PEDRA) {
           this.add.image(p.x, p.y + 6, sorte < 0.5 ? 'pedra_a' : 'pedra_b')
             .setOrigin(0.5, 1).setDepth(x + y).setFlipX(sorte < 0.25);
         } else if (tipo === T.ARVORE) {
           const arv = this.add.image(p.x + (rnd() - 0.5) * 8, p.y + 6, sorte < 0.55 ? 'arvore_a' : 'arvore_b')
             .setOrigin(0.5, 1).setDepth(x + y).setScale(0.9 + rnd() * 0.25).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
-        } else if (tipo === T.CHAO && sorte < 0.12) {
+        } else if (tipo === T.CHAO && sorte < 0.12 && this.tema !== 'cripta') {
           gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
         }
       }
@@ -315,9 +368,22 @@ class CenaMundo extends Phaser.Scene {
 
   // Casa livre mais próxima (caso a posição salva tenha ficado bloqueada)
   casaLivre(x, y) {
-    const c = Math.floor(MAP_SIZE / 2);
-    if (!dentroDoMapa(x, y) || BLOQUEIA.has(this.mapa[y][x])) return { x: c, y: c };
+    const c = this.inicioZona || { x: Math.floor(MAP_SIZE / 2), y: Math.floor(MAP_SIZE / 2) };
+    if (!dentroDoMapa(x, y) || BLOQUEIA.has(this.mapa[y][x]) || this.mapa[y][x] === T.SAIDA) return { x: c.x, y: c.y };
     return { x, y };
+  }
+
+  // passa para a região vizinha (ou entra/sai da dungeon)
+  atravessar(portal) {
+    if (this.atravessando) return;
+    this.atravessando = true;
+    this.fila = [];
+    this.marcasCaminho?.clear(true, true);
+    const p = { ...this.personagem, zona: portal.para, x: portal.chega.x, y: portal.chega.y };
+    this.registry.set('personagem', p);
+    this.rede?.mudarZona(portal.para, portal.chega.x, portal.chega.y);
+    this.cameras.main.fadeOut(260, 10, 8, 12);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart());
   }
 
   criarRotulo(texto, eu) {
@@ -343,20 +409,20 @@ class CenaMundo extends Phaser.Scene {
 
   criarMonstros() {
     // A lista vem de mapa.js: o servidor conhece o mesmo número de cada monstro
-    this.monstros = listaMonstros(this.mapa).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
+    this.monstros = listaMonstros(this.mapa, this.zona).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
     // Passeiam devagar perto de casa
     this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
   }
 
   novoMonstro(x, y, tipo) {
     const p = isoParaTela(x, y);
-    const grande = tipo === 'grande';
+    const grande = tipo === 'grande' || tipo === 'arauto';
     const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(0.5, 1).setDepth(x + y + 0.3)
-      .setScale(grande ? 1.6 : 1).setTint(grande ? 0x9a9aa2 : 0xffffff);
+      .setScale(ESCALA_MONSTRO[tipo] || 1).setTint(TINTA_MONSTRO[tipo] || 0xffffff);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
     const info = REGRAS.MONSTROS[tipo];
-    const rotulo = this.add.text(p.x, p.y - (grande ? 60 : 40), `Nv ${info.nivel}`, {
+    const rotulo = this.add.text(p.x, p.y - (tipo === 'arauto' ? 86 : grande ? 60 : 40), info.chefe ? `${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`, {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: info.nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -415,7 +481,7 @@ class CenaMundo extends Phaser.Scene {
     this.alvoCombate = null;
     this.marcasCaminho.clear(true, true);
     const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
-    const r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro });
+    const r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro, zona: this.zona });
     this.iniciandoCombate = false;
     if (r.erro) { this.mostrarAviso(r.erro); return; }
     this.emCombate = true;
@@ -495,8 +561,11 @@ class CenaMundo extends Phaser.Scene {
     if (!this.rede) return;
     this.rede.on('entrou', (id, d) => this.adicionarOutro(id, d));
     this.rede.on('saiu', (id) => this.removerOutro(id));
-    this.rede.on('passo', (id, x, y) => this.passoDoOutro(id, x, y));
+    this.rede.on('passo', (id, x, y, zona) => { if (zona === this.zona) this.passoDoOutro(id, x, y); });
+    this.rede.on('chat', (msg) => HUD.chat(msg));
     this.rede.on('atualizou', (id, d) => {
+      if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(id); return; }
+      if (!this.outros.has(id)) { this.adicionarOutro(id, d); return; }
       const o = this.outros.get(id);
       // Corrige a posição quando ele para, se algum passo se perdeu
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
@@ -506,7 +575,7 @@ class CenaMundo extends Phaser.Scene {
   }
 
   adicionarOutro(id, d) {
-    if (this.outros.has(id)) return;
+    if (this.outros.has(id) || (d.zona || ZONA_INICIAL) !== this.zona) return;
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
@@ -565,6 +634,8 @@ class CenaMundo extends Phaser.Scene {
   atualizarHud() {
     this.game.events.emit('hud:pos', this.pos);
     const p = this.personagem;
+    this.game.events.emit('hud:personagem', this.personagem);
+    this.game.events.emit('hud:zona', ZONAS[this.zona].nome);
     this.game.events.emit('hud:nivel', { nivel: p.nivel, xp: p.xp, prox: REGRAS.xpParaSubir(p.nivel), pontos: p.pontos_livres });
   }
 
@@ -597,7 +668,8 @@ class CenaMundo extends Phaser.Scene {
     // Zoom com a rodinha
     this.input.on('wheel', (_p, _o, _dx, dy) => {
       const cam = this.cameras.main;
-      cam.setZoom(Phaser.Math.Clamp(cam.zoom - dy * 0.001, 0.6, 2.2));
+      const passo = dy > 0 ? -1 : 1;
+      cam.setZoom(Phaser.Math.Clamp(Math.round(cam.zoom) + passo, 1, Math.max(2, zoomInteiro(3))));
     });
 
     // Teclado: WASD ou setas, seguindo a direção da TELA.
@@ -610,6 +682,8 @@ class CenaMundo extends Phaser.Scene {
       d: [1, -1], arrowright: [1, -1],
     };
     this.input.keyboard.on('keydown', (e) => {
+      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === 'Enter') { document.getElementById('hud-chat')?.classList.add('aberto'); document.getElementById('hud-chat-texto')?.focus(); return; }
       const k = e.key.toLowerCase();
       if (DIRECOES[k]) { this.teclas.add(k); this.alvoCombate = null; this.alvoInteracao = null; }
       else if (k === 'p') alternarPainelPersonagem(this);
@@ -662,6 +736,8 @@ class CenaMundo extends Phaser.Scene {
   }
 
   darPasso() {
+    const portal = this.portais && this.portais.find((o) => o.x === this.pos.x && o.y === this.pos.y);
+    if (portal) { this.atravessar(portal); return; }
     if (this.proximoAlvo) {
       const novo = this.proximoAlvo;
       this.proximoAlvo = null;
@@ -712,41 +788,15 @@ class CenaHud extends Phaser.Scene {
   constructor() { super('hud'); }
 
   create() {
-    const estilo = { fontFamily: 'system-ui, sans-serif', fontSize: '14px', color: '#e6e6e6' };
-    this.add.rectangle(0, 0, 680, 72, 0x111114, 0.75).setOrigin(0, 0);
-    this.texto = this.add.text(12, 10, '', estilo);
-    this.ajuda = this.add.text(12, 30, 'Clique para andar · clique num Desbotado para lutar · WASD/setas (2 juntas = diagonal) · rodinha: zoom',
-      { ...estilo, fontSize: '12px', color: '#9a9aa0' });
-    this.aviso = this.add.text(12, 50, '', { ...estilo, color: '#ffb3b3' });
-
-    let pos = { x: 0, y: 0 }, online = 1;
-    let nv = null;
-    const escrever = () => this.texto.setText(`COLORBOX · ${nv ? `Nv ${nv.nivel} · ${nv.xp}/${nv.prox} XP${nv.pontos ? ` · ${nv.pontos} pontos (P)` : ''} · ` : ''}casa ${pos.x}, ${pos.y} · ${online} online`);
-    const aoNivel = (d) => { nv = d; escrever(); };
-    this.game.events.on('hud:nivel', aoNivel);
-    this.events.once('shutdown', () => this.game.events.off('hud:nivel', aoNivel));
-    const aoPos = (p) => { pos = p; escrever(); };
-    const aoOnline = (n) => { online = n; escrever(); };
-    this.game.events.on('hud:online', aoOnline);
-    this.events.once('shutdown', () => this.game.events.off('hud:online', aoOnline));
-    const aoAviso = (txt) => {
-      this.aviso.setText(txt);
-      if (this.timer) this.timer.remove();
-      this.timer = this.time.delayedCall(Math.max(1500, txt.length * 55), () => this.aviso.setText(''));
-    };
-    this.game.events.on('hud:pos', aoPos);
-    this.game.events.on('hud:aviso', aoAviso);
-    this.events.once('shutdown', () => {
-      this.game.events.off('hud:pos', aoPos);
-      this.game.events.off('hud:aviso', aoAviso);
-    });
+    // a interface do mundo é HTML (src/hud.js); esta cena só liga os eventos
+    HUD.ligar(this.game);
   }
 }
 
 // Chamado por conta.js depois do login.
 function iniciarJogo(personagem, rede) {
   const botoes = document.getElementById('botoes');
-  botoes.style.display = 'flex';
+  botoes.style.display = 'block';
   document.getElementById('btn-personagem').onclick = () => {
     const cena = window.jogo.scene.getScene('mundo');
     if (cena) alternarPainelPersonagem(cena);
@@ -757,7 +807,8 @@ function iniciarJogo(personagem, rede) {
     parent: 'jogo',
     backgroundColor: '#1c1c1f',
     pixelArt: true,
-    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+    // desenha na resolução real da tela (ver ajustarTela), para os pixels ficarem iguais
+    scale: { mode: Phaser.Scale.NONE, width: Math.round(window.innerWidth * DPR()), height: Math.round(window.innerHeight * DPR()) },
     scene: [CenaMundo, CenaHud, CenaCombate],
     callbacks: {
       preBoot: (game) => {
@@ -766,13 +817,28 @@ function iniciarJogo(personagem, rede) {
       },
     },
   });
+  const ajustarTela = () => {
+    const d = DPR(), w = window.innerWidth, h = window.innerHeight;
+    window.jogo.scale.resize(Math.round(w * d), Math.round(h * d));
+    window.jogo.canvas.style.width = w + 'px';
+    window.jogo.canvas.style.height = h + 'px';
+    window.jogo.scale.updateBounds();
+  };
+  window.jogo.events.once('ready', ajustarTela);
+  window.addEventListener('resize', ajustarTela);
 }
 
 // Modo de teste sem servidor: abra com ?offline no endereço.
 if (location.search.includes('offline')) {
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('tela').style.display = 'none';
-    const classe = new URLSearchParams(location.search).get('classe') || 'lamina';
-    iniciarJogo({ nome: 'Teste', classe, x: 28, y: 28, nivel: 1, xp: 0, pontos_livres: 0, matizes: {} }, null);
+    // ?offline&classe=guardiao&cor=rubro&pontos=25&sec=ambar testa uma subclasse
+    const q = new URLSearchParams(location.search);
+    const classe = q.get('classe') || 'lamina';
+    const matizes = {};
+    if (q.get('cor')) matizes[q.get('cor')] = Number(q.get('pontos') || 25);
+    if (q.get('sec')) matizes[q.get('sec')] = 10;
+    const nivel = q.get('cor') ? 12 : 1;
+    iniciarJogo({ nome: 'Teste', classe, x: 28, y: 28, nivel, xp: 0, pontos_livres: 0, matizes }, null);
   });
 }

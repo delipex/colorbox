@@ -66,9 +66,7 @@ const BONECO = (() => {
   // identidade das cores: paletas sóbrias, a cor forte só no brilho
   const CORES = {
     rubro:   { nome: 'Rubro',   pano: '#6a2428', metal: '#5f5658', couro: '#46302a', brilho: '#e0503c' },
-    ambar:   { nome: 'Âmbar',   pano: '#7a4622', metal: '#8a6a4a', couro: '#4c3222', brilho: '#f4a447' },
     aureo:   { nome: 'Áureo',   pano: '#cfc3a4', metal: '#a4905c', couro: '#5a4632', brilho: '#f2dc96' },
-    verdete: { nome: 'Verdete', pano: '#2f4c40', metal: '#5f8272', couro: '#3e3628', brilho: '#a2dcaa' },
     anil:    { nome: 'Anil',    pano: '#24324f', metal: '#8f9bb0', couro: '#2e2b33', brilho: '#92c4f0' },
     violeta: { nome: 'Violeta', pano: '#30243c', metal: '#6c6678', couro: '#2a2332', brilho: '#be96e6' },
     neutro:  { nome: 'Sem cor', pano: '#57524a', metal: '#7c7872', couro: '#3e352d', brilho: '#d2cab8' },
@@ -475,7 +473,7 @@ const BONECO = (() => {
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const sx = (px + 0.5 - W / 2) * escala, syv = (centroY - (py + 0.5)) * escala;
       if (Math.abs(sx) >= CIL.R) continue;
-      const o = add(add(add(v(0, 21, 0), mul(DIR, sx)), mul(CIMA, syv)), mul(PARA_CAM, 60));
+      const o = add(add(add(dim.alvo || v(0, 21, 0), mul(DIR, sx)), mul(CIMA, syv)), mul(PARA_CAM, 60));
       // trecho do raio dentro do cilindro (raio desce em y e entra em z)
       const Rz = Math.sqrt(CIL.R * CIL.R - sx * sx);
       let t0 = Math.max((o[2] - Rz) / CO, (o[1] - CIL.Y1) / SI), t1 = Math.min((o[2] + Rz) / CO, (o[1] - CIL.Y0) / SI);
@@ -507,7 +505,7 @@ const BONECO = (() => {
     const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : buf[y * W + x];
     // sombra no chão
     const fx = W / 2, fy = centroY + 21 * CO / escala;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!dim.semSombra) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const dx = (x + 0.5 - fx) / 8.5, dy = (y + 0.5 - fy) / 3.2;
       if (dx * dx + dy * dy < 1 && !at(x, y)) out[y * W + x] = [20, 16, 26, 70];
     }
@@ -566,7 +564,8 @@ const BONECO = (() => {
     return { w: W, h: H, data };
   }
 
-  return { CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
+  const FORMAS = { v, add, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, gume, casca, cena, material, emissivo };
+  return { FORMAS, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
 })();
 
 if (typeof module !== 'undefined') module.exports = BONECO;

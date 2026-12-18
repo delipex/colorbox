@@ -48,7 +48,7 @@ Object.assign(CenaMundo.prototype, {
   criarObjetos() {
     this.criarTexturasOficios();
     // Veios vêm de mapa.js, na mesma ordem que o servidor usa
-    this.veios = listaVeios(this.mapa).map((v, i) => {
+    this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
       const sprite = this.add.image(p.x, p.y + 6, 'veio_' + v.tipo).setOrigin(0.5, 1).setDepth(v.x + v.y);
       return { ...v, indice: i, sprite, cheio: true };
@@ -111,7 +111,7 @@ Object.assign(CenaMundo.prototype, {
     this.tweens.add({ targets: v.sprite, x: v.sprite.x + 2, duration: 70, yoyo: true, repeat: 8 });
     this.time.delayedCall(TEMPO_MINERAR_MS, async () => {
       fundo.destroy(); barra.destroy();
-      const resp = await SERVIDOR.acao(this, 'minerar', { veio: v.indice });
+      const resp = await SERVIDOR.acao(this, 'minerar', { veio: v.indice, zona: this.zona });
       this.minerando = false;
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;

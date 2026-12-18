@@ -32,7 +32,14 @@ const ACOES = (() => {
     return { estado: e, rnd };
   }
 
-  // ctx: { mapa, monstros, veios, agora, rnd, novaSemente }
+  // dados de uma região: no servidor vêm de ctx.zonas; no modo offline, da região atual
+  function daZona(ctx, zona) {
+    const id = ZONAS[zona] ? zona : ZONA_INICIAL;
+    const z = (ctx.zonas && ctx.zonas[id]) || { mapa: ctx.mapa, monstros: ctx.monstros, veios: ctx.veios };
+    return { id, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
+  }
+
+  // ctx: { zonas: { id: { mapa, monstros, veios } }, agora, rnd, novaSemente }
   function executar(p, acao, dados, ctx) {
     const est = p.estado_servidor = p.estado_servidor || {};
     est.monstros = est.monstros || {};
@@ -41,6 +48,11 @@ const ACOES = (() => {
     switch (acao) {
       case 'investir':
         return REGRAS.investir(p, dados.matiz) ? { resposta: {} } : { erro: 'Não dá para investir nessa matiz.' };
+
+      case 'ativas':
+        // as 6 habilidades do combate só mudam fora da luta
+        if (est.combate) return { erro: 'Não dá para trocar habilidades durante um combate.' };
+        return REGRAS.definirAtivas(p, dados.lista) ? { resposta: {} } : { erro: 'Escolha até 6 habilidades que você já aprendeu.' };
 
       case 'redistribuir':
         REGRAS.redistribuir(p);
@@ -69,27 +81,30 @@ const ACOES = (() => {
       }
 
       case 'minerar': {
-        const v = ctx.veios[dados.veio];
+        const Z = daZona(ctx, dados.zona), k = Z.chave(dados.veio);
+        const v = Z.veios[dados.veio];
         if (!v) return { erro: 'Veio não encontrado.' };
-        if (est.veios[dados.veio] && ctx.agora - est.veios[dados.veio] < RECARGA_VEIO_MS) {
+        if (est.veios[k] && ctx.agora - est.veios[k] < RECARGA_VEIO_MS) {
           return { erro: 'Esse veio ainda está vazio para você.' };
         }
         const r = REGRAS.minerar(p, v.tipo, ctx.rnd);
         if (r.erro) return { erro: r.erro };
-        est.veios[dados.veio] = ctx.agora;
+        est.veios[k] = ctx.agora;
         return { resposta: r };
       }
 
       case 'iniciarCombate': {
-        const m = ctx.monstros[dados.monstro];
+        const Z = daZona(ctx, dados.zona), k = Z.chave(dados.monstro);
+        const m = Z.monstros[dados.monstro];
         if (!m) return { erro: 'Monstro não encontrado.' };
-        if (est.monstros[dados.monstro] && ctx.agora - est.monstros[dados.monstro] < RECARGA_MONSTRO_MS) {
+        const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
+        if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
           return { erro: 'Esse monstro ainda não voltou.' };
         }
         const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number(dados.centro?.x) || m.x)));
         const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number(dados.centro?.y) || m.y)));
         const semente = ctx.novaSemente();
-        est.combate = { monstro: dados.monstro, tipo: m.tipo, centro: { x: cx, y: cy }, semente, inicio: ctx.agora };
+        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, inicio: ctx.agora };
         return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo } };
       }
 
@@ -98,7 +113,7 @@ const ACOES = (() => {
         if (!c) return { erro: 'Nenhuma luta em andamento.' };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
-        const { estado, rnd } = refazerLuta(p, c, jogadas, ctx.mapa);
+        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona).mapa);
         if (estado.fim !== 'vitoria') return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0 } };
         const xp = REGRAS.MONSTROS[c.tipo].xp;
         const drops = REGRAS.sortearDrops(c.tipo, rnd);

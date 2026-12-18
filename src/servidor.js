@@ -4,9 +4,12 @@
 
 const SERVIDOR = {
   contextoLocal(cena) {
-    if (!cena._listasLocais) cena._listasLocais = { monstros: listaMonstros(cena.mapa), veios: listaVeios(cena.mapa) };
+    if (!cena._listasLocais || cena._listasLocais.zona !== cena.zona) {
+      cena._listasLocais = { zona: cena.zona, monstros: listaMonstros(cena.mapa, cena.zona), veios: listaVeios(cena.mapa, cena.zona) };
+    }
+    const { monstros, veios } = cena._listasLocais;
     return {
-      mapa: cena.mapa, ...cena._listasLocais, agora: Date.now(), rnd: Math.random,
+      zonas: { [cena.zona]: { mapa: cena.mapa, monstros, veios } }, agora: Date.now(), rnd: Math.random,
       novaSemente: () => Math.floor(Math.random() * 4294967296),
     };
   },
@@ -18,7 +21,7 @@ const SERVIDOR = {
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };
     }
     try {
-      const { data, error } = await cena.rede.sb.functions.invoke('jogo', { body: { acao, dados } });
+      const { data, error } = await cena.rede.sb.functions.invoke('jogo', { body: { acao, dados, personagem: cena.personagem.id } });
       if (error) {
         let msg = 'O servidor não respondeu. Tente de novo.';
         try { const corpo = await error.context.json(); if (corpo?.erro) msg = corpo.erro; } catch (_) { /* sem corpo */ }

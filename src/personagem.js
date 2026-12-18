@@ -33,11 +33,22 @@ function alternarPainelPersonagem(cena) {
       </div>`;
     }).join('');
 
-    const habilidades = classe.habilidades.map((id, i) => {
-      const h = REGRAS.HABILIDADES[id];
-      return `<li><b>${i + 1}. ${h.nome}</b> <small>${h.custo} energia</small><br><span>${h.desc}</span></li>`;
+    // subclasses (níveis 20 e 40) e o kit da classe; o jogador escolhe 6 ativas
+    const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
+    const NOME_COR = { neutra: 'neutra', rubro: 'Rubro', anil: 'Anil', aureo: 'Áureo', violeta: 'Violeta' };
+    const subclasses = (REGRAS.SUBCLASSES[p.classe] || []).map((sc) => {
+      const tem = p.nivel >= sc.nivel;
+      return `<li class="${tem ? '' : 'trancada'}"><b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? '' : ' · ainda não'}</small><br><span>Passiva ${sc.passiva}: ${sc.desc}</span></li>`;
     }).join('');
-
+    const ativas = REGRAS.ativasDe(p);
+    const kit = REGRAS.KITS[p.classe] || [];
+    const habilidades = kit.map(([nv, id, cor]) => {
+      const h = REGRAS.HABILIDADES[id], tem = p.nivel >= nv;
+      const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
+      return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
+        <input type="checkbox" data-ativa="${id}" ${ativas.includes(id) ? 'checked' : ''} ${tem ? '' : 'disabled'}>
+        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small><small>${tem ? `${h.custo} energia${h.recarga ? ` · recarga ${h.recarga}` : ''}` : `aprende no nível ${nv}`}</small><em>${h.desc}</em></span></label>`;
+    }).join('');
     const inv = p.inventario;
     const slots = Object.entries(REGRAS.SLOTS).map(([slot, nomeSlot]) => {
       const item = inv.itens.find((i) => i.id === p.equipados[slot]);
@@ -56,11 +67,11 @@ function alternarPainelPersonagem(cena) {
       .map(([m, q]) => `<span>${q}x ${REGRAS.MATERIAIS[m].nome}</span>`).join('') || '<span>nenhum</span>';
     const prof = (id, nome) => { const pr = p.profissoes[id]; return `<div class="linha"><div class="txt"><b>${nome} · nível ${pr.nivel}</b><small>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div></div>`; };
 
-    let notaMatiz = 'Escolha até 2 matizes. Vizinhas no círculo dão +10% de dano.';
+    let notaMatiz = 'Cada ponto deixa as habilidades dessa cor 2% mais fortes. Até 2 cores; vizinhas no círculo dão +5% a mais nas duas.';
     if (usadas.length === 2) {
       notaMatiz = a.sinergia
-        ? `Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+10% de dano).`
-        : 'Matizes opostas: sem bônus de sinergia, mas com mais variedade.';
+        ? `Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+5% de força nas duas).`
+        : 'Cores opostas: sem bônus de sinergia, mas com mais variedade.';
     }
 
     painel.innerHTML = `
@@ -76,7 +87,13 @@ function alternarPainelPersonagem(cena) {
         <div><b>${Math.round((a.multDano - 1) * 100)}%</b><small>dano extra</small></div>
         <div><b>${Math.round(a.critico * 100)}%</b><small>crítico</small></div>
       </div>
-      <h3>Matizes <span class="livres">${p.pontos_livres} ponto${p.pontos_livres === 1 ? '' : 's'} para distribuir</span></h3>
+      <h3>Habilidades ativas <span class="livres" data-cont>${ativas.length}/${REGRAS.MAX_ATIVAS}</span></h3>
+      <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} para levar ao combate. Só dá para trocar fora da luta.</p>
+      <div class="kit">${habilidades}</div>
+      <button class="salvar-ativas" disabled>Salvar habilidades ativas</button>
+      <h3>Subclasses</h3>
+      <ul class="habs">${subclasses}</ul>
+      <h3>Cores <span class="livres">${p.pontos_livres} ponto${p.pontos_livres === 1 ? '' : 's'} para distribuir</span></h3>
       <p class="nota">${notaMatiz}</p>
       <div class="matizes">${matizes}</div>
       <button class="redistribuir" ${usadas.length ? '' : 'disabled'}>Redistribuir pontos</button>
@@ -89,8 +106,7 @@ function alternarPainelPersonagem(cena) {
       <h3>Profissões</h3>
       <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}</div>
       <p class="nota">Minere os veios clicando neles. Forje na bigorna, perto do centro.</p>
-      <h3>Habilidades</h3>
-      <ul class="habs">${habilidades}</ul>`;
+      `;
     painel.querySelector('h2').textContent = p.nome;
 
     painel.querySelector('.fechar').onclick = () => painel.remove();
@@ -109,6 +125,19 @@ function alternarPainelPersonagem(cena) {
       if (confirm('Jogar este item fora? Não dá para desfazer.')) pedir('descartar', { item: b.dataset.descartar });
     });
     painel.querySelector('.redistribuir').onclick = () => pedir('redistribuir', {});
+    // menu de ativas: até 6 marcadas; salvar só quando mudou
+    const caixas = [...painel.querySelectorAll('[data-ativa]')];
+    const salvar = painel.querySelector('.salvar-ativas');
+    const marcadas = () => caixas.filter((c) => c.checked).map((c) => c.dataset.ativa);
+    const atualizarMenu = () => {
+      const m = marcadas();
+      painel.querySelector('[data-cont]').textContent = `${m.length}/${REGRAS.MAX_ATIVAS}`;
+      caixas.forEach((c) => { if (!c.checked) c.disabled = c.closest('.hab').classList.contains('trancada') || m.length >= REGRAS.MAX_ATIVAS; });
+      salvar.disabled = !m.length || m.join() === ativas.join();
+    };
+    caixas.forEach((c) => c.addEventListener('change', atualizarMenu));
+    atualizarMenu();
+    salvar.onclick = () => pedir('ativas', { lista: marcadas() });
   };
 
   desenhar();

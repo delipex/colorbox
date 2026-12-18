@@ -18,7 +18,7 @@ const CONJUNTOS = {
     peitoral: { id: 'mantoMago', cor: 'violeta' }, capa: { id: 'capaRasgada', cor: 'violeta' },
     elmo: { id: 'coroaAlada', cor: 'violeta' }, arma: { id: 'cajado', cor: 'violeta' }, secundaria: { id: 'orbe', cor: 'violeta' } } },
 };
-const COR_CATALOGO = { comum: ['anil', 'ambar', 'verdete', 'rubro', 'aureo', 'violeta'], 'épico': ['violeta', 'aureo', 'rubro'], colossal: ['rubro', 'anil', 'verdete'] };
+const COR_CATALOGO = { comum: ['anil', 'rubro', 'aureo', 'violeta'], 'épico': ['violeta', 'aureo', 'rubro'], colossal: ['rubro', 'anil', 'aureo'] };
 
 if (require.main === module) {
   for (const f of fs.readdirSync(PASTA)) if (f.endsWith('.png')) fs.unlinkSync(path.join(PASTA, f));

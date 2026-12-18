@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>COLORBOX - MMORPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
   <style>
     html, body { margin: 0; height: 100%; background: #1c1c1f; overflow: hidden; font-family: system-ui, sans-serif; color: #e6e6e6; }
     #jogo { width: 100%; height: 100%; touch-action: none; }
@@ -48,6 +51,11 @@
     #ui-combate .energia em { font-style: normal; font-size: 12px; color: #c0c0c8; margin-left: 6px; }
     #ui-combate .acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     #ui-combate .acoes button { background: #26262a; color: #eee; border: 1px solid #4a4a52; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer; min-width: 120px; font-size: 14px; }
+    #ui-combate .acoes button.hab { flex-direction: row; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; }
+    #ui-combate .acoes button.hab img { width: 40px; height: 40px; image-rendering: pixelated; flex: none; }
+    #ui-combate .acoes button.hab span { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+    #ui-combate .acoes button .recarga { color: #ffb070; }
+    #ui-combate .subclasse { font-size: 11px; color: #d8c48a; font-weight: 500; }
     #ui-combate .acoes button.ativa { border-color: #ff8a5c; background: #3a2a24; }
     #ui-combate .acoes button.fim { background: #33333a; }
     #ui-combate .acoes button:disabled { opacity: .4; cursor: default; }
@@ -86,6 +94,18 @@
     .painel-lateral .redistribuir:disabled { opacity: .4; cursor: default; }
     .painel-lateral .habs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
     .painel-lateral .habs span { color: #b0b0b8; }
+    .painel-lateral .habs li.trancada { opacity: .5; }
+    .painel-lateral .kit { display: flex; flex-direction: column; gap: 6px; }
+    .painel-lateral .kit .hab { display: flex; gap: 8px; align-items: flex-start; border: 1px solid #3a3a40; border-left: 3px solid var(--c); border-radius: 8px; padding: 6px 8px; cursor: pointer; background: #222226; }
+    .painel-lateral .kit .hab:has(input:checked) { background: #2e2c30; border-color: var(--c); }
+    .painel-lateral .kit .hab.trancada { opacity: .45; cursor: default; }
+    .painel-lateral .kit .hab input { margin-top: 12px; }
+    .painel-lateral .kit .hab img { width: 36px; height: 36px; image-rendering: pixelated; flex: none; }
+    .painel-lateral .kit .hab span { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+    .painel-lateral .kit .hab small { color: #a0a0a8; font-size: 11px; }
+    .painel-lateral .kit .hab .tagcor { color: var(--c); }
+    .painel-lateral .kit .hab em { font-style: normal; color: #b0b0b8; font-size: 12px; }
+    .painel-lateral .salvar-ativas { margin-top: 8px; }
     #ui-combate kbd { font-family: inherit; font-size: 11px; color: #9a9aa2; border: 1px solid #55555c; border-radius: 4px; padding: 0 4px; margin-right: 2px; }
     .painel-lateral .receitas { display: flex; flex-direction: column; gap: 6px; }
     .painel-lateral .receita { background: #2a2a2f; border: 1px solid #34343a; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
@@ -101,12 +121,187 @@
     .painel-lateral .lista { display: flex; flex-direction: column; gap: 6px; }
     .painel-lateral .mats { display: flex; flex-wrap: wrap; gap: 6px; }
     .painel-lateral .mats span { background: #2c2c31; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+
+    /* ---------- Tema: entrada e painéis ---------- */
+    #tela { background: radial-gradient(ellipse at 50% 30%, #2a2730 0%, #131216 70%); }
+    .caixa-entrada { max-width: 420px; background: #1b1a1f; border: 1px solid #34313a; border-radius: 10px; box-shadow: 0 24px 60px #0008; gap: 12px; }
+    .caixa-entrada .marca { text-align: center; }
+    .caixa-entrada .marca h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: normal; font-size: 32px; letter-spacing: .12em; color: #e8dcc0; margin: 0; }
+    .caixa-entrada .marca p { margin: 2px 0 0; color: #9b9488; font-size: 13px; }
+    .vitrine { display: flex; justify-content: center; gap: 2px; height: 110px; align-items: flex-end; background: radial-gradient(ellipse at 50% 90%, #3a3830 0%, #1b1a1f 70%); border-radius: 8px; }
+    .vitrine img { width: 72px; height: 108px; image-rendering: pixelated; }
+    .abas { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #3a3740; border-radius: 8px; overflow: hidden; }
+    .abas button { background: transparent !important; border: 0 !important; color: #9b9488 !important; border-radius: 0 !important; padding: 9px !important; }
+    .abas button.ativa { background: #2c2a31 !important; color: #e8dcc0 !important; }
+    .caixa-entrada input:not([type=radio]) { background: #141317; border-color: #3a3740; }
+    .caixa-entrada input:focus { outline: none; border-color: #c8a85a; }
+    .campo-senha { display: flex; gap: 6px; }
+    .campo-senha input { flex: 1; }
+    .campo-senha .ver { background: #26242b !important; border: 1px solid #3a3740 !important; color: #b8b0a2 !important; padding: 0 10px !important; font-size: 12px !important; }
+    .regras { list-style: none; margin: -6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 11.5px; color: #8a847a; }
+    .regras li::before { content: '○ '; }
+    .regras li.ok { color: #a8d0a0; }
+    .regras li.ok::before { content: '● '; }
+    .caixa-entrada button.principal { background: linear-gradient(#b8944a, #96753a); color: #17140e; font-weight: 600; letter-spacing: .03em; }
+    .caixa-entrada button.principal:disabled { opacity: .6; }
+    .caixa-entrada .classes { grid-template-columns: 1fr 1fr; }
+    .caixa-entrada .classe { padding: 8px; display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; background: #19181c; border-color: #34313a; }
+    .caixa-entrada .classe img { grid-row: 1 / 3; width: 48px; height: 72px; image-rendering: pixelated; }
+    .caixa-entrada .classe:has(input:checked) { border-color: #c8a85a; background: #24222a; }
+    #botoes button { background: #1f1e23; border: 1px solid #3a3740; color: #d8d0c2; }
+
+    /* ---------- Interface do mundo (celular primeiro) ---------- */
+    :root { --ouro: #c8a35a; --ouro-claro: #ead39a; --ouro-esc: #7a5f2e; --painel: #221d18; --painel2: #2c251e; --texto: #efe4cc; --suave: #b3a68e; }
+    #botoes.hud { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; gap: 0; top: 0; right: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); }
+    .hud > * { pointer-events: auto; }
+    .moldura { background: linear-gradient(180deg, #2e261e 0%, #1d1814 100%); border: 1px solid var(--ouro-esc); box-shadow: inset 0 0 0 1px #00000080, inset 0 1px 0 #ffffff14, 0 6px 18px #00000070; border-radius: 10px; }
+    .hud-retrato { position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; padding: 6px 10px 6px 6px; align-items: center; min-width: 210px; }
+    .hud-retrato .rosto { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--ouro); background: radial-gradient(circle at 50% 40%, #4a4036, #1a1612) ; background-size: 128px 192px; background-repeat: no-repeat; background-position: -37px -44px; image-rendering: pixelated; box-shadow: 0 0 0 2px #00000080; flex: none; }
+    .hud-retrato .rosto { background-color: #2a241e; }
+    .hud-retrato .info { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .linha-nome { display: flex; align-items: center; gap: 6px; }
+    .linha-nome b { font-family: Cinzel, Georgia, serif; font-size: 14px; letter-spacing: .03em; }
+    .selo-nivel { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: linear-gradient(#e8cf8e, #a8833f); color: #241a0c; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px #00000080; }
+    .hud-retrato .subtitulo { color: var(--suave); font-size: 11px; margin-top: -2px; }
+    .barra { position: relative; height: 12px; border-radius: 6px; background: #120f0c; box-shadow: inset 0 1px 2px #000; overflow: hidden; }
+    .barra i { display: block; height: 100%; transition: width .4s; }
+    .barra.vida i { background: linear-gradient(#e05a4a, #9a2a24); }
+    .barra.xp { height: 7px; }
+    .barra.xp i { background: linear-gradient(#f0d48a, #b08a3e); }
+    .barra span { position: absolute; inset: 0; font-size: 9.5px; line-height: 12px; text-align: center; color: #fff; text-shadow: 0 1px 1px #000; }
+    .barra.xp span { display: none; }
+    .selo-pontos { position: absolute; right: -8px; top: -8px; border: 0; border-radius: 12px; padding: 3px 8px; background: linear-gradient(#f4dc95, #b88c3a); color: #241a0c; font-weight: 800; font-size: 12px; cursor: pointer; animation: pulsar 1.6s infinite; }
+    @keyframes pulsar { 50% { box-shadow: 0 0 0 6px #f2c14e30; } }
+    .hud-mapa { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .moldura-mapa { padding: 4px; border-radius: 50%; }
+    #hud-minimapa { display: block; width: 96px; height: 96px; border-radius: 50%; image-rendering: pixelated; }
+    .hud-mapa .zona { text-align: center; text-shadow: 0 1px 2px #000; }
+    .hud-mapa .zona b { display: block; font-family: Cinzel, Georgia, serif; font-size: 11.5px; color: var(--ouro-claro); }
+    .hud-mapa .zona small { font-size: 10px; color: var(--suave); }
+    .hud-barra { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); padding: 5px; border-radius: 12px; }
+    .slots { display: flex; gap: 4px; }
+    .slot { position: relative; width: 44px; height: 44px; padding: 0; border: 1px solid var(--c); border-radius: 8px; background: #141110; cursor: pointer; box-shadow: inset 0 0 8px #000; }
+    .slot img { width: 40px; height: 40px; image-rendering: pixelated; display: block; margin: 1px; }
+    .slot kbd { position: absolute; left: 2px; top: 1px; font-size: 9px; color: #e8dcc0; text-shadow: 0 1px 1px #000; font-family: inherit; }
+    .slot.editar { border: 1px dashed var(--ouro-esc); color: var(--ouro); font-size: 20px; width: 30px; --c: var(--ouro-esc); }
+    .hud-menu { position: absolute; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); display: flex; flex-direction: column; gap: 6px; }
+    .hud-menu button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ouro-esc); background: linear-gradient(#3a3026, #1d1814); color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px #0008; padding: 0; }
+    .hud-menu button svg { width: 22px; height: 22px; fill: currentColor; }
+    .hud-menu button span { display: none; }
+    .hud-chat { position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); width: min(300px, 62vw); padding: 6px; display: none; flex-direction: column; gap: 4px; }
+    .hud-chat.aberto { display: flex; }
+    .hud-chat .mensagens { max-height: 120px; overflow-y: auto; font-size: 12.5px; line-height: 1.35; display: flex; flex-direction: column; gap: 2px; }
+    .hud-chat .msg b { color: var(--ouro-claro); }
+    .hud-chat .msg.minha b { color: #a8d0a0; }
+    .hud-chat input { width: 100%; box-sizing: border-box; background: #120f0c; border: 1px solid #4a3e2e; border-radius: 6px; color: var(--texto); padding: 8px; font-size: 16px; }
+    .hud-aviso { position: absolute; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); max-width: min(520px, 86vw); padding: 7px 14px; border-radius: 8px; background: #1d1814e6; border: 1px solid var(--ouro-esc); font-size: 13px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none !important; }
+    .hud-aviso.visivel { opacity: 1; }
+    #btn-chat.so-celular { display: flex; }
+    /* computador: mais espaço, chat sempre aberto, menu com nomes */
+    @media (min-width: 760px) {
+      .hud-retrato { min-width: 260px; padding: 8px 14px 8px 8px; }
+      .hud-retrato .rosto { width: 64px; height: 64px; background-position: -32px -38px; }
+      .linha-nome b { font-size: 16px; }
+      #hud-minimapa { width: 132px; height: 132px; }
+      .hud-mapa .zona b { font-size: 13px; }
+      .slot { width: 52px; height: 52px; }
+      .slot img { width: 48px; height: 48px; }
+      .hud-chat { display: flex; bottom: 12px; width: 320px; background: linear-gradient(180deg, #2e261ecc 0%, #1d1814cc 100%); }
+      .hud-chat .mensagens { max-height: 150px; }
+      .hud-chat input { font-size: 13px; }
+      #btn-chat.so-celular { display: none; }
+      .hud-menu { flex-direction: row; bottom: 12px; }
+      .hud-menu button { width: auto; height: 40px; border-radius: 8px; padding: 0 12px; gap: 6px; }
+      .hud-menu button span { display: inline; font-size: 13px; }
+      .hud-aviso { bottom: 84px; }
+    }
+    @media (min-width: 760px) and (max-width: 1100px) { .hud-menu button span { display: none; } }
+
+    /* ---------- Logo, fundo e lobby ---------- */
+    #tela { background:
+      radial-gradient(ellipse at 50% 18%, #6a4a2a55 0%, transparent 55%),
+      radial-gradient(ellipse at 15% 85%, #2a3a5a66 0%, transparent 50%),
+      radial-gradient(ellipse at 85% 80%, #4a2a4a66 0%, transparent 50%),
+      linear-gradient(180deg, #2a2420 0%, #1a1714 60%, #120f0d 100%); }
+    .caixa-entrada { background: linear-gradient(180deg, #2c251ef2 0%, #1d1814f2 100%); border: 1px solid #7a5f2e; box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 4px #0006, 0 30px 80px #000a; }
+    .logo { position: relative; text-align: center; padding: 6px 0 2px; }
+    .logo h1 { font-family: 'Cinzel Decorative', Cinzel, Georgia, serif; font-weight: 900; font-size: 40px; letter-spacing: .06em; margin: 0; line-height: 1;
+      background: linear-gradient(180deg, #fff3c4 0%, #e8c46a 45%, #9a6e2a 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 2px 0 #3a2510) drop-shadow(0 6px 14px #000c); }
+    .logo .gemas { display: flex; justify-content: center; gap: 10px; margin: 8px 0 4px; }
+    .logo .gemas i { width: 11px; height: 11px; transform: rotate(45deg); border: 1px solid #f2dc96; box-shadow: 0 0 10px currentColor; }
+    .g-rubro { background: #d9573f; color: #d9573f; } .g-aureo { background: #e2c77e; color: #e2c77e; } .g-anil { background: #7da6d8; color: #7da6d8; } .g-violeta { background: #a88ad0; color: #a88ad0; }
+    .logo p { margin: 2px 0 0; color: #c8b896; font-family: Cinzel, Georgia, serif; font-size: 13px; letter-spacing: .04em; }
+    .logo .beta { position: absolute; right: 0; top: 0; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #241a0c; background: linear-gradient(#f4dc95, #b88c3a); border-radius: 4px; padding: 1px 6px; font-weight: 800; }
+    .caixa-entrada .marca { display: none; }
+    .caixa-lobby { max-width: 460px; }
+    .vagas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .vaga { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 10px; border: 1px solid #5a4a30 !important; background: radial-gradient(ellipse at 50% 70%, #3a3328 0%, #1a1612 75%) !important; color: #efe4cc !important; cursor: pointer; }
+    .vaga:hover { border-color: #c8a35a !important; }
+    .vaga img { width: 96px; height: 144px; image-rendering: pixelated; }
+    .vaga strong { font-family: Cinzel, Georgia, serif; font-size: 15px; }
+    .vaga small { color: #b3a68e; font-size: 11.5px; }
+    .vaga .jogar { margin-top: 6px; font-size: 12px; font-weight: 700; color: #241a0c; background: linear-gradient(#f0d48a, #b08a3e); border-radius: 6px; padding: 4px 14px; }
+    .vaga.vazia { justify-content: center; min-height: 210px; border-style: dashed !important; background: #18150f !important; }
+    .vaga .mais { font-size: 38px; color: #c8a35a; line-height: 1; }
+
+    /* ---------- Combate no mesmo tema ---------- */
+    #ui-combate .topo { background: linear-gradient(#1d1814f0, #1d181400); }
+    #ui-combate .nome { font-family: Cinzel, Georgia, serif; }
+    #ui-combate .barra { background: #120f0c; box-shadow: inset 0 1px 2px #000; }
+    #ui-combate .barra i { background: linear-gradient(#e05a4a, #9a2a24); }
+    #ui-combate .barra.monstro i { background: linear-gradient(#d8d0c0, #8a847a); }
+    #ui-combate .base { background: linear-gradient(#1d181400, #1d1814f2 30%); }
+    #ui-combate .energia span { border-color: #7a5f2e; }
+    #ui-combate .energia span.cheia { background: radial-gradient(circle at 40% 35%, #fff0b8, #d9a83e); border-color: #f2c14e; box-shadow: 0 0 6px #f2c14e80; }
+    #ui-combate .acoes button { background: linear-gradient(180deg, #2e261e 0%, #1d1814 100%); border: 1px solid #7a5f2e; color: #efe4cc; }
+    #ui-combate .acoes button.ativa { border-color: #f2c14e; background: linear-gradient(180deg, #4a3a22, #2a2016); box-shadow: 0 0 10px #f2c14e55; }
+    #ui-combate .acoes button.fim { background: linear-gradient(#3a3026, #1d1814); }
+
+    /* ---------- Barra de combate compacta (igual à do mundo) ---------- */
+    #ui-combate .acoes { gap: 5px; align-items: center; background: linear-gradient(180deg, #2e261e 0%, #1d1814 100%); border: 1px solid #7a5f2e; border-radius: 12px; padding: 5px; flex-wrap: nowrap; }
+    #ui-combate .acoes button.hab.compacta { position: relative; width: 50px; height: 50px; min-width: 0; padding: 0; border: 1px solid var(--c); border-radius: 8px; background: #141110; box-shadow: inset 0 0 8px #000; display: block; }
+    #ui-combate .acoes button.hab.compacta img { width: 46px; height: 46px; margin: 1px; image-rendering: pixelated; display: block; }
+    #ui-combate .acoes button.hab.compacta kbd { position: absolute; left: 2px; top: 1px; border: 0; padding: 0; font-size: 9px; color: #e8dcc0; text-shadow: 0 1px 1px #000; }
+    #ui-combate .acoes button.hab.compacta .custo { position: absolute; right: 2px; bottom: 1px; font-size: 11px; font-weight: 800; color: #f2c14e; text-shadow: 0 1px 2px #000; }
+    #ui-combate .acoes button.hab.compacta .rec { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #ffd08a; background: #000a; border-radius: 7px; }
+    #ui-combate .acoes button.hab.compacta .rec:empty { display: none; }
+    #ui-combate .acoes button.hab.compacta.ativa { box-shadow: 0 0 0 2px #f2c14e, 0 0 12px #f2c14e88; }
+    #ui-combate .acoes button.fim.redondo { width: 50px; height: 50px; min-width: 0; padding: 0; border-radius: 50%; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+    @media (max-width: 520px) { #ui-combate .acoes button.hab.compacta, #ui-combate .acoes button.fim.redondo { width: 44px; height: 44px; } #ui-combate .acoes button.hab.compacta img { width: 40px; height: 40px; } }
   </style>
 </head>
 <body>
   <div id="jogo"></div>
   <div id="tela"></div>
-  <div id="botoes"><button id="btn-personagem">Personagem (P)</button><button id="sair">Sair</button></div>
+  <div id="botoes" class="hud">
+    <div class="hud-retrato moldura">
+      <div class="rosto" id="hud-rosto"></div>
+      <div class="info">
+        <div class="linha-nome"><b id="hud-nome"></b><span class="selo-nivel" id="hud-nivel">1</span></div>
+        <small id="hud-classe" class="subtitulo"></small>
+        <div class="barra vida"><i id="hud-vida"></i><span id="hud-vida-txt"></span></div>
+        <div class="barra xp"><i id="hud-xp"></i><span id="hud-xp-txt"></span></div>
+      </div>
+      <button class="selo-pontos" id="hud-pontos" hidden title="Pontos para distribuir"></button>
+    </div>
+    <div class="hud-mapa">
+      <div class="moldura moldura-mapa"><canvas id="hud-minimapa" width="132" height="132"></canvas></div>
+      <div class="zona"><b id="hud-zona">Clareira Cinzenta</b><small><span id="hud-online">1 online</span> · <span id="hud-coord"></span></small></div>
+    </div>
+    <div class="hud-chat moldura" id="hud-chat">
+      <div class="mensagens" id="hud-mensagens"></div>
+      <form id="hud-form-chat"><input id="hud-chat-texto" maxlength="120" placeholder="Falar com todos..." autocomplete="off" enterkeyhint="send"></form>
+    </div>
+    <div class="hud-barra moldura"><div class="slots" id="hud-slots"></div></div>
+    <div class="hud-menu">
+      <button id="btn-personagem" title="Personagem (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/></svg><span>Personagem</span></button>
+      <button id="btn-habilidades" title="Habilidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Habilidades</span></button>
+      <button id="btn-chat" class="so-celular" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
+      <button id="sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9v18H6z"/><circle cx="12.5" cy="12" r="1.2" fill="#1b1814"/><path d="M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Sair</span></button>
+    </div>
+    <div class="hud-aviso" id="hud-aviso" role="status"></div>
+  </div>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
@@ -116,6 +311,7 @@
   <script src="src/visual.js"></script>
   <script src="src/acoes.js"></script>
   <script src="src/servidor.js"></script>
+  <script src="src/hud.js"></script>
   <script src="src/main.js"></script>
   <script src="src/combate.js"></script>
   <script src="src/personagem.js"></script>

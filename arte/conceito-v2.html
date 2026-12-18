@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>COLORBOX: classes, subclasses e cores (proposta)</title>
+<style>
+  body { margin: 0; background: #17161a; color: #e4ddd0; font: 15px/1.55 Georgia, serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 34px 24px 70px; }
+  h1 { font-weight: normal; font-size: 30px; margin: 0 0 4px; } h2 { font-weight: normal; font-size: 23px; margin: 44px 0 8px; border-bottom: 1px solid #2e2c33; padding-bottom: 6px; }
+  h3 { font-weight: normal; font-size: 18px; margin: 0 0 4px; }
+  .suave { color: #9b9488; font-family: system-ui, sans-serif; font-size: 13px; }
+  .sans { font-family: system-ui, sans-serif; font-size: 13.5px; color: #cfc7b8; }
+  .cores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .cor { background: #1f1e23; border: 1px solid #2e2c33; border-left: 4px solid var(--c); border-radius: 4px; padding: 14px 16px; }
+  .cor h3 span { color: var(--c); font-style: italic; font-size: 15px; }
+  dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; margin: 6px 0 0; font-family: system-ui, sans-serif; font-size: 13px; }
+  dt { color: #9b9488; } dd { margin: 0; color: #d8d0c2; }
+  table { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 13px; margin-top: 10px; }
+  th, td { border: 1px solid #2e2c33; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1f1e23; font-weight: 600; }
+  td.nv { width: 54px; color: #9b9488; text-align: center; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 3px; background: var(--c); color: #141217; font-weight: 600; margin-right: 6px; }
+  .neutra { --c: #8a857c; } .rubro { --c: #d9573f; } .anil { --c: #7da6d8; } .aureo { --c: #e2c77e; } .violeta { --c: #a88ad0; }
+  .caixa { background: #1f1e23; border: 1px solid #2e2c33; border-radius: 4px; padding: 14px 16px; margin-top: 12px; }
+  ul { margin: 6px 0; padding-left: 20px; } li { margin: 3px 0; }
+</style></head><body><main>
+<p class="suave">COLORBOX · proposta revisada para aprovação · substitui a ideia de "uma subclasse por cor"</p>
+<h1>Classes, subclasses e cores</h1>
+<p class="sans" style="max-width: 820px">A classe e a subclasse são quem o personagem é. As cores são o jeito de jogar: cada habilidade é neutra ou de uma cor, e o jogador monta o estilo escolhendo 6 habilidades ativas, misturando cores como quiser.</p>
+
+<h2>As 4 cores</h2>
+<p class="sans">Juntei as 6 cores antigas em 4, formando dois pares de opostos: <b>Rubro × Anil</b> (fogo contra gelo) e <b>Áureo × Violeta</b> (luz contra vazio).</p>
+<div class="cores">
+  <div class="cor rubro"><h3>Rubro <span>fogo e sangue</span></h3><dl>
+    <dt>Jeito de jogar</dt><dd>Agressão. Dano que continua depois do golpe: brasas que explodem, queimaduras, sangramento. Roubo de vida e habilidades que custam vida para bater mais forte.</dd>
+    <dt>No mundo</dt><dd>Minério rubro, usado em armas. Monstros rubros batem forte e ficam fracos contra Anil.</dd>
+    <dt>Herda</dt><dd>Rubro e Âmbar antigos.</dd></dl></div>
+  <div class="cor anil"><h3>Anil <span>gelo e maré</span></h3><dl>
+    <dt>Jeito de jogar</dt><dd>Controle. Tirar energia, congelar (perder o turno), empurrar e puxar, gelo e água no chão. Quem domina o posicionamento domina a luta.</dd>
+    <dt>No mundo</dt><dd>Minério anil, usado em armaduras. Monstros anis travam o jogador e ficam fracos contra Rubro.</dd>
+    <dt>Herda</dt><dd>Anil antigo.</dd></dl></div>
+  <div class="cor aureo"><h3>Áureo <span>luz e ordem</span></h3><dl>
+    <dt>Jeito de jogar</dt><dd>Proteção. Escudos, curas, regeneração, marcar o alvo para causar mais dano nele, purificar efeitos ruins e reerguer.</dd>
+    <dt>No mundo</dt><dd>Minério áureo, usado em amuletos. Monstros áureos se curam e se protegem e ficam fracos contra Violeta.</dd>
+    <dt>Herda</dt><dd>Áureo e a parte de crescimento do Verdete.</dd></dl></div>
+  <div class="cor violeta"><h3>Violeta <span>vazio e veneno</span></h3><dl>
+    <dt>Jeito de jogar</dt><dd>Engano e desgaste. Teleporte, cópias ilusórias, veneno, corrosão, maldição e selo.</dd>
+    <dt>No mundo</dt><dd>Minério violeta, usado em itens raros. Monstros violetas somem e envenenam e ficam fracos contra Áureo.</dd>
+    <dt>Herda</dt><dd>Violeta e a parte de veneno do Verdete.</dd></dl></div>
+</div>
+<div class="caixa sans">
+  <b>Pontos de cor:</b> os 3 pontos ganhos por nível continuam indo para as cores (no máximo 2 cores). Cada ponto deixa as habilidades daquela cor 2% mais fortes (dano, escudo, cura e duração dos efeitos). Assim, quem investe em Anil tem um controle melhor, mas ainda pode usar habilidades de outras cores.
+</div>
+
+<h2>Progressão</h2>
+<ul class="sans">
+  <li><b>Nível 1:</b> 6 habilidades, 2 neutras e 4 coloridas (1 de cada cor). Já dá para montar as 6 ativas.</li>
+  <li><b>Níveis 2 a 20:</b> uma habilidade nova a cada 2 níveis. No nível 20 são 16 habilidades: 4 neutras e 3 de cada cor.</li>
+  <li><b>Nível 20, primeira subclasse:</b> 4 habilidades novas (1 de cada cor) e uma passiva.</li>
+  <li><b>Nível 40, segunda subclasse:</b> mais 4 habilidades (1 de cada cor) e outra passiva. Somando tudo, 24 habilidades.</li>
+  <li><b>Menu de habilidades:</b> o jogador escolhe 6 ativas entre as que já aprendeu e só pode trocar fora do combate.</li>
+  <li><b>Nível máximo:</b> sobe de 20 para 50.</li>
+</ul>
+<table>
+  <tr><th>Classe</th><th>Papel</th><th>Subclasse no nível 20</th><th>Subclasse no nível 40</th></tr>
+  <tr><td><b>Guardião</b></td><td>linha de frente e proteção</td><td>Vanguarda</td><td>Colosso</td></tr>
+  <tr><td><b>Lâmina</b></td><td>dano de perto e mobilidade</td><td>Duelista</td><td>Ceifadora</td></tr>
+  <tr><td><b>Atirador</b></td><td>dano à distância e campo</td><td>Batedor</td><td>Olho de Falcão</td></tr>
+  <tr><td><b>Tecelão</b></td><td>magia, cura e controle</td><td>Arcanista</td><td>Arquimago</td></tr>
+</table>
+
+<h2>Exemplo completo: Guardião</h2>
+<h3>Kit até o nível 20 (16 habilidades)</h3>
+<table>
+  <tr><th>Nível</th><th>Habilidade</th><th>Efeito</th></tr>
+  <tr><td class="nv">1</td><td><span class="tag neutra">neutra</span>Golpe de escudo</td><td>3 de energia, alcance 1. 7 a 10 de dano e empurra 1 casa.</td></tr>
+  <tr><td class="nv">1</td><td><span class="tag neutra">neutra</span>Investida</td><td>4 de energia, 2 a 4 em linha. Corre até o alvo e causa 8 a 11.</td></tr>
+  <tr><td class="nv">1</td><td><span class="tag rubro">Rubro</span>Golpe sangrento</td><td>3 de energia e 4 de vida, alcance 1. 10 a 13 de dano e sangramento (3 por turno, 2 turnos).</td></tr>
+  <tr><td class="nv">1</td><td><span class="tag anil">Anil</span>Onda</td><td>3 de energia, alcance 1. 7 a 10 de dano, empurra 2 e tira 1 de energia.</td></tr>
+  <tr><td class="nv">1</td><td><span class="tag aureo">Áureo</span>Égide</td><td>3 de energia, em si. Escudo de 14 a 18 até o seu próximo turno.</td></tr>
+  <tr><td class="nv">1</td><td><span class="tag violeta">Violeta</span>Passo do vazio</td><td>3 de energia, 2 a 5. Teleporta para o lado do alvo e causa 7 a 10.</td></tr>
+  <tr><td class="nv">2</td><td><span class="tag neutra">neutra</span>Desafio</td><td>2 de energia, 1 a 3. 3 a 5 de dano e o alvo perde 3 de energia.</td></tr>
+  <tr><td class="nv">4</td><td><span class="tag rubro">Rubro</span>Escudo incandescente</td><td>3 de energia, alcance 1. 7 a 10 de dano, empurra 1 e deixa 2 brasas (5 brasas explodem).</td></tr>
+  <tr><td class="nv">6</td><td><span class="tag anil">Anil</span>Gelo firme</td><td>3 de energia, em si. Escudo de 10 a 14 e quem te atacar de perto perde 2 de energia.</td></tr>
+  <tr><td class="nv">8</td><td><span class="tag aureo">Áureo</span>Convocação</td><td>2 de energia, 1 a 4. 3 a 5 de dano, marca o alvo (+15% de dano nele) e você ganha 6 de escudo.</td></tr>
+  <tr><td class="nv">10</td><td><span class="tag violeta">Violeta</span>Maldição</td><td>2 de energia, 1 a 4. 2 doses de veneno e corrosão (+10% de dano recebido por 2 turnos).</td></tr>
+  <tr><td class="nv">12</td><td><span class="tag neutra">neutra</span>Muralha</td><td>3 de energia, em si. Escudo de 12 a 16 até o seu próximo turno.</td></tr>
+  <tr><td class="nv">14</td><td><span class="tag rubro">Rubro</span>Pacto de sangue</td><td>3 de energia, em si. Escudo de 10 a 14. 30% do que ele absorver vira cura no seu próximo golpe.</td></tr>
+  <tr><td class="nv">16</td><td><span class="tag anil">Anil</span>Ressaca</td><td>2 de energia, 1 a 4. Puxa o alvo 2 casas e ele perde 2 de energia.</td></tr>
+  <tr><td class="nv">18</td><td><span class="tag aureo">Áureo</span>Sol partido</td><td>5 de energia, em volta. 8 a 11 de dano em todos ao redor e 8 de escudo em você.</td></tr>
+  <tr><td class="nv">20</td><td><span class="tag violeta">Violeta</span>Prisão do vazio</td><td>5 de energia, 1 a 3. O alvo some e perde o turno, e volta com 10 de dano. Recarga de 3 turnos.</td></tr>
+</table>
+<h3 style="margin-top: 22px">Nível 20: Vanguarda</h3>
+<table>
+  <tr><td style="width: 220px"><span class="tag neutra">passiva</span>Linha de frente</td><td>Recebe 10% menos dano quando está ao lado de um inimigo.</td></tr>
+  <tr><td><span class="tag rubro">Rubro</span>Rastro de brasas</td><td>4 de energia, 2 a 4 em linha. Corre até o alvo, 8 a 11 de dano e deixa chamas no caminho por 2 turnos.</td></tr>
+  <tr><td><span class="tag anil">Anil</span>Arrebentação</td><td>4 de energia, 2 a 4 em linha. Corre até o alvo, 8 a 11 de dano e empurra 1.</td></tr>
+  <tr><td><span class="tag aureo">Áureo</span>Avanço consagrado</td><td>4 de energia, 2 a 4 em linha. Corre até o alvo, 7 a 10 de dano e cura 6.</td></tr>
+  <tr><td><span class="tag violeta">Violeta</span>Golpe do eclipse</td><td>3 de energia, alcance 1. 7 a 10 de dano e troca de lugar com o alvo.</td></tr>
+</table>
+<h3 style="margin-top: 22px">Nível 40: Colosso</h3>
+<table>
+  <tr><td style="width: 220px"><span class="tag neutra">passiva</span>Inabalável</td><td>+20% de vida máxima e não pode ser empurrado nem puxado.</td></tr>
+  <tr><td><span class="tag rubro">Rubro</span>Execução</td><td>5 de energia e 8 de vida, alcance 1. 14 a 18 de dano, +50% contra alvo abaixo de 30% de vida.</td></tr>
+  <tr><td><span class="tag anil">Anil</span>Congelar</td><td>4 de energia, 1 a 3. 6 a 9 de dano e o alvo perde o próximo turno. Recarga de 3 turnos.</td></tr>
+  <tr><td><span class="tag aureo">Áureo</span>Muralha viva</td><td>4 de energia, em si. Regenera 8 de vida no começo dos seus próximos 3 turnos.</td></tr>
+  <tr><td><span class="tag violeta">Violeta</span>Véu</td><td>3 de energia, em si. Escudo de 10 a 14 e devolve 50% do dano que receber de perto até o seu próximo turno.</td></tr>
+</table>
+
+<h2>O que muda no que já existe</h2>
+<ul class="sans">
+  <li>Sai a ideia de "uma subclasse por cor" que coloquei no combate (ela ainda não foi publicada). Fica o motor de efeitos: brasas, veneno, congelar, teleporte, chão em chamas e o resto.</li>
+  <li>As habilidades que eu já desenhei entram nos kits das classes, reorganizadas nas 4 cores.</li>
+  <li>Os veios, as receitas, o visual dos personagens e os monstros passam de 6 para 4 cores.</li>
+  <li>Entram o menu de 6 habilidades ativas e o nível máximo 50.</li>
+</ul>
+</main></body></html>

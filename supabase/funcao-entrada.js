@@ -2,9 +2,12 @@
 // Confere quem está pedindo, carrega o personagem do banco, executa a ação
 // com as MESMAS regras do jogo e grava o resultado. O navegador nunca grava progresso.
 
-const MAPA = gerarMapa();
-const LISTA_MONSTROS = listaMonstros(MAPA);
-const LISTA_VEIOS = listaVeios(MAPA);
+// todas as regiões do mundo, montadas uma vez
+const ZONAS_DADOS = {};
+for (const id of Object.keys(ZONAS)) {
+  const mapa = gerarZona(id).mapa;
+  ZONAS_DADOS[id] = { mapa, monstros: listaMonstros(mapa, id), veios: listaVeios(mapa, id) };
+}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -33,13 +36,17 @@ Deno.serve(async (req) => {
     const user = auth?.user;
     if (!user) return responder({ erro: 'Sessão expirada. Entre de novo.' }, 401);
 
-    const { acao, dados } = await req.json();
-    const { data: linha, error: erroLer } = await admin.from('personagens').select('*').eq('user_id', user.id).single();
+    const { acao, dados, personagem: pid } = await req.json();
+    // a conta pode ter até 2 personagens: usa o escolhido no lobby (sempre da própria conta)
+    let consulta = admin.from('personagens').select('*').eq('user_id', user.id);
+    if (pid) consulta = consulta.eq('id', pid);
+    const { data: linhas, error: erroLer } = await consulta.order('criado_em').limit(1);
+    const linha = linhas && linhas[0];
     if (erroLer || !linha) return responder({ erro: 'Personagem não encontrado.' }, 404);
 
     const p = REGRAS.normalizar(linha);
     const r = ACOES.executar(p, acao, dados || {}, {
-      mapa: MAPA, monstros: LISTA_MONSTROS, veios: LISTA_VEIOS,
+      zonas: ZONAS_DADOS,
       agora: Date.now(), rnd: Math.random,
       novaSemente: () => crypto.getRandomValues(new Uint32Array(1))[0],
     });
@@ -47,7 +54,7 @@ Deno.serve(async (req) => {
 
     const atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
-    const { error: erroGravar } = await admin.from('personagens').update(atualizar).eq('user_id', user.id);
+    const { error: erroGravar } = await admin.from('personagens').update(atualizar).eq('id', linha.id).eq('user_id', user.id);
     if (erroGravar) return responder({ erro: 'Não consegui salvar: ' + erroGravar.message }, 500);
 
     return responder({ personagem: atualizar, resposta: r.resposta });
