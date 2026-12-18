@@ -330,7 +330,7 @@ class CenaMundo extends Phaser.Scene {
   criarJogador() {
     this.pos = this.casaLivre(this.personagem.x, this.personagem.y);
     const p = isoParaTela(this.pos.x, this.pos.y);
-    this.jogador = this.add.image(p.x, p.y + 6, 'jogador_' + this.personagem.classe).setOrigin(0.5, 1);
+    this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem));
     this.jogador.setDepth(this.pos.x + this.pos.y + 0.5);
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
     this.andando = false;
@@ -479,6 +479,10 @@ class CenaMundo extends Phaser.Scene {
   // O progresso agora é gravado pelo servidor. Aqui só avisamos os outros jogadores do nível.
   salvarProgresso() {
     this.rede?.atualizarNivel(this.personagem.nivel);
+    // a cor principal muda o visual do personagem (para mim e para os outros)
+    const cor = VISUAL.corPrincipal(this.personagem);
+    VISUAL.trocarCor(this, this.jogador, cor);
+    this.rede?.atualizarCor?.(cor);
     window.dispatchEvent(new CustomEvent('personagem-mudou', { detail: this.personagem }));
   }
 
@@ -496,6 +500,7 @@ class CenaMundo extends Phaser.Scene {
       const o = this.outros.get(id);
       // Corrige a posição quando ele para, se algum passo se perdeu
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
+      if (o && d.cor && o.sprite.visual && o.sprite.visual.cor !== d.cor) VISUAL.trocarCor(this, o.sprite, d.cor);
     });
     this.rede.parou(this.pos.x, this.pos.y);
   }
@@ -504,8 +509,8 @@ class CenaMundo extends Phaser.Scene {
     if (this.outros.has(id)) return;
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
-    const textura = CORES_CLASSE[d.classe] ? 'jogador_' + d.classe : 'jogador_lamina';
-    const sprite = this.add.image(p.x, p.y + 6, textura).setOrigin(0.5, 1).setDepth(pos.x + pos.y + 0.4);
+    const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
+    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro').setDepth(pos.x + pos.y + 0.4);
     const nome = this.criarRotulo((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
     this.outros.set(id, { sprite, nome, pos, fila: [], andando: false });
     this.atualizarOnline();
@@ -529,12 +534,12 @@ class CenaMundo extends Phaser.Scene {
 
   andarOutro(o) {
     const prox = o.fila.shift();
-    if (!prox) { o.andando = false; return; }
+    if (!prox) { o.andando = false; VISUAL.parar(o.sprite); return; }
     o.andando = true;
     const atual = isoParaTela(o.pos.x, o.pos.y);
     const destino = isoParaTela(prox.x, prox.y);
     const longe = Math.max(Math.abs(prox.x - o.pos.x), Math.abs(prox.y - o.pos.y)) > 1;
-    o.sprite.setFlipX(destino.x < atual.x);
+    VISUAL.andar(o.sprite, destino.x - atual.x, destino.y - atual.y);
     o.pos = prox;
     o.sprite.setDepth(prox.x + prox.y + 0.4);
     // Se acumulou passos (aba em segundo plano, rede lenta), anda mais rápido para alcançar
@@ -622,6 +627,7 @@ class CenaMundo extends Phaser.Scene {
   andarPeloTeclado() {
     if (this.pararPendente && !this.andando && !this.teclas?.size) {
       this.pararPendente = false;
+      VISUAL.parar(this.jogador);
       this.rede?.parou(this.pos.x, this.pos.y);
     }
     if (!this.teclas || !this.teclas.size || this.andando || this.emCombate) return;
@@ -668,6 +674,7 @@ class CenaMundo extends Phaser.Scene {
       this.marcasCaminho.clear(true, true);
       // Segurando tecla: o próximo passo vem logo, então só avisa a rede quando soltar
       if (this.teclas?.size) { this.pararPendente = true; return; }
+      VISUAL.parar(this.jogador);
       this.rede?.parou(this.pos.x, this.pos.y);
       // Chegou ao lado do monstro escolhido: começa a luta
       const m = this.alvoCombate;
@@ -682,7 +689,7 @@ class CenaMundo extends Phaser.Scene {
     const telaAtual = isoParaTela(this.pos.x, this.pos.y);
     const telaProx = isoParaTela(prox.x, prox.y);
     const diagonal = prox.x !== this.pos.x && prox.y !== this.pos.y;
-    if (telaProx.x !== telaAtual.x) this.jogador.setFlipX(telaProx.x < telaAtual.x);
+    VISUAL.andar(this.jogador, telaProx.x - telaAtual.x, telaProx.y - telaAtual.y);
 
     this.pos = prox;
     this.jogador.setDepth(prox.x + prox.y + 0.5);
@@ -698,8 +705,6 @@ class CenaMundo extends Phaser.Scene {
       duration: diagonal ? STEP_MS * 1.4 : STEP_MS,
       onComplete: () => this.darPasso(),
     });
-    // Pulinho de caminhada
-    this.tweens.add({ targets: this.jogador, scaleY: 0.92, duration: STEP_MS / 2, yoyo: true });
   }
 }
 

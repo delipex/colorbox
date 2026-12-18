@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>COLORBOX: equipamentos</title>
+<style>
+  body { margin: 0; background: #17161a; color: #e4ddd0; font: 15px/1.5 Georgia, serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 24px 60px; }
+  h1 { font-weight: normal; font-size: 28px; margin: 0 0 4px; } h2 { font-weight: normal; font-size: 20px; margin: 34px 0 10px; border-bottom: 1px solid #2e2c33; padding-bottom: 6px; }
+  .suave { color: #9b9488; font-family: system-ui, sans-serif; font-size: 13px; }
+  .fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  figure { margin: 0; text-align: center; font-family: system-ui, sans-serif; font-size: 12px; color: #9b9488; width: 150px; }
+  figure img { image-rendering: pixelated; background: radial-gradient(ellipse at 50% 85%, #3a3a32 0%, #262529 70%); border-radius: 3px; display: block; margin: 0 auto 4px; }
+  .item img { width: 128px; height: 192px; } .dir figure { width: 104px; } .dir img { width: 96px; height: 144px; }
+  .nivel { display: inline-block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; margin-top: 3px; }
+  .comum { background: #2e2c33; color: #b8b0a2; } .épico { background: #3a2a4a; color: #d0b0f0; } .colossal { background: #4a2a1e; color: #f0b080; }
+  .conj { background: #1f1e23; border: 1px solid #2e2c33; border-radius: 4px; padding: 14px 16px; margin-top: 14px; }
+</style></head><body><main>
+<p class="suave">COLORBOX · equipamentos em peças · <a href="../boneco3d/classes.html" style="color:#c8ab62">classes</a> · <a href="../identidade.html" style="color:#c8ab62">identidade das cores</a></p>
+<h1>Equipamentos</h1>
+<p class="suave">Cada peça aparece sozinha sobre a base do corpo, numa cor de exemplo. Qualquer peça pode ser feita em qualquer cor. Níveis: comum, épico e colossal.</p>
+<h2>Conjuntos épicos, 8 direções</h2>
+<div id="conjuntos"></div>
+<div id="espacos"></div>
+<h2>Base do corpo</h2>
+<div class="fila dir" id="base"></div>
+</main>
+<script src="dados.js"></script>
+<script>
+  const E = window.EQUIP, D = ['N','NE','E','SE','S','SW','W','NW'];
+  const dirs = pre => `<div class="fila dir">${D.map(d => `<figure><img src="${pre}-${d}.png" alt="${d}">${d}</figure>`).join('')}</div>`;
+  document.getElementById('conjuntos').innerHTML = Object.entries(E.CONJUNTOS).map(([k, c]) => `<div class="conj"><b style="font-weight:normal;font-size:18px">${c.nome}</b> <span class="suave">· ${c.desc}</span>${dirs('conjunto-' + k)}</div>`).join('');
+  document.getElementById('base').innerHTML = D.map(d => `<figure><img src="base-${d}.png" alt="base ${d}">${d}</figure>`).join('');
+  document.getElementById('espacos').innerHTML = E.ORDEM_ESPACOS.map(esp => `<h2>${E.NOME_ESPACO[esp]}</h2><div class="fila item">` +
+    E.catalogo.filter(i => i.esp === esp).map(i => `<figure><img src="item-${i.id}.png" alt="${i.nome}">${i.nome}<br><span style="color:${E.CORES[i.cor].brilho}">${E.CORES[i.cor].nome}</span> <span class="nivel ${i.nivel}">${i.nivel}</span></figure>`).join('') + '</div>').join('');
+</script></body></html>

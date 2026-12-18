@@ -1,0 +1,104 @@
+// COLORBOX: personagens animados em 8 direções.
+// O visual vem da classe (kit inicial) e da cor principal do jogador. A folha de sprites é desenhada
+// por src/boneco.js num Worker e guardada; enquanto não fica pronta, aparece a silhueta provisória.
+
+const VISUAL = (() => {
+  const { DIRS, FASES, DIM } = BONECO;
+  const NQ = FASES.length;             // quadros por direção (parado + andar)
+  const ESCALA = 0.8;                  // tamanho do boneco no mapa
+  const ORIGEM_Y = (DIM.CY + 21 * Math.cos(Math.PI / 6) / DIM.ESC + 4) / DIM.H; // pés 4 px acima da âncora
+  const pendentes = new Map();         // chave → Promise
+  let worker = null, seq = 0;
+  const espera = new Map();            // id → resolve
+
+  function iniciarWorker() {
+    if (worker || typeof Worker === 'undefined') return worker;
+    try {
+      worker = new Worker('src/boneco-worker.js');
+      worker.onmessage = (ev) => { const r = espera.get(ev.data.id); espera.delete(ev.data.id); if (r) r(ev.data); };
+    } catch (e) { worker = null; }
+    return worker;
+  }
+  function desenhar(visual) {
+    const w = iniciarWorker();
+    if (!w) { const f = BONECO.folha(visual); return Promise.resolve({ w: f.w, h: f.h, data: f.data }); }
+    return new Promise((ok) => { const id = ++seq; espera.set(id, ok); w.postMessage({ id, visual }); });
+  }
+
+  function corPrincipal(p) {
+    try { return REGRAS.atributos(p).primaria || 'neutro'; } catch (e) { return 'neutro'; }
+  }
+  const chave = (classe, cor) => `bon_${classe}_${cor}`;
+
+  // garante a textura e as animações de uma combinação classe + cor
+  function garantir(cena, classe, cor) {
+    const k = chave(classe, cor);
+    if (cena.textures.exists(k)) return Promise.resolve(k);
+    if (pendentes.has(k)) return pendentes.get(k);
+    const pr = desenhar(BONECO.visualDaClasse(classe, cor)).then((r) => {
+      if (r.erro || cena.textures.exists(k)) return k;
+      const canvas = document.createElement('canvas');
+      canvas.width = r.w; canvas.height = r.h;
+      canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data), r.w, r.h), 0, 0);
+      const tex = cena.textures.addCanvas(k, canvas);
+      DIRS.forEach((d, lin) => FASES.forEach((_, col) => tex.add(lin * NQ + col, 0, col * DIM.W, lin * DIM.H, DIM.W, DIM.H)));
+      DIRS.forEach((d, lin) => {
+        cena.anims.create({ key: `${k}_andar_${d}`, frames: [1, 2, 3, 4].map(c => ({ key: k, frame: lin * NQ + c })), frameRate: 9, repeat: -1 });
+      });
+      return k;
+    });
+    pendentes.set(k, pr);
+    return pr;
+  }
+
+  // cria o sprite: começa com a silhueta antiga e troca quando a folha fica pronta
+  function criar(cena, x, y, classe, cor, dir = 'S') {
+    const provisoria = cena.textures.exists('jogador_' + classe) ? 'jogador_' + classe : 'jogador_lamina';
+    const s = cena.add.sprite(x, y, provisoria).setOrigin(0.5, 1);
+    s.visual = { classe, cor, dir, chave: null, andando: false };
+    garantir(cena, classe, cor).then((k) => {
+      if (!s.scene || s.visual.cor !== cor || !cena.textures.exists(k)) return;
+      s.visual.chave = k;
+      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
+      aplicar(s);
+    });
+    return s;
+  }
+  function aplicar(s) {
+    const v = s.visual; if (!v.chave) return;
+    const lin = DIRS.indexOf(v.dir);
+    if (v.andando) s.play(`${v.chave}_andar_${v.dir}`, true);
+    else { s.stop(); s.setFrame(lin * NQ); }
+  }
+  // direção a partir do deslocamento na tela
+  const ANG = { E: 0, SE: 26.57, S: 90, SW: 153.43, W: 180, NW: -153.43, N: -90, NE: -26.57 };
+  function direcao(dx, dy) {
+    if (!dx && !dy) return null;
+    const a = Math.atan2(dy, dx) * 180 / Math.PI;
+    let melhor = 'S', md = 1e9;
+    for (const [d, g] of Object.entries(ANG)) { let df = Math.abs(a - g); if (df > 180) df = 360 - df; if (df < md) { md = df; melhor = d; } }
+    return melhor;
+  }
+  function andar(s, dx, dy) {
+    const d = direcao(dx, dy);
+    if (d) s.visual.dir = d;
+    const mudou = !s.visual.andando || (s.anims.currentAnim && !s.anims.currentAnim.key.endsWith('_' + s.visual.dir));
+    s.visual.andando = true;
+    if (mudou) aplicar(s);
+  }
+  function parar(s) { s.visual.andando = false; aplicar(s); }
+  function virar(s, dx, dy) { const d = direcao(dx, dy); if (d) { s.visual.dir = d; aplicar(s); } }
+  // troca a cor (ex.: o jogador investiu na primeira cor)
+  function trocarCor(cena, s, cor) {
+    if (s.visual.cor === cor) return;
+    s.visual.cor = cor;
+    garantir(cena, s.visual.classe, cor).then((k) => {
+      if (!s.scene || s.visual.cor !== cor) return;
+      s.visual.chave = k;
+      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
+      aplicar(s);
+    });
+  }
+
+  return { corPrincipal, garantir, criar, andar, parar, virar, trocarCor, direcao };
+})();

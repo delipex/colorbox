@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>COLORBOX: classes e subclasses</title>
+<style>
+  body { margin: 0; background: #17161a; color: #e4ddd0; font: 15px/1.5 Georgia, serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 36px 24px 60px; }
+  h1 { font-weight: normal; font-size: 30px; margin: 0 0 4px; }
+  h2 { font-weight: normal; font-size: 22px; margin: 40px 0 12px; border-bottom: 1px solid #2e2c33; padding-bottom: 6px; }
+  .suave { color: #9b9488; font-family: system-ui, sans-serif; font-size: 13px; }
+  .linha { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+  .card { background: #1f1e23; border: 1px solid #2e2c33; border-top: 3px solid var(--c); border-radius: 4px; padding: 10px 8px 12px; text-align: center; cursor: pointer; }
+  .card .chao { background: radial-gradient(ellipse at 50% 85%, #3a3a32 0%, #262529 70%); border-radius: 3px; }
+  .card img { width: 128px; height: 192px; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .card b { display: block; font-weight: normal; font-size: 15.5px; margin-top: 6px; }
+  .card span { font-family: system-ui, sans-serif; font-size: 12px; color: var(--c); }
+  .dirs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .dirs figure { margin: 0; text-align: center; font-family: system-ui, sans-serif; font-size: 11px; color: #9b9488; }
+  .dirs img { width: 96px; height: 144px; image-rendering: pixelated; background: #262529; border-radius: 3px; display: block; }
+  #detalhe { background: #1f1e23; border: 1px solid #2e2c33; border-radius: 4px; padding: 14px 16px; margin-top: 16px; }
+</style></head>
+<body><main>
+  <p class="suave">COLORBOX · classes e subclasses · arte gerada por boneco 3D convertido em pixel · <a href="../identidade.html" style="color:#c8ab62">identidade das cores e o que cada subclasse faz</a></p>
+  <h1>Classes e subclasses</h1>
+  <p class="suave">Cada personagem gira pelas 8 direções. Clique numa subclasse para ver as 8 direções lado a lado. Tamanho real no jogo: 44 × 76 pixels.</p>
+  <div id="detalhe"></div>
+  <div id="lista"></div>
+</main>
+<script src="dados.js"></script>
+<script>
+  const { CORES, SUBCLASSES } = window.DADOS;
+  const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+  const lista = document.getElementById('lista');
+  const imgs = [];
+  for (const [classe, sub] of Object.entries(SUBCLASSES)) {
+    let h = `<h2>${sub.nome}</h2><div class="linha">`;
+    for (const [cor, C] of Object.entries(CORES)) {
+      h += `<div class="card" style="--c:${C.brilho}" data-classe="${classe}" data-cor="${cor}"><div class="chao"><img data-base="${classe}-${cor}" src="${classe}-${cor}-S.png" alt="${sub[cor]}, ${sub.nome} ${C.nome}"></div><b>${sub[cor]}</b><span>${sub.nome} ${C.nome}</span></div>`;
+    }
+    lista.insertAdjacentHTML('beforeend', h + '</div>');
+  }
+  let passo = 0;
+  setInterval(() => { passo = (passo + 1) % 8; document.querySelectorAll('#lista img').forEach(i => i.src = `${i.dataset.base}-${DIRS[passo]}.png`); }, 700);
+  function detalhe(classe, cor) {
+    const sub = SUBCLASSES[classe], C = CORES[cor];
+    document.getElementById('detalhe').innerHTML = `<b style="font-weight:normal;font-size:18px">${sub[cor]}</b> <span class="suave">· ${sub.nome} ${C.nome} · 8 direções (SW, W e NW são espelhadas)</span><div class="dirs">` +
+      ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => `<figure><img src="${classe}-${cor}-${d}.png" alt="${d}">${d}</figure>`).join('') + '</div>';
+  }
+  document.querySelectorAll('.card').forEach(c => c.onclick = () => detalhe(c.dataset.classe, c.dataset.cor));
+  detalhe('guardiao', 'rubro');
+</script>
+</body></html>

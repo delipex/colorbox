@@ -29,7 +29,7 @@ class CenaCombate extends Phaser.Scene {
     }
     const j = e.atores.jogador, m = e.atores.monstro;
     this.sprites = {
-      jogador: this.add.image(0, 0, 'jogador_' + j.classe).setOrigin(0.5, 1),
+      jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro'),
       monstro: this.add.image(0, 0, TEXTURA_MONSTRO[m.tipo]).setOrigin(0.5, 1).setFlipX(true)
         .setScale(m.tipo === 'grande' ? 1.6 : 1).setTint(m.tipo === 'grande' ? 0x9a9aa2 : 0xffffff),
     };
@@ -38,6 +38,7 @@ class CenaCombate extends Phaser.Scene {
       monstro: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
     };
     this.posicionar('jogador'); this.posicionar('monstro');
+    VISUAL.virar(this.sprites.jogador, this.sprites.monstro.x - this.sprites.jogador.x, this.sprites.monstro.y - this.sprites.jogador.y);
     this.realces = this.add.group();
 
     const meio = isoParaTela((e.tamanho - 1) / 2, (e.tamanho - 1) / 2);
@@ -271,12 +272,14 @@ class CenaCombate extends Phaser.Scene {
     const s = this.sprites[id];
     for (const passo of passos) {
       const p = isoParaTela(passo.x, passo.y);
-      if (p.x !== s.x) s.setFlipX(p.x < s.x);
+      if (s.visual) VISUAL.andar(s, p.x - s.x, p.y - s.y);
+      else if (p.x !== s.x) s.setFlipX(p.x < s.x);
       s.setDepth(passo.x + passo.y + 0.5);
       this.escudos[id].setDepth(passo.x + passo.y + 0.6);
       await this.tween({ targets: [s], x: p.x, y: p.y + 6, duration: dur,
         onUpdate: () => this.escudos[id].setPosition(s.x, s.y - 22) });
     }
+    if (s.visual) VISUAL.parar(s);
   }
 
   async animar(ev) {

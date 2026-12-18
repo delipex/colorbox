@@ -4,7 +4,8 @@
 function criarRede(sb, userId, personagem) {
   const jogadores = new Map(); // id → { nome, classe, x, y }
   const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null };
-  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y };
+  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y,
+    cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
 
   const canal = sb.channel('mundo', {
@@ -69,6 +70,12 @@ function criarRede(sb, userId, personagem) {
     atualizarNivel(nivel) {
       if (meusDados.nivel === nivel) return;
       meusDados = { ...meusDados, nivel };
+      canal.track(meusDados);
+    },
+    // cor principal: muda o visual que os outros veem
+    atualizarCor(cor) {
+      if (meusDados.cor === cor) return;
+      meusDados = { ...meusDados, cor };
       canal.track(meusDados);
     },
     async sair() {

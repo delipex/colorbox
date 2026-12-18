@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COLORBOX: identidade das cores</title>
+<style>
+  :root { --fundo: #141317; --painel: #1d1c21; --linha: #2e2c33; --texto: #e4ddd0; --suave: #9b9488; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.55 Georgia, 'Times New Roman', serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 28px 80px; }
+  h1 { font-size: 34px; font-weight: normal; letter-spacing: 0.02em; margin: 0 0 6px; }
+  h2 { font-size: 22px; font-weight: normal; margin: 56px 0 8px; border-bottom: 1px solid var(--linha); padding-bottom: 8px; }
+  h3 { font-size: 19px; font-weight: normal; margin: 0; }
+  p { margin: 8px 0; }
+  .suave { color: var(--suave); }
+  .sans { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 13.5px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 18px; }
+  .cor { background: var(--painel); border: 1px solid var(--linha); border-left: 4px solid var(--acento); padding: 18px 20px; border-radius: 4px; }
+  .cor .titulo { display: flex; align-items: baseline; gap: 10px; }
+  .cor .epiteto { color: var(--acento); font-style: italic; }
+  .paleta { display: flex; margin: 12px 0 10px; height: 26px; border-radius: 3px; overflow: hidden; }
+  .paleta span { flex: 1; }
+  dl { margin: 6px 0 0; display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; }
+  dt { color: var(--suave); font-family: system-ui, sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+  dd { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-family: system-ui, sans-serif; font-size: 13px; }
+  th, td { border: 1px solid var(--linha); padding: 10px; vertical-align: top; text-align: left; }
+  th { background: var(--painel); font-weight: 600; }
+  td b { display: block; font-family: Georgia, serif; font-weight: normal; font-size: 14.5px; margin-bottom: 3px; }
+  td.cl { background: var(--painel); width: 110px; }
+  .opostos { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .par { background: var(--painel); border: 1px solid var(--linha); padding: 12px 16px; border-radius: 4px; }
+  .neutros { display: flex; gap: 0; height: 34px; max-width: 520px; border-radius: 3px; overflow: hidden; margin: 12px 0; }
+  .neutros span { flex: 1; }
+  ul { padding-left: 20px; margin: 8px 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="sans suave">COLORBOX · proposta de conceito para aprovação · nada foi aplicado ao jogo</p>
+  <h1>As seis cores</h1>
+  <p class="suave" style="max-width: 760px">O Reino perdeu as cores. O que restou dela está presa nos cristais e em quem tem coragem de carregá-la. Cada cor é uma força com temperamento próprio: tem um tema, um jeito de lutar, um símbolo e materiais que aparecem no equipamento. A cor que o jogador escolhe muda como a classe joga, não só os números.</p>
+
+  <h2>Identidade de cada cor</h2>
+  <div class="grade">
+
+    <div class="cor" style="--acento:#b8423c">
+      <div class="titulo"><h3>Rubro</h3><span class="epiteto">a cor do sangue</span></div>
+      <div class="paleta"><span style="background:#3a1416"></span><span style="background:#5a1f24"></span><span style="background:#8c2f33"></span><span style="background:#b4553f"></span><span style="background:#c9705a"></span></div>
+      <dl>
+        <dt>Tema</dt><dd>Sacrifício e fome. Poder pago com a própria vida.</dd>
+        <dt>Mecânica</dt><dd>Roubo de vida, sangramento que acumula e golpes mais fortes quando você está ferido. Alto risco, alta recompensa.</dd>
+        <dt>Símbolo</dt><dd>Um cálice rachado.</dd>
+        <dt>Materiais</dt><dd>Ferro escurecido, couro curtido, faixas vermelho-sangue, marcas de cicatriz.</dd>
+      </dl>
+    </div>
+
+    <div class="cor" style="--acento:#d08a3a">
+      <div class="titulo"><h3>Âmbar</h3><span class="epiteto">a cor da brasa</span></div>
+      <div class="paleta"><span style="background:#2e1a0e"></span><span style="background:#4a2a14"></span><span style="background:#8a4a1c"></span><span style="background:#c0702a"></span><span style="background:#e0a050"></span></div>
+      <dl>
+        <dt>Tema</dt><dd>Consumo e explosão. Tudo queima, inclusive quem usa.</dd>
+        <dt>Mecânica</dt><dd>Cada golpe deixa brasas no alvo. Ao juntar o bastante, elas explodem em área. Também incendeia casas do mapa por alguns turnos.</dd>
+        <dt>Símbolo</dt><dd>Uma brasa dentro de um losango.</dd>
+        <dt>Materiais</dt><dd>Bronze chamuscado, fuligem, couro queimado, fendas que brilham por dentro.</dd>
+      </dl>
+    </div>
+
+    <div class="cor" style="--acento:#c8ab62">
+      <div class="titulo"><h3>Áureo</h3><span class="epiteto">a cor da coroa</span></div>
+      <div class="paleta"><span style="background:#2a2416"></span><span style="background:#4a3e24"></span><span style="background:#8a7238"></span><span style="background:#c2a25a"></span><span style="background:#e2d2a0"></span></div>
+      <dl>
+        <dt>Tema</dt><dd>Ordem, juramento e proteção. A luz que exige obediência.</dd>
+        <dt>Mecânica</dt><dd>Escudos, curas e juramentos: marcar um aliado para protegê-lo ou um inimigo para julgá-lo, com dano extra no marcado.</dd>
+        <dt>Símbolo</dt><dd>Um sol partido ao meio.</dd>
+        <dt>Materiais</dt><dd>Latão gasto, tecido marfim, selos de cera, inscrições em placas.</dd>
+      </dl>
+    </div>
+
+    <div class="cor" style="--acento:#7fa88c">
+      <div class="titulo"><h3>Verdete</h3><span class="epiteto">a cor da pátina</span></div>
+      <div class="paleta"><span style="background:#142420"></span><span style="background:#1f3a32"></span><span style="background:#3c6a58"></span><span style="background:#6f9a7e"></span><span style="background:#a6c4a2"></span></div>
+      <dl>
+        <dt>Tema</dt><dd>Tempo, corrosão e persistência. O que apodrece também cresce.</dd>
+        <dt>Mecânica</dt><dd>Veneno que acumula e corrói a resistência do alvo, regeneração a cada turno e espinhos que devolvem dano. Vence pelo desgaste.</dd>
+        <dt>Símbolo</dt><dd>Uma folha comida pela ferrugem.</dd>
+        <dt>Materiais</dt><dd>Cobre oxidado, musgo, madeira velha, frascos e raízes.</dd>
+      </dl>
+    </div>
+
+    <div class="cor" style="--acento:#6a8cc0">
+      <div class="titulo"><h3>Anil</h3><span class="epiteto">a cor do abismo</span></div>
+      <div class="paleta"><span style="background:#0e1428"></span><span style="background:#141c38"></span><span style="background:#24355e"></span><span style="background:#4a6290"></span><span style="background:#8fb0d0"></span></div>
+      <dl>
+        <dt>Tema</dt><dd>Frio, maré e controle. A calma que afoga.</dd>
+        <dt>Mecânica</dt><dd>Empurrar, puxar, congelar (tirar energia do alvo) e mudar o terreno com água e gelo. Quem domina o posicionamento domina a luta.</dd>
+        <dt>Símbolo</dt><dd>Uma onda dentro de um círculo fechado.</dd>
+        <dt>Materiais</dt><dd>Aço frio, couro encerado, cordas, conchas e gelo.</dd>
+      </dl>
+    </div>
+
+    <div class="cor" style="--acento:#9a7ab8">
+      <div class="titulo"><h3>Violeta</h3><span class="epiteto">a cor do vazio</span></div>
+      <div class="paleta"><span style="background:#120c18"></span><span style="background:#1e1428"></span><span style="background:#3e2a52"></span><span style="background:#6a4c80"></span><span style="background:#a68cc0"></span></div>
+      <dl>
+        <dt>Tema</dt><dd>Engano, maldição e o que não deveria existir.</dd>
+        <dt>Mecânica</dt><dd>Teleporte e troca de lugar, maldições, roubo dos efeitos bons do inimigo e cópias ilusórias. Imprevisível.</dd>
+        <dt>Símbolo</dt><dd>Um olho fechado sob uma lua negra.</dd>
+        <dt>Materiais</dt><dd>Tecido escuro, prata escurecida, véus e runas que somem quando você olha.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 26px">Opostos</h3>
+  <p class="suave sans" style="margin-top: 4px">Monstros e chefes têm uma cor. A cor oposta causa mais dano neles, a mesma cor causa menos. Os pares agora têm sentido de história.</p>
+  <div class="opostos sans">
+    <div class="par"><b style="color:#c9705a">Rubro</b> × <b style="color:#a6c4a2">Verdete</b>: o sangue vivo contra a decomposição</div>
+    <div class="par"><b style="color:#e0a050">Âmbar</b> × <b style="color:#8fb0d0">Anil</b>: a brasa contra o abismo frio</div>
+    <div class="par"><b style="color:#e2d2a0">Áureo</b> × <b style="color:#a68cc0">Violeta</b>: a ordem contra o vazio</div>
+  </div>
+
+  <h2>Cor × classe: como cada combinação joga</h2>
+  <p class="suave" style="max-width: 820px">A classe define o papel (quem segura a linha, quem corta, quem atira, quem tece magia). A cor principal muda o comportamento das habilidades da classe. A segunda cor, se houver, entra como um efeito passivo mais fraco. Cada combinação tem um título próprio.</p>
+  <table>
+    <tr><th></th><th>Rubro</th><th>Âmbar</th><th>Áureo</th><th>Verdete</th><th>Anil</th><th>Violeta</th></tr>
+    <tr><td class="cl"><b>Guardião</b>segura a linha</td>
+      <td><b>Carrasco</b>Paga vida para bater mais forte. A Muralha devolve parte do dano absorvido como cura.</td>
+      <td><b>Fornalha</b>Quem o ataca corpo a corpo queima. A Investida deixa um rastro de brasas.</td>
+      <td><b>Baluarte</b>Põe a Muralha num aliado. O Desafio obriga o inimigo a atacá-lo.</td>
+      <td><b>Muro de Espinhos</b>Devolve parte do dano recebido e regenera um pouco por turno.</td>
+      <td><b>Quebra-mar</b>O Golpe de escudo empurra mais longe e congela o alvo.</td>
+      <td><b>Sentinela do Vazio</b>Troca de lugar com um aliado em perigo e absorve as maldições dele.</td></tr>
+    <tr><td class="cl"><b>Lâmina</b>dano de perto</td>
+      <td><b>Sanguinária</b>Cada corte rouba vida. O Sangrar acumula a cada golpe.</td>
+      <td><b>Incendiária</b>Os cortes deixam brasas. O Redemoinho detona todas de uma vez.</td>
+      <td><b>Juíza</b>Marca um alvo. Dano extra nele e execução abaixo de 25% de vida.</td>
+      <td><b>Peçonhenta</b>Veneno que acumula e corta a cura que o alvo recebe.</td>
+      <td><b>Lâmina da Maré</b>Puxa o alvo para perto. O Avanço deixa gelo que retarda.</td>
+      <td><b>Sombra</b>O Avanço vira teleporte para as costas do alvo, com crítico garantido.</td></tr>
+    <tr><td class="cl"><b>Atirador</b>dano à distância</td>
+      <td><b>Caçador</b>Flechas que fazem sangrar. Cura quando o alvo cai.</td>
+      <td><b>Artilheiro</b>Flechas incendiárias que deixam casas em chamas por 2 turnos.</td>
+      <td><b>Arauto</b>Flechas de luz que curam o aliado no caminho e revelam o que está escondido.</td>
+      <td><b>Armadilheiro</b>Planta armadilhas de veneno e espinhos nas casas.</td>
+      <td><b>Arpoador</b>O Tiro de impacto puxa ou empurra. Flechas congelantes.</td>
+      <td><b>Fantasma</b>Atira de uma cópia ilusória e pode trocar de lugar com ela.</td></tr>
+    <tr><td class="cl"><b>Tecelão</b>magia e suporte</td>
+      <td><b>Hemomante</b>Cura aliados gastando a própria vida. O Drenar fica mais forte.</td>
+      <td><b>Piromante</b>Fios de fogo em área. O maior dano do jogo, com risco de se queimar.</td>
+      <td><b>Sacerdote</b>Curas e escudos fortes. Pode reerguer um aliado uma vez por combate.</td>
+      <td><b>Druida da Pátina</b>Regeneração contínua no grupo e venenos lentos nos inimigos.</td>
+      <td><b>Maremante</b>Muda o terreno com água e gelo e reposiciona todo mundo.</td>
+      <td><b>Ilusionista</b>Maldições, roubo de efeitos bons e sombras invocadas.</td></tr>
+  </table>
+  <p class="suave sans">Continua valendo a regra atual: no máximo 2 cores por personagem e bônus quando as duas são vizinhas no círculo.</p>
+
+  <h2>Tom visual: adulto e sério</h2>
+  <ul>
+    <li><b>O mundo é desbotado.</b> Cinzas terrosos, névoa, pedra, madeira velha e ruínas. As cores fortes são raras e por isso chamam a atenção: cristais, magias e o equipamento de quem domina uma cor.</li>
+    <li><b>A cor entra como detalhe, não como pintura inteira.</b> Uns 15% do personagem: faixas, runas, o brilho da arma, veios na armadura. O resto são materiais escuros e gastos.</li>
+    <li><b>Nada de cores puras.</b> Cada cor tem sua própria paleta escura e terrosa (acima). O hexágono com as 6 cores sai. Cada cor ganha o próprio símbolo.</li>
+    <li><b>O personagem muda de visual com a cor.</b> O mesmo Guardião em Rubro e em Anil fica diferente nos materiais, no símbolo, no brilho e nos efeitos das magias.</li>
+    <li><b>Monstros com peso.</b> Os Desbotados são cascas cinzentas e ocas do que já foi gente e bicho. Os Tingidos são criaturas corrompidas por uma única cor, mais ferozes. Os chefes são Arautos de cada cor (por exemplo, o Colosso Rubro).</li>
+    <li><b>Cenários com história.</b> Vilas abandonadas, minas de cristal, florestas petrificadas e ruínas de templos de cada cor.</li>
+  </ul>
+  <p class="suave sans">Base neutra do mundo:</p>
+  <div class="neutros"><span style="background:#1b1a1f"></span><span style="background:#2c2a2b"></span><span style="background:#3a3834"></span><span style="background:#56514a"></span><span style="background:#6b6458"></span><span style="background:#857c6c"></span><span style="background:#a39a88"></span><span style="background:#d8cfbc"></span></div>
+
+  <h2>O que muda no jogo, se aprovado</h2>
+  <ul class="sans">
+    <li>As 6 cores ganham as mecânicas acima. Hoje elas só dão bônus numéricos (roubo de vida, crítico, cura, redução de dano, alcance e efeitos).</li>
+    <li>As 16 habilidades atuais passam a ter uma variação por cor.</li>
+    <li>Monstros ganham cor e as fraquezas pelos opostos.</li>
+    <li>A arte (personagens, monstros, mapa) passa para a paleta sóbria. Começa com um Guardião em duas cores para você comparar.</li>
+  </ul>
+</main>
+</body>
+</html>
