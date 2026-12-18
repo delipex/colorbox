@@ -1,0 +1,117 @@
+// COLORBOX — ações que mudam o progresso do personagem.
+// O MESMO código roda em dois lugares:
+//   • no servidor (Supabase Edge Function "jogo"), que é quem vale de verdade;
+//   • no navegador, só no modo offline de teste.
+// Assim o navegador nunca grava XP, itens ou níveis por conta própria.
+
+const ACOES = (() => {
+  const RECARGA_MONSTRO_MS = 40000;
+  const RECARGA_VEIO_MS = 90000;
+  const MAX_JOGADAS = 400;
+
+  // Colunas que o servidor grava no banco
+  const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor'];
+
+  // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
+  function refazerLuta(p, c, jogadas, mapa) {
+    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo);
+    const rnd = mulberry32(c.semente);
+    for (const j of jogadas.slice(0, MAX_JOGADAS)) {
+      if (e.fim) break;
+      if (j.a === 'm') REGRAS.mover(e, 'jogador', { x: j.x, y: j.y });
+      else if (j.a === 'h') REGRAS.usarHabilidade(e, 'jogador', j.id, { x: j.x, y: j.y }, rnd);
+      else if (j.a === 'p') {
+        if (e.vez !== 'jogador') continue;
+        REGRAS.passarTurno(e);
+        if (e.fim) break;
+        REGRAS.turnoMonstro(e, rnd);
+        if (e.fim) break;
+        REGRAS.passarTurno(e);
+      }
+    }
+    return { estado: e, rnd };
+  }
+
+  // ctx: { mapa, monstros, veios, agora, rnd, novaSemente }
+  function executar(p, acao, dados, ctx) {
+    const est = p.estado_servidor = p.estado_servidor || {};
+    est.monstros = est.monstros || {};
+    est.veios = est.veios || {};
+
+    switch (acao) {
+      case 'investir':
+        return REGRAS.investir(p, dados.matiz) ? { resposta: {} } : { erro: 'Não dá para investir nessa matiz.' };
+
+      case 'redistribuir':
+        REGRAS.redistribuir(p);
+        return { resposta: {} };
+
+      case 'equipar':
+        return REGRAS.equipar(p, dados.item) ? { resposta: {} } : { erro: 'Item não encontrado.' };
+
+      case 'desequipar':
+        if (!REGRAS.SLOTS[dados.slot]) return { erro: 'Espaço inválido.' };
+        REGRAS.desequipar(p, dados.slot);
+        return { resposta: {} };
+
+      case 'descartar':
+        REGRAS.descartar(p, dados.item);
+        return { resposta: {} };
+
+      case 'forjar': {
+        const r = REGRAS.forjar(p, dados.receita, ctx.rnd);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      case 'aprimorar': {
+        const r = REGRAS.aprimorar(p, dados.item);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      case 'minerar': {
+        const v = ctx.veios[dados.veio];
+        if (!v) return { erro: 'Veio não encontrado.' };
+        if (est.veios[dados.veio] && ctx.agora - est.veios[dados.veio] < RECARGA_VEIO_MS) {
+          return { erro: 'Esse veio ainda está vazio para você.' };
+        }
+        const r = REGRAS.minerar(p, v.tipo, ctx.rnd);
+        if (r.erro) return { erro: r.erro };
+        est.veios[dados.veio] = ctx.agora;
+        return { resposta: r };
+      }
+
+      case 'iniciarCombate': {
+        const m = ctx.monstros[dados.monstro];
+        if (!m) return { erro: 'Monstro não encontrado.' };
+        if (est.monstros[dados.monstro] && ctx.agora - est.monstros[dados.monstro] < RECARGA_MONSTRO_MS) {
+          return { erro: 'Esse monstro ainda não voltou.' };
+        }
+        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number(dados.centro?.x) || m.x)));
+        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number(dados.centro?.y) || m.y)));
+        const semente = ctx.novaSemente();
+        est.combate = { monstro: dados.monstro, tipo: m.tipo, centro: { x: cx, y: cy }, semente, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo } };
+      }
+
+      case 'finalizarCombate': {
+        const c = est.combate;
+        if (!c) return { erro: 'Nenhuma luta em andamento.' };
+        delete est.combate;
+        const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
+        const { estado, rnd } = refazerLuta(p, c, jogadas, ctx.mapa);
+        if (estado.fim !== 'vitoria') return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0 } };
+        const xp = REGRAS.MONSTROS[c.tipo].xp;
+        const drops = REGRAS.sortearDrops(c.tipo, rnd);
+        const subiu = REGRAS.ganharXp(p, xp);
+        for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
+        est.monstros[c.monstro] = ctx.agora;
+        return { resposta: { fim: 'vitoria', xp, drops, subiu } };
+      }
+
+      default:
+        return { erro: 'Ação desconhecida.' };
+    }
+  }
+
+  return { CAMPOS, RECARGA_MONSTRO_MS, RECARGA_VEIO_MS, executar, refazerLuta };
+})();

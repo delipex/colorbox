@@ -1,0 +1,34 @@
+// Ponte entre o jogo e o servidor.
+// Online: manda a ação para a Edge Function "jogo", que confere e grava no banco.
+// Offline (?offline): roda as mesmas ações aqui mesmo, só para testar.
+
+const SERVIDOR = {
+  contextoLocal(cena) {
+    if (!cena._listasLocais) cena._listasLocais = { monstros: listaMonstros(cena.mapa), veios: listaVeios(cena.mapa) };
+    return {
+      mapa: cena.mapa, ...cena._listasLocais, agora: Date.now(), rnd: Math.random,
+      novaSemente: () => Math.floor(Math.random() * 4294967296),
+    };
+  },
+
+  // Devolve { resposta } ou { erro }. Em caso de sucesso, cena.personagem já vem atualizado.
+  async acao(cena, acao, dados = {}) {
+    if (!cena.rede) {
+      const r = ACOES.executar(cena.personagem, acao, dados, this.contextoLocal(cena));
+      return r.erro ? { erro: r.erro } : { resposta: r.resposta };
+    }
+    try {
+      const { data, error } = await cena.rede.sb.functions.invoke('jogo', { body: { acao, dados } });
+      if (error) {
+        let msg = 'O servidor não respondeu. Tente de novo.';
+        try { const corpo = await error.context.json(); if (corpo?.erro) msg = corpo.erro; } catch (_) { /* sem corpo */ }
+        return { erro: msg };
+      }
+      if (data?.erro) return { erro: data.erro };
+      Object.assign(cena.personagem, REGRAS.normalizar({ ...cena.personagem, ...data.personagem }));
+      return { resposta: data.resposta };
+    } catch (e) {
+      return { erro: 'Sem conexão com o servidor.' };
+    }
+  },
+};

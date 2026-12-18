@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>COLORBOX - MMORPG</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1c1c1f; overflow: hidden; font-family: system-ui, sans-serif; color: #e6e6e6; }
+    #jogo { width: 100%; height: 100%; touch-action: none; }
+    #tela { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1c1c1f; z-index: 10; padding: 16px; box-sizing: border-box; }
+    .caixa { background: #26262a; border: 1px solid #3a3a40; border-radius: 12px; padding: 24px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+    .caixa h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+    .caixa label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #b0b0b6; }
+    .caixa input:not([type=radio]) { background: #1c1c1f; border: 1px solid #44444a; border-radius: 8px; padding: 10px; color: #fff; font-size: 16px; }
+    .caixa button { border: 0; border-radius: 8px; padding: 11px; font-size: 15px; background: #b8323a; color: #fff; cursor: pointer; }
+    .caixa button.secundario { background: transparent; border: 1px solid #55555c; color: #ddd; }
+    .erro { color: #ff9a9a; font-size: 13px; min-height: 16px; margin: 0; }
+    .dica { color: #8a8a90; font-size: 12px; margin: 0; }
+    .classes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .classe { position: relative; border: 1px solid #44444a; border-radius: 10px; padding: 10px 10px 10px 34px; cursor: pointer; }
+    .classe input { position: absolute; opacity: 0; }
+    .classe strong { color: #eee; font-size: 14px; }
+    .classe small { color: #8a8a90; font-size: 11px; }
+    .classe .bolinha { position: absolute; left: 10px; top: 12px; width: 16px; height: 16px; border-radius: 50%; }
+    .classe:has(input:checked) { border-color: #ddd; background: #2f2f34; }
+    .classe-guardiao .bolinha { background: #3a6fb8; }
+    .classe-lamina .bolinha { background: #b8323a; }
+    .classe-atirador .bolinha { background: #3f9a5a; }
+    .classe-tecelao .bolinha { background: #8a4fb0; }
+    /* Combate */
+    #ui-combate { position: fixed; inset: 0; pointer-events: none; z-index: 6; display: flex; flex-direction: column; justify-content: space-between; }
+    #ui-combate .topo { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: linear-gradient(#111114ee, #11111400); }
+    #ui-combate .lado { flex: 1; display: flex; flex-direction: column; gap: 4px; max-width: 260px; }
+    #ui-combate .lado.direita { align-items: flex-end; margin-left: auto; }
+    #ui-combate .nome { font-size: 14px; font-weight: 600; }
+    #ui-combate .barra { width: 100%; height: 10px; background: #33333a; border-radius: 5px; overflow: hidden; }
+    #ui-combate .barra i { display: block; height: 100%; background: #4fbf6a; transition: width .3s; }
+    #ui-combate .barra.monstro i { background: #c9c9d0; }
+    #ui-combate small { color: #a0a0a8; font-size: 11px; }
+    #ui-combate .centro { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 110px; }
+    #ui-combate .centro strong { font-size: 15px; }
+    #ui-combate [data-relogio] { font-size: 13px; color: #c0c0c8; }
+    #ui-combate [data-relogio].acabando { color: #ff7b7b; }
+    #ui-combate .base { pointer-events: auto; padding: 10px 12px 14px; background: linear-gradient(#11111400, #111114f2 30%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    #ui-combate .energia { display: flex; gap: 4px; align-items: center; }
+    #ui-combate .energia span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #66666e; }
+    #ui-combate .energia span.cheia { background: #f2c14e; border-color: #f2c14e; }
+    #ui-combate .energia em { font-style: normal; font-size: 12px; color: #c0c0c8; margin-left: 6px; }
+    #ui-combate .acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    #ui-combate .acoes button { background: #26262a; color: #eee; border: 1px solid #4a4a52; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer; min-width: 120px; font-size: 14px; }
+    #ui-combate .acoes button.ativa { border-color: #ff8a5c; background: #3a2a24; }
+    #ui-combate .acoes button.fim { background: #33333a; }
+    #ui-combate .acoes button:disabled { opacity: .4; cursor: default; }
+    #ui-combate .msg { margin: 0; font-size: 12px; color: #a0a0a8; min-height: 15px; text-align: center; }
+    .fim-combate { pointer-events: auto; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #26262a; border: 1px solid #4a4a52; border-radius: 12px; padding: 20px 24px; text-align: center; min-width: 240px; }
+    .fim-combate h2 { margin: 0 0 6px; }
+    .fim-combate p { color: #b0b0b6; font-size: 14px; }
+    .fim-combate button { border: 0; border-radius: 8px; padding: 10px 18px; background: #b8323a; color: #fff; font-size: 15px; cursor: pointer; }
+    #botoes { display: none; position: fixed; top: 10px; right: 10px; z-index: 5; gap: 6px; }
+    #botoes button { background: #26262a; color: #ddd; border: 1px solid #44444a; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+    #sair { display: none; }
+    /* Tela de personagem */
+    .painel-lateral { position: fixed; top: 50px; right: 10px; z-index: 7; width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; background: #222226f5; border: 1px solid #44444a; border-radius: 12px; padding: 16px; box-sizing: border-box; font-size: 13px; }
+    .painel-lateral .cabeca { display: flex; justify-content: space-between; align-items: flex-start; }
+    .painel-lateral h2 { margin: 0; font-size: 18px; }
+    .painel-lateral h3 { margin: 16px 0 6px; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+    .painel-lateral small { color: #9a9aa2; }
+    .painel-lateral .fechar { background: none; border: 0; color: #bbb; font-size: 22px; cursor: pointer; line-height: 1; }
+    .painel-lateral .xp { height: 8px; background: #33333a; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+    .painel-lateral .xp i { display: block; height: 100%; background: #f2c14e; }
+    .painel-lateral .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+    .painel-lateral .numeros div { background: #2c2c31; border-radius: 8px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; }
+    .painel-lateral .numeros b { font-size: 16px; }
+    .painel-lateral .livres { color: #f2c14e; font-weight: 400; font-size: 12px; }
+    .painel-lateral .nota { color: #9a9aa2; margin: 0 0 8px; font-size: 12px; }
+    .painel-lateral .matizes { display: flex; flex-direction: column; gap: 6px; }
+    .painel-lateral .matiz { display: flex; align-items: center; gap: 10px; background: #2a2a2f; border: 1px solid #34343a; border-radius: 8px; padding: 6px 8px; }
+    .painel-lateral .matiz.usada { border-color: #6a6a72; }
+    .painel-lateral .matiz .cor { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+    .painel-lateral .matiz .txt { flex: 1; display: flex; flex-direction: column; }
+    .painel-lateral .matiz .txt small { font-size: 11px; }
+    .painel-lateral .matiz .pts { font-size: 16px; font-weight: 600; min-width: 22px; text-align: right; }
+    .painel-lateral .matiz button { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #55555c; background: #33333a; color: #fff; font-size: 16px; cursor: pointer; }
+    .painel-lateral .matiz button:disabled { opacity: .3; cursor: default; }
+    .painel-lateral .redistribuir { margin-top: 8px; background: none; border: 1px solid #55555c; color: #ccc; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .painel-lateral .redistribuir:disabled { opacity: .4; cursor: default; }
+    .painel-lateral .habs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .painel-lateral .habs span { color: #b0b0b8; }
+    #ui-combate kbd { font-family: inherit; font-size: 11px; color: #9a9aa2; border: 1px solid #55555c; border-radius: 4px; padding: 0 4px; margin-right: 2px; }
+    .painel-lateral .receitas { display: flex; flex-direction: column; gap: 6px; }
+    .painel-lateral .receita { background: #2a2a2f; border: 1px solid #34343a; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+    .painel-lateral .receita.bloqueada { opacity: .5; }
+    .painel-lateral .receita button, .painel-lateral .linha button { align-self: flex-start; margin-top: 4px; background: #33333a; color: #eee; border: 1px solid #55555c; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+    .painel-lateral .receita button:disabled, .painel-lateral .linha button:disabled { opacity: .35; cursor: default; }
+    .painel-lateral .custo .ok { color: #9fd8a8; }
+    .painel-lateral .custo .falta { color: #ff9a9a; }
+    .painel-lateral .msg-painel { color: #f2c14e; min-height: 16px; margin: 8px 0 0; font-size: 12px; }
+    .painel-lateral .linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2a2a2f; border: 1px solid #34343a; border-radius: 8px; padding: 6px 10px; }
+    .painel-lateral .linha .txt { display: flex; flex-direction: column; flex: 1; }
+    .painel-lateral .linha .acoes-item { display: flex; gap: 4px; }
+    .painel-lateral .lista { display: flex; flex-direction: column; gap: 6px; }
+    .painel-lateral .mats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .painel-lateral .mats span { background: #2c2c31; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="jogo"></div>
+  <div id="tela"></div>
+  <div id="botoes"><button id="btn-personagem">Personagem (P)</button><button id="sair">Sair</button></div>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="src/mapa.js"></script>
+  <script src="src/regras.js"></script>
+  <script src="src/acoes.js"></script>
+  <script src="src/servidor.js"></script>
+  <script src="src/main.js"></script>
+  <script src="src/combate.js"></script>
+  <script src="src/personagem.js"></script>
+  <script src="src/oficios.js"></script>
+  <script src="src/rede.js"></script>
+  <script src="src/conta.js"></script>
+</body>
+</html>

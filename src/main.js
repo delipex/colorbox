@@ -1,0 +1,773 @@
+// COLORBOX - MMORPG
+// Um personagem andando num mapa isométrico com formas simples.
+// O mundo é cinza (ele perdeu as cores); só o jogador tem cor.
+
+const TILE_W = 64;          // largura do losango
+const TILE_H = 32;          // altura do losango
+const STEP_MS = 160;        // tempo para andar uma casa
+
+// ---------- Utilidades ----------
+
+// Casa (x, y) → posição na tela (centro do losango)
+function isoParaTela(x, y) {
+  return { x: (x - y) * (TILE_W / 2), y: (x + y) * (TILE_H / 2) };
+}
+
+// Posição no mundo → casa (x, y)
+function telaParaIso(wx, wy) {
+  const a = wx / (TILE_W / 2);
+  const b = wy / (TILE_H / 2);
+  return { x: Math.round((a + b) / 2), y: Math.round((b - a) / 2) };
+}
+
+// ---------- Caminho na exploração (A*, 8 direções) ----------
+// Diagonais custam ~1,4 e não podem cortar quina de pedra, árvore ou água.
+// (Na arena de combate o movimento continua em 4 direções: ver regras.js.)
+
+function acharCaminho(mapa, inicio, fim) {
+  if (!dentroDoMapa(fim.x, fim.y) || BLOQUEIA.has(mapa[fim.y][fim.x])) return null;
+  const chave = (p) => p.x + ',' + p.y;
+  const h = (p) => {
+    const dx = Math.abs(p.x - fim.x), dy = Math.abs(p.y - fim.y);
+    return Math.max(dx, dy) + 0.414 * Math.min(dx, dy);
+  };
+  const abertos = [{ ...inicio, g: 0, f: h(inicio) }];
+  const veioDe = new Map();
+  const custo = new Map([[chave(inicio), 0]]);
+  const livre = (x, y) => dentroDoMapa(x, y) && !BLOQUEIA.has(mapa[y][x]);
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+  while (abertos.length) {
+    abertos.sort((a, b) => a.f - b.f);
+    const atual = abertos.shift();
+    if (atual.x === fim.x && atual.y === fim.y) {
+      const caminho = [];
+      let k = chave(atual);
+      let p = { x: atual.x, y: atual.y };
+      while (veioDe.has(k)) {
+        caminho.unshift(p);
+        p = veioDe.get(k);
+        k = chave(p);
+      }
+      return caminho; // sem a casa inicial
+    }
+    for (const [dx, dy] of dirs) {
+      const n = { x: atual.x + dx, y: atual.y + dy };
+      if (!livre(n.x, n.y)) continue;
+      const diagonal = dx !== 0 && dy !== 0;
+      if (diagonal && (!livre(atual.x + dx, atual.y) || !livre(atual.x, atual.y + dy))) continue;
+      const g = atual.g + (diagonal ? 1.414 : 1);
+      const kn = chave(n);
+      if (g < (custo.get(kn) ?? Infinity)) {
+        custo.set(kn, g);
+        veioDe.set(kn, { x: atual.x, y: atual.y });
+        abertos.push({ ...n, g, f: g + h(n) });
+      }
+    }
+  }
+  return null;
+}
+
+// ---------- Cena principal ----------
+
+const CORES_CLASSE = {
+  guardiao: { corpo: 0x3a6fb8, cinto: 0x1f3f6e },
+  lamina:   { corpo: 0xb8323a, cinto: 0x7a1f25 },
+  atirador: { corpo: 0x3f9a5a, cinto: 0x225a33 },
+  tecelao:  { corpo: 0x8a4fb0, cinto: 0x52296b },
+};
+
+class CenaMundo extends Phaser.Scene {
+  constructor() { super('mundo'); }
+
+  create() {
+    this.personagem = REGRAS.normalizar(this.registry.get('personagem'));
+    this.rede = this.registry.get('rede');
+    this.mapa = gerarMapa();
+    this.criarTexturas();
+    this.desenharMapa();
+    this.criarJogador();
+    this.criarCursor();
+    this.criarHud();
+    this.configurarControles();
+    this.configurarRede();
+    this.criarMonstros();
+    this.criarObjetos();
+
+    this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
+    this.cameras.main.setZoom(this.scale.width < 700 ? 1.1 : 1.4);
+  }
+
+  // Todas as formas são desenhadas por código (arte provisória).
+  criarTexturas() {
+    const g = this.add.graphics();
+    const losango = (cor, borda, nome) => {
+      g.clear();
+      g.fillStyle(cor, 1);
+      g.lineStyle(1, borda, 1);
+      const pts = [
+        new Phaser.Geom.Point(TILE_W / 2, 0),
+        new Phaser.Geom.Point(TILE_W, TILE_H / 2),
+        new Phaser.Geom.Point(TILE_W / 2, TILE_H),
+        new Phaser.Geom.Point(0, TILE_H / 2),
+      ];
+      g.fillPoints(pts, true);
+      g.strokePoints(pts, true);
+      g.generateTexture(nome, TILE_W, TILE_H);
+    };
+    losango(0x6b6b70, 0x5a5a5f, 'chao_a');
+    losango(0x737378, 0x5a5a5f, 'chao_b');
+    losango(0x4a4f57, 0x3f444b, 'agua');
+
+    const P = (x, y) => new Phaser.Geom.Point(x, y);
+
+    // Proporções: personagem ~44 px, pedra ~26 px, árvore ~120 a 135 px.
+
+    // Pedra grande: rocha irregular baixa
+    g.clear();
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(26, 30, 44, 12);
+    g.fillStyle(0x6e6e74, 1);
+    g.fillPoints([P(6, 28), P(4, 18), P(12, 8), P(26, 4), P(40, 8), P(48, 18), P(46, 28)], true);
+    g.fillStyle(0x8c8c92, 1);
+    g.fillPoints([P(10, 16), P(14, 9), P(26, 5), P(38, 9), P(42, 16), P(28, 19)], true);
+    g.generateTexture('pedra_a', 52, 36);
+
+    // Pedras pequenas agrupadas
+    g.clear();
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(24, 26, 40, 10);
+    g.fillStyle(0x6e6e74, 1);
+    g.fillPoints([P(6, 25), P(6, 16), P(14, 10), P(24, 13), P(24, 25)], true);
+    g.fillPoints([P(22, 26), P(24, 18), P(32, 14), P(42, 18), P(42, 26)], true);
+    g.fillStyle(0x8c8c92, 1);
+    g.fillPoints([P(8, 16), P(14, 11), P(22, 14), P(15, 17)], true);
+    g.fillPoints([P(26, 18), P(32, 15), P(40, 18), P(33, 20)], true);
+    g.generateTexture('pedra_b', 48, 32);
+
+    // Árvore de copa redonda
+    g.clear();
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(40, 118, 44, 14);
+    g.fillStyle(0x4a4a4e, 1);
+    g.fillRect(36, 78, 9, 40);
+    g.fillStyle(0x55595a, 1);
+    g.fillCircle(24, 66, 20); g.fillCircle(56, 66, 20); g.fillCircle(40, 72, 22);
+    g.fillStyle(0x616566, 1);
+    g.fillCircle(40, 48, 28);
+    g.fillStyle(0x6e7273, 1);
+    g.fillCircle(34, 34, 18); g.fillCircle(50, 42, 14);
+    g.generateTexture('arvore_a', 80, 126);
+
+    // Pinheiro alto
+    g.clear();
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(32, 132, 36, 12);
+    g.fillStyle(0x4a4a4e, 1);
+    g.fillRect(28, 104, 8, 28);
+    g.fillStyle(0x525655, 1);
+    g.fillTriangle(32, 50, 2, 112, 62, 112);
+    g.fillStyle(0x5d6160, 1);
+    g.fillTriangle(32, 24, 8, 80, 56, 80);
+    g.fillStyle(0x6a6e6d, 1);
+    g.fillTriangle(32, 2, 14, 50, 50, 50);
+    g.generateTexture('arvore_b', 64, 140);
+
+    // Tufo de grama (só decoração, não bloqueia)
+    g.clear();
+    g.fillStyle(0x7e7e83, 1);
+    g.fillTriangle(2, 10, 4, 0, 7, 10);
+    g.fillTriangle(6, 10, 9, 1, 11, 10);
+    g.fillTriangle(10, 10, 13, 3, 15, 10);
+    g.generateTexture('grama', 16, 10);
+
+    // Desbotado: criatura cinza e translúcida, sem cor como o mundo
+    g.clear();
+    g.fillStyle(0x000000, 0.25);
+    g.fillEllipse(18, 34, 26, 8);
+    g.fillStyle(0xbdbdc4, 0.85);
+    g.fillEllipse(18, 22, 28, 24);
+    g.fillTriangle(4, 24, 10, 34, 14, 24);
+    g.fillTriangle(22, 24, 26, 34, 32, 24);
+    g.fillStyle(0x2a2a2e, 1);
+    g.fillCircle(12, 19, 3); g.fillCircle(24, 19, 3);
+    g.generateTexture('desbotado', 36, 38);
+
+    // Borrão: mancha escura e alongada que cospe à distância
+    g.clear();
+    g.fillStyle(0x000000, 0.25);
+    g.fillEllipse(18, 40, 24, 8);
+    g.fillStyle(0x6a6a72, 0.9);
+    g.fillEllipse(18, 26, 22, 28);
+    g.fillCircle(18, 12, 9);
+    g.fillStyle(0xe8e8ee, 1);
+    g.fillCircle(14, 11, 2.5); g.fillCircle(22, 11, 2.5);
+    g.fillStyle(0x2a2a2e, 1);
+    g.fillEllipse(18, 19, 8, 4);
+    g.generateTexture('borrao', 36, 44);
+
+    // Realces da arena de combate
+    const realce = (nome, cor, alfa) => {
+      g.clear();
+      g.fillStyle(cor, alfa);
+      g.fillPoints([P(TILE_W / 2, 2), P(TILE_W - 3, TILE_H / 2), P(TILE_W / 2, TILE_H - 2), P(3, TILE_H / 2)], true);
+      g.generateTexture(nome, TILE_W, TILE_H);
+    };
+    realce('realce_mov', 0xffffff, 0.35);
+    realce('realce_alcance', 0xffb070, 0.3);
+    realce('realce_alvo', 0xff4040, 0.5);
+
+    // Jogadores: sombra + corpo + cabeça, uma cor por classe.
+    // São as únicas coisas coloridas do mundo.
+    for (const [classe, cores] of Object.entries(CORES_CLASSE)) {
+      g.clear();
+      g.fillStyle(0x000000, 0.28);
+      g.fillEllipse(16, 40, 22, 8);
+      g.fillStyle(cores.corpo, 1);
+      g.fillRoundedRect(7, 14, 18, 24, 6);
+      g.fillStyle(0xe8c9a0, 1);
+      g.fillCircle(16, 9, 7.5);
+      g.fillStyle(cores.cinto, 1);
+      g.fillRect(7, 27, 18, 3);
+      g.generateTexture('jogador_' + classe, 32, 44);
+    }
+
+    // Marcadores
+    g.clear();
+    g.lineStyle(2, 0xffffff, 0.9);
+    g.strokePoints([
+      new Phaser.Geom.Point(TILE_W / 2, 1), new Phaser.Geom.Point(TILE_W - 1, TILE_H / 2),
+      new Phaser.Geom.Point(TILE_W / 2, TILE_H - 1), new Phaser.Geom.Point(1, TILE_H / 2),
+    ], true, true);
+    g.generateTexture('cursor', TILE_W, TILE_H);
+
+    g.clear();
+    g.fillStyle(0xffffff, 0.8);
+    g.fillEllipse(8, 4, 14, 7);
+    g.generateTexture('passo', 16, 8);
+
+    g.destroy();
+  }
+
+  desenharMapa() {
+    const rnd = mulberry32(777);
+    this.arvores = [];
+    // O chão inteiro vira UMA imagem (em vez de ~3.000 peças): muito mais leve.
+    const minX = -MAP_SIZE * (TILE_W / 2), minY = -TILE_H / 2;
+    const chao = this.add.renderTexture(minX, minY, MAP_SIZE * TILE_W, MAP_SIZE * TILE_H)
+      .setOrigin(0, 0).setDepth(-10000);
+    // Fundo com a cor das linhas, para não sobrar fresta escura entre as casas
+    const fundo = this.add.graphics();
+    const cimo = isoParaTela(0, 0), dir = isoParaTela(MAP_SIZE - 1, 0);
+    const baixo = isoParaTela(MAP_SIZE - 1, MAP_SIZE - 1), esq = isoParaTela(0, MAP_SIZE - 1);
+    fundo.fillStyle(0x5a5a5f, 1);
+    fundo.fillPoints([
+      new Phaser.Geom.Point(cimo.x - minX, cimo.y - TILE_H / 2 - minY),
+      new Phaser.Geom.Point(dir.x + TILE_W / 2 - minX, dir.y - minY),
+      new Phaser.Geom.Point(baixo.x - minX, baixo.y + TILE_H / 2 - minY),
+      new Phaser.Geom.Point(esq.x - TILE_W / 2 - minX, esq.y - minY),
+    ], true);
+    chao.draw(fundo);
+    fundo.destroy();
+    chao.beginDraw();
+    const gramas = [];
+    for (let y = 0; y < MAP_SIZE; y++) {
+      for (let x = 0; x < MAP_SIZE; x++) {
+        const tipo = this.mapa[y][x];
+        const p = isoParaTela(x, y);
+        const textura = tipo === T.AGUA ? 'agua' : ((x + y) % 2 ? 'chao_a' : 'chao_b');
+        chao.batchDraw(textura, p.x - TILE_W / 2 - minX, p.y - TILE_H / 2 - minY);
+        const sorte = rnd();
+        if (tipo === T.PEDRA) {
+          this.add.image(p.x, p.y + 6, sorte < 0.5 ? 'pedra_a' : 'pedra_b')
+            .setOrigin(0.5, 1).setDepth(x + y).setFlipX(sorte < 0.25);
+        } else if (tipo === T.ARVORE) {
+          const arv = this.add.image(p.x + (rnd() - 0.5) * 8, p.y + 6, sorte < 0.55 ? 'arvore_a' : 'arvore_b')
+            .setOrigin(0.5, 1).setDepth(x + y).setScale(0.9 + rnd() * 0.25).setFlipX(rnd() < 0.5);
+          this.arvores.push(arv);
+        } else if (tipo === T.CHAO && sorte < 0.12) {
+          gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
+        }
+      }
+    }
+    // Grama por cima do chão, na mesma imagem
+    for (const [gx, gy] of gramas) chao.batchDraw('grama', gx - 8 - minX, gy - 5 - minY);
+    chao.endDraw();
+  }
+
+  // Árvores na frente do personagem ficam transparentes para ele não sumir.
+  update() {
+    if (!this.jogador) return;
+    this.andarPeloTeclado();
+    // Nomes acompanham os personagens
+    this.meuNome.setPosition(this.jogador.x, this.jogador.y - 46);
+    for (const o of this.outros.values()) o.nome.setPosition(o.sprite.x, o.sprite.y - 46);
+
+    const jx = this.jogador.x, jy = this.jogador.y, jd = this.jogador.depth;
+    for (const a of this.arvores) {
+      const dy = a.y - jy;
+      const naFrente = a.depth > jd && dy > 0 && dy < 130 && Math.abs(a.x - jx) < 40;
+      const alvo = naFrente ? 0.4 : 1;
+      if (a.alpha !== alvo) a.setAlpha(Phaser.Math.Linear(a.alpha, alvo, 0.25));
+      if (Math.abs(a.alpha - alvo) < 0.02) a.setAlpha(alvo);
+    }
+  }
+
+  // Casa livre mais próxima (caso a posição salva tenha ficado bloqueada)
+  casaLivre(x, y) {
+    const c = Math.floor(MAP_SIZE / 2);
+    if (!dentroDoMapa(x, y) || BLOQUEIA.has(this.mapa[y][x])) return { x: c, y: c };
+    return { x, y };
+  }
+
+  criarRotulo(texto, eu) {
+    return this.add.text(0, 0, texto, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '12px',
+      color: eu ? '#ffffff' : '#e0e0e0', stroke: '#111114', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(50000).setResolution(2);
+  }
+
+  criarJogador() {
+    this.pos = this.casaLivre(this.personagem.x, this.personagem.y);
+    const p = isoParaTela(this.pos.x, this.pos.y);
+    this.jogador = this.add.image(p.x, p.y + 6, 'jogador_' + this.personagem.classe).setOrigin(0.5, 1);
+    this.jogador.setDepth(this.pos.x + this.pos.y + 0.5);
+    this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
+    this.andando = false;
+    this.fila = [];
+    this.outros = new Map(); // id → { sprite, nome, pos, fila, andando }
+  }
+
+  // ---------- Monstros no mundo ----------
+  // Por enquanto cada jogador vê os próprios monstros. Na versão com servidor eles serão compartilhados.
+
+  criarMonstros() {
+    // A lista vem de mapa.js: o servidor conhece o mesmo número de cada monstro
+    this.monstros = listaMonstros(this.mapa).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
+    // Passeiam devagar perto de casa
+    this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
+  }
+
+  novoMonstro(x, y, tipo) {
+    const p = isoParaTela(x, y);
+    const grande = tipo === 'grande';
+    const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(0.5, 1).setDepth(x + y + 0.3)
+      .setScale(grande ? 1.6 : 1).setTint(grande ? 0x9a9aa2 : 0xffffff);
+    const escala = sprite.scaleY;
+    this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
+    const info = REGRAS.MONSTROS[tipo];
+    const rotulo = this.add.text(p.x, p.y - (grande ? 60 : 40), `Nv ${info.nivel}`, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: info.nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6',
+      stroke: '#111114', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, tipo, vivo: true };
+  }
+
+  // Monstro bem acima do seu nível fica com o número em vermelho
+  atualizarRotulosMonstros() {
+    for (const m of this.monstros) {
+      m.rotulo.setColor(REGRAS.MONSTROS[m.tipo].nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6');
+    }
+  }
+
+  passearMonstros() {
+    if (this.emCombate) return;
+    for (const m of this.monstros) {
+      if (!m.vivo || Math.random() < 0.6 || m === this.alvoCombate) continue;
+      const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
+      const n = { x: m.pos.x + dx, y: m.pos.y + dy };
+      if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x])) continue;
+      if (Math.abs(n.x - m.casa.x) + Math.abs(n.y - m.casa.y) > 3) continue;
+      if (n.x === this.pos.x && n.y === this.pos.y) continue;
+      m.pos = n;
+      const p = isoParaTela(n.x, n.y);
+      m.sprite.setDepth(n.x + n.y + 0.3);
+      this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 500 });
+      this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - (m.tipo === 'grande' ? 60 : 40), duration: 500 });
+    }
+  }
+
+  monstroEm(x, y) {
+    return this.monstros.find((m) => m.vivo && m.pos.x === x && m.pos.y === y);
+  }
+
+  // Clicou num monstro: anda até o lado dele e a luta começa.
+  atacarMonstro(m) {
+    this.alvoCombate = m;
+    if (Math.abs(m.pos.x - this.pos.x) + Math.abs(m.pos.y - this.pos.y) === 1 && !this.andando) {
+      this.iniciarCombate(m);
+      return;
+    }
+    const vizinhos = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+      .map(([dx, dy]) => ({ x: m.pos.x + dx, y: m.pos.y + dy }))
+      .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]))
+      .map((v) => ({ v, cam: acharCaminho(this.mapa, this.pos, v) }))
+      .filter((o) => o.cam)
+      .sort((a, b) => a.cam.length - b.cam.length);
+    if (!vizinhos.length) { this.alvoCombate = null; this.mostrarAviso('Não dá para chegar nele.'); return; }
+    this.irPara(vizinhos[0].v, true);
+  }
+
+  // A luta só começa depois que o servidor sorteia a semente (assim ele consegue refazê-la depois).
+  async iniciarCombate(m) {
+    if (this.emCombate || this.iniciandoCombate) return;
+    this.iniciandoCombate = true;
+    this.alvoCombate = null;
+    this.marcasCaminho.clear(true, true);
+    const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
+    const r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro });
+    this.iniciandoCombate = false;
+    if (r.erro) { this.mostrarAviso(r.erro); return; }
+    this.emCombate = true;
+    document.getElementById('painel-personagem')?.remove();
+    document.getElementById('painel-ferraria')?.remove();
+    this.scene.sleep('hud');
+    this.scene.pause();
+    this.scene.launch('combate', {
+      mapa: this.mapa,
+      centro: r.resposta.centro,
+      semente: r.resposta.semente,
+      personagem: this.personagem,
+      tipo: m.tipo,
+      aoTerminar: (resultado) => this.terminarCombate(m, resultado),
+    });
+  }
+
+  // O navegador manda as jogadas; o servidor refaz a luta e decide XP e itens.
+  async terminarCombate(m, resultado) {
+    this.scene.stop('combate');
+    this.scene.resume();
+    this.scene.wake('hud');
+    this.emCombate = false;
+    const r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
+    if (r.erro) { this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
+    const res = r.resposta;
+    if (res.fim === 'vitoria') {
+      m.vivo = false;
+      m.sprite.setVisible(false);
+      m.rotulo.setVisible(false);
+      this.salvarProgresso();
+      this.meuNome.setText(`${this.personagem.nome} · Nv ${this.personagem.nivel}`);
+      this.atualizarRotulosMonstros();
+      this.atualizarHud();
+      const itens = Object.entries(res.drops || {}).map(([mat, q]) => `${q}x ${REGRAS.MATERIAIS[mat].nome}`).join(', ');
+      this.mostrarAviso((res.subiu
+        ? `Vitória! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra o personagem (P) e distribua os pontos.`
+        : `Vitória! +${res.xp} XP`) + (itens ? ` · ${itens}` : ''));
+      if (res.subiu) this.cameras.main.flash(400, 255, 230, 160);
+      // Renasce em casa depois do tempo de recarga
+      this.time.delayedCall(ACOES.RECARGA_MONSTRO_MS, () => {
+        const p = isoParaTela(m.casa.x, m.casa.y);
+        m.pos = { ...m.casa };
+        m.sprite.setPosition(p.x, p.y + 4).setDepth(m.casa.x + m.casa.y + 0.3).setVisible(true);
+        m.rotulo.setPosition(p.x, p.y - (m.tipo === 'grande' ? 60 : 40)).setVisible(true);
+        m.vivo = true;
+      });
+    } else {
+      if (resultado.fim === 'vitoria') this.mostrarAviso('O servidor não confirmou a vitória.');
+      // Derrota: volta para o centro, sem perder nada
+      const c = Math.floor(MAP_SIZE / 2);
+      this.pos = { x: c, y: c };
+      const p = isoParaTela(c, c);
+      this.jogador.setPosition(p.x, p.y + 6).setDepth(c + c + 0.5);
+      this.atualizarHud();
+      this.rede?.parou(c, c);
+      if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao centro.');
+    }
+  }
+
+  // O progresso agora é gravado pelo servidor. Aqui só avisamos os outros jogadores do nível.
+  salvarProgresso() {
+    this.rede?.atualizarNivel(this.personagem.nivel);
+    window.dispatchEvent(new CustomEvent('personagem-mudou', { detail: this.personagem }));
+  }
+
+  // ---------- Outros jogadores ----------
+
+  configurarRede() {
+    const aoAviso = (e) => this.mostrarAviso(e.detail);
+    window.addEventListener('aviso-jogo', aoAviso);
+    this.events.once('shutdown', () => window.removeEventListener('aviso-jogo', aoAviso));
+    if (!this.rede) return;
+    this.rede.on('entrou', (id, d) => this.adicionarOutro(id, d));
+    this.rede.on('saiu', (id) => this.removerOutro(id));
+    this.rede.on('passo', (id, x, y) => this.passoDoOutro(id, x, y));
+    this.rede.on('atualizou', (id, d) => {
+      const o = this.outros.get(id);
+      // Corrige a posição quando ele para, se algum passo se perdeu
+      if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
+    });
+    this.rede.parou(this.pos.x, this.pos.y);
+  }
+
+  adicionarOutro(id, d) {
+    if (this.outros.has(id)) return;
+    const pos = this.casaLivre(d.x, d.y);
+    const p = isoParaTela(pos.x, pos.y);
+    const textura = CORES_CLASSE[d.classe] ? 'jogador_' + d.classe : 'jogador_lamina';
+    const sprite = this.add.image(p.x, p.y + 6, textura).setOrigin(0.5, 1).setDepth(pos.x + pos.y + 0.4);
+    const nome = this.criarRotulo((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
+    this.outros.set(id, { sprite, nome, pos, fila: [], andando: false });
+    this.atualizarOnline();
+  }
+
+  removerOutro(id) {
+    const o = this.outros.get(id);
+    if (!o) return;
+    o.sprite.destroy();
+    o.nome.destroy();
+    this.outros.delete(id);
+    this.atualizarOnline();
+  }
+
+  passoDoOutro(id, x, y) {
+    const o = this.outros.get(id);
+    if (!o) return;
+    o.fila.push({ x, y });
+    if (!o.andando) this.andarOutro(o);
+  }
+
+  andarOutro(o) {
+    const prox = o.fila.shift();
+    if (!prox) { o.andando = false; return; }
+    o.andando = true;
+    const atual = isoParaTela(o.pos.x, o.pos.y);
+    const destino = isoParaTela(prox.x, prox.y);
+    const longe = Math.max(Math.abs(prox.x - o.pos.x), Math.abs(prox.y - o.pos.y)) > 1;
+    o.sprite.setFlipX(destino.x < atual.x);
+    o.pos = prox;
+    o.sprite.setDepth(prox.x + prox.y + 0.4);
+    // Se acumulou passos (aba em segundo plano, rede lenta), anda mais rápido para alcançar
+    const dur = longe ? 0 : STEP_MS / Math.min(3, 1 + o.fila.length * 0.5);
+    this.tweens.add({ targets: o.sprite, x: destino.x, y: destino.y + 6, duration: dur, onComplete: () => this.andarOutro(o) });
+  }
+
+  atualizarOnline() {
+    this.game.events.emit('hud:online', this.outros.size + 1);
+  }
+
+  criarCursor() {
+    this.cursor = this.add.image(0, 0, 'cursor').setDepth(-9000).setVisible(false);
+    this.marcasCaminho = this.add.group();
+  }
+
+  // O texto fica numa cena separada, para não sofrer com o zoom da câmera.
+  criarHud() {
+    this.scene.launch('hud');
+    this.time.delayedCall(0, () => this.atualizarHud());
+  }
+
+  atualizarHud() {
+    this.game.events.emit('hud:pos', this.pos);
+    const p = this.personagem;
+    this.game.events.emit('hud:nivel', { nivel: p.nivel, xp: p.xp, prox: REGRAS.xpParaSubir(p.nivel), pontos: p.pontos_livres });
+  }
+
+  mostrarAviso(txt) {
+    this.game.events.emit('hud:aviso', txt);
+  }
+
+  configurarControles() {
+    // Mouse e toque
+    this.input.on('pointermove', (ptr) => {
+      const t = telaParaIso(ptr.worldX, ptr.worldY);
+      if (!dentroDoMapa(t.x, t.y)) { this.cursor.setVisible(false); return; }
+      const p = isoParaTela(t.x, t.y);
+      const bloqueado = BLOQUEIA.has(this.mapa[t.y][t.x]);
+      this.cursor.setPosition(p.x, p.y).setVisible(true).setTint(bloqueado ? 0xff6666 : 0xffffff);
+    });
+
+    this.input.on('pointerup', (ptr) => {
+      // Ignora se foi um arraste longo
+      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 12) return;
+      const alvo = telaParaIso(ptr.worldX, ptr.worldY);
+      const objeto = this.objetoEm(alvo.x, alvo.y);
+      if (objeto) { this.alvoCombate = null; this.interagir(objeto); return; }
+      this.alvoInteracao = null;
+      const monstro = this.monstroEm(alvo.x, alvo.y);
+      if (monstro) this.atacarMonstro(monstro);
+      else { this.alvoCombate = null; this.irPara(alvo); }
+    });
+
+    // Zoom com a rodinha
+    this.input.on('wheel', (_p, _o, _dx, dy) => {
+      const cam = this.cameras.main;
+      cam.setZoom(Phaser.Math.Clamp(cam.zoom - dy * 0.001, 0.6, 2.2));
+    });
+
+    // Teclado: WASD ou setas, seguindo a direção da TELA.
+    // Segurar anda sem parar; duas teclas juntas (W+D, S+A...) andam na diagonal.
+    this.teclas = new Set();
+    const DIRECOES = {
+      w: [-1, -1], arrowup: [-1, -1],
+      s: [1, 1], arrowdown: [1, 1],
+      a: [-1, 1], arrowleft: [-1, 1],
+      d: [1, -1], arrowright: [1, -1],
+    };
+    this.input.keyboard.on('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (DIRECOES[k]) { this.teclas.add(k); this.alvoCombate = null; this.alvoInteracao = null; }
+      else if (k === 'p') alternarPainelPersonagem(this);
+    });
+    this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
+    this.game.events.on('blur', () => this.teclas.clear());
+    this.direcaoTeclado = () => {
+      let dx = 0, dy = 0;
+      for (const k of this.teclas) { dx += DIRECOES[k][0]; dy += DIRECOES[k][1]; }
+      return { dx: Math.sign(dx), dy: Math.sign(dy) };
+    };
+  }
+
+  // Chamado a cada quadro: se há tecla segurada e o boneco está parado, dá mais um passo.
+  andarPeloTeclado() {
+    if (this.pararPendente && !this.andando && !this.teclas?.size) {
+      this.pararPendente = false;
+      this.rede?.parou(this.pos.x, this.pos.y);
+    }
+    if (!this.teclas || !this.teclas.size || this.andando || this.emCombate) return;
+    const { dx, dy } = this.direcaoTeclado();
+    if (!dx && !dy) return;
+    const alvo = { x: this.pos.x + dx, y: this.pos.y + dy };
+    if (!dentroDoMapa(alvo.x, alvo.y) || BLOQUEIA.has(this.mapa[alvo.y][alvo.x])) return;
+    // Diagonal não corta quina
+    if (dx && dy && (BLOQUEIA.has(this.mapa[this.pos.y][this.pos.x + dx]) || BLOQUEIA.has(this.mapa[this.pos.y + dy][this.pos.x]))) return;
+    this.fila = [alvo];
+    this.darPasso();
+  }
+
+  irPara(alvo) {
+    if (alvo.x === this.pos.x && alvo.y === this.pos.y) return;
+    if (!dentroDoMapa(alvo.x, alvo.y)) return;
+    if (BLOQUEIA.has(this.mapa[alvo.y][alvo.x])) { this.mostrarAviso('Não dá para andar aí.'); return; }
+    if (this.andando) { this.proximoAlvo = alvo; return; } // troca o destino no meio do caminho
+    const caminho = acharCaminho(this.mapa, this.pos, alvo);
+    if (!caminho) { this.mostrarAviso('Sem caminho até lá.'); return; }
+    this.mostrarCaminho(caminho);
+    this.fila = caminho;
+    this.darPasso();
+  }
+
+  mostrarCaminho(caminho) {
+    this.marcasCaminho.clear(true, true);
+    caminho.forEach((c) => {
+      const p = isoParaTela(c.x, c.y);
+      this.marcasCaminho.add(this.add.image(p.x, p.y, 'passo').setDepth(-9500).setAlpha(0.6));
+    });
+  }
+
+  darPasso() {
+    if (this.proximoAlvo) {
+      const novo = this.proximoAlvo;
+      this.proximoAlvo = null;
+      const caminho = acharCaminho(this.mapa, this.pos, novo);
+      if (caminho) { this.fila = caminho; this.mostrarCaminho(caminho); }
+    }
+    const prox = this.fila.shift();
+    if (!prox) {
+      this.andando = false;
+      this.marcasCaminho.clear(true, true);
+      // Segurando tecla: o próximo passo vem logo, então só avisa a rede quando soltar
+      if (this.teclas?.size) { this.pararPendente = true; return; }
+      this.rede?.parou(this.pos.x, this.pos.y);
+      // Chegou ao lado do monstro escolhido: começa a luta
+      const m = this.alvoCombate;
+      if (m && m.vivo && Math.abs(m.pos.x - this.pos.x) + Math.abs(m.pos.y - this.pos.y) === 1) this.iniciarCombate(m);
+      else if (m) this.atacarMonstro(m); // ele se mexeu: tenta de novo
+      else if (this.alvoInteracao) this.chegouInteracao();
+      return;
+    }
+    this.andando = true;
+    this.rede?.enviarPasso(prox.x, prox.y);
+    // Vira o personagem para o lado em que anda
+    const telaAtual = isoParaTela(this.pos.x, this.pos.y);
+    const telaProx = isoParaTela(prox.x, prox.y);
+    const diagonal = prox.x !== this.pos.x && prox.y !== this.pos.y;
+    if (telaProx.x !== telaAtual.x) this.jogador.setFlipX(telaProx.x < telaAtual.x);
+
+    this.pos = prox;
+    this.jogador.setDepth(prox.x + prox.y + 0.5);
+    this.atualizarHud();
+    // Remove a marca da casa alcançada
+    const marca = this.marcasCaminho.getChildren()[0];
+    if (marca) marca.destroy();
+
+    this.tweens.add({
+      targets: this.jogador,
+      x: telaProx.x,
+      y: telaProx.y + 6,
+      duration: diagonal ? STEP_MS * 1.4 : STEP_MS,
+      onComplete: () => this.darPasso(),
+    });
+    // Pulinho de caminhada
+    this.tweens.add({ targets: this.jogador, scaleY: 0.92, duration: STEP_MS / 2, yoyo: true });
+  }
+}
+
+class CenaHud extends Phaser.Scene {
+  constructor() { super('hud'); }
+
+  create() {
+    const estilo = { fontFamily: 'system-ui, sans-serif', fontSize: '14px', color: '#e6e6e6' };
+    this.add.rectangle(0, 0, 680, 72, 0x111114, 0.75).setOrigin(0, 0);
+    this.texto = this.add.text(12, 10, '', estilo);
+    this.ajuda = this.add.text(12, 30, 'Clique para andar · clique num Desbotado para lutar · WASD/setas (2 juntas = diagonal) · rodinha: zoom',
+      { ...estilo, fontSize: '12px', color: '#9a9aa0' });
+    this.aviso = this.add.text(12, 50, '', { ...estilo, color: '#ffb3b3' });
+
+    let pos = { x: 0, y: 0 }, online = 1;
+    let nv = null;
+    const escrever = () => this.texto.setText(`COLORBOX · ${nv ? `Nv ${nv.nivel} · ${nv.xp}/${nv.prox} XP${nv.pontos ? ` · ${nv.pontos} pontos (P)` : ''} · ` : ''}casa ${pos.x}, ${pos.y} · ${online} online`);
+    const aoNivel = (d) => { nv = d; escrever(); };
+    this.game.events.on('hud:nivel', aoNivel);
+    this.events.once('shutdown', () => this.game.events.off('hud:nivel', aoNivel));
+    const aoPos = (p) => { pos = p; escrever(); };
+    const aoOnline = (n) => { online = n; escrever(); };
+    this.game.events.on('hud:online', aoOnline);
+    this.events.once('shutdown', () => this.game.events.off('hud:online', aoOnline));
+    const aoAviso = (txt) => {
+      this.aviso.setText(txt);
+      if (this.timer) this.timer.remove();
+      this.timer = this.time.delayedCall(Math.max(1500, txt.length * 55), () => this.aviso.setText(''));
+    };
+    this.game.events.on('hud:pos', aoPos);
+    this.game.events.on('hud:aviso', aoAviso);
+    this.events.once('shutdown', () => {
+      this.game.events.off('hud:pos', aoPos);
+      this.game.events.off('hud:aviso', aoAviso);
+    });
+  }
+}
+
+// Chamado por conta.js depois do login.
+function iniciarJogo(personagem, rede) {
+  const botoes = document.getElementById('botoes');
+  botoes.style.display = 'flex';
+  document.getElementById('btn-personagem').onclick = () => {
+    const cena = window.jogo.scene.getScene('mundo');
+    if (cena) alternarPainelPersonagem(cena);
+  };
+  window.jogo = new Phaser.Game({
+    // ?canvas no endereço força o desenho sem WebGL (útil em navegadores com placa de vídeo fraca)
+    type: location.search.includes('canvas') ? Phaser.CANVAS : Phaser.AUTO,
+    parent: 'jogo',
+    backgroundColor: '#1c1c1f',
+    pixelArt: true,
+    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+    scene: [CenaMundo, CenaHud, CenaCombate],
+    callbacks: {
+      preBoot: (game) => {
+        game.registry.set('personagem', personagem);
+        game.registry.set('rede', rede);
+      },
+    },
+  });
+}
+
+// Modo de teste sem servidor: abra com ?offline no endereço.
+if (location.search.includes('offline')) {
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('tela').style.display = 'none';
+    const classe = new URLSearchParams(location.search).get('classe') || 'lamina';
+    iniciarJogo({ nome: 'Teste', classe, x: 28, y: 28, nivel: 1, xp: 0, pontos_livres: 0, matizes: {} }, null);
+  });
+}
