@@ -1,4 +1,4 @@
-# COLORBOX: a história (rascunho)
+# PRIZMAX: a história (rascunho)
 
 ## A Caixa Aberta
 

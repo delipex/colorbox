@@ -1,4 +1,4 @@
-// COLORBOX — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
+// PRIZMAX — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
 // Abre pelo botão "História" no HUD, pela tecla H, ou automaticamente como prólogo na primeira entrada.
 
 const HISTORIA = (() => {
@@ -130,7 +130,7 @@ const HISTORIA = (() => {
 
       painel.innerHTML = `
         <div class="cabeca">
-          <div><h2>Crônicas de Prisma</h2><small>A história de COLORBOX</small></div>
+          <div><h2>Crônicas de Prisma</h2><small>A história de PRIZMAX</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
         <div class="abas-historia">
