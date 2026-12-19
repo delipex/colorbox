@@ -7,7 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 // Tudo aqui é determinístico: com as mesmas sementes, todos veem o mesmo mapa,
 // os mesmos monstros e os mesmos veios, e o servidor consegue conferir.
 
-const MAP_SIZE = 56;        // mapa de 56 x 56 casas
+const MAP_SIZE = 84;        // mapa de 84 x 84 casas
 
 // Tipos de casa
 const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7, CASA: 8, ESCULTOR: 9, ARTESA: 10 };
@@ -90,39 +90,39 @@ function hexRaio(c, raio) {
 }
 
 // ---------- Regiões do mundo ----------
-// Cada região é um mapa 56 x 56. Saídas na borda levam à região vizinha; a Cripta é uma dungeon.
+// Cada região é um mapa 84 x 84. Saídas na borda levam à região vizinha; a Cripta é uma dungeon.
 const ZONAS = {
-  clareira: { nome: 'Clareira Cinzenta', tema: 'campo', semente: 20261217, lagos: 4, florestas: 9, bigorna: true,
-    monstros: { semente: 4242, qtd: 16, tipos: (d, r) => d > 20 && r < 0.45 ? 'grande' : d > 13 && r < 0.6 ? 'borrao' : 'desbotado' },
-    veios: { semente: 9090, qtd: 48, tipos: (d, r) => d > 20 && r < 0.35 ? 'cristal' : d > 12 && r < 0.65 ? 'cobre' : 'ferro' },
+  clareira: { nome: 'Clareira Cinzenta', tema: 'campo', semente: 20261217, lagos: 6, florestas: 15, bigorna: true,
+    monstros: { semente: 4242, qtd: 28, tipos: (d, r) => d > 28 && r < 0.45 ? 'grande' : d > 18 && r < 0.6 ? 'borrao' : 'desbotado' },
+    veios: { semente: 9090, qtd: 72, tipos: (d, r) => d > 28 && r < 0.35 ? 'cristal' : d > 16 && r < 0.65 ? 'cobre' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }, { lado: 'oeste', para: 'brasaforte' }, { lado: 'norte', para: 'solaria' }] },
-  bosque: { nome: 'Bosque das Cinzas', tema: 'bosque', semente: 3131, lagos: 1, florestas: 22,
-    monstros: { semente: 5353, qtd: 18, tipos: (d, r) => r < 0.4 ? 'grande' : r < 0.8 ? 'borrao' : 'desbotado' },
-    veios: { semente: 6161, qtd: 30, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
-    saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 44, y: 12, para: 'cripta' } },
-  margem: { nome: 'Margem Anil', tema: 'margem', semente: 7171, lagos: 10, florestas: 4,
-    monstros: { semente: 8383, qtd: 14, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
-    veios: { semente: 9191, qtd: 40, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
+  bosque: { nome: 'Bosque das Cinzas', tema: 'bosque', semente: 3131, lagos: 2, florestas: 36,
+    monstros: { semente: 5353, qtd: 30, tipos: (d, r) => r < 0.4 ? 'grande' : r < 0.8 ? 'borrao' : 'desbotado' },
+    veios: { semente: 6161, qtd: 48, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
+    saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 66, y: 18, para: 'cripta' } },
+  margem: { nome: 'Margem Anil', tema: 'margem', semente: 7171, lagos: 15, florestas: 7,
+    monstros: { semente: 8383, qtd: 24, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
+    veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: as únicas partes do mundo que ainda têm cor
-  brasaforte: { nome: 'Brasaforte', tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true,
-    monstros: { semente: 4343, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'salamandra' : 'cao_brasa' },
-    veios: { semente: 4545, qtd: 26, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
+  brasaforte: { nome: 'Brasaforte', tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11,
+    monstros: { semente: 4343, qtd: 24, longe: 15, tipos: (d, r) => r < 0.5 ? 'salamandra' : 'cao_brasa' },
+    veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'clareira' }] },
-  solaria: { nome: 'Solária', tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 3, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
-    monstros: { semente: 5353, qtd: 14, longe: 14, tipos: (d, r) => r < 0.55 ? 'mariposa' : 'sentinela' },
-    veios: { semente: 5555, qtd: 24, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
+  solaria: { nome: 'Solária', tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
+    monstros: { semente: 5353, qtd: 24, longe: 15, tipos: (d, r) => r < 0.55 ? 'mariposa' : 'sentinela' },
+    veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }] },
-  marefunda: { nome: 'Maré Funda', tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 2, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
-    monstros: { semente: 6363, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'caranguejo' : 'espirito' },
-    veios: { semente: 6565, qtd: 24, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
+  marefunda: { nome: 'Maré Funda', tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
+    monstros: { semente: 6363, qtd: 24, longe: 15, tipos: (d, r) => r < 0.5 ? 'caranguejo' : 'espirito' },
+    veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }] },
-  vesperia: { nome: 'Vespéria', tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 9, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
-    monstros: { semente: 7373, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'sombra' : 'aranha' },
-    veios: { semente: 7575, qtd: 24, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
+  vesperia: { nome: 'Vespéria', tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
+    monstros: { semente: 7373, qtd: 24, longe: 15, tipos: (d, r) => r < 0.5 ? 'sombra' : 'aranha' },
+    veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }] },
   cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true,
-    monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 6, tipos: () => 'cristal' } },
+    monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 10, tipos: () => 'cristal' } },
 };
 const ZONA_INICIAL = 'clareira';
 
@@ -137,7 +137,7 @@ const OPOSTO = { leste: 'oeste', oeste: 'leste', norte: 'sul', sul: 'norte' };
 // abre um caminho livre (2 casas de largura) entre dois pontos
 function abrirCaminho(mapa, de, para) {
   let x = de.x, y = de.y;
-  for (let i = 0; i < 400 && (x !== para.x || y !== para.y); i++) {
+  for (let i = 0; i < 800 && (x !== para.x || y !== para.y); i++) {
     for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) {
       const cx = x + dx, cy = y + dy;
       if (dentroDoMapa(cx, cy) && ![T.SAIDA, T.BIGORNA, T.VENDEDOR, T.ESCULTOR, T.ARTESA].includes(mapa[cy][cx])) mapa[cy][cx] = T.CHAO;
@@ -272,10 +272,10 @@ function gerarCripta(cfg) {
   const rnd = mulberry32(cfg.semente);
   const mapa = Array.from({ length: MAP_SIZE }, () => Array(MAP_SIZE).fill(T.PEDRA));
   const salas = [
-    { x: 6, y: 42, w: 9, h: 8 },   // entrada
-    { x: 8, y: 22, w: 11, h: 10 },
-    { x: 28, y: 30, w: 12, h: 10 },
-    { x: 34, y: 8, w: 14, h: 12 },  // sala do chefe
+    { x: 10, y: 62, w: 12, h: 10 },  // entrada
+    { x: 14, y: 34, w: 15, h: 13 },
+    { x: 42, y: 44, w: 16, h: 13 },
+    { x: 50, y: 12, w: 18, h: 15 },  // sala do chefe
   ];
   for (const s of salas) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) mapa[y][x] = T.CHAO;
   const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
@@ -363,7 +363,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
   }
   const c = Math.floor(MAP_SIZE / 2);
   let tentativas = 0;
-  while (lista.length < cfg.monstros.qtd && tentativas++ < 3000) {
+  while (lista.length < cfg.monstros.qtd && tentativas++ < 6000) {
     const x = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     const y = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < (cfg.monstros.longe || 6)) continue;

@@ -27,6 +27,7 @@ const HUD = (() => {
     $('btn-chat').onclick = () => { $('btn-chat').classList.remove('novo'); $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
     $('btn-mapa').onclick = alternarMapa;
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
+    $('btn-historia').onclick = () => { const c = cena(); if (c) HISTORIA.abrir(c); };
     document.querySelector('.hud-mapa').onclick = alternarMapa;
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
@@ -138,12 +139,13 @@ const HUD = (() => {
   function alternarMapa() {
     if ($('mapa-grande')) { fecharMapa(); return; }
     const c = cena(); if (!c || !c.mapa || c.emCombate) return;
-    const N = c.mapa.length, TW = 8, TH = 7;
+    const N = c.mapa.length, TW = N > 64 ? 6 : 8, TH = N > 64 ? 5 : 7;
     const div = document.createElement('div');
     div.id = 'mapa-grande';
     const zonas = Object.keys(ZONAS);
+    const loreZona = (typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[c.zona]) || '';
     div.innerHTML = `<div class="janela moldura">
-      <div class="cabeca"><h2>${escapar(ZONAS[c.zona].nome)}</h2><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><button class="fechar" aria-label="Fechar">×</button></div>
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>

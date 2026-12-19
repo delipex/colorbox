@@ -1,0 +1,176 @@
+// COLORBOX — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
+// Abre pelo botão "História" no HUD, pela tecla H, ou automaticamente como prólogo na primeira entrada.
+
+const HISTORIA = (() => {
+  const REGIOES = {
+    clareira: 'Ruínas de Lúmen, a antiga capital de Prisma. Aqui ficava a Caixa das Cores — agora vazia no centro do cinza.',
+    bosque: 'Árvores esvaziadas pelo Desbotamento. Sob estas raízes cinzentas esconde-se a entrada da Cripta Desbotada.',
+    margem: 'Estrada úmida e fria que liga o cinza ao sul congelado de Maré Funda. Borrões famintos rondam as margens.',
+    brasaforte: 'Refúgio do Rubro: cidade de forjas numa encosta de rocha quente, ruas de pedra escura, brasas e carvão vivo.',
+    solaria: 'Refúgio do Áureo: cidade de templos claros, campos de trigo dourado, sinos e pó de luz.',
+    marefunda: 'Refúgio do Anil: porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
+    vesperia: 'Refúgio do Violeta: cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e seda de sombra.',
+    cripta: 'O refúgio selado do Arauto Desbotado. Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
+  };
+
+  const CIDADES = [
+    { id: 'brasaforte', cor: '#d9573f', matiz: 'Rubro', nome: 'Brasaforte', tema: 'Fogo e sangue',
+      desc: 'Cidade de forjas numa encosta de rocha quente, com ruas de pedra escura e brasas vivas.',
+      farma: 'Minério rubro, carvão vivo, escama de brasa', monstros: 'Salamandras de cinza, Cães de brasa' },
+    { id: 'solaria', cor: '#e2c77e', matiz: 'Áureo', nome: 'Solária', tema: 'Luz e ordem',
+      desc: 'Cidade de templos claros, muros dourados, sinos e campos de trigo ao sol.',
+      farma: 'Âmbar, pó de luz, lasca de arenito', monstros: 'Sentinelas de pedra, Mariposas de luz' },
+    { id: 'marefunda', cor: '#7da6d8', matiz: 'Anil', nome: 'Maré Funda', tema: 'Gelo e maré',
+      desc: 'Porto num mar meio congelado, cercado por faróis, barcos presos no gelo e névoa fria.',
+      farma: 'Sal de geada, pérolas, casca de geada', monstros: 'Caranguejos de geada, Espíritos da maré' },
+    { id: 'vesperia', cor: '#a88ad0', matiz: 'Violeta', nome: 'Vespéria', tema: 'Vazio e veneno',
+      desc: 'Cidade erguida no crepúsculo eterno de um pântano de cogumelos brilhantes.',
+      farma: 'Ametista, seda de sombra, essência do vazio', monstros: 'Sombras, Aranhas de veneno' },
+  ];
+
+  function abrir(cena, abaInicial = 'caixa') {
+    const antigo = document.getElementById('painel-historia');
+    if (antigo) { antigo.remove(); return; }
+    document.getElementById('painel-personagem')?.remove();
+    document.getElementById('painel-bolsa')?.remove();
+    document.getElementById('painel-ferraria')?.remove();
+    document.getElementById('painel-loja')?.remove();
+
+    const painel = document.createElement('div');
+    painel.id = 'painel-historia';
+    painel.className = 'painel-lateral';
+    document.body.appendChild(painel);
+
+    let aba = abaInicial;
+    const desenhar = () => {
+      const p = cena.personagem;
+      const zona = cena.zona || 'clareira';
+      const desbloqueouVirada = (p && p.nivel >= 9) || zona === 'cripta';
+      const corPrim = p ? REGRAS.atributos(p).primaria : null;
+      const nomeCor = corPrim ? REGRAS.INFO_MATIZ[corPrim].nome : 'ainda sem cor definida';
+
+      let corpo = '';
+      if (aba === 'caixa') {
+        corpo = `
+          <div class="historia-texto">
+            <div class="gemas-linha"><i class="g-rubro"></i><i class="g-aureo"></i><i class="g-anil"></i><i class="g-violeta"></i></div>
+            <h4>A Caixa Aberta</h4>
+            <p>O <b>Reino de Prisma</b> tinha cor porque guardava as cores. No coração da capital, <b>Lúmen</b>, ficava a <b>Caixa das Cores</b>: um baú de pedra-luz onde as quatro cores do mundo descansavam e de onde saíam, todo amanhecer, para pintar as coisas.</p>
+            <p>Quem cuidava dela era a <b>Ordem dos Portadores</b> — gente que nasce com cor nos olhos e consegue carregá-la no corpo.</p>
+            <p>Na <b>Festa da Primeira Luz</b>, o <b>Arauto</b>, a voz do rei e o homem mais confiável de Prisma, abriu a Caixa diante de todos. As cores fugiram de uma vez. O que ficou para trás desbotou: o céu, as árvores, as pessoas que não eram Portadoras. Foi o <b>Desbotamento</b>.</p>
+            <p>Do que perdeu a cor nasceram criaturas: os <b>Desbotados</b>, os <b>Borrões</b> famintos de cor e os <b>Desbotados Grandes</b>. O Arauto também desbotou, mas não morreu — virou o <b>Arauto Desbotado</b> e se trancou na <b>Cripta</b> sob o Bosque das Cinzas.</p>
+            <div class="historia-box">
+              <b>Você, Portador (${p ? p.nome : 'Viajante'})</b>
+              <small>Sua cor principal hoje: <b>${nomeCor}</b>. A cor que você carrega move suas habilidades — por isso cada cor luta de um jeito.</small>
+            </div>
+          </div>`;
+      } else if (aba === 'cidades') {
+        corpo = `
+          <p class="nota">Cada cor fugiu para um lugar parecido com ela e ali fez um refúgio. São as únicas partes do mundo que ainda têm cor.</p>
+          <div class="lista-cidades">
+            ${CIDADES.map((c) => `
+              <div class="card-cidade ${zona === c.id ? 'atual' : ''}" style="--c:${c.cor}">
+                <div class="cid-topo"><b>${c.nome}</b><small>${c.matiz} · ${c.tema}${zona === c.id ? ' · Você está aqui' : ''}</small></div>
+                <p>${c.desc}</p>
+                <small><b>Materiais:</b> ${c.farma}</small>
+                <small><b>Monstros:</b> ${c.monstros}</small>
+              </div>`).join('')}
+          </div>`;
+      } else if (aba === 'cinza') {
+        corpo = `
+          <div class="historia-texto">
+            <h4>O Mundo Cinza</h4>
+            <p>Entre as quatro cidades estende-se o mundo dessaturado — onde os monstros do Desbotamento vagam e deixam <b>pó cinza</b>, <b>tinta escura</b> e <b>núcleos desbotados</b>.</p>
+            <div class="card-cidade ${zona === 'clareira' ? 'atual' : ''}" style="--c:#a8a29a">
+              <div class="cid-topo"><b>Clareira Cinzenta</b><small>Ruínas de Lúmen</small></div>
+              <p>${REGIOES.clareira}</p>
+            </div>
+            <div class="card-cidade ${zona === 'bosque' ? 'atual' : ''}" style="--c:#8a857c">
+              <div class="cid-topo"><b>Bosque das Cinzas</b><small>Leste da Clareira</small></div>
+              <p>${REGIOES.bosque}</p>
+            </div>
+            <div class="card-cidade ${zona === 'margem' ? 'atual' : ''}" style="--c:#7a8a9a">
+              <div class="cid-topo"><b>Margem Anil</b><small>Sul da Clareira</small></div>
+              <p>${REGIOES.margem}</p>
+            </div>
+            <div class="card-cidade ${zona === 'cripta' ? 'atual' : ''}" style="--c:#a88ad0">
+              <div class="cid-topo"><b>Cripta Desbotada ☠</b><small>Sob o Bosque das Cinzas</small></div>
+              <p>${REGIOES.cripta}</p>
+            </div>
+            <div class="historia-box">
+              <b>Mercadora Ilsa</b>
+              <small>Uma andarilha de Solária — uma das poucas pessoas sem cor que ainda viajam pelo cinza. Fica na Clareira vendendo poções e comprando o que você traz do caminho.</small>
+            </div>
+          </div>`;
+      } else {
+        const etapas = [
+          { n: 1, tit: 'O Despertar do Portador', ok: !!(p && p.nivel >= 1),
+            txt: 'Escolha suas cores, forje seus primeiros equipamentos na praça e domine as lutas táticas.' },
+          { n: 2, tit: 'O Cinza e a Caixa Vazia', ok: zona === 'clareira' || !!(p && p.nivel >= 3),
+            txt: 'Percorra a Clareira Cinzenta, o Bosque das Cinzas e a Margem Anil reunindo materiais do Desbotamento.' },
+          { n: 3, tit: 'As Quatro Cidades', ok: ['brasaforte', 'solaria', 'marefunda', 'vesperia'].includes(zona) || !!(p && p.nivel >= 5),
+            txt: 'Visite Brasaforte, Solária, Maré Funda e Vespéria para coletar os fragmentos e materiais das quatro cores.' },
+          { n: 4, tit: 'A Cripta Desbotada', ok: zona === 'cripta' || !!(p && p.nivel >= 9),
+            txt: 'Encontre a entrada no Bosque das Cinzas e enfrente o Arauto Desbotado no fundo da Cripta (Nv 9+).' },
+          { n: 5, tit: desbloqueouVirada ? 'A Virada: O Cinzento' : 'Capítulo V · Selado', ok: desbloqueouVirada, selado: !desbloqueouVirada,
+            txt: desbloqueouVirada
+              ? 'O Arauto não abriu a Caixa por inveja. Abriu para salvar as cores de algo que vinha de dentro dela: o Cinzento, a coisa que come cor. O Desbotamento foi o preço da fuga — e a Caixa, agora, está vazia, mas não está fechada.'
+              : 'Alcance o nível 9 ou adentre a Cripta Desbotada para descobrir por que o Arauto realmente abriu a Caixa.' },
+        ];
+        corpo = `
+          <p class="nota">Acompanhe os capítulos da sua jornada pelo Reino de Prisma.</p>
+          <div class="lista-jornada">
+            ${etapas.map((e) => `
+              <div class="etapa-jornada ${e.ok ? 'feita' : ''} ${e.selado ? 'selada' : ''}">
+                <span class="etapa-num">${e.n}</span>
+                <div><b>${e.tit}</b><p>${e.txt}</p></div>
+              </div>`).join('')}
+          </div>`;
+      }
+
+      painel.innerHTML = `
+        <div class="cabeca">
+          <div><h2>Crônicas de Prisma</h2><small>A história de COLORBOX</small></div>
+          <button class="fechar" aria-label="Fechar">×</button>
+        </div>
+        <div class="abas-historia">
+          <button data-aba="caixa" class="${aba === 'caixa' ? 'ativa' : ''}">A Caixa</button>
+          <button data-aba="cidades" class="${aba === 'cidades' ? 'ativa' : ''}">Cidades</button>
+          <button data-aba="cinza" class="${aba === 'cinza' ? 'ativa' : ''}">O Cinza</button>
+          <button data-aba="jornada" class="${aba === 'jornada' ? 'ativa' : ''}">Jornada</button>
+        </div>
+        ${corpo}`;
+      painel.querySelector('.fechar').onclick = () => painel.remove();
+      painel.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { aba = b.dataset.aba; desenhar(); });
+    };
+    desenhar();
+  }
+
+  function mostrarPrologoSeNovo(cena) {
+    const p = cena && cena.personagem;
+    if (!p) return;
+    const chave = 'colorbox_prologo_v1_' + (p.id || p.nome || 'offline');
+    try { if (localStorage.getItem(chave)) return; } catch (_) { return; }
+    if (document.getElementById('modal-prologo')) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'modal-prologo';
+    modal.innerHTML = `
+      <div class="prologo-caixa moldura">
+        <div class="gemas-linha"><i class="g-rubro"></i><i class="g-aureo"></i><i class="g-anil"></i><i class="g-violeta"></i></div>
+        <h2>A Caixa Aberta</h2>
+        <p>No coração de <b>Prisma</b> descansava a <b>Caixa das Cores</b> — até que o <b>Arauto</b> a abriu diante de todos na Festa da Primeira Luz. As quatro cores fugiram para os confins do reino, e tudo o que ficou para trás desbotou no cinza.</p>
+        <p>Você é um <b>Portador</b>: nasceu com cor nos olhos. Explore o mundo cinza, visite as quatro cidades das cores, forje seu equipamento e descubra o que se esconde na <b>Cripta Desbotada</b>.</p>
+        <div class="prologo-acoes">
+          <button class="btn-prologo-ler" type="button">Ler Crônicas</button>
+          <button class="btn-prologo-ir" type="button">Começar jornada</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    const fechar = () => { try { localStorage.setItem(chave, '1'); } catch (_) {} modal.remove(); };
+    modal.querySelector('.btn-prologo-ir').onclick = fechar;
+    modal.querySelector('.btn-prologo-ler').onclick = () => { fechar(); abrir(cena, 'caixa'); };
+  }
+
+  return { REGIOES, CIDADES, abrir, mostrarPrologoSeNovo };
+})();

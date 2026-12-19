@@ -20,6 +20,15 @@ function zoomDoMundo() {
   const z = Math.min(w / ((retrato ? 6 : 12) * TILE_W), h / ((retrato ? 18 : 13) * LINHA_H));
   return Math.max(1, Math.floor(z + 0.4));
 }
+// Limite máximo de afastamento (zoom out): no máximo ~16 casas na largura (desktop) ou ~9 (celular em pé)
+function zoomMinMundo() {
+  const w = window.innerWidth * DPR(), h = window.innerHeight * DPR(), retrato = h > w;
+  const maxCasas = retrato ? 9 : 16;
+  const porTela = w / (maxCasas * TILE_W);
+  const base = zoomDoMundo();
+  return Math.max(1, Math.min(base, Math.max(base - 0.5, Math.ceil(porTela * 2) / 2)));
+}
+function zoomMaxMundo() { return zoomDoMundo() + 1; }
 
 // Grade hexagonal "pontuda": fileiras ímpares deslocadas meia casa para a direita.
 // Casa (x, y) → posição na tela (centro do hexágono)
@@ -158,6 +167,7 @@ class CenaMundo extends Phaser.Scene {
     // a câmera não sai do mapa (ao chegar pela borda de uma região, não aparece o vazio)
     this.prenderCamera();
     this.cameras.main.setZoom(zoomDoMundo());
+    if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
   }
 
   // Todas as formas são desenhadas por código (arte provisória).
@@ -232,18 +242,32 @@ class CenaMundo extends Phaser.Scene {
   desenharMapa() {
     const rnd = mulberry32(777);
     this.arvores = [];
-    // O chão inteiro vira UMA imagem (em vez de ~3.000 peças): muito mais leve.
+    // O chão é dividido em blocos (2x2) para nunca passar de 4096 px por textura em nenhum celular/GPU.
     const minX = -TILE_W / 2, minY = -TILE_H / 2;
-    const chao = this.add.renderTexture(minX, minY, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H)
-      .setOrigin(0, 0).setDepth(-10000);
-    // fundo na cor do chão, para não sobrar fresta entre os hexágonos
-    chao.fill({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd8dfe6, vesp: 0x3e3a48 }[this.tema] || 0x6f7468);
+    const totalW = MAP_SIZE * TILE_W + TILE_W / 2, totalH = (MAP_SIZE - 1) * LINHA_H + TILE_H;
+    const colsRT = totalW > 3800 ? 2 : 1, linsRT = totalH > 3800 ? 2 : 1;
+    const cw = Math.ceil(totalW / colsRT), ch = Math.ceil(totalH / linsRT);
+    const corFundo = { campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd8dfe6, vesp: 0x3e3a48 }[this.tema] || 0x6f7468;
+    const blocosChao = [];
+    for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
+      const bx = minX + cx * cw, by = minY + ly * ch;
+      const w = Math.min(cw, totalW - cx * cw), h = Math.min(ch, totalH - ly * ch);
+      const rt = this.add.renderTexture(bx, by, w, h).setOrigin(0, 0).setDepth(-10000);
+      rt.fill(corFundo);
+      rt.beginDraw();
+      blocosChao.push({ rt, bx, by, w, h });
+    }
+    const desenharNoChao = (tex, wx, wy, tw, th) => {
+      for (const b of blocosChao) {
+        if (wx + tw < b.bx || wy + th < b.by || wx > b.bx + b.w || wy > b.by + b.h) continue;
+        b.rt.batchDraw(tex, wx - b.bx, wy - b.by);
+      }
+    };
     // peças de cada cidade (o resto do mundo usa as normais)
     const ARTE_TEMA = ARTE_TEMAS[this.tema];
     const templo = ARTE_TEMA && ARTE_TEMA.templo ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
     const centroMapa = Math.floor(MAP_SIZE / 2);
     const rua = (x, y) => ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
-    chao.beginDraw();
     // manchas de terra no campo e na margem (ruído grosso, sempre igual)
     const terra = (x, y) => { const h = Math.sin(Math.floor(x / 3) * 12.9898 + Math.floor(y / 3) * 78.233) * 43758.5453; return h - Math.floor(h) < 0.13; };
     const gramas = [];
@@ -255,7 +279,7 @@ class CenaMundo extends Phaser.Scene {
         let tema = tipo === T.AGUA ? 'agua' : (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y)) ? 'terra' : this.tema;
         if (ARTE_TEMA) tema = tipo === T.AGUA ? ARTE_TEMA.agua : rua(x, y) ? ARTE_TEMA.rua : ARTE_TEMA.chao;
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
-        chao.batchDraw(textura, p.x - TILE_W / 2 - minX, p.y - TILE_H / 2 - minY);
+        desenharNoChao(textura, p.x - TILE_W / 2, p.y - TILE_H / 2, TILE_W, TILE_H);
         const sorte = rnd();
         if (tipo === T.PEDRA && this.tema === 'cripta') {
           this.add.image(p.x, p.y + TILE_H / 2 + 34, 'parede').setOrigin(0.5, 1).setDepth(prof(x, y));
@@ -293,8 +317,8 @@ class CenaMundo extends Phaser.Scene {
     }
     // Grama por cima do chão, na mesma imagem
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
-    for (const [gx, gy] of gramas) chao.batchDraw('c_' + tufo + this.sufixo, Math.round(gx - og.w * og.ox - minX), Math.round(gy - og.h * og.oy - minY));
-    chao.endDraw();
+    for (const [gx, gy] of gramas) desenharNoChao('c_' + tufo + this.sufixo, Math.round(gx - og.w * og.ox), Math.round(gy - og.h * og.oy), og.w, og.h);
+    for (const b of blocosChao) b.rt.endDraw();
   }
 
   // Árvores na frente do personagem ficam transparentes para ele não sumir.
@@ -327,10 +351,11 @@ class CenaMundo extends Phaser.Scene {
     return { x, y };
   }
 
-  // zoom em passos inteiros: de 1 até um passo acima do padrão da tela
+  // zoom em passos de 0.5 com limite de afastamento (zoom out) para o mapa não ficar distante demais
   mudarZoom(passo) {
     const cam = this.cameras.main;
-    const novo = Phaser.Math.Clamp(Math.round(cam.zoom) + passo, 1, zoomDoMundo() + 1);
+    const min = zoomMinMundo(), max = zoomMaxMundo();
+    const novo = Math.round(Phaser.Math.Clamp(cam.zoom + passo * 0.5, min, max) * 2) / 2;
     if (novo === cam.zoom) return;
     cam.setZoom(novo);
     this.zoomManual = true;
@@ -698,7 +723,8 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 'p') alternarPainelPersonagem(this);
       else if (k === 'm') HUD.alternarMapa();
       else if (k === 'b') alternarBolsa(this);
-      else if (k === 'escape') HUD.fecharMapa();
+      else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
+      else if (k === 'escape') { HUD.fecharMapa(); document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
     this.game.events.on('blur', () => this.teclas.clear());
@@ -862,6 +888,6 @@ if (location.search.includes('offline')) {
     if (q.get('cor')) matizes[q.get('cor')] = Number(q.get('pontos') || 25);
     if (q.get('sec')) matizes[q.get('sec')] = 10;
     const nivel = q.get('cor') ? 12 : 1;
-    iniciarJogo({ nome: 'Teste', classe, x: 28, y: 28, nivel, xp: 0, pontos_livres: 0, matizes }, null);
+    iniciarJogo({ nome: 'Teste', classe, x: Math.floor(MAP_SIZE / 2), y: Math.floor(MAP_SIZE / 2), nivel, xp: 0, pontos_livres: 0, matizes }, null);
   });
 }

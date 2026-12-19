@@ -141,13 +141,25 @@ function alternarBolsa(cena) {
   document.getElementById('painel-personagem')?.remove();
   document.getElementById('painel-ferraria')?.remove();
   document.getElementById('painel-loja')?.remove();
+  document.getElementById('painel-historia')?.remove();
   const painel = document.createElement('div');
   painel.id = 'painel-bolsa';
   painel.className = 'painel-lateral';
   document.body.appendChild(painel);
 
   const ANGULOS = [0, 0.78, Math.PI, -0.78];
+  const DICA_SLOT = {
+    elmo: 'Ferreiro ou Artesã Lira',
+    armadura: 'Ferreiro ou Artesã Lira',
+    capa: 'Artesã Lira (Itens leves)',
+    botas: 'Ferreiro ou Artesã Lira',
+    arma: 'Ferreiro (metal) ou Escultor (madeira)',
+    secundaria: 'Ferreiro, Escultor ou Artesã Lira',
+    anel: 'Escultor Gael',
+    amuleto: 'Escultor Gael',
+  };
   let idxAng = 0;
+  let slotFoco = 'arma';
 
   const desenhar = () => {
     const p = cena.personagem, inv = p.inventario;
@@ -156,24 +168,37 @@ function alternarBolsa(cena) {
     const ap = VISUAL.aparenciaDe(p);
     const imgBoneco = VISUAL.imagemURL(p.classe, cor, ap, ANGULOS[idxAng]);
 
-    const desenharSlot = (slot) => {
+    const itemNoSlot = (slot) => inv.itens.find((i) => i.id === p.equipados[slot]);
+    const desenharSlot = (slot, area) => {
       const nomeSlot = REGRAS.SLOTS[slot];
-      const item = inv.itens.find((i) => i.id === p.equipados[slot]);
+      const item = itemNoSlot(slot);
       const corBorda = item ? corItemHex(item) : '#4a3f31';
-      return `<div class="vaga-equip ${item ? '' : 'vazia'}" style="--c:${corBorda}">
-        <div class="vaga-topo">
-          ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
-          <div class="vaga-txt">
-            <small>${nomeSlot}</small>
-            <b>${item ? item.nome + (item.aprimoramento ? ' +' + item.aprimoramento : '') : 'vazio'}</b>
-          </div>
-        </div>
-        ${item ? `<small class="vaga-stats">${REGRAS.descreverItem(item)}</small><button class="btn-pixel mini" data-tirar="${slot}">Tirar</button>` : ''}
-      </div>`;
+      const ativo = slotFoco === slot ? 'ativo' : '';
+      const titulo = item ? `${item.nome}${item.aprimoramento ? ' +' + item.aprimoramento : ''} — ${REGRAS.descreverItem(item)}` : `${nomeSlot} (vazio)`;
+      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
+        ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
+        ${item && item.aprimoramento ? `<em class="aprim">+${item.aprimoramento}</em>` : ''}
+        <span class="rotulo-slot">${nomeSlot === 'Mão secundária' ? 'Secund.' : nomeSlot}</span>
+      </button>`;
     };
 
-    const colEsq = ['elmo', 'armadura', 'capa', 'botas'].map(desenharSlot).join('');
-    const colDir = ['arma', 'secundaria', 'anel', 'amuleto'].map(desenharSlot).join('');
+    const focoItem = itemNoSlot(slotFoco);
+    const inspetor = focoItem
+      ? `<div class="doll-inspetor" style="--c:${corItemHex(focoItem)}">
+          ${iconeEquipamentoHtml(focoItem)}
+          <div class="insp-txt">
+            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}</b>
+            <small>${REGRAS.SLOTS[slotFoco]} · ${REGRAS.descreverItem(focoItem)}</small>
+          </div>
+          <button type="button" data-tirar="${slotFoco}">Tirar</button>
+        </div>`
+      : `<div class="doll-inspetor vazio">
+          ${iconeSlotVazioHtml(slotFoco, REGRAS.SLOTS[slotFoco])}
+          <div class="insp-txt">
+            <b>${REGRAS.SLOTS[slotFoco]} · vazio</b>
+            <small>Produza em: ${DICA_SLOT[slotFoco] || 'Oficinas da praça'}</small>
+          </div>
+        </div>`;
 
     const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => {
       const outra = it.classe && it.classe !== p.classe;
@@ -186,28 +211,31 @@ function alternarBolsa(cena) {
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
         <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
+
     painel.innerHTML = `
       <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções de vida</small></div></div>
       <h3>Equipamento</h3>
-      <div class="equip-boneco">
-        <div class="col-slots">${colEsq}</div>
-        <div class="boneco-previa">
-          <div class="palco-boneco">
-            <img class="img-boneco" src="${imgBoneco}" alt="${p.nome}" title="Clique para girar">
-          </div>
-          <div class="controles-giro">
-            <button class="btn-pixel girar-esq" type="button" aria-label="Girar para a esquerda" title="Girar">◀</button>
-            <button class="btn-pixel girar-dir" type="button" aria-label="Girar para a direita" title="Girar">▶</button>
-          </div>
+      <div class="doll-grid">
+        ${desenharSlot('capa', 'capa')}
+        ${desenharSlot('elmo', 'elmo')}
+        ${desenharSlot('amuleto', 'amuleto')}
+        ${desenharSlot('arma', 'arma')}
+        <div class="doll-centro" style="grid-area:boneco">
+          <img class="img-boneco" src="${imgBoneco}" alt="${p.nome}" title="Clique para girar">
         </div>
-        <div class="col-slots">${colDir}</div>
+        ${desenharSlot('secundaria', 'sec')}
+        ${desenharSlot('armadura', 'armadura')}
+        ${desenharSlot('anel', 'anel')}
+        <div class="doll-giro" style="grid-area:esq"><button class="girar-esq" type="button" title="Girar para a esquerda" aria-label="Girar para a esquerda">◀</button></div>
+        ${desenharSlot('botas', 'botas')}
+        <div class="doll-giro" style="grid-area:dir"><button class="girar-dir" type="button" title="Girar para a direita" aria-label="Girar para a direita">▶</button></div>
       </div>
+      ${inspetor}
       <h3>Mochila</h3>
       <div class="lista">${mochila}</div>
       <h3>Materiais</h3>
-      <div class="grade-mats">${mats}</div>
-      <p class="nota">Ferreiro (armas de metal e armaduras pesadas), Escultor Gael (madeira, orbes, anéis e amuletos) e Artesã Lira (itens leves) ficam na praça.</p>`;
+      <div class="grade-mats">${mats}</div>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
     const girar = (d) => { idxAng = (idxAng + d + ANGULOS.length) % ANGULOS.length; desenhar(); };
     painel.querySelector('.girar-esq').onclick = () => girar(-1);
@@ -220,7 +248,15 @@ function alternarBolsa(cena) {
       cena.salvarProgresso(); cena.atualizarHud();
       if (document.body.contains(painel)) desenhar();
     };
-    painel.querySelectorAll('[data-equipar]').forEach((b) => b.onclick = () => pedir('equipar', { item: b.dataset.equipar }));
+    painel.querySelectorAll('.doll-slot').forEach((b) => {
+      b.onclick = () => { slotFoco = b.dataset.slot; desenhar(); };
+      b.ondblclick = () => { if (itemNoSlot(b.dataset.slot)) pedir('desequipar', { slot: b.dataset.slot }); };
+    });
+    painel.querySelectorAll('[data-equipar]').forEach((b) => b.onclick = () => {
+      const it = inv.itens.find((i) => i.id === b.dataset.equipar);
+      if (it) slotFoco = it.slot;
+      pedir('equipar', { item: b.dataset.equipar });
+    });
     painel.querySelectorAll('[data-tirar]').forEach((b) => b.onclick = () => pedir('desequipar', { slot: b.dataset.tirar }));
     painel.querySelectorAll('[data-descartar]').forEach((b) => b.onclick = () => {
       if (confirm('Jogar este item fora? Não dá para desfazer.')) pedir('descartar', { item: b.dataset.descartar });
