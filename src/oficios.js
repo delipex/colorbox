@@ -50,16 +50,26 @@ Object.assign(CenaMundo.prototype, {
     // Veios vêm de mapa.js, na mesma ordem que o servidor usa
     this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
-      const sprite = this.add.image(p.x, p.y + 6, 'veio_' + v.tipo).setOrigin(0.5, 1).setDepth(prof(v.x, v.y));
+      const o = ARTE_CENARIO['veio_' + v.tipo] || ARTE_CENARIO.veio_ferro;
+      const sprite = this.add.image(p.x, p.y + 4, 'c_veio_' + v.tipo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y));
       return { ...v, indice: i, sprite, cheio: true };
     });
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
-        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 6, 'bigorna').setOrigin(0.5, 1).setDepth(prof(x, y)) };
+        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna').setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
         this.add.text(p.x, p.y - 44, 'Bigorna', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e0e0e6', stroke: '#111114', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+      }
+      if (t === T.VENDEDOR) {
+        // Mercadora Ilsa: mesmo boneco dos personagens, olhando para quem chega do centro
+        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'vendedor', 'aureo', 'SE', { sexo: 'f', pele: '#cf9f78', cabelo: { estilo: 'coque', cor: '#bdb8b0' } })
+          .setDepth(prof(x, y) + 0.5);
+        this.vendedor = { x, y, sprite };
+        this.add.text(p.x, p.y - 74, 'Mercadora Ilsa', {
+          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }
     }
@@ -67,6 +77,7 @@ Object.assign(CenaMundo.prototype, {
 
   objetoEm(x, y) {
     if (this.bigorna && this.bigorna.x === x && this.bigorna.y === y) return { tipo: 'bigorna', x, y };
+    if (this.vendedor && this.vendedor.x === x && this.vendedor.y === y) return { tipo: 'vendedor', x, y };
     const v = this.veios?.find((o) => o.x === x && o.y === y);
     return v ? { tipo: 'veio', x, y, veio: v } : null;
   },
@@ -90,6 +101,7 @@ Object.assign(CenaMundo.prototype, {
     this.alvoInteracao = null;
     if (!obj || hexDist(obj, this.pos) !== 1) return;
     if (obj.tipo === 'bigorna') abrirFerraria(this);
+    else if (obj.tipo === 'vendedor') abrirLoja(this);
     else if (obj.tipo === 'veio') this.minerarVeio(obj.veio);
   },
 
@@ -115,8 +127,8 @@ Object.assign(CenaMundo.prototype, {
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;
       v.cheio = false;
-      v.sprite.setTexture('veio_vazio');
-      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => { v.cheio = true; v.sprite.setTexture('veio_' + v.tipo); });
+      v.sprite.setTexture('c_veio_vazio');
+      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => { v.cheio = true; v.sprite.setTexture('c_veio_' + v.tipo); });
       this.salvarProgresso();
       const nomeMat = REGRAS.MATERIAIS[r.material].nome;
       this.mostrarAviso(`+${r.qtd} ${nomeMat} · +${r.xp} XP de Minerador`
@@ -143,6 +155,44 @@ function textoFaixa(r) {
     if (k === 'matiz') return `+${a} a ${b} pontos na sua matiz principal`;
     return k;
   }).join(', ');
+}
+
+// Loja da Mercadora Ilsa: compra poções e materiais
+function abrirLoja(cena) {
+  document.getElementById('painel-personagem')?.remove();
+  document.getElementById('painel-ferraria')?.remove();
+  document.getElementById('painel-loja')?.remove();
+  const painel = document.createElement('div');
+  painel.id = 'painel-loja';
+  painel.className = 'painel-lateral';
+  document.body.appendChild(painel);
+  let msg = '';
+  const desenhar = () => {
+    const p = cena.personagem, inv = p.inventario, preco = REGRAS.PRECOS.pocao;
+    const mats = Object.entries(inv.materiais || {}).filter(([m, q]) => q > 0 && REGRAS.VENDA[m]);
+    painel.innerHTML = `
+      <div class="cabeca"><div><b>Mercadora Ilsa</b><small>"Poções frescas. Compro o que você tirar do chão."</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="bolsa"><span class="moeda"></span><b>${inv.moedas || 0}</b> moedas <span class="sep">·</span> <b>${inv.pocoes || 0}</b> poções</div>
+      <h4>Comprar</h4>
+      <div class="receita"><div><b>${REGRAS.POCAO.nome}</b> <small>${preco} moedas</small></div>
+        <small>Cura 35% da vida na luta. Gasta ${REGRAS.POCAO.custo} de energia. Até ${REGRAS.POCAO.maxPorLuta} por luta.</small>
+        <div class="botoes-loja">${[1, 5].map((q) => `<button data-comprar="${q}" ${(inv.moedas || 0) < preco * q ? 'disabled' : ''}>Comprar ${q} (${preco * q})</button>`).join('')}</div></div>
+      <h4>Vender materiais</h4>
+      ${mats.length ? mats.map(([m, q]) => `<div class="receita"><div><b>${REGRAS.MATERIAIS[m].nome}</b> <small>você tem ${q} · ${REGRAS.VENDA[m]} cada</small></div>
+        <div class="botoes-loja"><button data-vender="${m}" data-qtd="1">Vender 1</button><button data-vender="${m}" data-qtd="${q}">Vender todos (${REGRAS.VENDA[m] * q})</button></div></div>`).join('') : '<p class="vazio">Você não tem materiais para vender. Monstros e veios dão materiais.</p>'}
+      <p class="aviso-painel">${msg}</p>`;
+    painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelectorAll('[data-comprar]').forEach((b) => b.onclick = () => agir('comprar', { item: 'pocao', qtd: Number(b.dataset.comprar) }));
+    painel.querySelectorAll('[data-vender]').forEach((b) => b.onclick = () => agir('vender', { material: b.dataset.vender, qtd: Number(b.dataset.qtd) }));
+  };
+  const agir = async (acao, dados) => {
+    painel.querySelectorAll('button').forEach((b) => b.disabled = true);
+    const r = await SERVIDOR.acao(cena, acao, dados);
+    msg = r.erro ? r.erro : acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
+    cena.atualizarHud();
+    desenhar();
+  };
+  desenhar();
 }
 
 function abrirFerraria(cena) {

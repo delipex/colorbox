@@ -71,10 +71,10 @@ const BONECO = (() => {
     violeta: { nome: 'Violeta', pano: '#30243c', metal: '#6c6678', couro: '#2a2332', brilho: '#be96e6' },
     neutro:  { nome: 'Sem cor', pano: '#57524a', metal: '#7c7872', couro: '#3e352d', brilho: '#d2cab8' },
   };
-  function materiais(cor, cabelo = '#4a3426') {
+  function materiais(cor, cabelo = '#4a3426', pele = '#e6bc98') {
     const C = CORES[cor] || CORES.neutro;
     return {
-      pele: material('#e6bc98'),
+      pele: material(pele),
       olho: material('#1c1622', { luz: '#1c1622', sombra: '#1c1622' }),
       cabelo: material(cabelo),
       pano: material(C.pano),
@@ -92,8 +92,8 @@ const BONECO = (() => {
     };
   }
   // roupa de baixo neutra da base (a mesma para todos)
-  function materiaisBase(cabelo) {
-    const M = materiais('neutro', cabelo);
+  function materiaisBase(cabelo, pele) {
+    const M = materiais('neutro', cabelo, pele);
     M.pano = material('#7d7568'); M.panoEsc = material('#5e584f'); M.calca = material('#4a4640');
     M.couro = material('#4a3a2e'); M.metalEsc = material('#5e5a54');
     return M;
@@ -133,12 +133,14 @@ const BONECO = (() => {
     add_('pele', M.pele, p => sdEllipsoid(p, v(0, 34.2, 1.1), v(3.3, 2.8, 3.4)));
     add_('pele', M.pele, p => sdRoundCone(p, v(0, 30, -0.2), v(0, 33, 0), 1.25, 1.15));
     if (!o.semOrelhas) for (const s of [-1, 1]) add_('pele', M.pele, p => sdRoundCone(p, v(s * 4.7, 36.4, -0.2), v(s * 6.8, 38.9, -1.6), 0.95, 0.2));
-    for (const s of [-1, 1]) add_('olho', M.olho, p => sdEllipsoid(p, v(s * 1.95, 36.5, 4.75), v(0.62, 1.05, 0.45)));
-    add_('x', M.pano, p => sdEllipsoid(p, v(0, 27, 0.15), v(4.4, 4.0, 3.0)));
-    add_('x', M.panoEsc, p => sdEllipsoid(p, v(0, 23.2, 0), v(3.3, 2.6, 2.35)));
+    for (const s of [-1, 1]) add_('olho', M.olho, p => sdEllipsoid(p, v(s * 1.95, 36.5, 4.75), o.feminino ? v(0.66, 1.15, 0.45) : v(0.62, 1.05, 0.45)));
+    const F = o.feminino;
+    add_('x', M.pano, p => sdEllipsoid(p, v(0, 27, 0.15), F ? v(3.8, 4.0, 2.8) : v(4.4, 4.0, 3.0)));
+    if (F) add_('x', M.pano, p => sdEllipsoid(p, v(0, 27.2, 1.5), v(3.4, 1.9, 2.2)));
+    add_('x', M.panoEsc, p => sdEllipsoid(p, v(0, 23.2, 0), F ? v(2.6, 2.6, 2.0) : v(3.3, 2.6, 2.35)));
     add_('x', M.couro, p => sdEllipsoid(p, v(0, 22.1, 0), v(3.7, 0.72, 2.7)));
     add_('x', M.metalEsc, p => sdRoundBox(p, v(0, 22.1, 2.66), v(0.65, 0.5, 0.18), 0.12));
-    add_('x', M.calca, p => sdEllipsoid(p, v(0, 19.6, 0), v(3.5, 2.7, 2.45)));
+    add_('x', M.calca, p => sdEllipsoid(p, v(0, 19.6, 0), F ? v(4.3, 3.0, 2.75) : v(3.5, 2.7, 2.45)));
     for (const s of [-1, 1]) {
       const { frente: f, ergue: e } = perna(s);
       const joelho = v(s * 2.2, 11 + e * 0.6, 0.3 + f * 0.5 + e * 0.8), tornozelo = v(s * 2.35, 4.5 + e, f);
@@ -177,6 +179,12 @@ const BONECO = (() => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 32.6, -2.4), v(4.7, 7.8, 2.7)));
       for (const [x, y0] of [[-2.4, 41.4], [0.2, 41.9], [2.6, 41.2]]) a('x', M.cabelo, p => sdRoundCone(p, v(x, y0, 2.6), v(x * 1.2, y0 - 2.0, 4.4), 1.0, 0.3));
       for (const s of [-1, 1]) a('x', M.cabelo, p => sdRoundCone(p, v(s * 4.4, 37.5, 1.2), v(s * 4.0, 30.5, 1.6), 1.0, 0.45));
+    },
+    coque: (a, M) => {
+      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.4, 4.9, 5.1)));
+      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 36.6, -1.9), v(5.05, 4.0, 3.55)));
+      for (const [x, y0] of [[-2.2, 41.3], [0.4, 41.8], [2.6, 41.1]]) a('x', M.cabelo, p => sdRoundCone(p, v(x, y0, 2.6), v(x * 1.25, y0 - 1.6, 4.3), 0.95, 0.3));
+      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 41.6, -4.6), v(2.4, 2.3, 2.2)));
     },
   };
 
@@ -402,25 +410,27 @@ const BONECO = (() => {
     lamina:   { cabelo: { estilo: 'curto', cor: '#2a2026' }, equip: { botas: 'botasCouro', peitoral: 'gibao', elmo: 'capuz', arma: 'adagas' } },
     atirador: { cabelo: { estilo: 'rabo', cor: '#8a3c22' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga', arma: 'arco', secundaria: 'aljava' } },
     tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { peitoral: 'mantoMago', arma: 'cajado', secundaria: 'orbe' } },
+    vendedor: { cabelo: { estilo: 'coque', cor: '#bdb8b0' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga' } },
   };
   // visual de um personagem: classe + cor principal (pode ser 'neutro')
-  function visualDaClasse(classe, cor) {
-    const k = KITS[classe] || KITS.guardiao;
-    return { cabelo: k.cabelo, equip: Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }])) };
+  // aparencia: { sexo: 'm' | 'f', pele: '#hex', cabelo: { estilo, cor } } (opcional)
+  function visualDaClasse(classe, cor, aparencia) {
+    const k = KITS[classe] || KITS.guardiao, ap = aparencia || {};
+    return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip: Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }])) };
   }
 
   // monta o boneco: base + itens equipados { espaco: { id, cor } }
-  function montar({ equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' } } = {}) {
-    const M = materiaisBase(cabelo.cor);
+  function montar({ equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' }, sexo = 'm', pele } = {}) {
+    const M = materiaisBase(cabelo.cor, pele);
     const c = cena(), { add_ } = c;
     const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor }));
     const escondidos = new Set(itens.flatMap(i => i.esconde || []));
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
     const bracoD = POSES_D[arma?.pose || 'baixo'];
     const bracoE = POSES_E[sec?.pose || arma?.poseE || 'livre'];
-    corpo(M, { bracoD, bracoE, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
+    corpo(M, { feminino: sexo === 'f', bracoD, bracoE, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
     if (!escondidos.has('cabelo')) (CABELOS[cabelo.estilo] || CABELOS.curto)(add_, M);
-    for (const it of itens) it.f(add_, materiais(it.cor, cabelo.cor));
+    for (const it of itens) it.f(add_, materiais(it.cor, cabelo.cor, pele));
     return c.S;
   }
 
@@ -566,8 +576,11 @@ const BONECO = (() => {
     return { w: W, h: H, data };
   }
 
+  const PELES = ['#f1d2b6', '#e6bc98', '#cf9f78', '#aa7a54', '#82573a', '#5c3d29'];
+  const CORES_CABELO = ['#241b17', '#4a3426', '#7a3f24', '#b0743a', '#d8bf86', '#bdb8b0', '#e9e5dd'];
+  const ESTILOS_CABELO = { curto: 'Curto', espetado: 'Espetado', rabo: 'Rabo de cavalo', longo: 'Longo', coque: 'Coque' };
   const FORMAS = { v, add, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, gume, casca, cena, material, emissivo };
-  return { FORMAS, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
+  return { FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
 })();
 
 if (typeof module !== 'undefined') module.exports = BONECO;

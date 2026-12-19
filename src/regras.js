@@ -9,9 +9,34 @@ const REGRAS = (() => {
   const PONTOS_POR_NIVEL = 3;
 
   // Tipos de casa (iguais aos do mapa)
-  const CHAO = 0, PEDRA = 1, ARVORE = 2, AGUA = 3, VEIO = 4, BIGORNA = 5;
-  const bloqueiaPasso = (t) => t === PEDRA || t === ARVORE || t === AGUA || t === VEIO || t === BIGORNA;
-  const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA;
+  const CHAO = 0, PEDRA = 1, ARVORE = 2, AGUA = 3, VEIO = 4, BIGORNA = 5, VENDEDOR = 7;
+  const bloqueiaPasso = (t) => t === PEDRA || t === ARVORE || t === AGUA || t === VEIO || t === BIGORNA || t === VENDEDOR;
+  const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR;
+
+  // ---------- Moedas, mercadora e poção ----------
+  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60] };
+  const PRECOS = { pocao: 12 };                                   // a mercadora vende
+  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5 }; // a mercadora compra
+  const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
+  function comprar(p, item, qtd) {
+    qtd = Math.floor(qtd);
+    if (!PRECOS[item] || !(qtd >= 1 && qtd <= 20)) return { erro: 'Compra inválida.' };
+    const custo = PRECOS[item] * qtd, inv = p.inventario;
+    if ((inv.moedas || 0) < custo) return { erro: 'Moedas insuficientes.' };
+    inv.moedas = (inv.moedas || 0) - custo;
+    if (item === 'pocao') inv.pocoes = (inv.pocoes || 0) + qtd;
+    return { custo };
+  }
+  function vender(p, material, qtd) {
+    qtd = Math.floor(qtd);
+    const tem = (p.inventario.materiais || {})[material] || 0;
+    if (!VENDA[material] || !(qtd >= 1) || qtd > tem) return { erro: 'Venda inválida.' };
+    p.inventario.materiais[material] = tem - qtd;
+    if (!p.inventario.materiais[material]) delete p.inventario.materiais[material];
+    const ganho = VENDA[material] * qtd;
+    p.inventario.moedas = (p.inventario.moedas || 0) + ganho;
+    return { ganho };
+  }
 
   // ---------- Cores (ordem do círculo: a oposta fica a 2 casas) ----------
   // Cada habilidade é neutra ou de uma cor. Pontos numa cor deixam as habilidades dela 2% mais fortes por ponto.
@@ -350,7 +375,7 @@ const REGRAS = (() => {
       xp: p.xp || 0,
       pontos_livres: (p.pontos_livres ?? 0) + devolver,
       matizes,
-      inventario: { materiais: {}, itens: [], ...(p.inventario || {}) },
+      inventario: { materiais: {}, itens: [], moedas: 0, pocoes: 0, ...(p.inventario || {}) },
       equipados: p.equipados || {},
       estado_servidor: p.estado_servidor || {},
       profissoes: {
@@ -661,6 +686,7 @@ const REGRAS = (() => {
           id: 'jogador', lado: 'jogador', nome: p.nome, classe: p.classe, nivel: p.nivel,
           habilidades: ativasDe(p), passivas, atrib: at, subclasse: subs.length ? subs[subs.length - 1].nome : null,
           x: pj.x, y: pj.y, vida: at.vidaMax, vidaMax: at.vidaMax, energia: at.energiaMax, energiaMax: at.energiaMax,
+          pocoes: Math.min(POCAO.maxPorLuta, Math.max(0, Math.floor((p.inventario && p.inventario.pocoes) || 0))), pocoesUsadas: 0,
         }),
         monstro: novoAtor({
           id: 'monstro', lado: 'monstro', tipo: tipoMonstro, nome: m.nome, nivel: m.nivel, atrib: ATRIB_MONSTRO, cor: m.cor || null,
@@ -1032,6 +1058,20 @@ const REGRAS = (() => {
     }
   }
 
+  // poção de vida: cura parte da vida e gasta energia; até 3 por luta (as que você tem na bolsa)
+  function usarPocao(estado, atorId) {
+    const ator = estado.atores[atorId];
+    if (estado.fim || estado.vez !== ator.lado) return { erro: 'Não é sua vez.' };
+    if (!(ator.pocoes > 0)) return { erro: 'Sem poções.' };
+    if (ator.energia < POCAO.custo) return { erro: 'Energia insuficiente.' };
+    if (ator.vida >= ator.vidaMax) return { erro: 'A vida já está cheia.' };
+    ator.energia -= POCAO.custo;
+    ator.pocoes--; ator.pocoesUsadas = (ator.pocoesUsadas || 0) + 1;
+    const eventos = [];
+    curar(ator, Math.round(ator.vidaMax * POCAO.cura), eventos);
+    return { eventos };
+  }
+
   function usarHabilidade(estado, atorId, habId, alvoPos, rnd) {
     const ator = estado.atores[atorId];
     const h = HABILIDADES[habId];
@@ -1312,6 +1352,7 @@ const REGRAS = (() => {
 
   return {
     ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
+    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, comprar, vender, usarPocao,
     MATERIAIS, VEIOS, DROPS, SLOTS, RECEITAS, APRIMORAMENTO_MAX,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,

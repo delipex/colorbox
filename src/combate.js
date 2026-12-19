@@ -19,20 +19,33 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = false; // true enquanto anima
   }
 
+  // casa da arena (x, y) → posição no mapa do mundo, e o contrário
+  tela(x, y) { return isoParaTela(x + this.estado.origem.x, y + this.estado.origem.y); }
+  casa(wx, wy) { const c = telaParaIso(wx, wy); return { x: c.x - this.estado.origem.x, y: c.y - this.estado.origem.y }; }
+
   create() {
     const e = this.estado;
-    this.cameras.main.setBackgroundColor('#141416');
-    for (let y = 0; y < e.tamanho; y++) for (let x = 0; x < e.tamanho; x++) {
-      const t = e.casas[y][x];
-      const p = isoParaTela(x, y);
-      this.add.image(p.x, p.y, t === T.AGUA ? 'agua' : ((x + y) % 2 ? 'chao_a' : 'chao_b')).setDepth(-10000);
-      if (t === T.PEDRA || t === T.VEIO || t === T.BIGORNA) this.add.image(p.x, p.y + 6, 'pedra_a').setOrigin(0.5, 1).setDepth(prof(x, y));
-      // Na arena as árvores ficam baixas e meio transparentes, para não esconder ninguém
-      if (t === T.ARVORE) this.add.image(p.x, p.y + 6, 'arvore_a').setOrigin(0.5, 1).setDepth(prof(x, y)).setScale(0.5).setAlpha(0.75);
+    // A luta acontece no próprio mapa: escurece em volta e mostra a grade só na arena
+    const g = this.add.graphics().setDepth(-9800);
+    g.fillStyle(0x0c0b10, 0.5);
+    for (let y = -7; y < e.tamanho + 7; y++) for (let x = -7; x < e.tamanho + 7; x++) {
+      if (x >= 0 && y >= 0 && x < e.tamanho && y < e.tamanho) continue;
+      const p = this.tela(x, y); g.fillPoints(pontosHex(p.x, p.y, 0), true);
     }
+    for (let y = 0; y < e.tamanho; y++) for (let x = 0; x < e.tamanho; x++) {
+      if (BLOQUEIA.has(e.casas[y][x])) continue;
+      const p = this.tela(x, y);
+      g.lineStyle(1, 0xffffff, 0.28); g.strokePoints(pontosHex(p.x, p.y, 1.5), true);
+    }
+    // árvores da arena ficam transparentes, para não esconder ninguém
+    this.mundo = this.scene.get('mundo');
+    const a0 = this.tela(0, 0), a1 = this.tela(e.tamanho - 1, e.tamanho - 1);
+    this.arvoresApagadas = (this.mundo.arvores || []).filter((a) => a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
+    for (const a of this.arvoresApagadas) a.setAlpha(0.35);
+    this.events.once('shutdown', () => { for (const a of this.arvoresApagadas) a.setAlpha(1); });
     const j = e.atores.jogador, m = e.atores.monstro;
     this.sprites = {
-      jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro'),
+      jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', (this.dados.personagem && this.dados.personagem.aparencia) || null),
       monstro: this.add.image(0, 0, TEXTURA_MONSTRO[m.tipo]).setOrigin(origemMonstro(m.tipo).ox, origemMonstro(m.tipo).oy),
     };
     this.escudos = {
@@ -57,7 +70,7 @@ class CenaCombate extends Phaser.Scene {
     });
     this.input.on('pointerup', (ptr) => {
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 12) return;
-      this.clicouCasa(telaParaIso(ptr.worldX, ptr.worldY));
+      this.clicouCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.keyboard.on('keydown', (ev) => {
       const n = Number(ev.key);
@@ -108,12 +121,15 @@ class CenaCombate extends Phaser.Scene {
     const cam = this.cameras.main, e = this.estado, z = cam.zoom;
     const meiaL = this.livre.w / z / 2, meiaA = this.livre.h / z / 2;
     const lim = (v, min, max) => (min > max ? (min + max) / 2 : Math.max(min, Math.min(max, v)));
-    const x = lim(p.x, -TILE_W / 2 + meiaL - 16, e.tamanho * TILE_W + 16 - meiaL);
-    const y = lim(p.y, -TILE_H / 2 - 70 + meiaA, (e.tamanho - 1) * LINHA_H + TILE_H / 2 + 16 - meiaA);
+    const a0 = this.tela(0, 0), a1 = this.tela(e.tamanho - 1, e.tamanho - 1);
+    const x = lim(p.x, a0.x - TILE_W / 2 + meiaL - 16, a1.x + TILE_W + 16 - meiaL);
+    const y = lim(p.y, a0.y - TILE_H / 2 - 70 + meiaA, a1.y + TILE_H / 2 + 16 - meiaA);
     const alvoX = x - cam.width / 2, alvoY = y - this.desvioY - cam.height / 2;
-    if (direto) { cam.scrollX = alvoX; cam.scrollY = alvoY; return; }
-    cam.scrollX += (alvoX - cam.scrollX) * 0.08;
-    cam.scrollY += (alvoY - cam.scrollY) * 0.08;
+    if (direto) { cam.scrollX = alvoX; cam.scrollY = alvoY; }
+    else { cam.scrollX += (alvoX - cam.scrollX) * 0.08; cam.scrollY += (alvoY - cam.scrollY) * 0.08; }
+    // a câmera do mapa (que fica por baixo) acompanha a da luta
+    const cm = this.mundo && this.mundo.cameras.main;
+    if (cm) { cm.setZoom(cam.zoom); cm.setScroll(cam.scrollX, cam.scrollY); }
   }
 
   // a câmera segue a luta (menos logo depois de o jogador arrastar)
@@ -124,7 +140,7 @@ class CenaCombate extends Phaser.Scene {
 
   posicionar(id) {
     const a = this.estado.atores[id];
-    const p = isoParaTela(a.x, a.y);
+    const p = this.tela(a.x, a.y);
     this.sprites[id].setPosition(p.x, p.y + 6).setDepth(prof(a.x, a.y) + 0.5);
     this.escudos[id].setPosition(p.x, p.y - 16).setDepth(prof(a.x, a.y) + 0.6);
   }
@@ -152,7 +168,7 @@ class CenaCombate extends Phaser.Scene {
       </div>
       <div class="base">
         <div class="energia" data-energia></div>
-        <div class="acoes">${botoes}<button data-fim class="fim redondo" title="Passar turno (espaço)" aria-label="Passar turno">⏭</button></div>
+        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida: cura 35% da vida (2 de energia, até 3 por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (espaço)" aria-label="Passar turno">⏭</button></div>
         <p class="msg" data-msg></p>
       </div>`;
     document.body.appendChild(ui);
@@ -161,6 +177,7 @@ class CenaCombate extends Phaser.Scene {
     ui.querySelector('[data-n="monstro"]').textContent = `${e.atores.monstro.nome} · Nv ${e.atores.monstro.nivel}`;
     ui.querySelectorAll('[data-hab]').forEach((b) => b.addEventListener('click', () => this.selecionar(b.dataset.hab)));
     ui.querySelector('[data-fim]').addEventListener('click', () => this.encerrarTurno());
+    ui.querySelector('[data-pocao]').addEventListener('click', () => this.beberPocao());
     this.atualizarUi();
   }
 
@@ -209,6 +226,9 @@ class CenaCombate extends Phaser.Scene {
       if (info) info.textContent = rec > 0 ? rec : '';
     });
     ui.querySelector('[data-fim]').disabled = !minhaVez || this.ocupado;
+    const bp = ui.querySelector('[data-pocao]');
+    bp.querySelector('[data-qtd]').textContent = j.pocoes || 0;
+    bp.disabled = !minhaVez || this.ocupado || !(j.pocoes > 0) || j.energia < REGRAS.POCAO.custo || j.vida >= j.vidaMax;
   }
 
   mensagem(txt) { this.ui.querySelector('[data-msg]').textContent = txt || ''; }
@@ -287,7 +307,7 @@ class CenaCombate extends Phaser.Scene {
     const e = this.estado, j = e.atores.jogador;
     if (e.vez !== 'jogador' || e.fim) return;
     const marcar = (x, y, tex) => {
-      const p = isoParaTela(x, y);
+      const p = this.tela(x, y);
       this.realces.add(this.add.image(p.x, p.y, tex).setDepth(-9000));
     };
     if (this.habSelecionada) {
@@ -302,6 +322,22 @@ class CenaCombate extends Phaser.Scene {
         marcar(x, y, 'realce_mov');
       }
     }
+  }
+
+  async beberPocao() {
+    const e = this.estado;
+    if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
+    const r = REGRAS.usarPocao(e, 'jogador');
+    if (r.erro) { this.mensagem(r.erro); return; }
+    this.jogadas.push({ a: 'po' });
+    this.ocupado = true;
+    this.limparRealces();
+    this.atualizarUi();
+    for (const ev of r.eventos) await this.animar(ev);
+    this.ocupado = false;
+    this.habSelecionada = null;
+    this.mostrarRealces();
+    this.atualizarUi();
   }
 
   async clicouCasa(c) {
@@ -345,7 +381,7 @@ class CenaCombate extends Phaser.Scene {
   async andarPor(id, passos, dur) {
     const s = this.sprites[id];
     for (const passo of passos) {
-      const p = isoParaTela(passo.x, passo.y);
+      const p = this.tela(passo.x, passo.y);
       if (s.visual) VISUAL.andar(s, p.x - s.x, p.y - s.y);
       else if (p.x !== s.x) s.setFlipX(p.x < s.x);
       s.setDepth(prof(passo.x, passo.y) + 0.5);
@@ -364,14 +400,14 @@ class CenaCombate extends Phaser.Scene {
       this.tweens.add({ targets: s, scaleY: 1.15, duration: 90, yoyo: true });
       await this.andarPor(ev.ator, ev.passos, 140);
     } else if (ev.tipo === 'teleporte') {
-      const s = this.sprites[ev.ator], fim = ev.passos[ev.passos.length - 1], p = isoParaTela(fim.x, fim.y);
+      const s = this.sprites[ev.ator], fim = ev.passos[ev.passos.length - 1], p = this.tela(fim.x, fim.y);
       await this.tween({ targets: s, alpha: 0, duration: 140 });
       s.setPosition(p.x, p.y + 6).setDepth(prof(fim.x, fim.y) + 0.5);
       this.escudos[ev.ator].setPosition(s.x, s.y - 22);
       await this.tween({ targets: s, alpha: 1, duration: 160 });
     } else if (ev.tipo === 'troca') {
       const a = this.estado.atores[ev.a], b = this.estado.atores[ev.b];
-      const sa = this.sprites[ev.a], sb = this.sprites[ev.b], pa = isoParaTela(a.x, a.y), pb = isoParaTela(b.x, b.y);
+      const sa = this.sprites[ev.a], sb = this.sprites[ev.b], pa = this.tela(a.x, a.y), pb = this.tela(b.x, b.y);
       await Promise.all([this.tween({ targets: sa, x: pa.x, y: pa.y + 6, duration: 220 }), this.tween({ targets: sb, x: pb.x, y: pb.y + 6, duration: 220 })]);
       sa.setDepth(prof(a.x, a.y) + 0.5); sb.setDepth(prof(b.x, b.y) + 0.5);
     } else if (ev.tipo === 'explosao') {
@@ -400,7 +436,7 @@ class CenaCombate extends Phaser.Scene {
         await this.tween({ targets: de, x: ox + (para.x - ox) * 0.35, y: oy + (para.y - oy) * 0.35, duration: 90, yoyo: true });
         de.setPosition(ox, oy);
       } else if (h && h.alvo === 'zona') {
-        const c = isoParaTela(ev.x, ev.y);
+        const c = this.tela(ev.x, ev.y);
         const anel = this.add.circle(c.x, c.y, 12, this.corDoAtor(ev.ator), 0.25).setStrokeStyle(3, this.corDoAtor(ev.ator)).setDepth(60000);
         await this.tween({ targets: anel, radius: 70, alpha: 0, duration: 360 });
         anel.destroy();
@@ -442,7 +478,7 @@ class CenaCombate extends Phaser.Scene {
       if (borda) { g.lineStyle(1.5, borda, 0.9); g.strokePoints(pts, true); }
     };
     for (const [k, c] of Object.entries(this.estado.chao || {})) {
-      const [x, y] = k.split(',').map(Number), p = isoParaTela(x, y);
+      const [x, y] = k.split(',').map(Number), p = this.tela(x, y);
       if (c.agua) losango(p, 0x3a6aa8, 0.75, 0x9ac4f0);
       if (c.bosque) { losango(p, 0x3c7a46, 0.45, 0x7ec88a); for (const [dx, dy] of [[-10, 2], [8, -2], [0, 5]]) { g.fillStyle(0x6fbf7a, 0.9); g.fillTriangle(p.x + dx - 3, p.y + dy, p.x + dx + 3, p.y + dy, p.x + dx, p.y + dy - 8); } }
       if (c.espinho) { losango(p, 0x2e4a30, 0.5, 0x9ad0a0); g.lineStyle(1.5, 0xb8e0b0, 0.9); for (const dx of [-12, -4, 4, 12]) g.lineBetween(p.x + dx, p.y + 3, p.x + dx + 2, p.y - 6); }

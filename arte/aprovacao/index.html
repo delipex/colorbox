@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COLORBOX: aprovação de arte</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Jersey+15&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #1d1a17; color: #e8e0cf; font: 15px system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 18px 60px; }
+  h2 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #c8b07a; margin: 34px 0 10px; }
+  p { color: #b9ae98; margin: 4px 0 12px; }
+  img.px { image-rendering: pixelated; max-width: 100%; border-radius: 6px; border: 1px solid #3a332b; display: block; }
+  .fontes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .fonte { background: linear-gradient(#2a241e, #201b17); border: 1px solid #4a3f31; border-radius: 10px; padding: 18px 14px 14px; text-align: center; }
+  .fonte .titulo { font-size: 44px; line-height: 1; color: #f0dca0; text-shadow: 0 3px 0 #5a4320, 0 0 18px #f2c14e33; }
+  .fonte .gemas { margin: 8px 0 4px; letter-spacing: 6px; }
+  .gemas i { display: inline-block; width: 10px; height: 10px; transform: rotate(45deg); }
+  .fonte small { display: block; margin-top: 10px; color: #a8987a; font-size: 12px; }
+  .n { display: inline-block; background: #f2c14e; color: #1d1a17; font-weight: 700; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; font-size: 12px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h2>1. Cenário no estilo dos personagens</h2>
+  <p>Árvore, pinheiro, pedras, veios de minério, bigorna e tufos de grama no mesmo modelo 3D em pixel. Chão colorido (grama e água), com textura de pixel em cada hexágono.</p>
+  <img class="px" src="cena-mapa.png" style="width: 100%;">
+
+  <h2>2. Criação: sexo, tom de pele e cabelo</h2>
+  <p>Exemplos de frente e de costas: masculino e feminino, 6 tons de pele, 5 cortes (curto, espetado, rabo de cavalo, longo, coque) e 7 cores de cabelo.</p>
+  <img class="px" src="criacao.png" style="width: 100%;">
+
+  <h2>3. Fonte do título</h2>
+  <p>Menos épica, puxando para o pixel.</p>
+  <div class="fontes">
+    <div class="fonte"><span class="n">1</span><div class="titulo" style="font-family: 'Pixelify Sans'; font-weight: 700;">COLORBOX</div><div class="gemas"><i style="background:#c8423c"></i><i style="background:#d9b85a"></i><i style="background:#4a72c4"></i><i style="background:#8a5ab8"></i></div><small>Pixelify Sans: pixel arredondado, fácil de ler</small></div>
+    <div class="fonte"><span class="n">2</span><div class="titulo" style="font-family: 'Jersey 15'; font-size: 54px;">COLORBOX</div><div class="gemas"><i style="background:#c8423c"></i><i style="background:#d9b85a"></i><i style="background:#4a72c4"></i><i style="background:#8a5ab8"></i></div><small>Jersey 15: pixel estreito, ar de jogo clássico</small></div>
+    <div class="fonte"><span class="n">3</span><div class="titulo" style="font-family: 'Silkscreen'; font-size: 36px;">COLORBOX</div><div class="gemas"><i style="background:#c8423c"></i><i style="background:#d9b85a"></i><i style="background:#4a72c4"></i><i style="background:#8a5ab8"></i></div><small>Silkscreen: pixel quadrado e largo</small></div>
+    <div class="fonte"><span class="n">4</span><div class="titulo" style="font-family: 'VT323'; font-size: 58px;">COLORBOX</div><div class="gemas"><i style="background:#c8423c"></i><i style="background:#d9b85a"></i><i style="background:#4a72c4"></i><i style="background:#8a5ab8"></i></div><small>VT323: pixel fino, de terminal antigo</small></div>
+  </div>
+</main>
+</body>
+</html>

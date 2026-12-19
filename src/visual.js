@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b3');
+      worker = new Worker('src/boneco-worker.js?v=b4');
       worker.onmessage = (ev) => { const r = espera.get(ev.data.id); espera.delete(ev.data.id); if (r) r(ev.data); };
     } catch (e) { worker = null; }
     return worker;
@@ -28,14 +28,16 @@ const VISUAL = (() => {
   function corPrincipal(p) {
     try { return REGRAS.atributos(p).primaria || 'neutro'; } catch (e) { return 'neutro'; }
   }
-  const chave = (classe, cor) => `bon_${classe}_${cor}`;
+  // aparência escolhida na criação: { sexo, pele, cabelo: { estilo, cor } }
+  const textoAp = (ap) => (ap ? [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : ''].join('_').replace(/[^a-z0-9_]/gi, '') : '');
+  const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
   // garante a textura e as animações de uma combinação classe + cor
-  function garantir(cena, classe, cor) {
-    const k = chave(classe, cor);
+  function garantir(cena, classe, cor, ap) {
+    const k = chave(classe, cor, ap);
     if (cena.textures.exists(k)) return Promise.resolve(k);
     if (pendentes.has(k)) return pendentes.get(k);
-    const pr = desenhar(BONECO.visualDaClasse(classe, cor)).then((r) => {
+    const pr = desenhar(BONECO.visualDaClasse(classe, cor, ap)).then((r) => {
       if (r.erro || cena.textures.exists(k)) return k;
       const canvas = document.createElement('canvas');
       canvas.width = r.w; canvas.height = r.h;
@@ -52,11 +54,11 @@ const VISUAL = (() => {
   }
 
   // cria o sprite: começa com a silhueta antiga e troca quando a folha fica pronta
-  function criar(cena, x, y, classe, cor, dir = 'S') {
+  function criar(cena, x, y, classe, cor, dir = 'S', ap = null) {
     const provisoria = cena.textures.exists('jogador_' + classe) ? 'jogador_' + classe : 'jogador_lamina';
     const s = cena.add.sprite(x, y, provisoria).setOrigin(0.5, 1);
-    s.visual = { classe, cor, dir, chave: null, andando: false };
-    garantir(cena, classe, cor).then((k) => {
+    s.visual = { classe, cor, dir, ap, chave: null, andando: false };
+    garantir(cena, classe, cor, ap).then((k) => {
       if (!s.scene || s.visual.cor !== cor || !cena.textures.exists(k)) return;
       s.visual.chave = k;
       s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
@@ -92,7 +94,7 @@ const VISUAL = (() => {
   function trocarCor(cena, s, cor) {
     if (s.visual.cor === cor) return;
     s.visual.cor = cor;
-    garantir(cena, s.visual.classe, cor).then((k) => {
+    garantir(cena, s.visual.classe, cor, s.visual.ap).then((k) => {
       if (!s.scene || s.visual.cor !== cor) return;
       s.visual.chave = k;
       s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
@@ -100,5 +102,21 @@ const VISUAL = (() => {
     });
   }
 
-  return { corPrincipal, garantir, criar, andar, parar, virar, trocarCor, direcao };
+  // imagem parada (64 x 96) para retrato, lobby e prévia da criação; yaw 0 = de frente
+  const imagens = new Map();
+  function imagemURL(classe, cor, ap, yaw = 0) {
+    const k = chave(classe, cor, ap) + '_' + yaw.toFixed(2);
+    if (imagens.has(k)) return imagens.get(k);
+    let img = BONECO.render(BONECO.montar(BONECO.visualDaClasse(classe, cor, ap)), Math.abs(yaw));
+    if (yaw < 0) img = BONECO.espelhar(img);
+    const cv = document.createElement('canvas'); cv.width = img.w; cv.height = img.h;
+    const dados = new Uint8ClampedArray(img.w * img.h * 4);
+    img.px.forEach((p, i) => { if (p) dados.set([p[0], p[1], p[2], p[3]], i * 4); });
+    cv.getContext('2d').putImageData(new ImageData(dados, img.w, img.h), 0, 0);
+    const url = cv.toDataURL();
+    imagens.set(k, url);
+    return url;
+  }
+
+  return { corPrincipal, garantir, criar, andar, parar, virar, trocarCor, direcao, imagemURL };
 })();

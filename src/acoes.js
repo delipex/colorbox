@@ -20,6 +20,7 @@ const ACOES = (() => {
       if (e.fim) break;
       if (j.a === 'm') REGRAS.mover(e, 'jogador', { x: j.x, y: j.y });
       else if (j.a === 'h') REGRAS.usarHabilidade(e, 'jogador', j.id, { x: j.x, y: j.y }, rnd);
+      else if (j.a === 'po') REGRAS.usarPocao(e, 'jogador');
       else if (j.a === 'p') {
         if (e.vez !== 'jogador') continue;
         REGRAS.passarTurno(e);
@@ -114,13 +115,30 @@ const ACOES = (() => {
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
         const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona).mapa);
-        if (estado.fim !== 'vitoria') return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0 } };
+        // poções gastas saem da bolsa, ganhe ou perca
+        const usadas = estado.atores.jogador.pocoesUsadas || 0;
+        if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
+        if (estado.fim !== 'vitoria') return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0 } };
         const xp = REGRAS.MONSTROS[c.tipo].xp;
         const drops = REGRAS.sortearDrops(c.tipo, rnd);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
+        const [mn, mx] = REGRAS.MOEDAS_MONSTRO[c.tipo] || [1, 2];
+        const moedas = mn + Math.floor(rnd() * (mx - mn + 1));
+        p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         est.monstros[c.monstro] = ctx.agora;
-        return { resposta: { fim: 'vitoria', xp, drops, subiu } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas } };
+      }
+
+      case 'comprar': {
+        if (est.combate) return { erro: 'Não dá para comprar durante a luta.' };
+        const r = REGRAS.comprar(p, String(dados.item), Number(dados.qtd));
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+      case 'vender': {
+        if (est.combate) return { erro: 'Não dá para vender durante a luta.' };
+        const r = REGRAS.vender(p, String(dados.material), Number(dados.qtd));
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       default:

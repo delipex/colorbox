@@ -4,7 +4,7 @@
 function criarRede(sb, userId, personagem) {
   const jogadores = new Map(); // id → { nome, classe, x, y }
   const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null };
-  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira',
+  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira', aparencia: personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
 

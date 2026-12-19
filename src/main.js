@@ -99,7 +99,10 @@ class CenaMundo extends Phaser.Scene {
   constructor() { super('mundo'); }
 
   preload() {
-    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b3`);
+    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b4`);
+    // cenário no estilo dos personagens (arte/cenario.js)
+    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) this.load.image('c_' + nome, `arte/cenario/${nome}.png?v=b4`);
+    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua']) for (let i = 0; i < 3; i++) this.load.image(`c_chao_${tema}_${i}`, `arte/cenario/chao_${tema}_${i}.png?v=b4`);
   }
 
   create() {
@@ -264,7 +267,7 @@ class CenaMundo extends Phaser.Scene {
       g.fillPoints(pontosHex(TILE_W / 2, TILE_H / 2, 3), true);
       g.generateTexture(nome, TILE_W, TILE_H);
     };
-    realce('realce_mov', 0xffffff, 0.35);
+    realce('realce_mov', 0xe6f5c8, 0.22);
     realce('realce_alcance', 0xffb070, 0.3);
     realce('realce_alvo', 0xff4040, 0.5);
 
@@ -304,14 +307,19 @@ class CenaMundo extends Phaser.Scene {
     const minX = -TILE_W / 2, minY = -TILE_H / 2;
     const chao = this.add.renderTexture(minX, minY, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H)
       .setOrigin(0, 0).setDepth(-10000);
+    // fundo na cor do chão, para não sobrar fresta entre os hexágonos
+    chao.fill({ campo: 0x68834a, bosque: 0x566f3e, margem: 0x8c8a5c, cripta: 0x4a4752 }[this.tema] || 0x68834a);
     chao.beginDraw();
+    // manchas de terra no campo e na margem (ruído grosso, sempre igual)
+    const terra = (x, y) => { const h = Math.sin(Math.floor(x / 3) * 12.9898 + Math.floor(y / 3) * 78.233) * 43758.5453; return h - Math.floor(h) < 0.13; };
     const gramas = [];
     for (let y = 0; y < MAP_SIZE; y++) {
       for (let x = 0; x < MAP_SIZE; x++) {
         const tipo = this.mapa[y][x];
         const p = isoParaTela(x, y);
-        const base = { campo: 'chao', bosque: 'bosque', margem: 'margem', cripta: 'cripta' }[this.tema] || 'chao';
-        const textura = tipo === T.AGUA ? 'agua' : `${base}_${(x + y) % 2 ? 'a' : 'b'}`;
+        const variante = (x * 7 + y * 13) % 3;
+        const tema = tipo === T.AGUA ? 'agua' : (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y)) ? 'terra' : this.tema;
+        const textura = `c_chao_${tema}_${variante}`;
         chao.batchDraw(textura, p.x - TILE_W / 2 - minX, p.y - TILE_H / 2 - minY);
         const sorte = rnd();
         if (tipo === T.PEDRA && this.tema === 'cripta') {
@@ -327,11 +335,12 @@ class CenaMundo extends Phaser.Scene {
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
           }
         } else if (tipo === T.PEDRA) {
-          this.add.image(p.x, p.y + 6, sorte < 0.5 ? 'pedra_a' : 'pedra_b')
-            .setOrigin(0.5, 1).setDepth(prof(x, y)).setFlipX(sorte < 0.25);
+          const n = sorte < 0.5 ? 'pedra_a' : 'pedra_b', o = ARTE_CENARIO[n];
+          this.add.image(p.x, p.y + 4, 'c_' + n).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(sorte < 0.25);
         } else if (tipo === T.ARVORE) {
-          const arv = this.add.image(p.x + (rnd() - 0.5) * 8, p.y + 6, sorte < 0.55 ? 'arvore_a' : 'arvore_b')
-            .setOrigin(0.5, 1).setDepth(prof(x, y)).setScale(0.9 + rnd() * 0.25).setFlipX(rnd() < 0.5);
+          const n = sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
+          const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 8), p.y + 4, 'c_' + n)
+            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && sorte < 0.12 && this.tema !== 'cripta') {
           gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
@@ -339,7 +348,8 @@ class CenaMundo extends Phaser.Scene {
       }
     }
     // Grama por cima do chão, na mesma imagem
-    for (const [gx, gy] of gramas) chao.batchDraw('grama', gx - 8 - minX, gy - 5 - minY);
+    const og = ARTE_CENARIO.grama;
+    for (const [gx, gy] of gramas) chao.batchDraw('c_grama', Math.round(gx - og.w * og.ox - minX), Math.round(gy - og.h * og.oy - minY));
     chao.endDraw();
   }
 
@@ -391,7 +401,7 @@ class CenaMundo extends Phaser.Scene {
   criarJogador() {
     this.pos = this.casaLivre(this.personagem.x, this.personagem.y);
     const p = isoParaTela(this.pos.x, this.pos.y);
-    this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem));
+    this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem), 'S', this.personagem.aparencia || null);
     this.jogador.setDepth(prof(this.pos.x, this.pos.y) + 0.5);
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
     this.andando = false;
@@ -480,7 +490,12 @@ class CenaMundo extends Phaser.Scene {
     this.emCombate = true;
     document.getElementById('painel-personagem')?.remove();
     document.getElementById('painel-ferraria')?.remove();
+    document.getElementById('painel-loja')?.remove();
     this.scene.sleep('hud');
+    // a luta acontece aqui mesmo: some o boneco e o monstro do mapa (a luta desenha os seus)
+    this.zoomMundo = this.cameras.main.zoom;
+    this.cameras.main.stopFollow();
+    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(false);
     this.scene.pause();
     this.scene.launch('combate', {
       mapa: this.mapa,
@@ -498,6 +513,9 @@ class CenaMundo extends Phaser.Scene {
     this.scene.resume();
     this.scene.wake('hud');
     this.emCombate = false;
+    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(true);
+    this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
+    this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
     const r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
     if (r.erro) { this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
     const res = r.resposta;
@@ -512,7 +530,7 @@ class CenaMundo extends Phaser.Scene {
       const itens = Object.entries(res.drops || {}).map(([mat, q]) => `${q}x ${REGRAS.MATERIAIS[mat].nome}`).join(', ');
       this.mostrarAviso((res.subiu
         ? `Vitória! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra o personagem (P) e distribua os pontos.`
-        : `Vitória! +${res.xp} XP`) + (itens ? ` · ${itens}` : ''));
+        : `Vitória! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : ''));
       if (res.subiu) this.cameras.main.flash(400, 255, 230, 160);
       // Renasce em casa depois do tempo de recarga
       this.time.delayedCall(ACOES.RECARGA_MONSTRO_MS, () => {
@@ -524,14 +542,14 @@ class CenaMundo extends Phaser.Scene {
       });
     } else {
       if (resultado.fim === 'vitoria') this.mostrarAviso('O servidor não confirmou a vitória.');
-      // Derrota: volta para o centro, sem perder nada
-      const c = Math.floor(MAP_SIZE / 2);
-      this.pos = { x: c, y: c };
-      const p = isoParaTela(c, c);
-      this.jogador.setPosition(p.x, p.y + 6).setDepth(prof(c, c) + 0.5);
+      // Derrota: volta ao começo da região, sem perder nada
+      const c = this.inicioZona;
+      this.pos = { x: c.x, y: c.y };
+      const p = isoParaTela(c.x, c.y);
+      this.jogador.setPosition(p.x, p.y + 6).setDepth(prof(c.x, c.y) + 0.5);
       this.atualizarHud();
-      this.rede?.parou(c, c);
-      if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao centro.');
+      this.rede?.parou(c.x, c.y);
+      if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao começo da região.');
     }
   }
 
@@ -572,7 +590,7 @@ class CenaMundo extends Phaser.Scene {
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
-    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro').setDepth(prof(pos.x, pos.y) + 0.4);
+    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro', 'S', d.aparencia || null).setDepth(prof(pos.x, pos.y) + 0.4);
     const nome = this.criarRotulo((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
     this.outros.set(id, { sprite, nome, pos, fila: [], andando: false });
     this.atualizarOnline();

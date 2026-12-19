@@ -6,7 +6,7 @@
   <title>COLORBOX - MMORPG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Jersey+15&display=swap" rel="stylesheet">
   <style>
     html, body { margin: 0; height: 100%; background: #1c1c1f; overflow: hidden; font-family: system-ui, sans-serif; color: #e6e6e6; }
     #jogo { width: 100%; height: 100%; touch-action: none; }
@@ -225,7 +225,7 @@
       linear-gradient(180deg, #2a2420 0%, #1a1714 60%, #120f0d 100%); }
     .caixa-entrada { background: linear-gradient(180deg, #2c251ef2 0%, #1d1814f2 100%); border: 1px solid #7a5f2e; box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 4px #0006, 0 30px 80px #000a; }
     .logo { position: relative; text-align: center; padding: 6px 0 2px; }
-    .logo h1 { font-family: 'Cinzel Decorative', Cinzel, Georgia, serif; font-weight: 900; font-size: 40px; letter-spacing: .06em; margin: 0; line-height: 1;
+    .logo h1 { font-family: 'Jersey 15', monospace; font-weight: 400; font-size: 58px; letter-spacing: .04em; margin: 0; line-height: 1;
       background: linear-gradient(180deg, #fff3c4 0%, #e8c46a 45%, #9a6e2a 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
       filter: drop-shadow(0 2px 0 #3a2510) drop-shadow(0 6px 14px #000c); }
     .logo .gemas { display: flex; justify-content: center; gap: 10px; margin: 8px 0 4px; }
@@ -269,6 +269,36 @@
     #ui-combate .acoes button.hab.compacta.ativa { box-shadow: 0 0 0 2px #f2c14e, 0 0 12px #f2c14e88; }
     #ui-combate .acoes button.fim.redondo { width: 50px; height: 50px; min-width: 0; padding: 0; border-radius: 50%; font-size: 20px; display: flex; align-items: center; justify-content: center; }
     @media (max-width: 520px) { #ui-combate .acoes button.hab.compacta, #ui-combate .acoes button.fim.redondo { width: 44px; height: 44px; } #ui-combate .acoes button.hab.compacta img { width: 40px; height: 40px; } }
+
+    /* ---------- Criação: corpo, pele e cabelo com prévia ---------- */
+    .caixa-criacao { max-width: 640px; }
+    .criacao { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: start; margin-bottom: 10px; }
+    .previa { display: flex; flex-direction: column; align-items: center; gap: 4px; background: radial-gradient(#3a3226, #1f1a15 70%); border: 1px solid #4a3f31; border-radius: 12px; padding: 8px 0 6px; }
+    .previa img { width: 128px; height: 192px; image-rendering: pixelated; cursor: pointer; }
+    .previa small { color: #8f826c; font-size: 11px; }
+    .escolhas { display: flex; flex-direction: column; gap: 10px; }
+    .grupo > span { display: block; font-size: 12px; color: #c8b896; margin-bottom: 4px; letter-spacing: .03em; }
+    .grupo .linha { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .caixa .opcao, .caixa .opcao:hover { background: #241f1a; color: #e8e0cf; border: 1px solid #4a3f31; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+    .caixa .opcao.ativa { border-color: #f2c14e; background: #3a3020; color: #ffe7a8; }
+    .caixa .amostra { width: 26px; min-width: 0; height: 26px; border-radius: 50%; border: 2px solid #1a1612; box-shadow: 0 0 0 1px #4a3f31; cursor: pointer; padding: 0; }
+    .caixa .amostra.ativa { box-shadow: 0 0 0 2px #f2c14e; }
+    @media (max-width: 520px) { .criacao { grid-template-columns: 1fr; } .previa img { width: 96px; height: 144px; } }
+
+    /* ---------- Moedas, poções e loja ---------- */
+    .moeda { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe7a0, #c99a32 70%); box-shadow: 0 0 0 1px #6a4f1a; margin-right: 4px; vertical-align: -1px; }
+    .frasco { display: inline-block; width: 8px; height: 11px; border-radius: 2px 2px 4px 4px; background: linear-gradient(#e8d6b0 0 25%, #d9473a 25%); margin: 0 4px 0 10px; vertical-align: -1px; }
+    .bolsa-hud { font-size: 11px; color: #e8dcc0; margin-top: 3px; }
+    .bolsa-hud b { font-weight: 700; }
+    #painel-loja .cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    #painel-loja .cabeca small { display: block; color: #b9ae98; font-style: italic; margin-top: 2px; }
+    #painel-loja .bolsa { margin: 10px 0 6px; padding: 8px 10px; background: #1c1814; border: 1px solid #4a3f31; border-radius: 8px; }
+    #painel-loja .bolsa .sep { color: #6a5f4c; margin: 0 4px; }
+    #painel-loja h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #c8b07a; }
+    #painel-loja .botoes-loja { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    #painel-loja .vazio { color: #9a8f7a; font-size: 13px; }
+    #ui-combate .acoes button.hab.compacta.pocao svg { display: block; margin: 9px auto 0; }
+    #ui-combate .acoes button.hab.compacta .qtd { position: absolute; left: 3px; bottom: 1px; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; }
   </style>
 </head>
 <body>
@@ -282,6 +312,7 @@
         <small id="hud-classe" class="subtitulo"></small>
         <div class="barra vida"><i id="hud-vida"></i><span id="hud-vida-txt"></span></div>
         <div class="barra xp"><i id="hud-xp"></i><span id="hud-xp-txt"></span></div>
+        <div class="bolsa-hud"><span class="moeda"></span><b id="hud-moedas">0</b><span class="frasco"></span><b id="hud-pocoes">0</b></div>
       </div>
       <button class="selo-pontos" id="hud-pontos" hidden title="Pontos para distribuir"></button>
     </div>
@@ -305,19 +336,20 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b3"></script>
-  <script src="src/regras.js?v=b3"></script>
-  <script src="src/boneco.js?v=b3"></script>
-  <script src="src/visual.js?v=b3"></script>
-  <script src="src/acoes.js?v=b3"></script>
-  <script src="src/servidor.js?v=b3"></script>
-  <script src="src/hud.js?v=b3"></script>
-  <script src="src/monstros-arte.js?v=b3"></script>
-  <script src="src/main.js?v=b3"></script>
-  <script src="src/combate.js?v=b3"></script>
-  <script src="src/personagem.js?v=b3"></script>
-  <script src="src/oficios.js?v=b3"></script>
-  <script src="src/rede.js?v=b3"></script>
-  <script src="src/conta.js?v=b3"></script>
+  <script src="src/mapa.js?v=b4"></script>
+  <script src="src/regras.js?v=b4"></script>
+  <script src="src/boneco.js?v=b4"></script>
+  <script src="src/visual.js?v=b4"></script>
+  <script src="src/acoes.js?v=b4"></script>
+  <script src="src/servidor.js?v=b4"></script>
+  <script src="src/hud.js?v=b4"></script>
+  <script src="src/monstros-arte.js?v=b4"></script>
+  <script src="src/cenario-arte.js?v=b4"></script>
+  <script src="src/main.js?v=b4"></script>
+  <script src="src/combate.js?v=b4"></script>
+  <script src="src/personagem.js?v=b4"></script>
+  <script src="src/oficios.js?v=b4"></script>
+  <script src="src/rede.js?v=b4"></script>
+  <script src="src/conta.js?v=b4"></script>
 </body>
 </html>

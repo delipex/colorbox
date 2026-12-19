@@ -5,8 +5,8 @@
 const MAP_SIZE = 56;        // mapa de 56 x 56 casas
 
 // Tipos de casa
-const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6 };
-const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA]);
+const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7 };
+const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR]);
 
 // Gerador aleatório com semente: o mapa sai sempre igual.
 function mulberry32(seed) {
@@ -173,6 +173,7 @@ function gerarCampo(cfg) {
   // Área inicial livre
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (!longeDoInicio(x, y, 2.5)) mapa[y][x] = T.CHAO;
   if (cfg.bigorna) mapa[centro - 2][centro + 2] = T.BIGORNA;
+  if (cfg.bigorna) mapa[centro + 2][centro - 3] = T.VENDEDOR;
   return mapa;
 }
 

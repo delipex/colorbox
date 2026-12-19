@@ -155,7 +155,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       const a = REGRAS.atributos(p);
       const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1);
       return `<button type="button" class="vaga" data-jogar="${p.id}">
-        <img src="${retrato(p.classe, a.primaria || 'neutro', 'SE')}" alt="">
+        <img src="${p.aparencia ? VISUAL.imagemURL(p.classe, a.primaria || 'neutro', p.aparencia, Math.PI / 4) : retrato(p.classe, a.primaria || 'neutro', 'SE')}" alt="">
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
         <span class="jogar">Jogar</span></button>`;
     };
@@ -178,10 +178,20 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
         <img src="${retrato(k.id, 'neutro', 'SE')}" alt="">
         <strong>${k.nome}</strong><small>${k.papel}</small>
       </label>`).join('');
+    const amostras = (nome, cores) => cores.map((c, i) => `<button type="button" class="amostra" data-${nome}="${c}" style="background:${c}" aria-label="cor ${i + 1}"></button>`).join('');
+    const estilos = Object.entries(BONECO.ESTILOS_CABELO).map(([k, n]) => `<button type="button" class="opcao" data-estilo="${k}">${n}</button>`).join('');
     el(`
-      <form class="caixa caixa-entrada" id="form-criacao">
+      <form class="caixa caixa-entrada caixa-criacao" id="form-criacao">
         ${logo('A classe define o papel. As cores, o jeito de lutar.')}
-        <label>Nome<input id="nome" maxlength="16" required></label>
+        <div class="criacao">
+          <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem</small></div>
+          <div class="escolhas">
+            <label>Nome<input id="nome" maxlength="16" required></label>
+            <div class="grupo"><span>Corpo</span><div class="linha"><button type="button" class="opcao" data-sexo="m">Masculino</button><button type="button" class="opcao" data-sexo="f">Feminino</button></div></div>
+            <div class="grupo"><span>Pele</span><div class="linha">${amostras('pele', BONECO.PELES)}</div></div>
+            <div class="grupo"><span>Cabelo</span><div class="linha quebra">${estilos}</div><div class="linha">${amostras('corcabelo', BONECO.CORES_CABELO)}</div></div>
+          </div>
+        </div>
         <div class="classes">${cartoes}</div>
         <p id="erro" class="erro" role="alert"></p>
         <button type="submit" class="principal">Entrar no reino</button>
@@ -189,18 +199,51 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       </form>`);
     document.getElementById('voltar-lobby').onclick = () => mostrarLobby(user, lista);
 
+    // aparência: começa com um visual ao acaso e o cabelo padrão da classe
+    const sorteio = (l) => l[Math.floor(Math.random() * l.length)];
+    const ap = { sexo: sorteio(['m', 'f']), pele: sorteio(BONECO.PELES), cabelo: null };
+    let cabeloMexido = false;
+    const classeAtual = () => document.querySelector('input[name=classe]:checked').value;
+    const cabeloAtual = () => ap.cabelo || { ...BONECO.KITS[classeAtual()].cabelo, ...(ap.sexo === 'f' && !cabeloMexido ? { estilo: 'longo' } : {}) };
+    const VISTAS = [0, Math.PI / 4, Math.PI / 2, Math.PI * 0.75, Math.PI, -Math.PI * 0.75, -Math.PI / 2, -Math.PI / 4];
+    let vista = 1, timer = null;
+    const marcar = () => {
+      tela.querySelectorAll('[data-sexo]').forEach((b) => b.classList.toggle('ativa', b.dataset.sexo === ap.sexo));
+      tela.querySelectorAll('[data-pele]').forEach((b) => b.classList.toggle('ativa', b.dataset.pele === ap.pele));
+      const c = cabeloAtual();
+      tela.querySelectorAll('[data-estilo]').forEach((b) => b.classList.toggle('ativa', b.dataset.estilo === c.estilo));
+      tela.querySelectorAll('[data-corcabelo]').forEach((b) => b.classList.toggle('ativa', b.dataset.corcabelo === c.cor));
+    };
+    const desenhar = () => {
+      const img = document.getElementById('previa'); if (!img) return;
+      img.src = VISUAL.imagemURL(classeAtual(), 'neutro', { ...ap, cabelo: cabeloAtual() }, VISTAS[vista]);
+    };
+    const atualizar = () => { marcar(); desenhar(); };
+    // gira sozinho devagar; tocar gira na hora
+    const girar = () => { vista = (vista + 1) % VISTAS.length; desenhar(); };
+    timer = setInterval(() => { if (!document.getElementById('previa')) { clearInterval(timer); return; } girar(); }, 1400);
+    document.getElementById('previa').onclick = girar;
+    tela.querySelectorAll('[data-sexo]').forEach((b) => b.onclick = () => { ap.sexo = b.dataset.sexo; atualizar(); });
+    tela.querySelectorAll('[data-pele]').forEach((b) => b.onclick = () => { ap.pele = b.dataset.pele; atualizar(); });
+    tela.querySelectorAll('[data-estilo]').forEach((b) => b.onclick = () => { cabeloMexido = true; ap.cabelo = { ...cabeloAtual(), estilo: b.dataset.estilo }; atualizar(); });
+    tela.querySelectorAll('[data-corcabelo]').forEach((b) => b.onclick = () => { cabeloMexido = true; ap.cabelo = { ...cabeloAtual(), cor: b.dataset.corcabelo }; atualizar(); });
+    tela.querySelectorAll('input[name=classe]').forEach((r) => r.onchange = atualizar);
+    atualizar();
+
     document.getElementById('form-criacao').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const nome = document.getElementById('nome').value.trim();
-      const classe = document.querySelector('input[name=classe]:checked').value;
+      const classe = classeAtual();
       if (!/^[A-Za-zÀ-ÿ0-9_ ]{3,16}$/.test(nome)) return erro('Nome com 3 a 16 letras, números, espaço ou _.');
       erro('Criando...');
-      let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga }).select().single();
-      if (error && /slot/.test(error.message || '')) ({ data, error } = await sb.from('personagens').insert({ nome, classe }).select().single());
+      const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: cabeloAtual() };
+      let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga, aparencia }).select().single();
+      if (error && /aparencia/.test(error.message || '')) ({ data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga }).select().single());
       if (error) {
-        if (error.code === '23505' && /user_id/.test(error.message || '')) return erro('A segunda vaga será liberada na próxima atualização do servidor.');
+        if (error.code === '23505' && /slot|user_id/.test(error.message || '')) return erro('Essa vaga já está ocupada.');
         return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro: ' + error.message);
       }
+      clearInterval(timer);
       entrar(user, data);
     });
   }
