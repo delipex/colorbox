@@ -1,9 +1,10 @@
 // Cena de combate: desenha a arena e anima o que as REGRAS decidem.
 // A barra de ações é HTML (#ui-combate), para funcionar bem no celular.
 
-const TEXTURA_MONSTRO = { desbotado: 'desbotado', borrao: 'borrao', grande: 'desbotado', arauto: 'desbotado' };
-const ESCALA_MONSTRO = { grande: 1.6, arauto: 2.3 };
-const TINTA_MONSTRO = { grande: 0x9a9aa2, arauto: 0x6a6478 };
+// imagens dos monstros (arte/monstros.js); o ponto de origem fica nos pés
+const TEXTURA_MONSTRO = { desbotado: 'mon_desbotado', borrao: 'mon_borrao', grande: 'mon_grande', arauto: 'mon_arauto' };
+const origemMonstro = (tipo) => { const a = ARTE_MONSTROS[tipo] || { ox: 0.5, oy: 1, h: 40 }; return a; };
+const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy); };
 
 class CenaCombate extends Phaser.Scene {
   constructor() { super('combate'); }
@@ -25,15 +26,14 @@ class CenaCombate extends Phaser.Scene {
       const t = e.casas[y][x];
       const p = isoParaTela(x, y);
       this.add.image(p.x, p.y, t === T.AGUA ? 'agua' : ((x + y) % 2 ? 'chao_a' : 'chao_b')).setDepth(-10000);
-      if (t === T.PEDRA || t === T.VEIO || t === T.BIGORNA) this.add.image(p.x, p.y + 6, 'pedra_a').setOrigin(0.5, 1).setDepth(x + y);
+      if (t === T.PEDRA || t === T.VEIO || t === T.BIGORNA) this.add.image(p.x, p.y + 6, 'pedra_a').setOrigin(0.5, 1).setDepth(prof(x, y));
       // Na arena as árvores ficam baixas e meio transparentes, para não esconder ninguém
-      if (t === T.ARVORE) this.add.image(p.x, p.y + 6, 'arvore_a').setOrigin(0.5, 1).setDepth(x + y).setScale(0.5).setAlpha(0.75);
+      if (t === T.ARVORE) this.add.image(p.x, p.y + 6, 'arvore_a').setOrigin(0.5, 1).setDepth(prof(x, y)).setScale(0.5).setAlpha(0.75);
     }
     const j = e.atores.jogador, m = e.atores.monstro;
     this.sprites = {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro'),
-      monstro: this.add.image(0, 0, TEXTURA_MONSTRO[m.tipo]).setOrigin(0.5, 1).setFlipX(true)
-        .setScale(ESCALA_MONSTRO[m.tipo] || 1).setTint(TINTA_MONSTRO[m.tipo] || 0xffffff),
+      monstro: this.add.image(0, 0, TEXTURA_MONSTRO[m.tipo]).setOrigin(origemMonstro(m.tipo).ox, origemMonstro(m.tipo).oy),
     };
     this.escudos = {
       jogador: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
@@ -45,13 +45,14 @@ class CenaCombate extends Phaser.Scene {
     VISUAL.virar(this.sprites.jogador, this.sprites.monstro.x - this.sprites.jogador.x, this.sprites.monstro.y - this.sprites.jogador.y);
     this.realces = this.add.group();
 
-    const meio = isoParaTela((e.tamanho - 1) / 2, (e.tamanho - 1) / 2);
-    this.cameras.main.centerOn(meio.x, meio.y - 10);
-    const largura = e.tamanho * TILE_W, altura = e.tamanho * TILE_H + 120;
-    const zoom = Math.min(this.scale.width / largura, (this.scale.height - 190 * DPR()) / altura) * 0.95;
-    // zoom inteiro (pixels iguais); só se a tela for pequena demais usa metade
-    this.cameras.main.setZoom(zoom >= 1 ? Math.floor(zoom) : zoom >= 0.5 ? 0.5 : zoom);
 
+    // arrastar move a arena (no celular ela não cabe inteira)
+    this.input.on('pointermove', (ptr) => {
+      if (!ptr.isDown || !this.retrato) return;
+      this.cameras.main.scrollX -= (ptr.x - ptr.prevPosition.x) / this.cameras.main.zoom;
+      this.arrastouEm = this.time.now;
+      this.limitarCamera();
+    });
     this.input.on('pointerup', (ptr) => {
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 12) return;
       this.clicouCasa(telaParaIso(ptr.worldX, ptr.worldY));
@@ -64,6 +65,10 @@ class CenaCombate extends Phaser.Scene {
     });
 
     this.criarUi();
+    this.enquadrar();
+    const aoRedimensionar = () => this.enquadrar();
+    this.scale.on('resize', aoRedimensionar);
+    this.events.once('shutdown', () => this.scale.off('resize', aoRedimensionar));
     document.getElementById('botoes').style.visibility = 'hidden';
     document.getElementById('painel-personagem')?.remove();
     document.getElementById('painel-ferraria')?.remove();
@@ -75,11 +80,58 @@ class CenaCombate extends Phaser.Scene {
     this.comecarTurnoJogador();
   }
 
+  // A arena ocupa todo o espaço livre entre a barra de cima e a de baixo.
+  // Zoom inteiro quando perde pouco tamanho (pixels iguais); senão, o maior que couber.
+  enquadrar() {
+    const e = this.estado, d = DPR();
+    const topo = (this.ui?.querySelector('.topo')?.offsetHeight || 60) * d;
+    const base = (this.ui?.querySelector('.base')?.offsetHeight || 150) * d;
+    const larguraLivre = this.scale.width - 8 * d, alturaLivre = this.scale.height - topo - base;
+    const largura = (e.tamanho + 0.5) * TILE_W, altura = (e.tamanho - 1) * LINHA_H + TILE_H + 60;
+    // celular em pé: aproxima (cabem ~7 casas na largura) e o resto se vê arrastando
+    const retrato = this.scale.height > this.scale.width * 1.2;
+    const cabe = Math.max(0.3, Math.min(retrato ? larguraLivre / (8.5 * TILE_W) : larguraLivre / largura, alturaLivre / altura));
+    const inteiro = Math.floor(cabe);
+    const zoom = inteiro >= 1 && (cabe - inteiro) / cabe < 0.2 ? inteiro : cabe;
+    const cam = this.cameras.main;
+    cam.setZoom(zoom);
+    this.retrato = retrato;
+    const meio = { x: (e.tamanho - 0.5) * TILE_W / 2, y: (e.tamanho - 1) * LINHA_H / 2 - 30 };
+    this.desvioY = ((topo + (this.scale.height - base)) / 2 - this.scale.height / 2) / zoom;
+    if (retrato) {
+      // começa entre os dois lutadores
+      const a = e.atores.jogador, b = e.atores.monstro;
+      meio.x = (isoParaTela(a.x, a.y).x + isoParaTela(b.x, b.y).x) / 2;
+    }
+    cam.centerOn(meio.x, meio.y - this.desvioY);
+    this.limitarCamera();
+  }
+
+  // celular em pé: a câmera acompanha os dois lutadores (menos logo depois de arrastar)
+  update(tempo) {
+    if (!this.retrato || !this.sprites || tempo - (this.arrastouEm || -9999) < 2500) return;
+    const cam = this.cameras.main;
+    const alvo = (this.sprites.jogador.x + this.sprites.monstro.x) / 2 - cam.width / 2;
+    if (Math.abs(cam.scrollX - alvo) < 0.5) return;
+    cam.scrollX += (alvo - cam.scrollX) * 0.08;
+    this.limitarCamera();
+  }
+
+  // não deixa arrastar a arena para fora da tela
+  limitarCamera() {
+    const cam = this.cameras.main, e = this.estado;
+    const meiaVista = cam.width / cam.zoom / 2;
+    const min = -TILE_W / 2 + meiaVista - 16, max = (e.tamanho + 0.5) * TILE_W - TILE_W / 2 - meiaVista + 16;
+    const cx = cam.scrollX + cam.width / 2;
+    const alvo = min > max ? (min + max) / 2 : Math.max(min, Math.min(max, cx));
+    cam.scrollX = alvo - cam.width / 2;
+  }
+
   posicionar(id) {
     const a = this.estado.atores[id];
     const p = isoParaTela(a.x, a.y);
-    this.sprites[id].setPosition(p.x, p.y + 6).setDepth(a.x + a.y + 0.5);
-    this.escudos[id].setPosition(p.x, p.y - 16).setDepth(a.x + a.y + 0.6);
+    this.sprites[id].setPosition(p.x, p.y + 6).setDepth(prof(a.x, a.y) + 0.5);
+    this.escudos[id].setPosition(p.x, p.y - 16).setDepth(prof(a.x, a.y) + 0.6);
   }
 
   // ---------- Interface HTML ----------
@@ -92,7 +144,7 @@ class CenaCombate extends Phaser.Scene {
       const h = REGRAS.HABILIDADES[id];
       const alc = h.alcance ? (h.alcance[0] === h.alcance[1] ? `alcance ${h.alcance[0]}` : `alcance ${h.alcance[0]} a ${h.alcance[1]}`)
         : (h.alvo === 'area' ? 'ao redor' : 'em si');
-      const alcTxt = h.alvo === 'zona' ? `área 3x3 a ${h.alcance[0]}-${h.alcance[1]}` : null;
+      const alcTxt = h.alvo === 'zona' ? `área de 7 casas a ${h.alcance[0]}-${h.alcance[1]}` : null;
       const icone = h.icone ? `<img src="arte/habilidades/${h.icone}.png" alt="">` : '';
       const cor = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' }[h.cor] || '#8a857c';
       return `<button class="hab compacta" style="--c:${cor}" data-hab="${id}" title="${h.nome}: ${h.desc} (${alcTxt || alc})" aria-label="${h.nome}">${icone}<kbd>${i + 1}</kbd><span class="custo">${h.custo}</span><span class="rec" data-info></span></button>`;
@@ -301,8 +353,8 @@ class CenaCombate extends Phaser.Scene {
       const p = isoParaTela(passo.x, passo.y);
       if (s.visual) VISUAL.andar(s, p.x - s.x, p.y - s.y);
       else if (p.x !== s.x) s.setFlipX(p.x < s.x);
-      s.setDepth(passo.x + passo.y + 0.5);
-      this.escudos[id].setDepth(passo.x + passo.y + 0.6);
+      s.setDepth(prof(passo.x, passo.y) + 0.5);
+      this.escudos[id].setDepth(prof(passo.x, passo.y) + 0.6);
       await this.tween({ targets: [s], x: p.x, y: p.y + 6, duration: dur,
         onUpdate: () => this.escudos[id].setPosition(s.x, s.y - 22) });
     }
@@ -319,14 +371,14 @@ class CenaCombate extends Phaser.Scene {
     } else if (ev.tipo === 'teleporte') {
       const s = this.sprites[ev.ator], fim = ev.passos[ev.passos.length - 1], p = isoParaTela(fim.x, fim.y);
       await this.tween({ targets: s, alpha: 0, duration: 140 });
-      s.setPosition(p.x, p.y + 6).setDepth(fim.x + fim.y + 0.5);
+      s.setPosition(p.x, p.y + 6).setDepth(prof(fim.x, fim.y) + 0.5);
       this.escudos[ev.ator].setPosition(s.x, s.y - 22);
       await this.tween({ targets: s, alpha: 1, duration: 160 });
     } else if (ev.tipo === 'troca') {
       const a = this.estado.atores[ev.a], b = this.estado.atores[ev.b];
       const sa = this.sprites[ev.a], sb = this.sprites[ev.b], pa = isoParaTela(a.x, a.y), pb = isoParaTela(b.x, b.y);
       await Promise.all([this.tween({ targets: sa, x: pa.x, y: pa.y + 6, duration: 220 }), this.tween({ targets: sb, x: pb.x, y: pb.y + 6, duration: 220 })]);
-      sa.setDepth(a.x + a.y + 0.5); sb.setDepth(b.x + b.y + 0.5);
+      sa.setDepth(prof(a.x, a.y) + 0.5); sb.setDepth(prof(b.x, b.y) + 0.5);
     } else if (ev.tipo === 'explosao') {
       const s = this.sprites[ev.alvo];
       const anel = this.add.circle(s.x, s.y - 18, 8, 0xffa040, 0.5).setStrokeStyle(3, 0xffd080).setDepth(60000);
@@ -390,7 +442,7 @@ class CenaCombate extends Phaser.Scene {
     const g = this.camadaChao; if (!g) return;
     g.clear();
     const losango = (p, cor, alfa, borda) => {
-      const pts = [new Phaser.Geom.Point(p.x, p.y - TILE_H / 2 + 2), new Phaser.Geom.Point(p.x + TILE_W / 2 - 3, p.y), new Phaser.Geom.Point(p.x, p.y + TILE_H / 2 - 2), new Phaser.Geom.Point(p.x - TILE_W / 2 + 3, p.y)];
+      const pts = pontosHex(p.x, p.y, 3);
       g.fillStyle(cor, alfa); g.fillPoints(pts, true);
       if (borda) { g.lineStyle(1.5, borda, 0.9); g.strokePoints(pts, true); }
     };

@@ -429,7 +429,8 @@ const BONECO = (() => {
   function limites(S) {
     for (const s of S) {
       let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-      for (let x = -15; x <= 15; x += 2) for (let y = -1; y <= 57; y += 2) for (let z = -15; z <= 15; z += 2) {
+      const R = S.raio || 15, Y1 = S.alto || 57;
+      for (let x = -R; x <= R; x += 2) for (let y = -1; y <= Y1; y += 2) for (let z = -R; z <= R; z += 2) {
         if (s.f([x, y, z]) < 1.8) { mn = [Math.min(mn[0], x), Math.min(mn[1], y), Math.min(mn[2], z)]; mx = [Math.max(mx[0], x), Math.max(mx[1], y), Math.max(mx[2], z)]; }
       }
       if (mn[0] > mx[0]) { s.c = [0, 0, 0]; s.r = 1e9; continue; }
@@ -472,11 +473,12 @@ const BONECO = (() => {
     const buf = new Array(W * H).fill(null);
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const sx = (px + 0.5 - W / 2) * escala, syv = (centroY - (py + 0.5)) * escala;
-      if (Math.abs(sx) >= CIL.R) continue;
-      const o = add(add(add(dim.alvo || v(0, 21, 0), mul(DIR, sx)), mul(CIMA, syv)), mul(PARA_CAM, 60));
+      const CR = S.raio || CIL.R, CY1 = S.alto || CIL.Y1;
+      if (Math.abs(sx) >= CR) continue;
+      const o = add(add(add(dim.alvo || v(0, 21, 0), mul(DIR, sx)), mul(CIMA, syv)), mul(PARA_CAM, 150));
       // trecho do raio dentro do cilindro (raio desce em y e entra em z)
-      const Rz = Math.sqrt(CIL.R * CIL.R - sx * sx);
-      let t0 = Math.max((o[2] - Rz) / CO, (o[1] - CIL.Y1) / SI), t1 = Math.min((o[2] + Rz) / CO, (o[1] - CIL.Y0) / SI);
+      const Rz = Math.sqrt(CR * CR - sx * sx);
+      let t0 = Math.max((o[2] - Rz) / CO, (o[1] - CY1) / SI), t1 = Math.min((o[2] + Rz) / CO, (o[1] - CIL.Y0) / SI);
       if (t0 >= t1) continue;
       const d = mul(PARA_CAM, -1);
       // só as peças cuja esfera o raio atravessa
@@ -504,9 +506,9 @@ const BONECO = (() => {
     const out = new Array(W * H).fill(null);
     const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : buf[y * W + x];
     // sombra no chão
-    const fx = W / 2, fy = centroY + 21 * CO / escala;
+    const fx = W / 2, fy = centroY + (dim.alvo || v(0, 21, 0))[1] * CO / escala, [srx, sry] = dim.sombra || [8.5, 3.2];
     if (!dim.semSombra) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = (x + 0.5 - fx) / 8.5, dy = (y + 0.5 - fy) / 3.2;
+      const dx = (x + 0.5 - fx) / srx, dy = (y + 0.5 - fy) / sry;
       if (dx * dx + dy * dy < 1 && !at(x, y)) out[y * W + x] = [20, 16, 26, 70];
     }
     // halo de 1 pixel nas partes que brilham

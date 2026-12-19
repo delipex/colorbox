@@ -22,6 +22,68 @@ function dentroDoMapa(x, y) {
   return x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE;
 }
 
+// ---------- Grade hexagonal ----------
+// Casas guardadas em linhas e colunas (x, y); as fileiras ímpares ficam deslocadas meia casa
+// para a direita. Para contas de distância e linha usamos coordenadas axiais (q, r).
+const HEX_DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // leste, nordeste, noroeste, oeste, sudoeste, sudeste
+function paraAxial(x, y) { return { q: x - (y - (y & 1)) / 2, r: y }; }
+function deAxial(q, r) { return { x: q + (r - (r & 1)) / 2, y: r }; }
+function hexDist(a, b) {
+  const A = paraAxial(a.x, a.y), B = paraAxial(b.x, b.y);
+  const dq = A.q - B.q, dr = A.r - B.r;
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+}
+function hexPasso(c, d, n = 1) {
+  const A = paraAxial(c.x, c.y);
+  return deAxial(A.q + HEX_DIRS[d][0] * n, A.r + HEX_DIRS[d][1] * n);
+}
+function hexVizinhos(c) { return HEX_DIRS.map((_, d) => hexPasso(c, d)); }
+// direção (0 a 5) que mais aponta de "de" para "para"
+function hexDirecao(de, para) {
+  const A = paraAxial(de.x, de.y), B = paraAxial(para.x, para.y);
+  const dq = B.q - A.q, dr = B.r - A.r;
+  const vx = dq + dr / 2, vy = dr * 0.866;
+  let melhor = 0, maior = -Infinity;
+  HEX_DIRS.forEach(([q, r], i) => {
+    const v = (q + r / 2) * vx + r * 0.866 * vy;
+    if (v > maior + 1e-9) { maior = v; melhor = i; }
+  });
+  return melhor;
+}
+// a e b na mesma reta (um dos 6 eixos)? devolve a direção, ou -1
+function hexEmLinha(a, b) {
+  const A = paraAxial(a.x, a.y), B = paraAxial(b.x, b.y);
+  const dq = B.q - A.q, dr = B.r - A.r;
+  if (!dq && !dr) return -1;
+  return (dq === 0 || dr === 0 || dq + dr === 0) ? hexDirecao(a, b) : -1;
+}
+function hexArredondar(q, r) {
+  const s = -q - r;
+  let rq = Math.round(q), rr = Math.round(r);
+  const rs = Math.round(s);
+  const eq = Math.abs(rq - q), er = Math.abs(rr - r), es = Math.abs(rs - s);
+  if (eq > er && eq > es) rq = -rr - rs;
+  else if (er > es) rr = -rq - rs;
+  return deAxial(rq, rr);
+}
+// casas entre a e b, sem as pontas (para linha de visão)
+function hexLinha(a, b) {
+  const n = hexDist(a, b), A = paraAxial(a.x, a.y), B = paraAxial(b.x, b.y), res = [];
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    res.push(hexArredondar(A.q + (B.q - A.q) * t + 1e-6, A.r + (B.r - A.r) * t + 2e-6));
+  }
+  return res;
+}
+// todas as casas até "raio" de distância (com o centro)
+function hexRaio(c, raio) {
+  const A = paraAxial(c.x, c.y), res = [];
+  for (let dq = -raio; dq <= raio; dq++) {
+    for (let dr = Math.max(-raio, -dq - raio); dr <= Math.min(raio, -dq + raio); dr++) res.push(deAxial(A.q + dq, A.r + dr));
+  }
+  return res;
+}
+
 // ---------- Regiões do mundo ----------
 // Cada região é um mapa 56 x 56. Saídas na borda levam à região vizinha; a Cripta é uma dungeon.
 const ZONAS = {
@@ -198,7 +260,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
       for (const tipo of porSala[i] || []) {
         for (let t = 0; t < 200; t++) {
           const x = s.x + 1 + Math.floor(rnd() * (s.w - 2)), y = s.y + 1 + Math.floor(rnd() * (s.h - 2));
-          if (BLOQUEIA.has(mapa[y][x]) || lista.some((m) => Math.abs(m.x - x) + Math.abs(m.y - y) < 3)) continue;
+          if (BLOQUEIA.has(mapa[y][x]) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
           lista.push({ x, y, tipo }); break;
         }
       }
@@ -213,7 +275,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
     const x = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     const y = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < 6) continue;
-    if (lista.some((m) => Math.abs(m.x - x) + Math.abs(m.y - y) < 5)) continue;
+    if (lista.some((m) => hexDist(m, { x, y }) < 5)) continue;
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });
   }

@@ -1,0 +1,167 @@
+// COLORBOX: monstros no mesmo estilo dos personagens (modelo 3D em pixel, src/boneco.js).
+// Criaturas que perderam a cor: cinza, osso e cinza-azulado, com só um brilho fraco nos olhos.
+// Uso: node arte/monstros.js  → arte/monstros/<tipo>.png e src/monstros-arte.js (origem de cada imagem)
+const fs = require('fs');
+const path = require('path');
+const B = require('../src/boneco');
+const { Img, salvar } = require('./pixel-util');
+
+const { v, sdEllipsoid: elip, sdRoundCone: cone, sdRoundBox: caixaR, caixa, material: mat, emissivo, cena } = B.FORMAS;
+
+const M = {
+  cinza: mat('#9a968f'), cinzaEsc: mat('#77736e'), osso: mat('#cfc8b8'), ossoEsc: mat('#a9a192'),
+  vazio: mat('#151219', { luz: '#151219', base: '#151219', sombra: '#151219' }),
+  tinta: mat('#4b4954'), tintaEsc: mat('#33313b'), pedra: mat('#6a686e'), pedraEsc: mat('#55535a'),
+  pano: mat('#4c4954'), panoEsc: mat('#3a3742'), manto: mat('#5e5a66'), madeira: mat('#a89e8c'),
+  estandarte: mat('#6a5a78'),
+  olhoPalido: emissivo('#d8d0f0'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
+};
+
+// Desbotado: criatura pequena e curvada, corpo de cinza e uma máscara de louça rachada
+function desbotado() {
+  const { S, add_ } = cena();
+  add_('pele', M.cinza, p => elip(p, v(0, 10, -1.2), v(5.4, 8, 5)));
+  add_('pele', M.cinza, p => elip(p, v(0, 5.4, 0), v(5.8, 4.4, 5.4)));
+  add_('pele', M.cinza, p => elip(p, v(0, 16, 0.4), v(4.2, 3.6, 4.4)));
+  for (const s of [-1, 1]) {
+    add_('pele', M.cinza, p => cone(p, v(s * 4.6, 14, 0.8), v(s * 7.4, 8, 3), 1.5, 1));
+    add_('pele', M.cinza, p => cone(p, v(s * 7.4, 8, 3), v(s * 7.2, 1.8, 4.4), 1, 0.7));
+    for (const d of [-0.8, 0, 0.8]) add_('x', M.cinzaEsc, p => cone(p, v(s * 7.2, 2, 4.4), v(s * 7.2 + d, 0.2, 5.6), 0.45, 0.15));
+    add_('x', M.cinzaEsc, p => cone(p, v(s * 2.6, 5, 0), v(s * 3, 0.9, 1), 1.6, 1.2));
+    add_('x', M.cinzaEsc, p => elip(p, v(s * 3.1, 0.8, 1.6), v(1.8, 0.9, 2.4)));
+  }
+  // tufos de cinza atrás da cabeça
+  for (const [x, z, a] of [[-2.4, -2.4, 4], [0, -3.4, 6], [2.4, -2.4, 4.5], [0.8, -1, 3]]) add_('x', M.cinzaEsc, p => cone(p, v(x, 18, z), v(x * 1.4, 18 + a, z * 1.6 - 1), 1.2, 0.2));
+  // máscara alongada, com órbitas fundas e uma rachadura
+  add_('x', M.osso, p => elip(p, v(0, 16, 3.2), v(3.6, 4.4, 2.8)));
+  for (const s of [-1, 1]) {
+    add_('x', M.vazio, p => elip(p, v(s * 1.45, 16.8, 5.5), v(1.15, 1.6, 0.9)));
+    add_('x', M.olhoPalido, p => elip(p, v(s * 1.45, 16.4, 5.75), v(0.28, 0.32, 0.3)));
+  }
+  add_('x', M.vazio, p => caixa(v(0.6, 20.2, 5.2), v(1.6, 15.2, 5.7), 0.16, 0.2)(p));
+  add_('x', M.vazio, p => caixa(v(-1.4, 13.2, 5.4), v(1.2, 13, 5.5), 0.16, 0.25)(p));
+  S.raio = 12; S.alto = 28;
+  return S;
+}
+
+// Borrão: mancha de tinta que flutua, com a boca aberta para cuspir
+function borrao() {
+  const { S, add_ } = cena();
+  add_('pele', M.tinta, p => elip(p, v(0, 18, 0), v(6.6, 7.6, 6)));
+  add_('pele', M.tinta, p => cone(p, v(0, 13, -0.8), v(0.8, 5, -2.6), 4.3, 1.1));
+  add_('pele', M.tinta, p => cone(p, v(0.8, 5, -2.6), v(-0.4, 1.4, -2), 1.1, 0.45));
+  for (const s of [-1, 1]) add_('pele', M.tinta, p => cone(p, v(s * 5.6, 17, 0.5), v(s * 8.6, 12.5, 2.2), 1.5, 0.5));
+  // pingos que caem do corpo
+  for (const [x, y, z, r] of [[-3.6, 10.6, 2.4, 0.9], [3.2, 9.6, 1.6, 0.75], [-1.2, 6.2, 1.8, 0.6]]) add_('x', M.tintaEsc, p => elip(p, v(x, y, z), v(r, r * 1.5, r)));
+  // boca
+  add_('x', M.vazio, p => elip(p, v(0, 15.9, 5.3), v(3.1, 2.1, 1.2)));
+  add_('x', M.olhoAzul, p => elip(p, v(0, 15.6, 5.2), v(1.4, 0.7, 0.6)));
+  // três olhos tortos
+  for (const [x, y, z] of [[-2.2, 20.8, 5.1], [1.9, 21.4, 5.0], [-0.1, 23.4, 4.4]]) {
+    add_('x', M.vazio, p => elip(p, v(x, y, z), v(0.95, 0.95, 0.6)));
+    add_('x', M.olhoPalido, p => elip(p, v(x, y, z + 0.45), v(0.4, 0.4, 0.3)));
+  }
+  S.raio = 13; S.alto = 30;
+  return S;
+}
+
+// Desbotado Grande: brutamontes curvado, punhos no chão e placas de pedra nas costas
+function grande() {
+  const { S, add_ } = cena();
+  add_('pele', M.cinzaEsc, p => elip(p, v(0, 21, -1.5), v(10.5, 9.6, 8.2)));
+  add_('pele', M.cinzaEsc, p => elip(p, v(0, 14.5, 0.5), v(8.4, 6.4, 7)));
+  for (const s of [-1, 1]) {
+    add_('pele', M.cinzaEsc, p => cone(p, v(s * 9.4, 25, 0.6), v(s * 13.4, 15, 3.6), 4.3, 3.5));
+    add_('pele', M.cinzaEsc, p => cone(p, v(s * 13.4, 15, 3.6), v(s * 13.8, 5.5, 5.8), 3.5, 3.9));
+    add_('x', M.pedraEsc, p => elip(p, v(s * 13.9, 3.6, 6.4), v(4.6, 3.6, 4.6)));
+    add_('pele', M.cinzaEsc, p => cone(p, v(s * 4.8, 11, -1.5), v(s * 5.6, 2.6, -0.6), 3.6, 3));
+    add_('x', M.pedraEsc, p => elip(p, v(s * 5.8, 1.4, 0.2), v(3.4, 1.6, 3.8)));
+  }
+  // placas de pedra nas costas
+  for (const [x, y, z, rx] of [[0, 29.5, -6.5, 6.4], [-5.6, 25, -8.2, 3.6], [5.4, 25.4, -8, 3.8], [0, 22.6, -9.3, 4.4]]) {
+    add_('x', M.pedra, p => caixaR(p, v(x, y, z), v(rx, 2.4, 1.4), 0.9));
+  }
+  // cabeça pequena e afundada
+  add_('x', M.osso, p => elip(p, v(0, 25.6, 6.6), v(4.2, 4, 3.4)));
+  for (const s of [-1, 1]) {
+    add_('x', M.vazio, p => elip(p, v(s * 1.55, 26.4, 9.2), v(1.25, 1.5, 0.9)));
+    add_('x', M.olhoPalido, p => elip(p, v(s * 1.55, 26, 9.6), v(0.3, 0.32, 0.3)));
+  }
+  add_('x', M.vazio, p => caixa(v(-1.4, 29.4, 9), v(-0.3, 24.4, 9.8), 0.18, 0.2)(p));
+  add_('x', M.vazio, p => caixa(v(-2, 23.6, 9.3), v(2, 23.4, 9.4), 0.16, 0.25)(p));
+  S.raio = 21; S.alto = 36;
+  return S;
+}
+
+// Arauto Desbotado: arauto alto de capuz e máscara, com um estandarte sem cor
+function arauto() {
+  const { S, add_ } = cena();
+  // túnica e barra rasgada
+  add_('x', M.pano, p => cone(p, v(0, 4.5, 0), v(0, 34, 0), 9, 5.4));
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4;
+    add_('x', M.panoEsc, p => caixa(v(x, 5, z), v(x * 1.06, 0.6 + (i % 3) * 0.9, z * 1.06), 1.6, 0.5, 0.2, [0, 0, 1])(p));
+  }
+  // manto nos ombros
+  add_('x', M.manto, p => elip(p, v(0, 37, -0.4), v(9.2, 4.6, 6.6)));
+  add_('x', M.manto, p => cone(p, v(0, 36, -3), v(0, 16, -7.5), 6.5, 4.6));
+  // capuz e máscara
+  add_('x', M.panoEsc, p => elip(p, v(0, 45.2, -0.8), v(5.7, 6.6, 5.8)));
+  add_('x', M.panoEsc, p => cone(p, v(0, 50, -1.6), v(0, 54.5, -4.2), 2.2, 0.4));
+  add_('x', M.osso, p => elip(p, v(0, 44.4, 3.4), v(3.6, 4.6, 2.4)));
+  for (const s of [-1, 1]) {
+    add_('x', M.vazio, p => caixa(v(s * 0.6, 45.6, 5.5), v(s * 2.3, 45.2, 5.3), 0.45, 0.3)(p));
+    add_('x', M.olhoVioleta, p => elip(p, v(s * 1.45, 45.35, 5.75), v(0.75, 0.26, 0.25)));
+  }
+  add_('x', M.vazio, p => caixa(v(0, 42.4, 5.6), v(0, 40.6, 5.3), 0.18, 0.2)(p));
+  // mangas e mãos
+  for (const s of [-1, 1]) {
+    const mao = s < 0 ? v(-8.4, 26, 3.2) : v(9.4, 29.5, 3.8);
+    add_('x', M.manto, p => cone(p, v(s * 7.4, 36.5, 0), mao, 2.4, 1.9));
+    add_('x', M.ossoEsc, p => elip(p, mao, v(1.3, 1.5, 1.3)));
+  }
+  // estandarte: haste de madeira clara e uma flâmula desbotada com uma runa
+  add_('x', M.madeira, p => caixa(v(9.4, 0, 3.8), v(9.4, 60, 3.8), 0.55, 0.55, 0.25)(p));
+  add_('x', M.madeira, p => caixa(v(12.6, 57.4, 3.8), v(4.4, 57.4, 3.8), 0.45, 0.45, 0.2)(p));
+  add_('x', M.estandarte, p => caixaR(p, v(8.5, 50.5, 4.4), v(3.6, 6.2, 0.25), 0.2));
+  add_('x', M.estandarte, p => caixa(v(10.6, 44.5, 4.4), v(10.2, 41.4, 4.4), 1.4, 0.25, 0.2)(p));
+  add_('x', M.estandarte, p => caixa(v(6.6, 44.5, 4.4), v(6.9, 41.8, 4.4), 1.4, 0.25, 0.2)(p));
+  add_('x', M.olhoVioleta, p => caixaR(p, v(8.5, 51, 4.75), v(0.3, 2.6, 0.15), 0.1));
+  add_('x', M.olhoVioleta, p => caixaR(p, v(8.5, 51.6, 4.75), v(1.6, 0.3, 0.15), 0.1));
+  S.raio = 16; S.alto = 62;
+  return S;
+}
+
+const MONSTROS = {
+  desbotado: { f: desbotado, sombra: [10, 3.6] },
+  borrao: { f: borrao, sombra: [8, 3] },
+  grande: { f: grande, sombra: [20, 6.5] },
+  arauto: { f: arauto, sombra: [14, 5] },
+};
+
+// desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
+function desenhar(tipo) {
+  const cfg = MONSTROS[tipo];
+  const dim = { W: 140, H: 170, ESC: B.DIM.ESC, CY: 150, alvo: v(0, 0, 0), sombra: cfg.sombra };
+  const img = B.espelhar(B.render(cfg.f(), Math.PI / 4, dim));
+  let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
+  img.px.forEach((p, i) => { if (!p) return; const x = i % img.w, y = Math.floor(i / img.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  x0 -= 1; y0 -= 1; x1 += 1; y1 += 1;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, out = new Img(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = img.px[(y + y0) * img.w + x + x0]; if (p) out.p[y * w + x] = p.slice(); }
+  return { img: out, ox: (img.w / 2 - x0) / w, oy: (dim.CY - y0) / h };
+}
+
+if (require.main === module) {
+  const PASTA = path.join(__dirname, 'monstros');
+  fs.mkdirSync(PASTA, { recursive: true });
+  const origens = {};
+  for (const tipo of Object.keys(MONSTROS)) {
+    const r = desenhar(tipo);
+    salvar(r.img, 1, tipo, PASTA);
+    origens[tipo] = { ox: +r.ox.toFixed(4), oy: +r.oy.toFixed(4), w: r.img.w, h: r.img.h };
+    console.log(tipo, r.img.w + 'x' + r.img.h);
+  }
+  fs.writeFileSync(path.join(__dirname, '..', 'src', 'monstros-arte.js'),
+    `// gerado por arte/monstros.js: ponto do chão (pés) de cada imagem de monstro\nconst ARTE_MONSTROS = ${JSON.stringify(origens)};\n`);
+}

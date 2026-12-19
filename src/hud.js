@@ -74,12 +74,12 @@ const HUD = (() => {
       const x = c.pos.x + dx, y = c.pos.y + dy;
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
       ctx.fillStyle = COR_MINI[c.mapa[y][x]] || COR_MINI[0];
-      ctx.fillRect((dx + R) * t, (dy + R) * t, Math.ceil(t), Math.ceil(t));
+      ctx.fillRect((dx + R + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R) * t, Math.ceil(t), Math.ceil(t));
     }
     const ponto = (x, y, cor, r) => {
       const dx = x - c.pos.x, dy = y - c.pos.y;
       if (Math.abs(dx) > R || Math.abs(dy) > R) return;
-      ctx.fillStyle = cor; ctx.beginPath(); ctx.arc((dx + R + 0.5) * t, (dy + R + 0.5) * t, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cor; ctx.beginPath(); ctx.arc((dx + R + 0.5 + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R + 0.5) * t, r, 0, Math.PI * 2); ctx.fill();
     };
     const lista = c.monstros ? (Array.isArray(c.monstros) ? c.monstros : [...c.monstros.values()]) : [];
     for (const m of lista) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2.2);

@@ -2,8 +2,9 @@
 // Um personagem andando num mapa isométrico com formas simples.
 // O mundo é cinza (ele perdeu as cores); só o jogador tem cor.
 
-const TILE_W = 64;          // largura do losango
-const TILE_H = 32;          // altura do losango
+const TILE_W = 64;          // largura do hexágono
+const TILE_H = 36;          // altura do hexágono (achatado, visto de cima em ângulo)
+const LINHA_H = 27;         // distância vertical entre fileiras (3/4 da altura)
 const STEP_MS = 160;        // tempo para andar uma casa
 
 // ---------- Utilidades ----------
@@ -14,34 +15,48 @@ const DPR = () => Math.min(3, window.devicePixelRatio || 1);
 function zoomInteiro(desejado) { return Math.max(1, Math.round(desejado * DPR())); }
 const celular = () => window.innerWidth < 760;
 
-// Casa (x, y) → posição na tela (centro do losango)
+// Grade hexagonal "pontuda": fileiras ímpares deslocadas meia casa para a direita.
+// Casa (x, y) → posição na tela (centro do hexágono)
 function isoParaTela(x, y) {
-  return { x: (x - y) * (TILE_W / 2), y: (x + y) * (TILE_H / 2) };
+  const desloca = (Math.round(y) & 1) ? 0.5 : 0;
+  return { x: (x + desloca) * TILE_W, y: y * LINHA_H };
 }
 
-// Posição no mundo → casa (x, y)
+// Posição no mundo → casa (x, y): o centro mais perto (com a altura achatada)
 function telaParaIso(wx, wy) {
-  const a = wx / (TILE_W / 2);
-  const b = wy / (TILE_H / 2);
-  return { x: Math.round((a + b) / 2), y: Math.round((b - a) / 2) };
+  const fy = Math.round(wy / LINHA_H);
+  let melhor = null, menor = Infinity;
+  for (let y = fy - 1; y <= fy + 1; y++) {
+    const desloca = (y & 1) ? 0.5 : 0;
+    for (const x of [Math.floor(wx / TILE_W - desloca), Math.ceil(wx / TILE_W - desloca)]) {
+      const c = isoParaTela(x, y);
+      const d = (c.x - wx) ** 2 + ((c.y - wy) * (TILE_W / TILE_H)) ** 2;
+      if (d < menor) { menor = d; melhor = { x, y }; }
+    }
+  }
+  return melhor;
 }
 
-// ---------- Caminho na exploração (A*, 8 direções) ----------
-// Diagonais custam ~1,4 e não podem cortar quina de pedra, árvore ou água.
-// (Na arena de combate o movimento continua em 4 direções: ver regras.js.)
+// Ordem de desenho: quem está mais abaixo na tela fica na frente
+function prof(x, y) { return y; }
+
+// Pontos do hexágono com centro (cx, cy); "m" encolhe as bordas
+function pontosHex(cx, cy, m = 0) {
+  const w = TILE_W / 2 - m, h = TILE_H / 2 - m * 0.6, q = h / 2;
+  return [[cx, cy - h], [cx + w, cy - q], [cx + w, cy + q], [cx, cy + h], [cx - w, cy + q], [cx - w, cy - q]]
+    .map(([x, y]) => new Phaser.Geom.Point(x, y));
+}
+
+// ---------- Caminho na exploração (A*, 6 vizinhos do hexágono) ----------
 
 function acharCaminho(mapa, inicio, fim) {
   if (!dentroDoMapa(fim.x, fim.y) || BLOQUEIA.has(mapa[fim.y][fim.x])) return null;
   const chave = (p) => p.x + ',' + p.y;
-  const h = (p) => {
-    const dx = Math.abs(p.x - fim.x), dy = Math.abs(p.y - fim.y);
-    return Math.max(dx, dy) + 0.414 * Math.min(dx, dy);
-  };
+  const h = (p) => hexDist(p, fim);
   const abertos = [{ ...inicio, g: 0, f: h(inicio) }];
   const veioDe = new Map();
   const custo = new Map([[chave(inicio), 0]]);
   const livre = (x, y) => dentroDoMapa(x, y) && !BLOQUEIA.has(mapa[y][x]);
-  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
   while (abertos.length) {
     abertos.sort((a, b) => a.f - b.f);
@@ -57,12 +72,9 @@ function acharCaminho(mapa, inicio, fim) {
       }
       return caminho; // sem a casa inicial
     }
-    for (const [dx, dy] of dirs) {
-      const n = { x: atual.x + dx, y: atual.y + dy };
+    for (const n of hexVizinhos(atual)) {
       if (!livre(n.x, n.y)) continue;
-      const diagonal = dx !== 0 && dy !== 0;
-      if (diagonal && (!livre(atual.x + dx, atual.y) || !livre(atual.x, atual.y + dy))) continue;
-      const g = atual.g + (diagonal ? 1.414 : 1);
+      const g = atual.g + 1;
       const kn = chave(n);
       if (g < (custo.get(kn) ?? Infinity)) {
         custo.set(kn, g);
@@ -85,6 +97,10 @@ const CORES_CLASSE = {
 
 class CenaMundo extends Phaser.Scene {
   constructor() { super('mundo'); }
+
+  preload() {
+    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b2`);
+  }
 
   create() {
     this.personagem = REGRAS.normalizar(this.registry.get('personagem'));
@@ -117,12 +133,7 @@ class CenaMundo extends Phaser.Scene {
       g.clear();
       g.fillStyle(cor, 1);
       g.lineStyle(1, borda, 1);
-      const pts = [
-        new Phaser.Geom.Point(TILE_W / 2, 0),
-        new Phaser.Geom.Point(TILE_W, TILE_H / 2),
-        new Phaser.Geom.Point(TILE_W / 2, TILE_H),
-        new Phaser.Geom.Point(0, TILE_H / 2),
-      ];
+      const pts = pontosHex(TILE_W / 2, TILE_H / 2, 0.5);
       g.fillPoints(pts, true);
       g.strokePoints(pts, true);
       g.generateTexture(nome, TILE_W, TILE_H);
@@ -140,12 +151,12 @@ class CenaMundo extends Phaser.Scene {
     {
       const PT = (x, y) => new Phaser.Geom.Point(x, y), H = 34;
       g.clear();
-      g.fillStyle(0x2a2830, 1); g.fillPoints([PT(0, 16 + H), PT(32, 32 + H), PT(32, 32), PT(0, 16)], true);
-      g.fillStyle(0x34323b, 1); g.fillPoints([PT(32, 32 + H), PT(64, 16 + H), PT(64, 16), PT(32, 32)], true);
-      g.fillStyle(0x4a4854, 1); g.fillPoints([PT(32, 0), PT(64, 16), PT(32, 32), PT(0, 16)], true);
-      g.lineStyle(1, 0x1c1a20, 1); g.strokePoints([PT(32, 0), PT(64, 16), PT(64, 16 + H), PT(32, 32 + H), PT(0, 16 + H), PT(0, 16)], true);
-      g.lineStyle(1, 0x26242c, 0.8); g.lineBetween(4, 30, 30, 43); g.lineBetween(36, 47, 60, 35);
-      g.generateTexture('parede', 64, 32 + H + 1);
+      g.fillStyle(0x2a2830, 1); g.fillPoints([PT(0, 27), PT(32, 36), PT(32, 36 + H), PT(0, 27 + H)], true);
+      g.fillStyle(0x34323b, 1); g.fillPoints([PT(32, 36), PT(64, 27), PT(64, 27 + H), PT(32, 36 + H)], true);
+      g.fillStyle(0x4a4854, 1); g.fillPoints(pontosHex(32, 18), true);
+      g.lineStyle(1, 0x1c1a20, 1); g.strokePoints([PT(32, 0), PT(64, 9), PT(64, 27 + H), PT(32, 36 + H), PT(0, 27 + H), PT(0, 9)], true);
+      g.lineStyle(1, 0x26242c, 0.8); g.lineBetween(4, 44, 28, 51); g.lineBetween(36, 52, 60, 45);
+      g.generateTexture('parede', 64, 36 + H + 1);
     }
     // portal: arco de pedra com luz dourada
     {
@@ -250,7 +261,7 @@ class CenaMundo extends Phaser.Scene {
     const realce = (nome, cor, alfa) => {
       g.clear();
       g.fillStyle(cor, alfa);
-      g.fillPoints([P(TILE_W / 2, 2), P(TILE_W - 3, TILE_H / 2), P(TILE_W / 2, TILE_H - 2), P(3, TILE_H / 2)], true);
+      g.fillPoints(pontosHex(TILE_W / 2, TILE_H / 2, 3), true);
       g.generateTexture(nome, TILE_W, TILE_H);
     };
     realce('realce_mov', 0xffffff, 0.35);
@@ -275,10 +286,7 @@ class CenaMundo extends Phaser.Scene {
     // Marcadores
     g.clear();
     g.lineStyle(2, 0xffffff, 0.9);
-    g.strokePoints([
-      new Phaser.Geom.Point(TILE_W / 2, 1), new Phaser.Geom.Point(TILE_W - 1, TILE_H / 2),
-      new Phaser.Geom.Point(TILE_W / 2, TILE_H - 1), new Phaser.Geom.Point(1, TILE_H / 2),
-    ], true, true);
+    g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 1.5), true, true);
     g.generateTexture('cursor', TILE_W, TILE_H);
 
     g.clear();
@@ -293,22 +301,9 @@ class CenaMundo extends Phaser.Scene {
     const rnd = mulberry32(777);
     this.arvores = [];
     // O chão inteiro vira UMA imagem (em vez de ~3.000 peças): muito mais leve.
-    const minX = -MAP_SIZE * (TILE_W / 2), minY = -TILE_H / 2;
-    const chao = this.add.renderTexture(minX, minY, MAP_SIZE * TILE_W, MAP_SIZE * TILE_H)
+    const minX = -TILE_W / 2, minY = -TILE_H / 2;
+    const chao = this.add.renderTexture(minX, minY, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H)
       .setOrigin(0, 0).setDepth(-10000);
-    // Fundo com a cor das linhas, para não sobrar fresta escura entre as casas
-    const fundo = this.add.graphics();
-    const cimo = isoParaTela(0, 0), dir = isoParaTela(MAP_SIZE - 1, 0);
-    const baixo = isoParaTela(MAP_SIZE - 1, MAP_SIZE - 1), esq = isoParaTela(0, MAP_SIZE - 1);
-    fundo.fillStyle(0x5a5a5f, 1);
-    fundo.fillPoints([
-      new Phaser.Geom.Point(cimo.x - minX, cimo.y - TILE_H / 2 - minY),
-      new Phaser.Geom.Point(dir.x + TILE_W / 2 - minX, dir.y - minY),
-      new Phaser.Geom.Point(baixo.x - minX, baixo.y + TILE_H / 2 - minY),
-      new Phaser.Geom.Point(esq.x - TILE_W / 2 - minX, esq.y - minY),
-    ], true);
-    chao.draw(fundo);
-    fundo.destroy();
     chao.beginDraw();
     const gramas = [];
     for (let y = 0; y < MAP_SIZE; y++) {
@@ -320,12 +315,12 @@ class CenaMundo extends Phaser.Scene {
         chao.batchDraw(textura, p.x - TILE_W / 2 - minX, p.y - TILE_H / 2 - minY);
         const sorte = rnd();
         if (tipo === T.PEDRA && this.tema === 'cripta') {
-          this.add.image(p.x, p.y + TILE_H / 2, 'parede').setOrigin(0.5, 1).setDepth(x + y);
+          this.add.image(p.x, p.y + TILE_H / 2 + 34, 'parede').setOrigin(0.5, 1).setDepth(prof(x, y));
         } else if (tipo === T.SAIDA) {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
           const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
           if (meio) {
-            const img = this.add.image(p.x, p.y + 8, 'portal').setOrigin(0.5, 1).setDepth(x + y + 0.2);
+            const img = this.add.image(p.x, p.y + 8, 'portal').setOrigin(0.5, 1).setDepth(prof(x, y) + 0.2);
             this.tweens.add({ targets: img, alpha: 0.75, duration: 900, yoyo: true, repeat: -1 });
             this.add.text(p.x, p.y - 56, '→ ' + (ZONAS[portal.para] || {}).nome, {
               fontFamily: 'Cinzel, Georgia, serif', fontSize: '12px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
@@ -333,10 +328,10 @@ class CenaMundo extends Phaser.Scene {
           }
         } else if (tipo === T.PEDRA) {
           this.add.image(p.x, p.y + 6, sorte < 0.5 ? 'pedra_a' : 'pedra_b')
-            .setOrigin(0.5, 1).setDepth(x + y).setFlipX(sorte < 0.25);
+            .setOrigin(0.5, 1).setDepth(prof(x, y)).setFlipX(sorte < 0.25);
         } else if (tipo === T.ARVORE) {
           const arv = this.add.image(p.x + (rnd() - 0.5) * 8, p.y + 6, sorte < 0.55 ? 'arvore_a' : 'arvore_b')
-            .setOrigin(0.5, 1).setDepth(x + y).setScale(0.9 + rnd() * 0.25).setFlipX(rnd() < 0.5);
+            .setOrigin(0.5, 1).setDepth(prof(x, y)).setScale(0.9 + rnd() * 0.25).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && sorte < 0.12 && this.tema !== 'cripta') {
           gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
@@ -397,7 +392,7 @@ class CenaMundo extends Phaser.Scene {
     this.pos = this.casaLivre(this.personagem.x, this.personagem.y);
     const p = isoParaTela(this.pos.x, this.pos.y);
     this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem));
-    this.jogador.setDepth(this.pos.x + this.pos.y + 0.5);
+    this.jogador.setDepth(prof(this.pos.x, this.pos.y) + 0.5);
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
     this.andando = false;
     this.fila = [];
@@ -417,12 +412,12 @@ class CenaMundo extends Phaser.Scene {
   novoMonstro(x, y, tipo) {
     const p = isoParaTela(x, y);
     const grande = tipo === 'grande' || tipo === 'arauto';
-    const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(0.5, 1).setDepth(x + y + 0.3)
-      .setScale(ESCALA_MONSTRO[tipo] || 1).setTint(TINTA_MONSTRO[tipo] || 0xffffff);
+    const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
+      .setFlipX(Math.random() < 0.5);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
     const info = REGRAS.MONSTROS[tipo];
-    const rotulo = this.add.text(p.x, p.y - (tipo === 'arauto' ? 86 : grande ? 60 : 40), info.chefe ? `${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`, {
+    const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, info.chefe ? `${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`, {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: info.nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -440,16 +435,15 @@ class CenaMundo extends Phaser.Scene {
     if (this.emCombate) return;
     for (const m of this.monstros) {
       if (!m.vivo || Math.random() < 0.6 || m === this.alvoCombate) continue;
-      const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
-      const n = { x: m.pos.x + dx, y: m.pos.y + dy };
+      const n = hexVizinhos(m.pos)[Math.floor(Math.random() * 6)];
       if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x])) continue;
-      if (Math.abs(n.x - m.casa.x) + Math.abs(n.y - m.casa.y) > 3) continue;
+      if (hexDist(n, m.casa) > 3) continue;
       if (n.x === this.pos.x && n.y === this.pos.y) continue;
       m.pos = n;
       const p = isoParaTela(n.x, n.y);
-      m.sprite.setDepth(n.x + n.y + 0.3);
+      m.sprite.setDepth(prof(n.x, n.y) + 0.3);
       this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 500 });
-      this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - (m.tipo === 'grande' ? 60 : 40), duration: 500 });
+      this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 500 });
     }
   }
 
@@ -460,12 +454,11 @@ class CenaMundo extends Phaser.Scene {
   // Clicou num monstro: anda até o lado dele e a luta começa.
   atacarMonstro(m) {
     this.alvoCombate = m;
-    if (Math.abs(m.pos.x - this.pos.x) + Math.abs(m.pos.y - this.pos.y) === 1 && !this.andando) {
+    if (hexDist(m.pos, this.pos) === 1 && !this.andando) {
       this.iniciarCombate(m);
       return;
     }
-    const vizinhos = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-      .map(([dx, dy]) => ({ x: m.pos.x + dx, y: m.pos.y + dy }))
+    const vizinhos = hexVizinhos(m.pos)
       .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]))
       .map((v) => ({ v, cam: acharCaminho(this.mapa, this.pos, v) }))
       .filter((o) => o.cam)
@@ -525,8 +518,8 @@ class CenaMundo extends Phaser.Scene {
       this.time.delayedCall(ACOES.RECARGA_MONSTRO_MS, () => {
         const p = isoParaTela(m.casa.x, m.casa.y);
         m.pos = { ...m.casa };
-        m.sprite.setPosition(p.x, p.y + 4).setDepth(m.casa.x + m.casa.y + 0.3).setVisible(true);
-        m.rotulo.setPosition(p.x, p.y - (m.tipo === 'grande' ? 60 : 40)).setVisible(true);
+        m.sprite.setPosition(p.x, p.y + 4).setDepth(prof(m.casa.x, m.casa.y) + 0.3).setVisible(true);
+        m.rotulo.setPosition(p.x, p.y - alturaMonstro(m.tipo) - 4).setVisible(true);
         m.vivo = true;
       });
     } else {
@@ -535,7 +528,7 @@ class CenaMundo extends Phaser.Scene {
       const c = Math.floor(MAP_SIZE / 2);
       this.pos = { x: c, y: c };
       const p = isoParaTela(c, c);
-      this.jogador.setPosition(p.x, p.y + 6).setDepth(c + c + 0.5);
+      this.jogador.setPosition(p.x, p.y + 6).setDepth(prof(c, c) + 0.5);
       this.atualizarHud();
       this.rede?.parou(c, c);
       if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao centro.');
@@ -579,7 +572,7 @@ class CenaMundo extends Phaser.Scene {
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
-    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro').setDepth(pos.x + pos.y + 0.4);
+    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro').setDepth(prof(pos.x, pos.y) + 0.4);
     const nome = this.criarRotulo((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
     this.outros.set(id, { sprite, nome, pos, fila: [], andando: false });
     this.atualizarOnline();
@@ -607,10 +600,10 @@ class CenaMundo extends Phaser.Scene {
     o.andando = true;
     const atual = isoParaTela(o.pos.x, o.pos.y);
     const destino = isoParaTela(prox.x, prox.y);
-    const longe = Math.max(Math.abs(prox.x - o.pos.x), Math.abs(prox.y - o.pos.y)) > 1;
+    const longe = hexDist(prox, o.pos) > 1;
     VISUAL.andar(o.sprite, destino.x - atual.x, destino.y - atual.y);
     o.pos = prox;
-    o.sprite.setDepth(prox.x + prox.y + 0.4);
+    o.sprite.setDepth(prof(prox.x, prox.y) + 0.4);
     // Se acumulou passos (aba em segundo plano, rede lenta), anda mais rápido para alcançar
     const dur = longe ? 0 : STEP_MS / Math.min(3, 1 + o.fila.length * 0.5);
     this.tweens.add({ targets: o.sprite, x: destino.x, y: destino.y + 6, duration: dur, onComplete: () => this.andarOutro(o) });
@@ -676,10 +669,10 @@ class CenaMundo extends Phaser.Scene {
     // Segurar anda sem parar; duas teclas juntas (W+D, S+A...) andam na diagonal.
     this.teclas = new Set();
     const DIRECOES = {
-      w: [-1, -1], arrowup: [-1, -1],
-      s: [1, 1], arrowdown: [1, 1],
-      a: [-1, 1], arrowleft: [-1, 1],
-      d: [1, -1], arrowright: [1, -1],
+      w: [0, -1], arrowup: [0, -1],
+      s: [0, 1], arrowdown: [0, 1],
+      a: [-1, 0], arrowleft: [-1, 0],
+      d: [1, 0], arrowright: [1, 0],
     };
     this.input.keyboard.on('keydown', (e) => {
       if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -707,10 +700,15 @@ class CenaMundo extends Phaser.Scene {
     if (!this.teclas || !this.teclas.size || this.andando || this.emCombate) return;
     const { dx, dy } = this.direcaoTeclado();
     if (!dx && !dy) return;
-    const alvo = { x: this.pos.x + dx, y: this.pos.y + dy };
+    // só cima/baixo: zigue-zague pela mesma coluna; senão, o vizinho mais alinhado na tela
+    let alvo;
+    if (!dx) alvo = { x: this.pos.x, y: this.pos.y + dy };
+    else {
+      const o = isoParaTela(this.pos.x, this.pos.y);
+      alvo = hexVizinhos(this.pos).map((v) => { const p = isoParaTela(v.x, v.y); return { v, s: (p.x - o.x) / TILE_W * dx + (p.y - o.y) / LINHA_H * dy * 0.9 }; })
+        .sort((a, b) => b.s - a.s)[0].v;
+    }
     if (!dentroDoMapa(alvo.x, alvo.y) || BLOQUEIA.has(this.mapa[alvo.y][alvo.x])) return;
-    // Diagonal não corta quina
-    if (dx && dy && (BLOQUEIA.has(this.mapa[this.pos.y][this.pos.x + dx]) || BLOQUEIA.has(this.mapa[this.pos.y + dy][this.pos.x]))) return;
     this.fila = [alvo];
     this.darPasso();
   }
@@ -754,7 +752,7 @@ class CenaMundo extends Phaser.Scene {
       this.rede?.parou(this.pos.x, this.pos.y);
       // Chegou ao lado do monstro escolhido: começa a luta
       const m = this.alvoCombate;
-      if (m && m.vivo && Math.abs(m.pos.x - this.pos.x) + Math.abs(m.pos.y - this.pos.y) === 1) this.iniciarCombate(m);
+      if (m && m.vivo && hexDist(m.pos, this.pos) === 1) this.iniciarCombate(m);
       else if (m) this.atacarMonstro(m); // ele se mexeu: tenta de novo
       else if (this.alvoInteracao) this.chegouInteracao();
       return;
@@ -764,11 +762,10 @@ class CenaMundo extends Phaser.Scene {
     // Vira o personagem para o lado em que anda
     const telaAtual = isoParaTela(this.pos.x, this.pos.y);
     const telaProx = isoParaTela(prox.x, prox.y);
-    const diagonal = prox.x !== this.pos.x && prox.y !== this.pos.y;
     VISUAL.andar(this.jogador, telaProx.x - telaAtual.x, telaProx.y - telaAtual.y);
 
     this.pos = prox;
-    this.jogador.setDepth(prox.x + prox.y + 0.5);
+    this.jogador.setDepth(prof(prox.x, prox.y) + 0.5);
     this.atualizarHud();
     // Remove a marca da casa alcançada
     const marca = this.marcasCaminho.getChildren()[0];
@@ -778,7 +775,7 @@ class CenaMundo extends Phaser.Scene {
       targets: this.jogador,
       x: telaProx.x,
       y: telaProx.y + 6,
-      duration: diagonal ? STEP_MS * 1.4 : STEP_MS,
+      duration: STEP_MS,
       onComplete: () => this.darPasso(),
     });
   }

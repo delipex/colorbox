@@ -29,7 +29,7 @@ function alcanceTexto(h) {
   if (h.alvo === 'area') return h.raioArea ? `até ${h.raioArea} casas` : 'em volta';
   const [a0, a1] = h.alcance || [0, 0];
   let t = a0 === a1 ? `${a0}` : `${a0} a ${a1}`;
-  if (h.alvo === 'zona') t = `área 3 × 3 a ${t}`;
+  if (h.alvo === 'zona') t = `área de 7 casas a ${t}`;
   if (h.alvo === 'casa' && h.caminhoMax) t = `até ${h.caminhoMax} casas`;
   if (h.linha) t += ', em linha';
   if (h.visao) t += ', com visão';

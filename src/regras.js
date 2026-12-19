@@ -183,7 +183,7 @@ const REGRAS = (() => {
         { nome: 'Projétil explosivo', dano: [10, 14], respingo: [5, 7], desc: '10 a 14 de dano no alvo e 5 a 7 em quem estiver em volta dele.' },
         { nome: 'Recuo com mina', mina: { dano: 10 }, desc: 'Anda até 2 casas e deixa uma mina onde estava (10 de dano e chamas).' },
         { nome: 'Tiro de canhão', dano: [6, 9], bonusBatida: 6, desc: '6 a 9 de dano e empurra 2. Se bater em algo, explode (+6).' },
-        { nome: 'Chuva de fogo', custo: 6, alvo: 'zona', alcance: [3, 7], visao: true, dano: [8, 11], chamasZona: 2, desc: '8 a 11 de dano em todos numa área 3 × 3 e chamas por 2 turnos.' },
+        { nome: 'Chuva de fogo', custo: 6, alvo: 'zona', alcance: [3, 7], visao: true, dano: [8, 11], chamasZona: 2, desc: '8 a 11 de dano em todos na casa e nas 6 em volta e chamas por 2 turnos.' },
       ],
       aureo: [
         { nome: 'Flecha de luz', curaSi: 3, desc: '7 a 10 de dano e você cura 3.' },
@@ -197,7 +197,7 @@ const REGRAS = (() => {
         { nome: 'Tiro envenenado', dano: [10, 14], veneno: 3, desc: '10 a 14 de dano e 3 doses de veneno.' },
         { nome: 'Recuo armado', armadilha: { dano: 8, enraizar: 1 }, desc: 'Anda até 2 casas e deixa uma armadilha onde estava (8 de dano e enraíza).' },
         { nome: 'Flecha de cipó', empurrar: 0, enraizar: 1, desc: '5 a 7 de dano e, em vez de empurrar, enraíza o alvo por 1 turno.' },
-        { nome: 'Campo de espinhos', custo: 5, alvo: 'zona', alcance: [2, 5], visao: true, dano: [3, 5], espinheiro: 3, desc: '3 a 5 de dano numa área 3 × 3, que vira espinheiro por 3 turnos: 5 de dano e -2 de energia para quem começar o turno nele.' },
+        { nome: 'Campo de espinhos', custo: 5, alvo: 'zona', alcance: [2, 5], visao: true, dano: [3, 5], espinheiro: 3, desc: '3 a 5 de dano na casa e nas 6 em volta, que vira espinheiro por 3 turnos: 5 de dano e -2 de energia para quem começar o turno nele.' },
       ],
       anil: [
         { nome: 'Flecha gelada', dano: [6, 9], lentidao: 1, desc: '6 a 9 de dano e o alvo perde 1 de energia.' },
@@ -227,7 +227,7 @@ const REGRAS = (() => {
         { nome: 'Calor interno', cura: [9, 12], proximoBonus: 0.3, desc: 'Cura 9 a 12 e a próxima magia causa +30%.' },
         { nome: 'Anel de fogo', dano: [5, 7], chamasAlvo: { turnos: 2, raio: 1, semCentro: true }, desc: '5 a 7 de dano, -3 de energia e as casas em volta do alvo pegam fogo por 2 turnos.' },
         { nome: 'Consumir', dano: [7, 10], brasas: 2, desc: '7 a 10 de dano, cura metade e deixa 2 brasas.' },
-        { nome: 'Inferno', custo: 7, alvo: 'zona', alcance: [2, 5], visao: true, dano: [14, 18], chamasZona: 3, autoDano: 5, desc: '14 a 18 de dano numa área 3 × 3 e chamas por 3 turnos. Você sofre 5 de dano.' },
+        { nome: 'Inferno', custo: 7, alvo: 'zona', alcance: [2, 5], visao: true, dano: [14, 18], chamasZona: 3, autoDano: 5, desc: '14 a 18 de dano na casa e nas 6 em volta e chamas por 3 turnos. Você sofre 5 de dano.' },
       ],
       aureo: [
         { nome: 'Fio de luz', dano: [6, 9], curaSi: 5, desc: '6 a 9 de dano e você cura 5.' },
@@ -605,9 +605,8 @@ const REGRAS = (() => {
 
   // ---------- Utilidades ----------
   const chave = (x, y) => x + ',' + y;
-  const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const dist = (a, b) => hexDist(a, b);
   const sortear = (rnd, [min, max]) => min + Math.floor(rnd() * (max - min + 1));
-  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   function dentro(estado, x, y) {
     return x >= 0 && y >= 0 && x < estado.casas.length && y < estado.casas.length;
@@ -639,10 +638,11 @@ const REGRAS = (() => {
     const n = mapaMundo.length;
     const meio = Math.floor(ARENA / 2);
     const ox = Math.max(0, Math.min(n - ARENA, centro.x - meio));
-    const oy = Math.max(0, Math.min(n - ARENA, centro.y - meio));
+    let oy = Math.max(0, Math.min(n - ARENA, centro.y - meio));
+    oy -= oy & 1;
     const casas = [];
     for (let y = 0; y < ARENA; y++) casas.push(mapaMundo[oy + y].slice(ox, ox + ARENA));
-    const pj = { x: 1, y: meio }, pm = { x: ARENA - 2, y: meio };
+    const pj = { x: 2, y: meio }, pm = { x: ARENA - 3, y: meio };
     casas[pj.y][pj.x] = CHAO;
     casas[pm.y][pm.x] = CHAO;
     if (!caminho({ casas, atores: {}, chao: {} }, pj, pm, true)) {
@@ -687,8 +687,8 @@ const REGRAS = (() => {
     while (fila.length) {
       const a = fila.shift();
       if (a.c >= ator.energia) continue;
-      for (const [dx, dy] of DIRS) {
-        const nx = a.x + dx, ny = a.y + dy, k = chave(nx, ny);
+      for (const v of hexVizinhos(a)) {
+        const nx = v.x, ny = v.y, k = chave(nx, ny);
         if (vistos.has(k) || !livre(estado, nx, ny, ator.id)) continue;
         vistos.add(k);
         res.set(k, a.c + 1);
@@ -710,8 +710,7 @@ const REGRAS = (() => {
         while (veio.get(k)) { passos.unshift(p); p = veio.get(k); k = chave(p.x, p.y); }
         return passos;
       }
-      for (const [dx, dy] of DIRS) {
-        const nb = { x: a.x + dx, y: a.y + dy };
+      for (const nb of hexVizinhos(a)) {
         const k = chave(nb.x, nb.y);
         if (veio.has(k) || !passavel(nb.x, nb.y)) continue;
         const destino = nb.x === para.x && nb.y === para.y;
@@ -724,31 +723,17 @@ const REGRAS = (() => {
   }
 
   function temVisao(estado, a, b) {
-    let x0 = a.x, y0 = a.y;
-    const x1 = b.x, y1 = b.y;
-    const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
-    const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    let err = dx - dy;
-    while (!(x0 === x1 && y0 === y1)) {
-      const e2 = 2 * err;
-      if (e2 > -dy) { err -= dy; x0 += sx; }
-      if (e2 < dx) { err += dx; y0 += sy; }
-      if (x0 === x1 && y0 === y1) break;
-      if (bloqueiaVisao(estado.casas[y0][x0]) || ocupada(estado, x0, y0)) return false;
+    for (const c of hexLinha(a, b)) {
+      if (!dentro(estado, c.x, c.y)) return false;
+      if (bloqueiaVisao(estado.casas[c.y][c.x]) || ocupada(estado, c.x, c.y)) return false;
     }
     return true;
   }
 
   // Linha reta livre entre a e b (sem contar as pontas)
   function linhaLivre(estado, a, b) {
-    if (a.x !== b.x && a.y !== b.y) return false;
-    const sx = Math.sign(b.x - a.x), sy = Math.sign(b.y - a.y);
-    let x = a.x + sx, y = a.y + sy;
-    while (x !== b.x || y !== b.y) {
-      if (!livre(estado, x, y)) return false;
-      x += sx; y += sy;
-    }
-    return true;
+    if (hexEmLinha(a, b) < 0) return false;
+    return hexLinha(a, b).every((c) => livre(estado, c.x, c.y));
   }
 
   // ---------- Área de cada habilidade ----------
@@ -760,15 +745,15 @@ const REGRAS = (() => {
     if (h.alcance[1] > 1 && pas(ator, 'batedor')) extra += 1;
     return [h.alcance[0], h.alcance[1] + extra];
   }
-  const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-  const vizinhas8 = (c) => [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }));
+  const cheb = (a, b) => hexDist(a, b);
+  const vizinhas8 = (c) => hexVizinhos(c);
   // casa livre ao lado do alvo para teleportar (de preferência atrás dele)
   function casaAoLado(estado, ator, alvo, costas) {
-    const opcoes = DIRS.map(([dx, dy]) => ({ x: alvo.x + dx, y: alvo.y + dy })).filter((c) => livre(estado, c.x, c.y, ator.id));
+    const opcoes = hexVizinhos(alvo).filter((c) => livre(estado, c.x, c.y, ator.id));
     if (!opcoes.length) return null;
     if (costas) {
-      const [sx, sy] = dirDe(ator, alvo);
-      const achou = opcoes.find((c) => c.x === alvo.x + sx && c.y === alvo.y + sy);
+      const atras = hexPasso(alvo, dirDe(ator, alvo));
+      const achou = opcoes.find((c) => c.x === atras.x && c.y === atras.y);
       if (achou) return achou;
     }
     return opcoes.sort((a, b) => dist(a, ator) - dist(b, ator))[0];
@@ -779,10 +764,7 @@ const REGRAS = (() => {
     const h = HABILIDADES[habId];
     if (h.alvo === 'si') return { alcance: [{ x: ator.x, y: ator.y }], alvos: [{ x: ator.x, y: ator.y }] };
     if (h.alvo === 'area') {
-      const alcance = [], r = h.raioArea || 1;
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if ((dx || dy) && dentro(estado, ator.x + dx, ator.y + dy)) alcance.push({ x: ator.x + dx, y: ator.y + dy });
-      }
+      const alcance = hexRaio(ator, h.raioArea || 1).filter((c) => (c.x !== ator.x || c.y !== ator.y) && dentro(estado, c.x, c.y));
       return { alcance, alvos: [{ x: ator.x, y: ator.y }] };
     }
     const [amin, amax] = alcanceReal(ator, h);
@@ -792,7 +774,7 @@ const REGRAS = (() => {
       const c = { x, y };
       const d = dist(ator, c);
       if (d < amin || d > amax) continue;
-      if (h.linha && (x !== ator.x && y !== ator.y)) continue;
+      if (h.linha && hexEmLinha(ator, c) < 0) continue;
       if (h.visao && !temVisao(estado, ator, c)) continue;
       if (h.alvo === 'zona') { alcance.push(c); alvos.push(c); continue; }
       if (h.alvo === 'casa') {
@@ -948,7 +930,7 @@ const REGRAS = (() => {
     for (const [k, c] of Object.entries(estado.chao || {})) {
       if (!c.estandarte || c.estandarte.lado !== ator.lado) continue;
       const [x, y] = k.split(',').map(Number);
-      if (Math.max(Math.abs(x - ator.x), Math.abs(y - ator.y)) <= 1) return true;
+      if (hexDist({ x, y }, ator) <= 1) return true;
     }
     return false;
   }
@@ -969,11 +951,11 @@ const REGRAS = (() => {
     }
     return false;
   }
-  function moverPor(estado, alvo, sx, sy, casas, eventos, tipoEv) {
+  function moverPor(estado, alvo, dir, casas, eventos, tipoEv) {
     const passos = [];
     let bateu = 0;
     for (let i = 0; i < casas; i++) {
-      const nx = alvo.x + sx, ny = alvo.y + sy;
+      const prox = hexPasso(alvo, dir), nx = prox.x, ny = prox.y;
       if (!livre(estado, nx, ny, alvo.id)) { bateu = casas - i; break; }
       alvo.x = nx; alvo.y = ny; passos.push({ x: nx, y: ny });
       const c = estado.chao[chave(nx, ny)];
@@ -986,16 +968,11 @@ const REGRAS = (() => {
     if (passos.length) eventos.push({ tipo: tipoEv, alvo: alvo.id, passos });
     return bateu;
   }
-  function dirDe(de, para) {
-    const dx = para.x - de.x, dy = para.y - de.y;
-    const sx = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
-    return [sx, sx === 0 ? Math.sign(dy) : 0];
-  }
+  function dirDe(de, para) { return hexDirecao(de, para); }
   function empurrar(estado, atacante, alvo, casas, eventos, h) {
     if (pas(alvo, 'colosso')) { eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Inabalável' }); return; }
     casas += Math.round(pas(atacante, 'atirador_anil'));
-    const [sx, sy] = dirDe(atacante, alvo);
-    const bateu = moverPor(estado, alvo, sx, sy, casas, eventos, 'empurrao');
+    const bateu = moverPor(estado, alvo, dirDe(atacante, alvo), casas, eventos, 'empurrao');
     if (bateu && alvo.vida > 0) {
       const dano = 4 * bateu + Math.round(4 * pas(atacante, 'guardiao_anil')) + ((h && h.bonusBatida) || 0);
       aplicarDano(estado, alvo, dano, eventos, { batida: true });
@@ -1004,9 +981,8 @@ const REGRAS = (() => {
   function puxar(estado, atacante, alvo, casas, eventos) {
     if (pas(alvo, 'colosso')) { eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Inabalável' }); return; }
     casas += Math.round(pas(atacante, 'atirador_anil'));
-    const [sx, sy] = dirDe(alvo, atacante);
     const max = Math.max(0, dist(alvo, atacante) - 1);
-    moverPor(estado, alvo, sx, sy, Math.min(casas, max), eventos, 'empurrao');
+    moverPor(estado, alvo, dirDe(alvo, atacante), Math.min(casas, max), eventos, 'empurrao');
   }
 
   // ---------- Ações. Cada uma valida, altera o estado e devolve eventos para animar. ----------
@@ -1147,10 +1123,9 @@ const REGRAS = (() => {
       }
       if (h.avancar) {
         // Para na casa vizinha ao alvo, vindo pela linha
-        const sx = Math.sign(alvo.x - ator.x), sy = Math.sign(alvo.y - ator.y);
-        const parada = { x: alvo.x - sx, y: alvo.y - sy };
+        const parada = hexPasso(alvo, dirDe(alvo, ator));
         if (parada.x !== ator.x || parada.y !== ator.y) {
-          if (h.chamasRastro) for (let x = ator.x, y = ator.y; x !== parada.x || y !== parada.y; x += sx, y += sy) porNoChao(estado, x, y, 'chamas', { turnos: h.chamasRastro });
+          if (h.chamasRastro) for (const c of [{ x: ator.x, y: ator.y }, ...hexLinha(ator, parada)]) porNoChao(estado, c.x, c.y, 'chamas', { turnos: h.chamasRastro });
           ator.x = parada.x; ator.y = parada.y;
           eventos.push({ tipo: 'salto', ator: atorId, passos: [parada] });
           if (h.chamasRastro) eventos.push({ tipo: 'chao' });
@@ -1181,9 +1156,9 @@ const REGRAS = (() => {
       if (h.curaSeMatar && alvo.vida <= 0) curar(ator, Math.round(ator.vidaMax * h.curaSeMatar), eventos);
       if (h.chamasAlvo) {
         const r = h.chamasAlvo.raio || 0;
-        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-          if (h.chamasAlvo.semCentro && !dx && !dy) continue;
-          porNoChao(estado, alvo.x + dx, alvo.y + dy, 'chamas', { turnos: h.chamasAlvo.turnos });
+        for (const c of hexRaio(alvo, r)) {
+          if (h.chamasAlvo.semCentro && c.x === alvo.x && c.y === alvo.y) continue;
+          porNoChao(estado, c.x, c.y, 'chamas', { turnos: h.chamasAlvo.turnos });
         }
         eventos.push({ tipo: 'chao' });
       }
@@ -1299,7 +1274,7 @@ const REGRAS = (() => {
     // sem rumo: anda até 2 casas ao acaso antes de agir
     if (m.confusoAgora && !m.preso) {
       for (let i = 0; i < 2 && m.energia > 0 && m.vida > 0; i++) {
-        const op = DIRS.map(([dx, dy]) => ({ x: m.x + dx, y: m.y + dy })).filter((c) => livre(estado, c.x, c.y));
+        const op = hexVizinhos(m).filter((c) => livre(estado, c.x, c.y));
         if (!op.length) break;
         if (!passo(op[Math.floor(rnd() * op.length)])) break;
       }
@@ -1323,7 +1298,7 @@ const REGRAS = (() => {
       // Quem ataca de longe e está colado recua um passo; os outros se aproximam
       let prox = null;
       if (dist(m, j) < atq.alcance[0]) {
-        prox = DIRS.map(([dx, dy]) => ({ x: m.x + dx, y: m.y + dy }))
+        prox = hexVizinhos(m)
           .filter((c) => livre(estado, c.x, c.y)).sort((a, b) => dist(b, j) - dist(a, j))[0];
       } else {
         const passos = caminho(estado, m, j);

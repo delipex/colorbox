@@ -50,14 +50,14 @@ Object.assign(CenaMundo.prototype, {
     // Veios vêm de mapa.js, na mesma ordem que o servidor usa
     this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
-      const sprite = this.add.image(p.x, p.y + 6, 'veio_' + v.tipo).setOrigin(0.5, 1).setDepth(v.x + v.y);
+      const sprite = this.add.image(p.x, p.y + 6, 'veio_' + v.tipo).setOrigin(0.5, 1).setDepth(prof(v.x, v.y));
       return { ...v, indice: i, sprite, cheio: true };
     });
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
-        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 6, 'bigorna').setOrigin(0.5, 1).setDepth(x + y) };
+        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 6, 'bigorna').setOrigin(0.5, 1).setDepth(prof(x, y)) };
         this.add.text(p.x, p.y - 44, 'Bigorna', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e0e0e6', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -74,10 +74,9 @@ Object.assign(CenaMundo.prototype, {
   // Anda até o lado do objeto; ao chegar, chegouInteracao() faz a ação.
   interagir(obj) {
     this.alvoInteracao = obj;
-    const ao4 = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+    const ao4 = (a, b) => hexDist(a, b) === 1;
     if (ao4(obj, this.pos) && !this.andando) { this.chegouInteracao(); return; }
-    const opcoes = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-      .map(([dx, dy]) => ({ x: obj.x + dx, y: obj.y + dy }))
+    const opcoes = hexVizinhos(obj)
       .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]))
       .map((v) => ({ v, cam: acharCaminho(this.mapa, this.pos, v) }))
       .filter((o) => o.cam)
@@ -89,7 +88,7 @@ Object.assign(CenaMundo.prototype, {
   chegouInteracao() {
     const obj = this.alvoInteracao;
     this.alvoInteracao = null;
-    if (!obj || Math.abs(obj.x - this.pos.x) + Math.abs(obj.y - this.pos.y) !== 1) return;
+    if (!obj || hexDist(obj, this.pos) !== 1) return;
     if (obj.tipo === 'bigorna') abrirFerraria(this);
     else if (obj.tipo === 'veio') this.minerarVeio(obj.veio);
   },
