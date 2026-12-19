@@ -99,7 +99,7 @@ const ZONAS = {
   bosque: { nome: 'Bosque das Cinzas', tema: 'bosque', semente: 3131, lagos: 1, florestas: 22,
     monstros: { semente: 5353, qtd: 18, tipos: (d, r) => r < 0.4 ? 'grande' : r < 0.8 ? 'borrao' : 'desbotado' },
     veios: { semente: 6161, qtd: 30, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
-    saidas: [{ lado: 'oeste', para: 'clareira' }], entrada: { x: 44, y: 12, para: 'cripta' } },
+    saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 44, y: 12, para: 'cripta' } },
   margem: { nome: 'Margem Anil', tema: 'margem', semente: 7171, lagos: 10, florestas: 4,
     monstros: { semente: 8383, qtd: 14, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
     veios: { semente: 9191, qtd: 40, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
@@ -117,6 +117,10 @@ const ZONAS = {
     monstros: { semente: 6363, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'caranguejo' : 'espirito' },
     veios: { semente: 6565, qtd: 24, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }] },
+  vesperia: { nome: 'Vespéria', tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 9, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
+    monstros: { semente: 7373, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'sombra' : 'aranha' },
+    veios: { semente: 7575, qtd: 24, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
+    saidas: [{ lado: 'oeste', para: 'bosque' }] },
   cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true,
     monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 6, tipos: () => 'cristal' } },
 };
@@ -394,9 +398,9 @@ const REGRAS = (() => {
   const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR || t === CASA;
 
   // ---------- Moedas, mercadora e poção ----------
-  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9], mariposa: [4, 7], sentinela: [8, 12], caranguejo: [6, 9], espirito: [5, 8] };
+  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9], mariposa: [4, 7], sentinela: [8, 12], caranguejo: [6, 9], espirito: [5, 8], sombra: [6, 9], aranha: [6, 10] };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
-  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2, sal: 4, perola: 5, quitina: 2 }; // a mercadora compra
+  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2, sal: 4, perola: 5, quitina: 2, ametista: 4, seda: 3, essencia: 5 }; // a mercadora compra
   const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
@@ -748,6 +752,10 @@ const REGRAS = (() => {
                  ataque: { nome: 'Pinça gelada', custo: 3, alcance: [1, 1], dano: [9, 13] } },
     espirito:  { nome: 'Espírito da maré', nivel: 3, vida: 54, energia: 8, xp: 34, cor: 'anil',
                  ataque: { nome: 'Jato de maré', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] } },
+    sombra:    { nome: 'Sombra', nivel: 4, vida: 62, energia: 8, xp: 42, cor: 'violeta',
+                 ataque: { nome: 'Toque do vazio', custo: 4, alcance: [1, 3], visao: true, dano: [9, 12] } },
+    aranha:    { nome: 'Aranha de veneno', nivel: 5, vida: 88, energia: 8, xp: 52, cor: 'violeta',
+                 ataque: { nome: 'Picada venenosa', custo: 3, alcance: [1, 1], dano: [10, 14] } },
     arauto:    { nome: 'Arauto Desbotado', nivel: 9, vida: 260, energia: 9, xp: 420, chefe: true,
                  ataque: { nome: 'Lamento cinza', custo: 3, alcance: [1, 2], dano: [13, 18] } },
   };
@@ -856,6 +864,9 @@ const REGRAS = (() => {
     sal:     { nome: 'Sal de geada' },
     perola:  { nome: 'Pérola' },
     quitina: { nome: 'Casca de geada' },
+    ametista: { nome: 'Ametista' },
+    seda:    { nome: 'Seda de sombra' },
+    essencia: { nome: 'Essência do vazio' },
   };
 
   // nivel = nível de Minerador necessário
@@ -866,6 +877,7 @@ const REGRAS = (() => {
     rubro:   { nome: 'Veio rubro',      material: 'rubro',   qtd: [1, 2], nivel: 2, xp: 14 },
     ambar:   { nome: 'Veio de âmbar',   material: 'ambar',   qtd: [1, 2], nivel: 2, xp: 14 },
     sal:     { nome: 'Veio de sal',     material: 'sal',     qtd: [1, 2], nivel: 2, xp: 14 },
+    ametista: { nome: 'Veio de ametista', material: 'ametista', qtd: [1, 2], nivel: 2, xp: 14 },
   };
 
   const DROPS = {
@@ -878,6 +890,8 @@ const REGRAS = (() => {
     sentinela: [{ material: 'lasca', qtd: [1, 3], chance: 1 }, { material: 'ambar', qtd: [1, 1], chance: 0.4 }],
     caranguejo: [{ material: 'quitina', qtd: [1, 3], chance: 1 }, { material: 'perola', qtd: [1, 1], chance: 0.25 }],
     espirito:  [{ material: 'perola', qtd: [1, 1], chance: 0.7 }, { material: 'sal', qtd: [1, 1], chance: 0.4 }],
+    sombra:    [{ material: 'essencia', qtd: [1, 1], chance: 0.8 }, { material: 'tinta', qtd: [1, 1], chance: 0.4 }],
+    aranha:    [{ material: 'seda', qtd: [1, 3], chance: 1 }],
     arauto:    [{ material: 'po', qtd: [4, 6], chance: 1 }, { material: 'tinta', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.8 }],
   };
 

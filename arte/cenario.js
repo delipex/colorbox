@@ -13,7 +13,7 @@ const M = {
   pinho: mat('#3f6142'), pinhoClaro: mat('#4a6e49'),
   pedra: mat('#8d8a84'), pedraEsc: mat('#6c6964'), musgo: mat('#6b8446'),
   grama: mat('#77964f'), gramaEsc: mat('#5d7a3e'),
-  ferro: mat('#b9b2a6'), cobre: mat('#c07a48'), cristal: emissivo('#9fd0e8'),
+  ferro: mat('#b9b2a6'), cobre: mat('#c07a48'), cristal: emissivo('#9fd0e8'), rubroMin: emissivo('#e0503c'),
   bigorna: mat('#4c4b52'), madeira: mat('#7a573a'),
   // Brasaforte (Rubro)
   basalto: mat('#4a403c'), basaltoEsc: mat('#2f2826'), brasa: emissivo('#f07a32'), brasaFraca: emissivo('#c8502a'),
@@ -25,6 +25,10 @@ const M = {
   ambar: emissivo('#f0a830'), trigo: mat('#d8bc6a'), trigoEsc: mat('#b0924a'), portaSol: mat('#5a4a30'), janelaSol: mat('#4a6a9a'),
   // Maré Funda (Anil)
   madeiraMar: mat('#4a5a6a'), madeiraMarEsc: mat('#34404c'), telhaMar: mat('#3a4e6e'), neve: mat('#eef2f6', { luz: '#ffffff' }), gelo: mat('#a8d0e8', { brilho: '#f4fbff' }),
+  // Vespéria (Violeta)
+  madeiraVesp: mat('#3a2e3a'), madeiraVespEsc: mat('#2a2030'), telhaVesp: mat('#4a2e5e'), telhaVespEsc: mat('#34203f'), janelaVesp: emissivo('#b48aff'),
+  chapeu: mat('#6a3a7a'), chapeuEsc: mat('#4a2858'), caule: mat('#cfc4d8'), pinta: emissivo('#d8b8ff'), ametista: emissivo('#b070e8'), pedraVesp: mat('#4a4650'), pedraVespEsc: mat('#34303a'),
+  cogBrilho: emissivo('#8affd0'),
   geloEsc: mat('#7aa8c8'), farolBranco: mat('#e8eaee'), farolAzul: mat('#2e4e80'), luzFarol: emissivo('#fff0b0'), sal: emissivo('#d8f0ff'), pinhoNeve: mat('#2f4a44'),
 };
 
@@ -99,7 +103,7 @@ function veio(tipo) {
   add_('pele', M.pedraEsc, p => elip(p, v(2.4, 6, -1.2), v(3.8, 3.4, 3.4)));
   const mm = M[tipo] || M.ferro;
   for (const [x, y, z, r] of [[-2.4, 6.2, 3.4, 1.5], [2.6, 8.2, 1.6, 1.3], [4.2, 4.4, 3.2, 1.2], [-4.6, 3.4, 2.4, 1.1]]) {
-    if (tipo === 'cristal' || tipo === 'ambar' || tipo === 'sal') add_('x', mm, p => cone(p, v(x, y - 1.4, z), v(x * 1.15, y + 2.4, z * 1.1), r * 0.9, 0.2));
+    if (tipo === 'cristal' || tipo === 'ambar' || tipo === 'sal' || tipo === 'ametista') add_('x', mm, p => cone(p, v(x, y - 1.4, z), v(x * 1.15, y + 2.4, z * 1.1), r * 0.9, 0.2));
     else add_('x', mm, p => elip(p, v(x, y, z), v(r, r * 0.9, r * 0.7)));
   }
   S.raio = 11; S.alto = 14;
@@ -249,6 +253,60 @@ function pedraGelo() {
   return S;
 }
 
+// casa de Vespéria: madeira escura, telhado pontudo violeta e janelas redondas acesas
+function casaVesp(alta) {
+  const { S, add_ } = cena();
+  const h = alta ? 21 : 15, l = alta ? 9 : 11, pr = alta ? 9 : 8, topo = h + (alta ? 16 : 14);
+  add_('x', M.madeiraVesp, p => caixaR(p, v(0, h / 2, 0), v(l, h / 2, pr), 0.3));
+  for (const x of [-l, 0, l]) add_('x', M.madeiraVespEsc, p => caixaR(p, v(x, h / 2, pr), v(0.7, h / 2, 0.5), 0.2));
+  add_('x', M.porta, p => caixaR(p, v(alta ? 0 : -5, 4.2, pr + 0.3), v(2, 4.2, 0.4), 0.3));
+  for (const [x, y] of alta ? [[-5, 11], [5, 11], [-5, 17], [5, 17]] : [[5, 8.5]]) add_('x', M.janelaVesp, p => elip(p, v(x, y, pr + 0.25), v(1.5, 1.5, 0.3)));
+  add_('x', M.telhaVesp, telhado(h - 0.5, topo, l + 2.5, pr + 2.5));
+  add_('x', M.telhaVespEsc, p => caixaR(p, v(0, topo - 0.3, 0), v(0.7, 0.7, pr + 2.7), 0.3));
+  add_('x', M.ametista, p => cone(p, v(0, topo, pr + 2), v(0, topo + 4, pr + 2.4), 0.6, 0.1));
+  S.raio = 22; S.alto = topo + 6;
+  return S;
+}
+// torre do crepúsculo: agulha de pedra escura com uma ametista acesa no alto
+function torreVesp() {
+  const { S, add_ } = cena();
+  add_('x', M.pedraVespEsc, p => caixaR(p, v(0, 2, 0), v(10, 2, 10), 0.6));
+  add_('x', M.pedraVesp, p => cone(p, v(0, 3, 0), v(0, 36, 0), 7.5, 4.2));
+  for (const y of [12, 22, 31]) add_('x', M.janelaVesp, p => elip(p, v(0, y, 6.4 - (y - 3) * 0.1), v(1.3, 2, 0.4)));
+  add_('x', M.telhaVesp, p => cone(p, v(0, 35, 0), v(0, 52, 0), 6.2, 0.3));
+  add_('x', M.ametista, p => cone(p, v(0, 52, 0), v(0, 58, 0), 1.8, 0.2));
+  add_('x', M.porta, p => caixaR(p, v(0, 7, 7.2), v(2, 3.6, 0.5), 0.3));
+  S.raio = 15; S.alto = 60;
+  return S;
+}
+// cogumelo gigante (as árvores de Vespéria), com pintas que brilham
+function cogumelo() {
+  const { S, add_ } = cena();
+  add_('x', M.caule, p => cone(p, v(0, 0, 0), v(0.8, 22, 0.4), 3.2, 2.2));
+  add_('x', M.chapeu, p => Math.max(elip(p, v(0.8, 23, 0.4), v(12, 7, 12)), 22 - p[1]));
+  add_('x', M.chapeuEsc, p => elip(p, v(0.8, 22.4, 0.4), v(11.5, 1.2, 11.5)));
+  for (const [x, z] of [[-5, 4], [4, 6], [0, -2], [7, -3], [-6, -5], [2, 9]]) add_('x', M.pinta, p => elip(p, v(x * 0.9 + 0.8, 23 + Math.sqrt(Math.max(0, 1 - (x * x + z * z) / 140)) * 6.6, z * 0.9 + 0.4), v(1.3, 0.6, 1.3)));
+  S.raio = 15; S.alto = 32;
+  return S;
+}
+function pedraAmetista() {
+  const { S, add_ } = cena();
+  add_('pele', M.pedraVesp, p => elip(p, v(0, 3.4, 0), v(7.5, 5, 6.2)));
+  add_('pele', M.pedraVesp, p => elip(p, v(3.4, 5.4, -1), v(4.4, 4, 4)));
+  for (const [a, b, r] of [[v(-2, 6, 3), v(-3, 12, 4), 1.3], [v(1, 7, 2), v(1.5, 14, 2.6), 1.5], [v(3.6, 6, 1), v(5.6, 11, 1.8), 1]]) add_('x', M.ametista, p => cone(p, a, b, r, 0.2));
+  S.raio = 12; S.alto = 16;
+  return S;
+}
+function cogumelinhos() {
+  const { S, add_ } = cena();
+  for (const [x, z, h] of [[-1.6, 0.6, 3.4], [1.4, -0.4, 4.6], [0.2, 1.8, 2.6]]) {
+    add_('x', M.caule, p => cone(p, v(x, 0, z), v(x, h, z), 0.45, 0.35));
+    add_('x', M.cogBrilho, p => Math.max(elip(p, v(x, h, z), v(1.3, 0.8, 1.3)), h - 0.1 - p[1]));
+  }
+  S.raio = 6; S.alto = 8;
+  return S;
+}
+
 function arvoreQueimada() {
   const { S, add_ } = cena();
   add_('x', M.troncoQueimado, p => cone(p, v(0, 0, 0), v(0.8, 24, 0), 2.6, 1.2));
@@ -294,6 +352,13 @@ const PECAS = {
   pinho_neve: { f: pinhoNeve, sombra: [13, 5] },
   pedra_gelo: { f: pedraGelo, sombra: [11, 4] },
   veio_sal: { f: () => veio('sal'), sombra: [10, 4] },
+  casa_vesp_a: { f: () => casaVesp(false), sombra: [26, 9] },
+  casa_vesp_b: { f: () => casaVesp(true), sombra: [24, 9] },
+  torre_vesp: { f: torreVesp, sombra: [18, 7] },
+  cogumelo: { f: cogumelo, sombra: [14, 5] },
+  pedra_ametista: { f: pedraAmetista, sombra: [11, 4] },
+  cogumelinhos: { f: cogumelinhos, sombra: [0.01, 0.01] },
+  veio_ametista: { f: () => veio('ametista'), sombra: [10, 4] },
 };
 
 function desenharPeca(nome, yaw = Math.PI / 4) {
@@ -332,6 +397,9 @@ const TEMAS = {
   neve:   { base: '#d8dfe6', claro: '#eef2f6', escuro: '#bcc6d0', borda: '#a8b4c0', flor: ['#9aa8b4'] },
   gelo:   { base: '#8ab8d8', claro: '#b8dcf0', escuro: '#5a88b0', borda: '#4a789e', flor: [] },
   tabuas: { base: '#6a5440', claro: '#7c6450', escuro: '#4e3c2e', borda: '#40322a', flor: [] },
+  musgo:  { base: '#3e3a48', claro: '#4a4656', escuro: '#322e3a', borda: '#2a2632', flor: ['#8affd0', '#b48aff'] },
+  pantano: { base: '#3a3050', claro: '#5a4a78', escuro: '#2a2240', borda: '#221a34', flor: [] },
+  ardosia: { base: '#4e4a58', claro: '#5c5866', escuro: '#3a3644', borda: '#302c38', flor: [] },
   rua:    { base: '#6e625a', claro: '#7d7068', escuro: '#564c46', borda: '#463e3a', flor: [] },
 };
 function ladrilho(tema, variante) {
@@ -348,6 +416,8 @@ function ladrilho(tema, variante) {
     else if (tema === 'calcario') { const gx = (x + (Math.floor(y / 6) % 2) * 6) % 12, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.12 ? claro : base; }
     else if (tema === 'gelo') { const racha = ((x * 5 + y * 9 + variante * 3) % 23) === 0 || ((x - y * 2 + variante) % 31) === 0; c = racha ? escuro : r < 0.12 ? claro : base; }
     else if (tema === 'tabuas') { const junta = y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 9) % 18 === 0; c = junta ? escuro : r < 0.15 ? claro : base; }
+    else if (tema === 'pantano') { c = ((y * 3 + Math.floor(x / 6) + variante) % 9 === 0 && r < 0.6) ? claro : r < 0.1 ? escuro : base; }
+    else if (tema === 'ardosia') { const gx = (x + (Math.floor(y / 6) % 2) * 4) % 8, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.1 ? claro : base; }
     else if (tema === 'rua') { const gx = (x + (Math.floor(y / 6) % 2) * 5) % 10, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.15 ? claro : base; }
     else if (tema === 'agua') { if ((y + Math.floor(x / 9) + variante) % 7 === 0 && r < 0.5) c = claro; else if (r < 0.08) c = escuro; }
     else if (tema === 'cripta') { if ((x + y * 2) % 13 === 0) c = escuro; else if (r < 0.1) c = claro; else if (r < 0.18) c = escuro; }

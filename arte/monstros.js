@@ -18,6 +18,7 @@ const M = {
   arenito: mat('#c8b48a'), arenitoEsc: mat('#9a8662'), luz: emissivo('#ffe08a'), asaLuz: mat('#e8d48a', { brilho: '#fff6d0' }), asaEsc: mat('#b89a50'), corpoMariposa: mat('#6a5a40'),
   casco: mat('#5a7a9a', { brilho: '#dff0ff' }), cascoEsc: mat('#3e5670'), geada: mat('#d8ecf8', { luz: '#ffffff' }), olhoGelo: emissivo('#bfe8ff'),
   agua: mat('#4a8ac0', { brilho: '#e8f6ff' }), aguaClara: mat('#7ab8e0'), espuma: emissivo('#d8f2ff'),
+  sombra: mat('#2a2234'), sombraEsc: mat('#1c1624'), olhoVioleta2: emissivo('#d0a0ff'), aranha: mat('#3a2a44'), aranhaEsc: mat('#261c2e'), veneno: emissivo('#8aff9a'),
   pelBasalto: mat('#5a4a44'), carvao: mat('#3a302c'), carvaoEsc: mat('#2a2220'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
 };
 
@@ -232,6 +233,33 @@ function espirito() {
   return S;
 }
 
+// Sombra: vulto de capa rasgada que flutua, só os olhos acesos
+function sombraM() {
+  const { S, add_ } = cena();
+  add_('x', M.sombra, p => cone(p, v(0, 6, 0), v(0, 22, 0), 6.4, 3.6));
+  add_('x', M.sombra, p => elip(p, v(0, 24.5, 0.2), v(4, 4.4, 4)));
+  add_('x', M.sombraEsc, p => elip(p, v(0, 24, 2.4), v(2.8, 3, 1.8)));
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, x = Math.sin(a) * 5.4, z = Math.cos(a) * 5.4; add_('x', M.sombraEsc, p => cone(p, v(x, 7, z), v(x * 1.2, 1 + (i % 3) * 1.4, z * 1.2), 1.3, 0.2)); }
+  for (const s of [-1, 1]) { add_('x', M.sombra, p => cone(p, v(s * 4.6, 19, 0.6), v(s * 8.6, 12, 3), 1.6, 0.6)); add_('x', M.olhoVioleta2, p => elip(p, v(s * 1.3, 24.4, 3.9), v(0.6, 0.35, 0.3))); }
+  S.raio = 13; S.alto = 30;
+  return S;
+}
+// Aranha de veneno: corpo violeta escuro, oito patas e manchas verdes acesas
+function aranhaM() {
+  const { S, add_ } = cena();
+  add_('x', M.aranha, p => elip(p, v(0, 6.5, -3), v(5, 4.2, 5.6)));
+  add_('x', M.aranha, p => elip(p, v(0, 6, 3.4), v(3.2, 2.8, 3)));
+  for (const [x, z] of [[-1.6, -4], [1.4, -2], [0, -6]]) add_('x', M.veneno, p => elip(p, v(x, 10.4, z), v(0.9, 0.5, 0.9)));
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const z = 4 - k * 2.4, joelho = v(s * 7.5, 9.5, z + 0.6), pe = v(s * 10.5, 0.4, z * 1.25);
+    add_('x', M.aranhaEsc, p => cone(p, v(s * 2.6, 6, z * 0.6 + 1), joelho, 0.75, 0.55));
+    add_('x', M.aranhaEsc, p => cone(p, joelho, pe, 0.55, 0.25));
+  }
+  for (const s of [-1, 1]) { add_('x', M.veneno, p => elip(p, v(s * 1.1, 7, 6.1), v(0.45, 0.45, 0.35))); add_('x', M.aranhaEsc, p => cone(p, v(s * 0.8, 5, 6), v(s * 0.6, 3, 7.4), 0.45, 0.2)); }
+  S.raio = 15; S.alto = 14;
+  return S;
+}
+
 const MONSTROS = {
   desbotado: { f: desbotado, sombra: [10, 3.6] },
   borrao: { f: borrao, sombra: [8, 3] },
@@ -243,6 +271,8 @@ const MONSTROS = {
   mariposa: { f: mariposa, sombra: [9, 3.2] },
   caranguejo: { f: caranguejo, sombra: [16, 5.5] },
   espirito: { f: espirito, sombra: [9, 3.2] },
+  sombra: { f: sombraM, sombra: [9, 3.2] },
+  aranha: { f: aranhaM, sombra: [15, 5] },
 };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
