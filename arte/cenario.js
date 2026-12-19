@@ -307,6 +307,29 @@ function cogumelinhos() {
   return S;
 }
 
+// portal de saída: arco de pedra com um véu de luz na cor do destino
+const COR_PORTAL = { rubro: '#e0603c', aureo: '#f2d070', anil: '#8ac4f0', violeta: '#c08aff', cinza: '#d8d4cc', cripta: '#8a6aa8' };
+function portal(tom) {
+  const { S, add_ } = cena();
+  const pedra = tom === 'cripta' ? M.pedraVespEsc : M.pedra, pedraEsc = tom === 'cripta' ? M.basaltoEsc : M.pedraEsc;
+  const veu = emissivo(COR_PORTAL[tom]), veuClaro = emissivo('#ffffff');
+  for (const s of [-1, 1]) {
+    add_('x', pedraEsc, p => caixaR(p, v(s * 8, 1.2, 0), v(3.2, 1.2, 3.2), 0.3));
+    add_('x', pedra, p => caixaR(p, v(s * 8, 12, 0), v(2.4, 10, 2.4), 0.5));
+    add_('x', pedraEsc, p => caixaR(p, v(s * 8, 22.6, 0), v(2.9, 0.8, 2.9), 0.3));
+  }
+  // arco: blocos em semicírculo
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI * i / 6, x = Math.cos(a) * 8, y = 23 + Math.sin(a) * 6;
+    add_('x', i === 3 ? pedraEsc : pedra, p => caixaR(p, v(x, y, 0), v(1.9, 1.7, 2.6), 0.4));
+  }
+  add_('x', veu, p => Math.max(caixaR(p, v(0, 13, 0), v(5.6, 11, 0.35), 0.2), -elip(p, v(0, 24, 0), v(1, 1, 3)) * 0 - 100));
+  add_('x', veuClaro, p => caixaR(p, v(-2.2, 14, 0.4), v(0.5, 7, 0.2), 0.15));
+  add_('x', veu, p => elip(p, v(0, 29.6, 0.6), v(1.3, 1.3, 1.3)));
+  S.raio = 14; S.alto = 34;
+  return S;
+}
+
 function arvoreQueimada() {
   const { S, add_ } = cena();
   add_('x', M.troncoQueimado, p => cone(p, v(0, 0, 0), v(0.8, 24, 0), 2.6, 1.2));
@@ -359,6 +382,12 @@ const PECAS = {
   pedra_ametista: { f: pedraAmetista, sombra: [11, 4] },
   cogumelinhos: { f: cogumelinhos, sombra: [0.01, 0.01] },
   veio_ametista: { f: () => veio('ametista'), sombra: [10, 4] },
+  portal_rubro: { f: () => portal('rubro'), sombra: [16, 5] },
+  portal_aureo: { f: () => portal('aureo'), sombra: [16, 5] },
+  portal_anil: { f: () => portal('anil'), sombra: [16, 5] },
+  portal_violeta: { f: () => portal('violeta'), sombra: [16, 5] },
+  portal_cinza: { f: () => portal('cinza'), sombra: [16, 5] },
+  portal_cripta: { f: () => portal('cripta'), sombra: [16, 5] },
 };
 
 function desenharPeca(nome, yaw = Math.PI / 4) {

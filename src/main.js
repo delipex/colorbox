@@ -92,6 +92,14 @@ function acharCaminho(mapa, inicio, fim) {
   return null;
 }
 
+// peças de cada cidade (o resto do mundo usa as normais, em cinza)
+const ARTE_TEMAS = {
+  brasa: { chao: 'brasa', agua: 'lava', rua: 'rua', pedra: ['rocha_brasa'], arvore: ['arvore_queimada'], casa: ['casa_a', 'casa_b'], tufo: null },
+  sol: { chao: 'trigo', agua: 'agua', rua: 'calcario', pedra: ['pedra_sol'], arvore: ['arvore_ouro'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'trigo', templo: 'templo' },
+  vesp: { chao: 'musgo', agua: 'pantano', rua: 'ardosia', pedra: ['pedra_ametista'], arvore: ['cogumelo'], casa: ['casa_vesp_a', 'casa_vesp_b'], tufo: 'cogumelinhos', templo: 'torre_vesp' },
+  mar: { chao: 'neve', agua: 'gelo', rua: 'tabuas', pedra: ['pedra_gelo'], arvore: ['pinho_neve'], casa: ['casa_mar_a', 'casa_mar_b'], tufo: null, templo: 'farol' },
+};
+
 // ---------- Cena principal ----------
 
 const CORES_CLASSE = {
@@ -105,11 +113,18 @@ class CenaMundo extends Phaser.Scene {
   constructor() { super('mundo'); }
 
   preload() {
-    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b7`);
-    // cenário no estilo dos personagens (arte/cenario.js)
-    // cada peça tem a versão com cor (cidades) e a cinza (o mundo desbotado)
-    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b13`);
-    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua', 'trigo', 'calcario', 'neve', 'gelo', 'tabuas', 'musgo', 'pantano', 'ardosia']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b13`);
+    // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
+    const p = this.registry.get('personagem') || {};
+    const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = cfg.cidade ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
+    const V = '?v=b14';
+    const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
+    for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
+    const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
+    pecas.push('bigorna', 'veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
+    for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
+    for (const t of ['rubro', 'aureo', 'anil', 'violeta', 'cinza', 'cripta']) carregar('c_portal_' + t, `arte/cenario/portal_${t}.png${V}`);
+    const chaos = T ? [T.chao, T.agua, T.rua] : [cfg.tema, 'terra', 'agua'];
+    for (const t of chaos) for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${suf}`, `arte/cenario/chao_${t}_${i}${suf}.png${V}`);
   }
 
   create() {
@@ -206,12 +221,7 @@ class CenaMundo extends Phaser.Scene {
     // fundo na cor do chão, para não sobrar fresta entre os hexágonos
     chao.fill({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd8dfe6, vesp: 0x3e3a48 }[this.tema] || 0x6f7468);
     // peças de cada cidade (o resto do mundo usa as normais)
-    const ARTE_TEMA = {
-      brasa: { chao: 'brasa', agua: 'lava', rua: 'rua', pedra: ['rocha_brasa'], arvore: ['arvore_queimada'], casa: ['casa_a', 'casa_b'], tufo: null },
-      sol: { chao: 'trigo', agua: 'agua', rua: 'calcario', pedra: ['pedra_sol'], arvore: ['arvore_ouro'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'trigo', templo: 'templo' },
-      vesp: { chao: 'musgo', agua: 'pantano', rua: 'ardosia', pedra: ['pedra_ametista'], arvore: ['cogumelo'], casa: ['casa_vesp_a', 'casa_vesp_b'], tufo: 'cogumelinhos', templo: 'torre_vesp' },
-      mar: { chao: 'neve', agua: 'gelo', rua: 'tabuas', pedra: ['pedra_gelo'], arvore: ['pinho_neve'], casa: ['casa_mar_a', 'casa_mar_b'], tufo: null, templo: 'farol' },
-    }[this.tema];
+    const ARTE_TEMA = ARTE_TEMAS[this.tema];
     const templo = ARTE_TEMA && ARTE_TEMA.templo ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
     const centroMapa = Math.floor(MAP_SIZE / 2);
     const rua = (x, y) => ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
@@ -235,10 +245,13 @@ class CenaMundo extends Phaser.Scene {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
           const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
           if (meio) {
-            const img = this.add.image(p.x, p.y + 8, 'portal').setOrigin(0.5, 1).setDepth(prof(x, y) + 0.2);
-            this.tweens.add({ targets: img, alpha: 0.75, duration: 900, yoyo: true, repeat: -1 });
-            this.add.text(p.x, p.y - 56, '→ ' + (ZONAS[portal.para] || {}).nome, {
-              fontFamily: 'Cinzel, Georgia, serif', fontSize: '12px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
+            // portal na cor do destino: cidade da cor, cinza para o mundo desbotado, escuro para a Cripta
+            const dest = ZONAS[portal.para] || {}, tom = dest.cidade || (dest.dungeon ? 'cripta' : 'cinza');
+            const op = ARTE_CENARIO['portal_' + tom];
+            this.add.image(p.x, p.y + 6, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setDepth(prof(x, y) + 0.2);
+            const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#eee8dc';
+            this.add.text(p.x, p.y - 80, dest.nome || '', {
+              fontFamily: '"Jersey 15", monospace', fontSize: '18px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
           }
         } else if (tipo === T.CASA) {
@@ -289,6 +302,15 @@ class CenaMundo extends Phaser.Scene {
     const c = this.inicioZona || { x: Math.floor(MAP_SIZE / 2), y: Math.floor(MAP_SIZE / 2) };
     if (!dentroDoMapa(x, y) || BLOQUEIA.has(this.mapa[y][x]) || this.mapa[y][x] === T.SAIDA) return { x: c.x, y: c.y };
     return { x, y };
+  }
+
+  // zoom em passos inteiros: de 1 até um passo acima do padrão da tela
+  mudarZoom(passo) {
+    const cam = this.cameras.main;
+    const novo = Phaser.Math.Clamp(Math.round(cam.zoom) + passo, 1, zoomDoMundo() + 1);
+    if (novo === cam.zoom) return;
+    cam.setZoom(novo);
+    this.zoomManual = true;
   }
 
   prenderCamera() {
@@ -586,9 +608,23 @@ class CenaMundo extends Phaser.Scene {
       this.cursor.setPosition(p.x, p.y).setVisible(true).setTint(bloqueado ? 0xff6666 : 0xffffff);
     });
 
+    // pinça com dois dedos: afasta e aproxima o mapa
+    this.input.addPointer(1);
+    let pinca = null;
+    this.input.on('pointermove', () => {
+      const a = this.input.pointer1, b = this.input.pointer2;
+      if (!(a && b && a.isDown && b.isDown)) { pinca = null; return; }
+      const d = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+      this.pincaEm = this.time.now;
+      if (!pinca) { pinca = d; return; }
+      if (d / pinca > 1.3) { this.mudarZoom(+1); pinca = d; }
+      else if (d / pinca < 0.77) { this.mudarZoom(-1); pinca = d; }
+    });
+
     this.input.on('pointerup', (ptr) => {
-      // Ignora se foi um arraste longo
+      // Ignora se foi um arraste longo ou o fim de uma pinça
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
+      if (this.time.now - (this.pincaEm || -9999) < 500) return;
       const alvo = telaParaIso(ptr.worldX, ptr.worldY);
       const objeto = this.objetoEm(alvo.x, alvo.y);
       if (objeto) { this.alvoCombate = null; this.interagir(objeto); return; }
@@ -602,8 +638,7 @@ class CenaMundo extends Phaser.Scene {
     this.input.on('wheel', (_p, _o, _dx, dy) => {
       const cam = this.cameras.main;
       const passo = dy > 0 ? -1 : 1;
-      cam.setZoom(Phaser.Math.Clamp(Math.round(cam.zoom) + passo, 1, Math.max(3, zoomDoMundo() + 2)));
-      this.zoomManual = true;
+      this.mudarZoom(passo);
     });
 
     // Teclado: WASD ou setas, seguindo a direção da TELA.

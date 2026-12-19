@@ -8,7 +8,8 @@ const HUD = (() => {
   const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#c9c4bc', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c' };
   const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#d8dfe6', vesp: '#3e3a48' };
   const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
-  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0;
+  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false;
+  let ultimoRosto = '', ultimasAtivas = '';
 
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cena = () => jogo && jogo.scene.getScene('mundo');
@@ -19,12 +20,16 @@ const HUD = (() => {
     game.events.on('hud:online', (n) => { $('hud-online').textContent = `${n} online`; });
     game.events.on('hud:pos', (p) => { $('hud-coord').textContent = `${p.x}, ${p.y}`; });
     game.events.on('hud:aviso', aviso);
-    game.events.on('hud:zona', (nome) => { $('hud-zona').textContent = nome; aviso(nome, 1800); });
+    // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
+    game.events.on('hud:zona', (nome) => { if ($('hud-zona').textContent === nome && zonaMostrada) return; zonaMostrada = true; $('hud-zona').textContent = nome; aviso(nome, 1800); });
     $('btn-habilidades').onclick = () => { const c = cena(); if (c) { alternarPainelPersonagem(c); setTimeout(() => document.querySelector('#painel-personagem .kit')?.scrollIntoView({ block: 'start' }), 50); } };
     $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPersonagem(c); };
     $('btn-chat').onclick = () => { $('btn-chat').classList.remove('novo'); $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
     $('btn-mapa').onclick = alternarMapa;
     document.querySelector('.hud-mapa').onclick = alternarMapa;
+    // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
+    $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
+    $('btn-zoom-mais').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(+1); };
     $('hud-form-chat').onsubmit = (ev) => { ev.preventDefault(); enviarChat(); };
     clearInterval(timerMini);
     timerMini = setInterval(desenharMinimapa, 400);
@@ -39,7 +44,8 @@ const HUD = (() => {
     $('hud-nivel').textContent = p.nivel;
     $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
-    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b13)`;
+    const rosto = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b14)`;
+    if (rosto !== ultimoRosto) { ultimoRosto = rosto; $('hud-rosto').style.backgroundImage = rosto; }
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
     $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;
     $('hud-vida').style.width = '100%';
@@ -51,7 +57,10 @@ const HUD = (() => {
     const pontos = $('hud-pontos');
     pontos.hidden = !p.pontos_livres;
     pontos.textContent = `+${p.pontos_livres}`;
-    // barra das 6 habilidades ativas
+    // barra das 6 habilidades ativas (só refaz quando a lista muda: antes era a cada passo)
+    const ativas = REGRAS.ativasDe(p).join(',');
+    if (ativas === ultimasAtivas) return;
+    ultimasAtivas = ativas;
     $('hud-slots').innerHTML = REGRAS.ativasDe(p).map((id, i) => {
       const h = REGRAS.HABILIDADES[id];
       return `<button class="slot" style="--c:${COR_HAB[h.cor] || COR_HAB.neutra}" data-dica="${escapar(h.nome)} · ${h.custo} energia · ${escapar(h.desc)}">
