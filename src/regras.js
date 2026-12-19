@@ -465,7 +465,7 @@ const REGRAS = (() => {
     const vida = (CLASSES[p.classe].vida + 5 * (p.nivel - 1) + eq.vida) * (pas.colosso ? 1.2 : 1);
     return {
       vidaMax: Math.round(vida),
-      energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + (pas.arcanista ? 1 : 0),
+      energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + (pas.arcanista ? 1 : 0) + (eq.energia || 0),
       multDano: 1 + eq.dano, roubo: 0, critico: 0.05 + eq.critico, multCura: 1,
       reducao: Math.min(0.35, eq.reducao), alcanceExtra: 0, multEfeito: 1, forcaCor,
       primaria: prim ? prim[0] : null, pontosPrim: prim ? prim[1] : 0,
@@ -539,60 +539,70 @@ const REGRAS = (() => {
     alfaiate: { nome: 'Alfaiate', npc: 'Artesã Lira',        verbo: 'Costurar', desc: 'Itens leves de couro e tecido: gibões, mantos, capuzes, capas, botas e aljavas.' },
   };
 
+  const CONJUNTOS = {
+    ferro:   { nome: 'Conjunto de Ferro',     cor: 'neutro',  niveis: [{ pecas: 2, bonus: { vida: 12 } }, { pecas: 3, bonus: { vida: 16, reducao: 0.03 } }, { pecas: 4, bonus: { vida: 24, reducao: 0.05, dano: 0.05 } }] },
+    leve:    { nome: 'Conjunto do Viajante',  cor: 'neutro',  niveis: [{ pecas: 2, bonus: { vida: 10, critico: 0.03 } }, { pecas: 3, bonus: { vida: 18, critico: 0.06, dano: 0.05 } }] },
+    brasa:   { nome: 'Conjunto de Brasaforte', cor: 'rubro',  niveis: [{ pecas: 2, bonus: { dano: 0.06, critico: 0.03 } }, { pecas: 3, bonus: { dano: 0.12, critico: 0.06 } }] },
+    solaria: { nome: 'Conjunto de Solária',   cor: 'aureo',   niveis: [{ pecas: 2, bonus: { vida: 16, dano: 0.04 } }, { pecas: 3, bonus: { vida: 26, dano: 0.08, energia: 1 } }] },
+    mare:    { nome: 'Conjunto da Maré',      cor: 'anil',    niveis: [{ pecas: 2, bonus: { vida: 18, reducao: 0.04 } }, { pecas: 3, bonus: { vida: 30, reducao: 0.07, energia: 1 } }] },
+    sombra:  { nome: 'Conjunto das Sombras',  cor: 'violeta', niveis: [{ pecas: 2, bonus: { critico: 0.04, dano: 0.05 } }, { pecas: 3, bonus: { critico: 0.08, dano: 0.10, energia: 1 } }] },
+    colosso: { nome: 'Conjunto do Colosso',   cor: 'rubro',   niveis: [{ pecas: 2, bonus: { vida: 28, reducao: 0.04 } }, { pecas: 3, bonus: { vida: 48, reducao: 0.07, energia: 1 } }] },
+  };
+
   // nivel = nível da profissão (oficina) necessário. Atributos: faixa sorteada na hora de produzir.
   const RECEITAS = {
     // --- Legadas (ocultas, mantidas para itens já existentes) ---
-    gumeFerro:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de ferro',      slot: 'arma',     nivel: 1, custo: { ferro: 5, po: 2 },               atributos: { dano: [0.05, 0.10] }, xp: 25, base: 'ferro', visual: { id: 'espada', cor: 'neutro' } },
+    gumeFerro:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de ferro',      slot: 'arma',     nivel: 1, custo: { ferro: 5, po: 2 },               atributos: { dano: [0.05, 0.10] }, xp: 25, base: 'ferro', visual: { id: 'espada', cor: 'neutro' }, conjunto: 'ferro' },
     gumeCobre:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de cobre',      slot: 'arma',     nivel: 5, custo: { cobre: 6, tinta: 3, nucleo: 1 }, atributos: { dano: [0.12, 0.18] }, xp: 60, base: 'cobre', visual: { id: 'espada', cor: 'rubro' } },
 
     // --- FERREIRO: armas pesadas/metal, armaduras pesadas, elmos metálicos, botas de metal, escudos ---
-    machadoFerro:    { oficina: 'ferreiro', nome: 'Machado de guerra',      slot: 'arma',       classe: 'guardiao', nivel: 2, custo: { ferro: 6, po: 3 },                  atributos: { dano: [0.08, 0.13] }, xp: 35, base: 'ferro',   visual: { id: 'machado', cor: 'neutro' } },
-    alabardaRubra:   { oficina: 'ferreiro', nome: 'Alabarda de Brasaforte', slot: 'arma',       classe: 'guardiao', nivel: 5, custo: { rubro: 6, escama: 3, ferro: 3 },    atributos: { dano: [0.16, 0.22], critico: [0.02, 0.04] }, xp: 70, base: 'rubro', visual: { id: 'alabarda', cor: 'rubro' } },
-    montanteColosso: { oficina: 'ferreiro', nome: 'Montante colossal',      slot: 'arma',       classe: 'guardiao', nivel: 7, custo: { rubro: 7, carvao: 4, nucleo: 2 },   atributos: { dano: [0.20, 0.26], vida: [10, 16] }, xp: 95, base: 'rubro', visual: { id: 'montante', cor: 'rubro' } },
-    marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' } },
+    machadoFerro:    { oficina: 'ferreiro', nome: 'Machado de guerra',      slot: 'arma',       classe: 'guardiao', nivel: 2, custo: { ferro: 6, po: 3 },                  atributos: { dano: [0.08, 0.13] }, xp: 35, base: 'ferro',   visual: { id: 'machado', cor: 'neutro' }, conjunto: 'ferro' },
+    alabardaRubra:   { oficina: 'ferreiro', nome: 'Alabarda de Brasaforte', slot: 'arma',       classe: 'guardiao', nivel: 5, custo: { rubro: 6, escama: 3, ferro: 3 },    atributos: { dano: [0.16, 0.22], critico: [0.02, 0.04] }, xp: 70, base: 'rubro', visual: { id: 'alabarda', cor: 'rubro' }, conjunto: 'brasa' },
+    montanteColosso: { oficina: 'ferreiro', nome: 'Montante colossal',      slot: 'arma',       classe: 'guardiao', nivel: 7, custo: { rubro: 7, carvao: 4, nucleo: 2 },   atributos: { dano: [0.20, 0.26], vida: [10, 16] }, xp: 95, base: 'rubro', visual: { id: 'montante', cor: 'rubro' }, conjunto: 'colosso' },
+    marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' }, conjunto: 'mare' },
 
-    couracaFerro:    { oficina: 'ferreiro', nome: 'Couraça de ferro',       slot: 'armadura',   nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [6, 12] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' } },
-    couracaCobre:    { oficina: 'ferreiro', nome: 'Couraça de cobre',       slot: 'armadura',   nivel: 4, custo: { cobre: 8, nucleo: 1 },                atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'cobre', visual: { id: 'couracaFerro', cor: 'rubro' } },
-    placasSolaria:   { oficina: 'ferreiro', nome: 'Armadura de placas',     slot: 'armadura',   nivel: 6, custo: { ambar: 6, lasca: 4, cobre: 4 },       atributos: { vida: [20, 30], reducao: [0.03, 0.05] }, xp: 80, base: 'ambar', visual: { id: 'placasEpicas', cor: 'aureo' } },
-    armaduraColosso: { oficina: 'ferreiro', nome: 'Armadura do Colosso',    slot: 'armadura',   nivel: 9, custo: { rubro: 8, escama: 4, nucleo: 2 },     atributos: { vida: [30, 42], reducao: [0.05, 0.07] }, xp: 110, base: 'rubro', visual: { id: 'armaduraColosso', cor: 'rubro' } },
+    couracaFerro:    { oficina: 'ferreiro', nome: 'Couraça de ferro',       slot: 'armadura',   nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [6, 12] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    couracaCobre:    { oficina: 'ferreiro', nome: 'Couraça de cobre',       slot: 'armadura',   nivel: 4, custo: { cobre: 8, nucleo: 1 },                atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'cobre', visual: { id: 'couracaFerro', cor: 'rubro' }, conjunto: 'brasa' },
+    placasSolaria:   { oficina: 'ferreiro', nome: 'Armadura de placas',     slot: 'armadura',   nivel: 6, custo: { ambar: 6, lasca: 4, cobre: 4 },       atributos: { vida: [20, 30], reducao: [0.03, 0.05] }, xp: 80, base: 'ambar', visual: { id: 'placasEpicas', cor: 'aureo' }, conjunto: 'solaria' },
+    armaduraColosso: { oficina: 'ferreiro', nome: 'Armadura do Colosso',    slot: 'armadura',   nivel: 9, custo: { rubro: 8, escama: 4, nucleo: 2 },     atributos: { vida: [30, 42], reducao: [0.05, 0.07] }, xp: 110, base: 'rubro', visual: { id: 'armaduraColosso', cor: 'rubro' }, conjunto: 'colosso' },
 
-    elmoFerro:       { oficina: 'ferreiro', nome: 'Elmo de ferro',          slot: 'elmo',       nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [5, 10], reducao: [0.01, 0.02] }, xp: 25, base: 'ferro', visual: { id: 'elmoFerro', cor: 'neutro' } },
-    elmoChifres:     { oficina: 'ferreiro', nome: 'Elmo de chifres',        slot: 'elmo',       nivel: 4, custo: { rubro: 5, escama: 3, ferro: 2 },      atributos: { vida: [10, 16], dano: [0.03, 0.06] }, xp: 55, base: 'rubro', visual: { id: 'elmoChifres', cor: 'rubro' } },
-    elmoColosso:     { oficina: 'ferreiro', nome: 'Grande elmo do Colosso', slot: 'elmo',       nivel: 8, custo: { sal: 6, quitina: 4, nucleo: 2 },      atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'elmoColosso', cor: 'anil' } },
+    elmoFerro:       { oficina: 'ferreiro', nome: 'Elmo de ferro',          slot: 'elmo',       nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [5, 10], reducao: [0.01, 0.02] }, xp: 25, base: 'ferro', visual: { id: 'elmoFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    elmoChifres:     { oficina: 'ferreiro', nome: 'Elmo de chifres',        slot: 'elmo',       nivel: 4, custo: { rubro: 5, escama: 3, ferro: 2 },      atributos: { vida: [10, 16], dano: [0.03, 0.06] }, xp: 55, base: 'rubro', visual: { id: 'elmoChifres', cor: 'rubro' }, conjunto: 'brasa' },
+    elmoColosso:     { oficina: 'ferreiro', nome: 'Grande elmo do Colosso', slot: 'elmo',       nivel: 8, custo: { sal: 6, quitina: 4, nucleo: 2 },      atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'colosso' },
 
-    botasFerro:      { oficina: 'ferreiro', nome: 'Botas de ferro',         slot: 'botas',      nivel: 2, custo: { ferro: 5, po: 2 },                    atributos: { vida: [6, 12], reducao: [0.01, 0.03] }, xp: 30, base: 'ferro', visual: { id: 'botasFerro', cor: 'neutro' } },
-    grevasColosso:   { oficina: 'ferreiro', nome: 'Grevas do Colosso',      slot: 'botas',      nivel: 7, custo: { rubro: 6, carvao: 3, nucleo: 1 },     atributos: { vida: [16, 24], reducao: [0.03, 0.05] }, xp: 85, base: 'rubro', visual: { id: 'grevasColosso', cor: 'rubro' } },
+    botasFerro:      { oficina: 'ferreiro', nome: 'Botas de ferro',         slot: 'botas',      nivel: 2, custo: { ferro: 5, po: 2 },                    atributos: { vida: [6, 12], reducao: [0.01, 0.03] }, xp: 30, base: 'ferro', visual: { id: 'botasFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    grevasColosso:   { oficina: 'ferreiro', nome: 'Grevas do Colosso',      slot: 'botas',      nivel: 7, custo: { rubro: 6, carvao: 3, nucleo: 1 },     atributos: { vida: [16, 24], reducao: [0.03, 0.05] }, xp: 85, base: 'rubro', visual: { id: 'grevasColosso', cor: 'rubro' }, conjunto: 'colosso' },
 
-    escudoFerro:     { oficina: 'ferreiro', nome: 'Escudo de ferro',        slot: 'secundaria', nivel: 2, custo: { ferro: 5, po: 3 },                    atributos: { vida: [8, 14], reducao: [0.02, 0.04] }, xp: 35, base: 'ferro', visual: { id: 'escudo', cor: 'neutro' } },
-    escudoTorre:     { oficina: 'ferreiro', nome: 'Escudo torre',           slot: 'secundaria', nivel: 6, custo: { ambar: 6, lasca: 4, ferro: 4 },       atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 80, base: 'ambar', visual: { id: 'escudoTorre', cor: 'aureo' } },
+    escudoFerro:     { oficina: 'ferreiro', nome: 'Escudo de ferro',        slot: 'secundaria', nivel: 2, custo: { ferro: 5, po: 3 },                    atributos: { vida: [8, 14], reducao: [0.02, 0.04] }, xp: 35, base: 'ferro', visual: { id: 'escudo', cor: 'neutro' }, conjunto: 'ferro' },
+    escudoTorre:     { oficina: 'ferreiro', nome: 'Escudo torre',           slot: 'secundaria', nivel: 6, custo: { ambar: 6, lasca: 4, ferro: 4 },       atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 80, base: 'ambar', visual: { id: 'escudoTorre', cor: 'aureo' }, conjunto: 'solaria' },
 
     // --- ESCULTOR: armas de madeira (arcos e cajados abaixo), orbe, grimório, anéis e amuletos ---
-    grimorioLuz:     { oficina: 'escultor', nome: 'Grimório de Solária',    slot: 'secundaria', nivel: 3, custo: { ambar: 4, po_luz: 3, tinta: 2 },      atributos: { dano: [0.04, 0.08], matiz: [2, 3] }, xp: 50, base: 'ambar', visual: { id: 'grimorio', cor: 'aureo' } },
-    orbeVazio:       { oficina: 'escultor', nome: 'Orbe errante',           slot: 'secundaria', nivel: 6, custo: { ametista: 5, essencia: 2, cristal: 2 }, atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 80, base: 'ametista', visual: { id: 'orbe', cor: 'violeta' } },
+    grimorioLuz:     { oficina: 'escultor', nome: 'Grimório de Solária',    slot: 'secundaria', nivel: 3, custo: { ambar: 4, po_luz: 3, tinta: 2 },      atributos: { dano: [0.04, 0.08], matiz: [2, 3] }, xp: 50, base: 'ambar', visual: { id: 'grimorio', cor: 'aureo' }, conjunto: 'solaria' },
+    orbeVazio:       { oficina: 'escultor', nome: 'Orbe errante',           slot: 'secundaria', nivel: 6, custo: { ametista: 5, essencia: 2, cristal: 2 }, atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 80, base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, conjunto: 'sombra' },
 
     anelCobre:       { oficina: 'escultor', nome: 'Anel de cobre',          slot: 'anel',       nivel: 1, custo: { cobre: 4, tinta: 2 },                 atributos: { critico: [0.02, 0.04] }, xp: 30, base: 'cobre', cor: 'rubro' },
-    anelRubro:       { oficina: 'escultor', nome: 'Anel de brasa',          slot: 'anel',       nivel: 3, custo: { rubro: 4, carvao: 2, cobre: 2 },      atributos: { dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 50, base: 'rubro', cor: 'rubro' },
-    anelGeada:       { oficina: 'escultor', nome: 'Anel da maré',           slot: 'anel',       nivel: 3, custo: { sal: 4, perola: 1, cobre: 2 },        atributos: { vida: [10, 16], reducao: [0.02, 0.04] }, xp: 50, base: 'sal', cor: 'anil' },
-    anelAmetista:    { oficina: 'escultor', nome: 'Anel de ametista',       slot: 'anel',       nivel: 5, custo: { ametista: 4, essencia: 1, tinta: 2 }, atributos: { critico: [0.03, 0.05], matiz: [2, 4] }, xp: 70, base: 'ametista', cor: 'violeta' },
+    anelRubro:       { oficina: 'escultor', nome: 'Anel de brasa',          slot: 'anel',       nivel: 3, custo: { rubro: 4, carvao: 2, cobre: 2 },      atributos: { dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 50, base: 'rubro', cor: 'rubro', conjunto: 'brasa' },
+    anelGeada:       { oficina: 'escultor', nome: 'Anel da maré',           slot: 'anel',       nivel: 3, custo: { sal: 4, perola: 1, cobre: 2 },        atributos: { vida: [10, 16], reducao: [0.02, 0.04] }, xp: 50, base: 'sal', cor: 'anil', conjunto: 'mare' },
+    anelAmetista:    { oficina: 'escultor', nome: 'Anel de ametista',       slot: 'anel',       nivel: 5, custo: { ametista: 4, essencia: 1, tinta: 2 }, atributos: { critico: [0.03, 0.05], matiz: [2, 4] }, xp: 70, base: 'ametista', cor: 'violeta', conjunto: 'sombra' },
 
-    amuletoAmbar:    { oficina: 'escultor', nome: 'Amuleto de âmbar',       slot: 'amuleto',    nivel: 2, custo: { ambar: 4, po_luz: 2, po: 2 },         atributos: { vida: [10, 16], matiz: [2, 3] }, xp: 40, base: 'ambar', cor: 'aureo' },
-    pingenteCristal: { oficina: 'escultor', nome: 'Pingente de cristal',    slot: 'amuleto',    nivel: 6, custo: { cristal: 3, nucleo: 2 },              atributos: { matiz: [3, 5], critico: [0.02, 0.04] }, xp: 90, base: 'cristal', cor: 'anil' },
+    amuletoAmbar:    { oficina: 'escultor', nome: 'Amuleto de âmbar',       slot: 'amuleto',    nivel: 2, custo: { ambar: 4, po_luz: 2, po: 2 },         atributos: { vida: [10, 16], matiz: [2, 3] }, xp: 40, base: 'ambar', cor: 'aureo', conjunto: 'solaria' },
+    pingenteCristal: { oficina: 'escultor', nome: 'Pingente de cristal',    slot: 'amuleto',    nivel: 6, custo: { cristal: 3, nucleo: 2 },              atributos: { matiz: [3, 5], critico: [0.02, 0.04] }, xp: 90, base: 'cristal', cor: 'anil', conjunto: 'mare' },
 
     // --- ALFAIATE (ITENS LEVES): gibão, manto, capuz, coroa, capas, botas de couro, aljava ---
-    gibaoCouro:      { oficina: 'alfaiate', nome: 'Gibão de couro',         slot: 'armadura',   nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], critico: [0.01, 0.03] }, xp: 25, base: 'po', visual: { id: 'gibao', cor: 'neutro' } },
-    mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [10, 16], matiz: [2, 4] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' } },
+    gibaoCouro:      { oficina: 'alfaiate', nome: 'Gibão de couro',         slot: 'armadura',   nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], critico: [0.01, 0.03] }, xp: 25, base: 'po', visual: { id: 'gibao', cor: 'neutro' }, conjunto: 'leve' },
+    mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [10, 16], matiz: [2, 4] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' }, conjunto: 'sombra' },
 
-    capuzSeda:       { oficina: 'alfaiate', nome: 'Capuz de seda',          slot: 'elmo',       nivel: 1, custo: { po: 3, seda: 2 },                     atributos: { critico: [0.02, 0.04], dano: [0.02, 0.04] }, xp: 25, base: 'seda', visual: { id: 'capuz', cor: 'violeta' } },
-    coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { vida: [12, 18], matiz: [2, 4], critico: [0.02, 0.04] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' } },
+    capuzSeda:       { oficina: 'alfaiate', nome: 'Capuz de seda',          slot: 'elmo',       nivel: 1, custo: { po: 3, seda: 2 },                     atributos: { critico: [0.02, 0.04], dano: [0.02, 0.04] }, xp: 25, base: 'seda', visual: { id: 'capuz', cor: 'violeta' }, conjunto: 'sombra' },
+    coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { vida: [12, 18], matiz: [2, 4], critico: [0.02, 0.04] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
 
-    capaLonga:       { oficina: 'alfaiate', nome: 'Capa longa',             slot: 'capa',       nivel: 1, custo: { po: 4, tinta: 1 },                    atributos: { vida: [6, 11], reducao: [0.01, 0.02] }, xp: 25, base: 'po', visual: { id: 'capaLonga', cor: 'neutro' } },
-    mantoPele:       { oficina: 'alfaiate', nome: 'Manto com gola de pele', slot: 'capa',       nivel: 4, custo: { escama: 4, carvao: 2, seda: 2 },      atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'escama', visual: { id: 'mantoPele', cor: 'rubro' } },
-    capaRasgada:     { oficina: 'alfaiate', nome: 'Capa do Arauto',         slot: 'capa',       nivel: 7, custo: { seda: 5, essencia: 2, nucleo: 2 },    atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 90, base: 'seda', visual: { id: 'capaRasgada', cor: 'violeta' } },
+    capaLonga:       { oficina: 'alfaiate', nome: 'Capa longa',             slot: 'capa',       nivel: 1, custo: { po: 4, tinta: 1 },                    atributos: { vida: [6, 11], reducao: [0.01, 0.02] }, xp: 25, base: 'po', visual: { id: 'capaLonga', cor: 'neutro' }, conjunto: 'leve' },
+    mantoPele:       { oficina: 'alfaiate', nome: 'Manto com gola de pele', slot: 'capa',       nivel: 4, custo: { escama: 4, carvao: 2, seda: 2 },      atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'escama', visual: { id: 'mantoPele', cor: 'rubro' }, conjunto: 'brasa' },
+    capaRasgada:     { oficina: 'alfaiate', nome: 'Capa do Arauto',         slot: 'capa',       nivel: 7, custo: { seda: 5, essencia: 2, nucleo: 2 },    atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 90, base: 'seda', visual: { id: 'capaRasgada', cor: 'violeta' }, conjunto: 'sombra' },
 
-    botasCouro:      { oficina: 'alfaiate', nome: 'Botas de couro',         slot: 'botas',      nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], critico: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' } },
-    botasSombra:     { oficina: 'alfaiate', nome: 'Botas de sombra',        slot: 'botas',      nivel: 4, custo: { seda: 4, essencia: 1, ametista: 2 },  atributos: { critico: [0.03, 0.05], dano: [0.03, 0.06] }, xp: 60, base: 'seda', visual: { id: 'botasCouro', cor: 'violeta' } },
+    botasCouro:      { oficina: 'alfaiate', nome: 'Botas de couro',         slot: 'botas',      nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], critico: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
+    botasSombra:     { oficina: 'alfaiate', nome: 'Botas de sombra',        slot: 'botas',      nivel: 4, custo: { seda: 4, essencia: 1, ametista: 2 },  atributos: { critico: [0.03, 0.05], dano: [0.03, 0.06] }, xp: 60, base: 'seda', visual: { id: 'botasCouro', cor: 'violeta' }, conjunto: 'sombra' },
 
-    aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' } },
+    aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria' },
   };
   // Armas de cada classe: ferro/madeira e uma por cidade, feita com os materiais daquela cor.
   // Espadas e adagas são feitas no Ferreiro; arcos e cajados (madeira/cristal) no Escultor.
@@ -603,16 +613,16 @@ const REGRAS = (() => {
     tecelao:  { visual: 'cajado', oficina: 'escultor', nomes: ['Cajado de madeira', 'Cajado de Brasaforte', 'Cajado Solar', 'Cajado da Maré', 'Cajado Crepuscular'] },
   };
   const NIVEIS_ARMA = [
-    { cor: 'neutro', nivel: 1, base: 'ferro', custo: { ferro: 5, po: 2 }, atributos: { dano: [0.05, 0.10] }, xp: 25 },
-    { cor: 'rubro', nivel: 3, base: 'rubro', custo: { rubro: 5, escama: 3, carvao: 2 }, atributos: { dano: [0.14, 0.20] }, xp: 55 },
-    { cor: 'aureo', nivel: 3, base: 'ambar', custo: { ambar: 5, po_luz: 3, lasca: 2 }, atributos: { dano: [0.08, 0.12], vida: [10, 16] }, xp: 55 },
-    { cor: 'anil', nivel: 3, base: 'sal', custo: { sal: 5, quitina: 3, perola: 1 }, atributos: { dano: [0.08, 0.12], reducao: [0.03, 0.05] }, xp: 55 },
-    { cor: 'violeta', nivel: 3, base: 'ametista', custo: { ametista: 5, seda: 3, essencia: 1 }, atributos: { dano: [0.08, 0.12], critico: [0.04, 0.06] }, xp: 55 },
+    { cor: 'neutro',  conjunto: 'ferro',   nivel: 1, base: 'ferro',    custo: { ferro: 5, po: 2 },                  atributos: { dano: [0.05, 0.10] }, xp: 25 },
+    { cor: 'rubro',   conjunto: 'brasa',   nivel: 3, base: 'rubro',    custo: { rubro: 5, escama: 3, carvao: 2 },   atributos: { dano: [0.14, 0.20] }, xp: 55 },
+    { cor: 'aureo',   conjunto: 'solaria', nivel: 3, base: 'ambar',    custo: { ambar: 5, po_luz: 3, lasca: 2 },    atributos: { dano: [0.08, 0.12], vida: [10, 16] }, xp: 55 },
+    { cor: 'anil',    conjunto: 'mare',    nivel: 3, base: 'sal',      custo: { sal: 5, quitina: 3, perola: 1 },    atributos: { dano: [0.08, 0.12], reducao: [0.03, 0.05] }, xp: 55 },
+    { cor: 'violeta', conjunto: 'sombra',  nivel: 3, base: 'ametista', custo: { ametista: 5, seda: 3, essencia: 1 }, atributos: { dano: [0.08, 0.12], critico: [0.04, 0.06] }, xp: 55 },
   ];
   for (const [classe, a] of Object.entries(ARMAS_CLASSE)) {
     NIVEIS_ARMA.forEach((n, i) => {
       RECEITAS[`arma_${classe}_${n.cor}`] = { oficina: a.oficina, nome: a.nomes[i], slot: 'arma', classe, visual: { id: a.visual, cor: n.cor },
-        nivel: n.nivel, custo: n.custo, atributos: n.atributos, xp: n.xp, base: n.base };
+        conjunto: n.conjunto, nivel: n.nivel, custo: n.custo, atributos: n.atributos, xp: n.xp, base: n.base };
     });
   }
   const APRIMORAMENTO_MAX = 3;
@@ -622,8 +632,12 @@ const REGRAS = (() => {
     vida: (v) => `+${Math.round(v)} vida`,
     critico: (v) => `+${(v * 100).toFixed(1).replace('.0', '')}% crítico`,
     reducao: (v) => `-${(v * 100).toFixed(1).replace('.0', '')}% dano recebido`,
-    matiz: (v, item) => `+${Math.round(v)} pontos em ${INFO_MATIZ[item.matiz]?.nome || 'matiz'}`,
+    energia: (v) => `+${Math.round(v)} energia`,
+    matiz: (v, item) => `+${Math.round(v)} pontos em ${INFO_MATIZ[item?.matiz]?.nome || 'matiz'}`,
   };
+  function descreverBonus(bonus) {
+    return Object.entries(bonus || {}).map(([k, v]) => (NOME_ATRIBUTO[k] ? NOME_ATRIBUTO[k](v) : `${k} +${v}`)).join(', ');
+  }
 
   function xpProfissao(nivel) { return Math.round(40 * Math.pow(1.3, nivel - 1)); }
 
@@ -755,8 +769,25 @@ const REGRAS = (() => {
     for (const [slot, id] of Object.entries(p.equipados)) if (id === itemId) desequipar(p, slot);
   }
 
+  function conjuntosAtivos(p) {
+    const contagem = {};
+    const itens = (p.inventario && p.inventario.itens) || [];
+    for (const id of Object.values(p.equipados || {})) {
+      const it = itens.find((i) => i.id === id);
+      if (!it) continue;
+      const cid = it.conjunto || (RECEITAS[it.receita] && RECEITAS[it.receita].conjunto);
+      if (cid && CONJUNTOS[cid]) contagem[cid] = (contagem[cid] || 0) + 1;
+    }
+    return Object.entries(contagem).map(([id, qtd]) => {
+      const c = CONJUNTOS[id];
+      const ativo = [...c.niveis].reverse().find((n) => qtd >= n.pecas) || null;
+      const proximo = c.niveis.find((n) => qtd < n.pecas) || null;
+      return { id, nome: c.nome, cor: c.cor, qtd, maxPecas: c.niveis[c.niveis.length - 1].pecas, ativo, proximo };
+    }).sort((a, b) => b.qtd - a.qtd);
+  }
+
   function bonusEquipamento(p) {
-    const b = { dano: 0, vida: 0, critico: 0, reducao: 0, matiz: {} };
+    const b = { dano: 0, vida: 0, critico: 0, reducao: 0, energia: 0, matiz: {} };
     for (const id of Object.values(p.equipados || {})) {
       const item = (p.inventario?.itens || []).find((i) => i.id === id);
       if (!item) continue;
@@ -766,8 +797,68 @@ const REGRAS = (() => {
         else b[k] += v;
       }
     }
+    for (const cj of conjuntosAtivos(p)) {
+      if (!cj.ativo) continue;
+      for (const [k, v] of Object.entries(cj.ativo.bonus)) b[k] = (b[k] || 0) + v;
+    }
     return b;
   }
+
+  // ---------- Missões guiadas (Provas de Prisma — salvas em estado_servidor.missoes) ----------
+  const MISSOES = [
+    { id: 'primeira_luta',    nome: 'Primeiros Passos no Cinza', desc: 'Derrote 3 monstros em qualquer região.',                       tipo: 'matar',     meta: 3, rec: { xp: 60,  moedas: 30,  pocoes: 2 } },
+    { id: 'primeiro_minerio', nome: 'Sondando o Solo',           desc: 'Minere 3 veios de minério pelo mapa.',                         tipo: 'minerar',   meta: 3, rec: { xp: 50,  moedas: 25 } },
+    { id: 'primeira_forja',   nome: 'Mãos à Obra',               desc: 'Produza 1 equipamento no Ferreiro, Escultor ou Artesã Lira.',  tipo: 'forjar',    meta: 1, rec: { xp: 80,  moedas: 40 } },
+    { id: 'vestir_conjunto',  nome: 'Armado para o Cinza',       desc: 'Vista pelo menos 3 equipamentos ao mesmo tempo na bolsa.',     tipo: 'equipados', meta: 3, rec: { xp: 100, moedas: 50,  pocoes: 2 } },
+    { id: 'caca_borroes',     nome: 'Fome de Cor',               desc: 'Derrote 3 Borrões ou Desbotados Grandes.',                     tipo: 'matarTipo', tipos: ['borrao', 'grande'], meta: 3, rec: { xp: 140, moedas: 70 } },
+    { id: 'prova_cidades',    nome: 'As Quatro Cidades',         desc: 'Derrote 5 monstros nas cidades das cores.',                    tipo: 'matarTipo', tipos: ['salamandra', 'cao_brasa', 'mariposa', 'sentinela', 'caranguejo', 'espirito', 'sombra', 'aranha'], meta: 5, rec: { xp: 220, moedas: 110, pocoes: 3 } },
+    { id: 'mestre_forja',     nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',          tipo: 'aprimorar', meta: 1, rec: { xp: 160, moedas: 80 } },
+    { id: 'arauto_cripta',    nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada.',     tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 500, moedas: 250, pocoes: 5 } },
+  ];
+
+  function progressoMissao(p, m) {
+    const ms = (p.estado_servidor && p.estado_servidor.missoes) || {};
+    const feitas = ms.feitas || {};
+    const prog = ms.prog || {};
+    const feita = !!feitas[m.id];
+    let atual = 0;
+    if (m.tipo === 'equipados') atual = Object.keys(p.equipados || {}).length;
+    else atual = prog[m.id] || 0;
+    const clamped = Math.min(m.meta, atual);
+    return { atual: clamped, meta: m.meta, feita, pronta: !feita && clamped >= m.meta };
+  }
+
+  function registrarProgressoMissao(p, evento, dados = {}) {
+    const est = p.estado_servidor = p.estado_servidor || {};
+    const ms = est.missoes = est.missoes || { prog: {}, feitas: {} };
+    ms.prog = ms.prog || {};
+    ms.feitas = ms.feitas || {};
+    for (const m of MISSOES) {
+      if (ms.feitas[m.id]) continue;
+      if (m.tipo === evento) ms.prog[m.id] = Math.min(m.meta, (ms.prog[m.id] || 0) + 1);
+      else if (evento === 'matar' && m.tipo === 'matarTipo' && m.tipos.includes(dados.tipo)) {
+        ms.prog[m.id] = Math.min(m.meta, (ms.prog[m.id] || 0) + 1);
+      }
+    }
+  }
+
+  function resgatarMissao(p, id) {
+    const m = MISSOES.find((x) => x.id === id);
+    if (!m) return { erro: 'Missão desconhecida.' };
+    const st = progressoMissao(p, m);
+    if (st.feita) return { erro: 'Missão já resgatada.' };
+    if (!st.pronta) return { erro: 'Missão ainda não concluída.' };
+    const est = p.estado_servidor = p.estado_servidor || {};
+    const ms = est.missoes = est.missoes || { prog: {}, feitas: {} };
+    ms.feitas = ms.feitas || {};
+    ms.feitas[id] = true;
+    const subiu = ganharXp(p, m.rec.xp || 0);
+    if (m.rec.moedas) p.inventario.moedas = (p.inventario.moedas || 0) + m.rec.moedas;
+    if (m.rec.pocoes) p.inventario.pocoes = (p.inventario.pocoes || 0) + m.rec.pocoes;
+    return { id, nome: m.nome, xp: m.rec.xp || 0, moedas: m.rec.moedas || 0, pocoes: m.rec.pocoes || 0, subiu };
+  }
+
+  function missoesProntas(p) { return MISSOES.filter((m) => progressoMissao(p, m).pronta).length; }
 
   const pas = (ator, id) => (ator && ator.passivas && ator.passivas[id]) || 0;
   const forca = (ator, h) => (h && h.cor && ator.atrib && ator.atrib.forcaCor && ator.atrib.forcaCor[h.cor]) || 1;
@@ -1518,8 +1609,9 @@ const REGRAS = (() => {
   return {
     ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, comprar, vender, usarPocao,
-    MATERIAIS, VEIOS, DROPS, SLOTS, OFICINAS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE,
-    xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem,
+    MATERIAIS, VEIOS, DROPS, SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES,
+    xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
+    progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, redistribuir, atributos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno,

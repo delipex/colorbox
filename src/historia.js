@@ -28,29 +28,56 @@ const HISTORIA = (() => {
       farma: 'Ametista, seda de sombra, essência do vazio', monstros: 'Sombras, Aranhas de veneno' },
   ];
 
-  function abrir(cena, abaInicial = 'caixa') {
+  function abrir(cena, abaInicial) {
     const antigo = document.getElementById('painel-historia');
     if (antigo) { antigo.remove(); return; }
     document.getElementById('painel-personagem')?.remove();
     document.getElementById('painel-bolsa')?.remove();
     document.getElementById('painel-ferraria')?.remove();
     document.getElementById('painel-loja')?.remove();
+    document.getElementById('painel-ranking')?.remove();
+    document.getElementById('painel-inspecao')?.remove();
 
     const painel = document.createElement('div');
     painel.id = 'painel-historia';
     painel.className = 'painel-lateral';
     document.body.appendChild(painel);
 
-    let aba = abaInicial;
+    let aba = abaInicial || (REGRAS.missoesProntas(cena.personagem) > 0 ? 'missoes' : 'missoes');
+    let msg = '';
     const desenhar = () => {
       const p = cena.personagem;
       const zona = cena.zona || 'clareira';
       const desbloqueouVirada = (p && p.nivel >= 9) || zona === 'cripta';
       const corPrim = p ? REGRAS.atributos(p).primaria : null;
       const nomeCor = corPrim ? REGRAS.INFO_MATIZ[corPrim].nome : 'ainda sem cor definida';
+      const prontas = p ? REGRAS.missoesProntas(p) : 0;
 
       let corpo = '';
-      if (aba === 'caixa') {
+      if (aba === 'missoes') {
+        const lista = REGRAS.MISSOES.map((m) => {
+          const st = REGRAS.progressoMissao(p, m);
+          const pct = Math.round((st.atual / st.meta) * 100);
+          const rec = [
+            m.rec.xp ? `+${m.rec.xp} XP` : '',
+            m.rec.moedas ? `+${m.rec.moedas} moedas` : '',
+            m.rec.pocoes ? `+${m.rec.pocoes} poções` : '',
+          ].filter(Boolean).join(' · ');
+          return `<div class="card-missao ${st.feita ? 'feita' : st.pronta ? 'pronta' : ''}">
+            <div class="mis-topo"><b>${m.nome}</b><small>${st.feita ? 'Concluída ✓' : `${st.atual}/${st.meta}`}</small></div>
+            <p>${m.desc}</p>
+            <div class="mis-barra"><i style="width:${st.feita ? 100 : pct}%"></i></div>
+            <div class="mis-rodape">
+              <small class="mis-rec">${rec}</small>
+              ${st.pronta ? `<button data-resgatar="${m.id}">Resgatar</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+        corpo = `
+          ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
+          <p class="nota">Complete as Provas de Prisma para ganhar XP, moedas e poções.</p>
+          <div class="lista-missoes">${lista}</div>`;
+      } else if (aba === 'caixa') {
         corpo = `
           <div class="historia-texto">
             <div class="gemas-linha"><i class="g-rubro"></i><i class="g-aureo"></i><i class="g-anil"></i><i class="g-violeta"></i></div>
@@ -134,6 +161,7 @@ const HISTORIA = (() => {
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
         <div class="abas-historia">
+          <button data-aba="missoes" class="${aba === 'missoes' ? 'ativa' : ''}">Missões${prontas ? ` (${prontas})` : ''}</button>
           <button data-aba="caixa" class="${aba === 'caixa' ? 'ativa' : ''}">A Caixa</button>
           <button data-aba="cidades" class="${aba === 'cidades' ? 'ativa' : ''}">Cidades</button>
           <button data-aba="cinza" class="${aba === 'cinza' ? 'ativa' : ''}">O Cinza</button>
@@ -141,7 +169,18 @@ const HISTORIA = (() => {
         </div>
         ${corpo}`;
       painel.querySelector('.fechar').onclick = () => painel.remove();
-      painel.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { aba = b.dataset.aba; desenhar(); });
+      painel.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { aba = b.dataset.aba; msg = ''; desenhar(); });
+      painel.querySelectorAll('[data-resgatar]').forEach((b) => b.onclick = async () => {
+        painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
+        const r = await SERVIDOR.acao(cena, 'resgatarMissao', { id: b.dataset.resgatar });
+        if (r.erro) msg = r.erro;
+        else {
+          const d = r.resposta;
+          msg = `Missão "${d.nome}" resgatada! +${d.xp} XP${d.moedas ? `, +${d.moedas} moedas` : ''}${d.pocoes ? `, +${d.pocoes} poções` : ''}${d.subiu ? ` · Subiu para o nível ${cena.personagem.nivel}!` : ''}`;
+          cena.salvarProgresso(); cena.atualizarHud();
+        }
+        if (document.body.contains(painel)) desenhar();
+      });
     };
     desenhar();
   }
@@ -172,5 +211,91 @@ const HISTORIA = (() => {
     modal.querySelector('.btn-prologo-ler').onclick = () => { fechar(); abrir(cena, 'caixa'); };
   }
 
-  return { REGIOES, CIDADES, abrir, mostrarPrologoSeNovo };
+  // ---------- Hall dos Portadores (Ranking — 1 leitura com cache de 30s, zero Edge Function) ----------
+  let cacheRanking = null, cacheRankingEm = 0;
+  async function abrirRanking(cena) {
+    const antigo = document.getElementById('painel-ranking');
+    if (antigo) { antigo.remove(); return; }
+    document.getElementById('painel-personagem')?.remove();
+    document.getElementById('painel-bolsa')?.remove();
+    document.getElementById('painel-ferraria')?.remove();
+    document.getElementById('painel-loja')?.remove();
+    document.getElementById('painel-historia')?.remove();
+    document.getElementById('painel-inspecao')?.remove();
+
+    const painel = document.createElement('div');
+    painel.id = 'painel-ranking';
+    painel.className = 'painel-lateral';
+    document.body.appendChild(painel);
+
+    let aba = 'nivel';
+    let linhas = [];
+    let carregando = true;
+    let erro = '';
+
+    const desenhar = () => {
+      const p = cena.personagem;
+      const ordenar = (a, b) => {
+        if (aba === 'nivel') return (b.nivel || 1) - (a.nivel || 1) || (b.xp || 0) - (a.xp || 0);
+        const pa = (a.profissoes && a.profissoes[aba]) || { nivel: 1, xp: 0 };
+        const pb = (b.profissoes && b.profissoes[aba]) || { nivel: 1, xp: 0 };
+        return pb.nivel - pa.nivel || pb.xp - pa.xp;
+      };
+      const top = [...linhas].sort(ordenar).slice(0, 20);
+      const listaHtml = carregando ? '<p class="nota">Consultando o Hall dos Portadores...</p>'
+        : erro ? `<p class="nota">${erro}</p>`
+        : top.length ? top.map((r, i) => {
+          const meu = p && r.nome === p.nome;
+          const cor = REGRAS.matizesUsadas(r)[0]?.[0];
+          const corHex = cor && REGRAS.INFO_MATIZ[cor] ? '#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : '#8a857c';
+          const valor = aba === 'nivel' ? `Nv ${r.nivel || 1}` : `Nv ${(r.profissoes && r.profissoes[aba]?.nivel) || 1}`;
+          const cls = REGRAS.CLASSES[r.classe]?.nome || r.classe;
+          return `<div class="rank-linha ${meu ? 'eu' : ''}">
+            <span class="rank-pos">${i + 1}º</span>
+            <i class="rank-cor" style="background:${corHex}"></i>
+            <div class="rank-info"><b>${String(r.nome || '?').replace(/</g, '&lt;')}</b><small>${cls}</small></div>
+            <span class="rank-val">${valor}</span>
+          </div>`;
+        }).join('') : '<p class="nota">Nenhum Portador encontrado ainda.</p>';
+
+      painel.innerHTML = `
+        <div class="cabeca">
+          <div><h2>Hall dos Portadores</h2><small>Top 20 de PRIZMAX</small></div>
+          <button class="fechar" aria-label="Fechar">×</button>
+        </div>
+        <div class="abas-historia abas-rank">
+          <button data-aba="nivel" class="${aba === 'nivel' ? 'ativa' : ''}">Nível</button>
+          <button data-aba="ferreiro" class="${aba === 'ferreiro' ? 'ativa' : ''}">Ferreiro</button>
+          <button data-aba="escultor" class="${aba === 'escultor' ? 'ativa' : ''}">Escultor</button>
+          <button data-aba="minerador" class="${aba === 'minerador' ? 'ativa' : ''}">Minerador</button>
+        </div>
+        <div class="lista-rank">${listaHtml}</div>`;
+      painel.querySelector('.fechar').onclick = () => painel.remove();
+      painel.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { aba = b.dataset.aba; desenhar(); });
+    };
+
+    desenhar();
+    const sb = cena.rede && cena.rede.sb;
+    if (!sb) {
+      linhas = cena.personagem ? [cena.personagem] : [];
+      carregando = false;
+      desenhar();
+      return;
+    }
+    if (cacheRanking && Date.now() - cacheRankingEm < 30000) {
+      linhas = cacheRanking;
+      carregando = false;
+      desenhar();
+      return;
+    }
+    try {
+      const { data, error } = await sb.from('personagens').select('nome, classe, nivel, xp, profissoes, matizes').order('nivel', { ascending: false }).limit(50);
+      if (error) erro = 'Não foi possível carregar o ranking agora.';
+      else { linhas = data || []; cacheRanking = linhas; cacheRankingEm = Date.now(); }
+    } catch (_) { erro = 'Sem conexão para carregar o ranking.'; }
+    carregando = false;
+    if (document.body.contains(painel)) desenhar();
+  }
+
+  return { REGIOES, CIDADES, abrir, abrirRanking, mostrarPrologoSeNovo };
 })();

@@ -73,11 +73,18 @@ const ACOES = (() => {
 
       case 'forjar': {
         const r = REGRAS.forjar(p, dados.receita, ctx.rnd);
+        if (!r.erro) REGRAS.registrarProgressoMissao(p, 'forjar');
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'aprimorar': {
         const r = REGRAS.aprimorar(p, dados.item);
+        if (!r.erro) REGRAS.registrarProgressoMissao(p, 'aprimorar');
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      case 'resgatarMissao': {
+        const r = REGRAS.resgatarMissao(p, String(dados.id || ''));
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
@@ -91,6 +98,7 @@ const ACOES = (() => {
         const r = REGRAS.minerar(p, v.tipo, ctx.rnd);
         if (r.erro) return { erro: r.erro };
         est.veios[k] = ctx.agora;
+        REGRAS.registrarProgressoMissao(p, 'minerar');
         return { resposta: r };
       }
 
@@ -127,6 +135,7 @@ const ACOES = (() => {
         const moedas = mn + Math.floor(rnd() * (mx - mn + 1));
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         est.monstros[c.monstro] = ctx.agora;
+        REGRAS.registrarProgressoMissao(p, 'matar', { tipo: c.tipo });
         return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas } };
       }
 

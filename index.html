@@ -597,6 +597,62 @@
     .etapa-jornada b { color: #ffe7a8; font-size: 13px; }
     .etapa-jornada p { margin: 3px 0 0; font-size: 12.5px; color: #d5c7a7; line-height: 1.4; }
 
+    /* ---------- Conjuntos (Set Bonus), Missões, Inspeção e Ranking ---------- */
+    .tag-conjunto { color: #f2c14e !important; font-weight: 600; }
+    .conjuntos-ativos { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .cj-item { background: #1a1510; box-shadow: inset 0 0 0 1px #443522; border-left: 3px solid var(--c, #c8a35a); padding: 5px 8px; display: flex; flex-direction: column; gap: 2px; }
+    .cj-item.ativo { background: #241d14; box-shadow: inset 0 0 0 1px #6a522a; }
+    .cj-topo { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: #ffe7a8; }
+    .cj-on { font-size: 11px; color: #9fd8a8; }
+    .cj-prox { font-size: 10.5px; color: #9a8d74; }
+
+    .abas-historia { grid-template-columns: repeat(5, 1fr); }
+    .abas-historia.abas-rank { grid-template-columns: repeat(4, 1fr); }
+    .lista-missoes { display: flex; flex-direction: column; gap: 7px; }
+    .card-missao { background: #1a1510; box-shadow: inset 0 0 0 1px #443522; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .card-missao.pronta { background: #261e13; box-shadow: inset 0 0 0 1px #c99a32; }
+    .card-missao.feita { opacity: .55; }
+    .mis-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    .mis-topo b { font: 400 18px/1 'Jersey 15', monospace; color: #ffe7a8; }
+    .card-missao p { margin: 0; font-size: 12px; color: #d5c7a7; }
+    .mis-barra { height: 6px; background: #0e0b09; box-shadow: inset 0 0 0 1px #3a2e22; }
+    .mis-barra i { display: block; height: 100%; background: linear-gradient(#ffe6a0 0 40%, #c99a32 40%); }
+    .card-missao.feita .mis-barra i { background: #64a86e; }
+    .mis-rodape { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
+    .mis-rec { color: #d8c39a !important; font-size: 11px; }
+
+    .hud-missao {
+      position: absolute; left: var(--seguro-e); top: calc(var(--seguro-c) + 102px);
+      display: flex; flex-direction: column; gap: 1px; max-width: 220px; padding: 5px 9px;
+      background: #1d1712e8; border: 0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628;
+      color: var(--texto); text-align: left; cursor: pointer;
+    }
+    .hud-missao b { font: 400 15px/1.05 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 1px 0 #000; }
+    .hud-missao small { font-size: 11px; color: var(--suave); }
+    .hud-missao.pronta { box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; background: #2c2114f0; }
+    .hud-missao.pronta small { color: #ffe7a8; }
+    #btn-historia.pronta::after { content: '!'; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; text-align: center; box-shadow: 0 0 0 1px #120c06; }
+    @media (max-height: 500px) and (orientation: landscape) { .hud-missao { display: none !important; } }
+
+    .insp-hero { display: flex; justify-content: center; padding: 8px; margin-top: 8px; background: radial-gradient(ellipse at 50% 65%, #34291c, #14100b 72%); box-shadow: inset 0 0 0 1px #5a4628; }
+    .insp-hero img { width: 96px; height: 144px; image-rendering: pixelated; }
+    .insp-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .insp-peca { display: flex; align-items: center; gap: 6px; background: #1a1510; box-shadow: inset 0 0 0 1px #443522; padding: 5px 6px; }
+    .insp-peca.vazia { opacity: .65; }
+    .insp-peca .icone-equip { width: 34px; height: 34px; }
+    .insp-peca .icone-equip img { width: 24px; height: 24px; }
+    .insp-peca .txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+    .insp-peca b { font-size: 11.5px; color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .lista-rank { display: flex; flex-direction: column; gap: 5px; }
+    .rank-linha { display: flex; align-items: center; gap: 8px; background: #1a1510; box-shadow: inset 0 0 0 1px #443522; padding: 6px 9px; }
+    .rank-linha.eu { background: #281f14; box-shadow: inset 0 0 0 1px #c99a32; }
+    .rank-pos { font: 400 18px/1 'Jersey 15', monospace; color: #c8a35a; min-width: 28px; }
+    .rank-cor { width: 10px; height: 10px; transform: rotate(45deg); box-shadow: 0 0 0 1px #120c06; flex: none; }
+    .rank-info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+    .rank-info b { font-size: 13px; color: #efe4cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-val { font: 400 19px/1 'Jersey 15', monospace; color: #ffe7a8; }
+
     #modal-prologo { position: fixed; inset: 0; z-index: 12; background: #0a0806d8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
     .prologo-caixa { max-width: 460px; width: 100%; padding: 12px 16px; box-sizing: border-box; text-align: center; }
     .prologo-caixa h2 { margin: 2px 0 10px; font: 400 34px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 3px 0 #120c06; }
@@ -625,6 +681,7 @@
       </div>
       <button class="selo-pontos" id="hud-pontos" hidden title="Pontos para distribuir"></button>
     </div>
+    <button class="hud-missao" id="hud-missao" hidden type="button" title="Abrir Missões"></button>
     <div class="hud-mapa">
       <div class="moldura moldura-mapa" title="Abrir o mapa (M)"><canvas id="hud-minimapa" width="128" height="128"></canvas></div><span class="dica-mapa">M</span>
         <div class="hud-zoom"><button id="btn-zoom-menos" aria-label="Afastar" title="Afastar">−</button><button id="btn-zoom-mais" aria-label="Aproximar" title="Aproximar">+</button></div>
@@ -639,7 +696,8 @@
       <button id="btn-personagem" title="Personagem (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/></svg><span>Personagem</span></button>
       <button id="btn-habilidades" title="Habilidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Habilidades</span></button>
       <button id="btn-bolsa" title="Bolsa (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 3H8z" opacity=".7"/><path d="M5 8h14l-1.5 12h-11z"/><rect x="10" y="11" width="4" height="3" rx=".6" fill="#1b1814"/></svg><span>Bolsa</span></button>
-      <button id="btn-historia" title="História (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>História</span></button>
+      <button id="btn-historia" title="Missões e História (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>Missões</span></button>
+      <button id="btn-ranking" title="Ranking (Hall dos Portadores)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 7.3 14H7a4 4 0 0 1-4-4V7h3V4zm-1 5v1a2 2 0 0 0 2 2V9H5zm14 0h-2v3a2 2 0 0 0 2-2V9z"/></svg><span>Ranking</span></button>
       <button id="btn-mapa" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" opacity=".55"/><path d="M9 3v16l6 2V5z"/></svg><span>Mapa</span></button>
       <button id="btn-chat" class="so-celular" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
       <button id="sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9v18H6z"/><circle cx="12.5" cy="12" r="1.2" fill="#1b1814"/><path d="M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Sair</span></button>
@@ -649,21 +707,21 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b19"></script>
-  <script src="src/regras.js?v=b19"></script>
-  <script src="src/boneco.js?v=b19"></script>
-  <script src="src/visual.js?v=b19"></script>
-  <script src="src/acoes.js?v=b19"></script>
-  <script src="src/servidor.js?v=b19"></script>
-  <script src="src/historia.js?v=b20"></script>
-  <script src="src/hud.js?v=b19"></script>
-  <script src="src/monstros-arte.js?v=b19"></script>
-  <script src="src/cenario-arte.js?v=b19"></script>
-  <script src="src/main.js?v=b19"></script>
-  <script src="src/combate.js?v=b19"></script>
-  <script src="src/personagem.js?v=b19"></script>
-  <script src="src/oficios.js?v=b19"></script>
-  <script src="src/rede.js?v=b19"></script>
-  <script src="src/conta.js?v=b20"></script>
+  <script src="src/mapa.js?v=b21"></script>
+  <script src="src/regras.js?v=b21"></script>
+  <script src="src/boneco.js?v=b21"></script>
+  <script src="src/visual.js?v=b21"></script>
+  <script src="src/acoes.js?v=b21"></script>
+  <script src="src/servidor.js?v=b21"></script>
+  <script src="src/historia.js?v=b21"></script>
+  <script src="src/hud.js?v=b21"></script>
+  <script src="src/monstros-arte.js?v=b21"></script>
+  <script src="src/cenario-arte.js?v=b21"></script>
+  <script src="src/main.js?v=b21"></script>
+  <script src="src/combate.js?v=b21"></script>
+  <script src="src/personagem.js?v=b21"></script>
+  <script src="src/oficios.js?v=b21"></script>
+  <script src="src/rede.js?v=b21"></script>
+  <script src="src/conta.js?v=b21"></script>
 </body>
 </html>

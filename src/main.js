@@ -236,6 +236,19 @@ class CenaMundo extends Phaser.Scene {
     g.fillEllipse(8, 4, 14, 7);
     g.generateTexture('passo', 16, 8);
 
+    // placa de madeira em pixel art (marcos de direção na praça)
+    {
+      g.clear();
+      g.fillStyle(0x120c06, 0.45); g.fillEllipse(14, 34, 16, 6);
+      g.fillStyle(0x120c06, 1); g.fillRect(12, 13, 5, 22);
+      g.fillStyle(0x6e4a2b, 1); g.fillRect(13, 14, 3, 20);
+      g.fillStyle(0x120c06, 1); g.fillRect(2, 4, 24, 12);
+      g.fillStyle(0x9a6d42, 1); g.fillRect(3, 5, 22, 10);
+      g.fillStyle(0xc49562, 1); g.fillRect(3, 5, 22, 2);
+      g.fillStyle(0x5a3b20, 1); g.fillRect(6, 9, 16, 2);
+      g.generateTexture('placa', 28, 38);
+    }
+
     g.destroy();
   }
 
@@ -265,6 +278,7 @@ class CenaMundo extends Phaser.Scene {
     };
     // peças de cada cidade (o resto do mundo usa as normais)
     const ARTE_TEMA = ARTE_TEMAS[this.tema];
+    const cfgZona = ZONAS[this.zona] || ZONAS[ZONA_INICIAL];
     const templo = ARTE_TEMA && ARTE_TEMA.templo ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
     const centroMapa = Math.floor(MAP_SIZE / 2);
     const rua = (x, y) => ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
@@ -276,7 +290,8 @@ class CenaMundo extends Phaser.Scene {
         const tipo = this.mapa[y][x];
         const p = isoParaTela(x, y);
         const variante = (x * 7 + y * 13) % 3;
-        let tema = tipo === T.AGUA ? 'agua' : (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y)) ? 'terra' : this.tema;
+        const emEstrada = !ARTE_TEMA && estradaDoCampo(x, y, cfgZona);
+        let tema = tipo === T.AGUA ? 'agua' : (emEstrada || (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y))) ? 'terra' : this.tema;
         if (ARTE_TEMA) tema = tipo === T.AGUA ? ARTE_TEMA.agua : rua(x, y) ? ARTE_TEMA.rua : ARTE_TEMA.chao;
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
         desenharNoChao(textura, p.x - TILE_W / 2, p.y - TILE_H / 2, TILE_W, TILE_H);
@@ -310,7 +325,7 @@ class CenaMundo extends Phaser.Scene {
           const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 8), p.y + 4, 'c_' + n + this.sufixo)
             .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
-        } else if (tipo === T.CHAO && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
+        } else if (tipo === T.CHAO && !emEstrada && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
           gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
         }
       }
@@ -319,6 +334,28 @@ class CenaMundo extends Phaser.Scene {
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
     for (const [gx, gy] of gramas) desenharNoChao('c_' + tufo + this.sufixo, Math.round(gx - og.w * og.ox), Math.round(gy - og.h * og.oy), og.w, og.h);
     for (const b of blocosChao) b.rt.endDraw();
+
+    // Placas de direção perto da praça central indicando as regiões vizinhas
+    const dPlaca = cfgZona.cidade ? 14 : 6;
+    const PLACAS = {
+      norte: { dx: 2, dy: -dPlaca, seta: '↑' },
+      sul:   { dx: -2, dy: dPlaca, seta: '↓' },
+      leste: { dx: dPlaca, dy: -2, seta: '→' },
+      oeste: { dx: -dPlaca, dy: 2, seta: '←' },
+    };
+    for (const s of cfgZona.saidas || []) {
+      const o = PLACAS[s.lado];
+      if (!o) continue;
+      const sx = centroMapa + o.dx, sy = centroMapa + o.dy;
+      if (!dentroDoMapa(sx, sy)) continue;
+      const pp = isoParaTela(sx, sy);
+      const dest = ZONAS[s.para] || {};
+      const corTxt = dest.cidade ? { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff' }[dest.cidade] : '#efe4cc';
+      this.add.image(pp.x, pp.y + 4, 'placa').setOrigin(0.5, 0.92).setDepth(prof(sx, sy));
+      this.add.text(pp.x, pp.y - 32, `${o.seta} ${dest.nome || s.para}`, {
+        fontFamily: '"Jersey 15", monospace', fontSize: '15px', color: corTxt, stroke: '#120c06', strokeThickness: 3,
+      }).setOrigin(0.5, 1).setDepth(48500).setResolution(2);
+    }
   }
 
   // Árvores na frente do personagem ficam transparentes para ele não sumir.
@@ -586,6 +623,10 @@ class CenaMundo extends Phaser.Scene {
       if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(id); return; }
       if (!this.outros.has(id)) { this.adicionarOutro(id, d); return; }
       const o = this.outros.get(id);
+      if (o) {
+        o.dados = d;
+        o.nome.setText((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
+      }
       // Corrige a posição quando ele para, se algum passo se perdeu
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
       if (o && d.cor && o.sprite.visual && o.sprite.visual.cor !== d.cor) VISUAL.trocarCor(this, o.sprite, d.cor);
@@ -601,7 +642,7 @@ class CenaMundo extends Phaser.Scene {
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
     const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro', 'S', d.aparencia || null).setDepth(prof(pos.x, pos.y) + 0.4);
     const nome = this.criarRotulo((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
-    this.outros.set(id, { sprite, nome, pos, fila: [], andando: false });
+    this.outros.set(id, { sprite, nome, pos, dados: d, fila: [], andando: false });
     this.atualizarOnline();
   }
 
@@ -617,8 +658,21 @@ class CenaMundo extends Phaser.Scene {
   passoDoOutro(id, x, y) {
     const o = this.outros.get(id);
     if (!o) return;
-    o.fila.push({ x, y });
+    const d = hexDist(o.pos, { x, y });
+    if (d > 1) {
+      const cam = acharCaminho(this.mapa, o.pos, { x, y });
+      o.fila = cam && cam.length ? cam : [{ x, y }];
+    } else {
+      o.fila.push({ x, y });
+    }
     if (!o.andando) this.andarOutro(o);
+  }
+
+  outroEm(x, y) {
+    for (const o of this.outros.values()) {
+      if (o.pos && o.pos.x === x && o.pos.y === y) return o;
+    }
+    return null;
   }
 
   andarOutro(o) {
@@ -691,6 +745,8 @@ class CenaMundo extends Phaser.Scene {
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
       if (this.time.now - (this.pincaEm || -9999) < 500) return;
       const alvo = telaParaIso(ptr.worldX, ptr.worldY);
+      const outro = this.outroEm(alvo.x, alvo.y);
+      if (outro && typeof abrirInspecaoJogador === 'function') { abrirInspecaoJogador(outro.dados); return; }
       const objeto = this.objetoEm(alvo.x, alvo.y);
       if (objeto) { this.alvoCombate = null; this.interagir(objeto); return; }
       this.alvoInteracao = null;
@@ -767,6 +823,7 @@ class CenaMundo extends Phaser.Scene {
     if (!caminho) { this.mostrarAviso('Sem caminho até lá.'); return; }
     this.mostrarCaminho(caminho);
     this.fila = caminho;
+    this.rede?.enviarDestino?.(alvo.x, alvo.y);
     this.darPasso();
   }
 
@@ -785,7 +842,7 @@ class CenaMundo extends Phaser.Scene {
       const novo = this.proximoAlvo;
       this.proximoAlvo = null;
       const caminho = acharCaminho(this.mapa, this.pos, novo);
-      if (caminho) { this.fila = caminho; this.mostrarCaminho(caminho); }
+      if (caminho) { this.fila = caminho; this.mostrarCaminho(caminho); this.rede?.enviarDestino?.(novo.x, novo.y); }
     }
     const prox = this.fila.shift();
     if (!prox) {
@@ -803,7 +860,7 @@ class CenaMundo extends Phaser.Scene {
       return;
     }
     this.andando = true;
-    this.rede?.enviarPasso(prox.x, prox.y);
+    if (this.teclas?.size) this.rede?.enviarPasso(prox.x, prox.y);
     // Vira o personagem para o lado em que anda
     const telaAtual = isoParaTela(this.pos.x, this.pos.y);
     const telaProx = isoParaTela(prox.x, prox.y);

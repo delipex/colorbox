@@ -7,6 +7,7 @@ function criarRede(sb, userId, personagem) {
   let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira', aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
+  let ultimoPassoMs = 0;
 
   const canal = sb.channel('mundo', {
     config: { presence: { key: userId }, broadcast: { self: false } },
@@ -60,8 +61,16 @@ function criarRede(sb, userId, personagem) {
     enviarChat(texto) {
       canal.send({ type: 'broadcast', event: 'chat', payload: { id: userId, nome: meusDados.nome, texto: String(texto).slice(0, 120) } });
     },
+    enviarDestino(x, y) {
+      meusDados = { ...meusDados, x, y };
+      ultimoPassoMs = Date.now();
+      canal.send({ type: 'broadcast', event: 'passo', payload: { id: userId, x, y, zona: meusDados.zona } });
+    },
     enviarPasso(x, y) {
       meusDados = { ...meusDados, x, y };
+      const agora = Date.now();
+      if (agora - ultimoPassoMs < 450) return; // economiza ~80% de mensagens no Realtime Free Tier
+      ultimoPassoMs = agora;
       canal.send({ type: 'broadcast', event: 'passo', payload: { id: userId, x, y, zona: meusDados.zona } });
     },
     parou(x, y) {

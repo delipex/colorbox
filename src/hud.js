@@ -7,7 +7,10 @@ const HUD = (() => {
   // cores do mapa por tipo de casa (iguais às do cenário)
   const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8' };
   const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#d8dfe6', vesp: '#3e3a48' };
-  const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
+  const corCasa = (c, t, x, y) => {
+    if (t === 0 && typeof estradaDoCampo === 'function' && estradaDoCampo(x, y, ZONAS[c.zona])) return '#8b8374';
+    return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
+  };
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false;
   let ultimoRosto = '', ultimasAtivas = '';
 
@@ -28,6 +31,8 @@ const HUD = (() => {
     $('btn-mapa').onclick = alternarMapa;
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
     $('btn-historia').onclick = () => { const c = cena(); if (c) HISTORIA.abrir(c); };
+    $('btn-ranking').onclick = () => { const c = cena(); if (c) HISTORIA.abrirRanking(c); };
+    $('hud-missao').onclick = () => { const c = cena(); if (c) HISTORIA.abrir(c, 'missoes'); };
     document.querySelector('.hud-mapa').onclick = alternarMapa;
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
@@ -60,6 +65,23 @@ const HUD = (() => {
     const pontos = $('hud-pontos');
     pontos.hidden = !p.pontos_livres;
     pontos.textContent = `+${p.pontos_livres}`;
+    // rastreador de missão ativa + alerta dourado quando pronta para resgatar
+    const prontas = REGRAS.missoesProntas(p);
+    $('btn-historia')?.classList.toggle('pronta', prontas > 0);
+    const pill = $('hud-missao');
+    if (pill) {
+      const mPronta = REGRAS.MISSOES.find((m) => REGRAS.progressoMissao(p, m).pronta);
+      const mAtiva = mPronta || REGRAS.MISSOES.find((m) => !REGRAS.progressoMissao(p, m).feita);
+      if (!mAtiva) { pill.hidden = true; }
+      else {
+        const st = REGRAS.progressoMissao(p, mAtiva);
+        pill.hidden = false;
+        pill.classList.toggle('pronta', st.pronta);
+        pill.innerHTML = st.pronta
+          ? `<b>★ ${escapar(mAtiva.nome)}</b><small>Pronta! Clique para resgatar</small>`
+          : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
+      }
+    }
     // barra das 6 habilidades ativas (só refaz quando a lista muda: antes era a cada passo)
     const ativas = REGRAS.ativasDe(p).join(',');
     if (ativas === ultimasAtivas) return;
@@ -92,7 +114,7 @@ const HUD = (() => {
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const x = c.pos.x + dx, y = c.pos.y + dy;
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
-      ctx.fillStyle = corCasa(c, c.mapa[y][x]);
+      ctx.fillStyle = corCasa(c, c.mapa[y][x], x, y);
       ctx.fillRect((dx + R + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R) * t, Math.ceil(t), Math.ceil(t));
     }
     const ponto = (x, y, cor, r) => {
@@ -173,7 +195,7 @@ const HUD = (() => {
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#0e0b09'; ctx.fillRect(0, 0, cv.width, cv.height);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        ctx.fillStyle = corCasa(c, c.mapa[y][x]);
+        ctx.fillStyle = corCasa(c, c.mapa[y][x], x, y);
         ctx.fillRect(x * TW + ((y & 1) ? TW / 2 : 0), y * TH, TW, TH);
       }
       const centro = (x, y) => [x * TW + ((y & 1) ? TW / 2 : 0) + TW / 2, y * TH + TH / 2];

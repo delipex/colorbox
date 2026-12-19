@@ -187,15 +187,30 @@ function gerarCampo(cfg) {
     mapa[y][x] = T.VEIO;
     veios++;
   }
-  // Área inicial livre
-  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (!longeDoInicio(x, y, 2.5)) mapa[y][x] = T.CHAO;
+  // Área inicial livre (praça central mais ampla)
+  const raioPraca = cfg.bigorna ? 4.3 : 2.8;
+  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (!longeDoInicio(x, y, raioPraca)) mapa[y][x] = T.CHAO;
   if (cfg.bigorna) {
-    mapa[centro - 2][centro + 2] = T.BIGORNA;
-    mapa[centro - 2][centro - 2] = T.ESCULTOR;
-    mapa[centro + 2][centro + 2] = T.ARTESA;
-    mapa[centro + 2][centro - 3] = T.VENDEDOR;
+    mapa[centro - 3][centro + 3] = T.BIGORNA;
+    mapa[centro - 3][centro - 3] = T.ESCULTOR;
+    mapa[centro + 3][centro + 3] = T.ARTESA;
+    mapa[centro + 3][centro - 3] = T.VENDEDOR;
   }
   return mapa;
+}
+
+// estradas visuais nos mapas de campo/bosque/margem: ligam a praça central aos portais
+function estradaDoCampo(x, y, cfg) {
+  if (!cfg || cfg.cidade || cfg.dungeon) return false;
+  const c = Math.floor(MAP_SIZE / 2);
+  if (cfg.bigorna && Math.hypot(x - c, y - c) <= 4.3) return true;
+  for (const s of cfg.saidas || []) {
+    if (s.lado === 'norte' && y <= c && Math.abs(x - c) <= 1) return true;
+    if (s.lado === 'sul'   && y >= c && Math.abs(x - c) <= 1) return true;
+    if (s.lado === 'oeste' && x <= c && Math.abs(y - c) <= 1) return true;
+    if (s.lado === 'leste' && x >= c && Math.abs(y - c) <= 1) return true;
+  }
+  return false;
 }
 
 // ruas da cidade: praça, avenida no meio e ruas a cada 4 fileiras (o desenho usa a mesma regra)

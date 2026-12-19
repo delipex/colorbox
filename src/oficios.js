@@ -247,10 +247,11 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       .map(([id, r]) => {
         const erro = REGRAS.podeForjar(p, id);
         const bloqueada = pr.nivel < r.nivel;
+        const cj = r.conjunto && REGRAS.CONJUNTOS[r.conjunto];
         return `<div class="receita com-icone ${bloqueada ? 'bloqueada' : ''}">
           ${iconeEquipamentoHtml(r)}
           <div class="receita-corpo">
-            <div><b>${r.nome}</b> <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small></div>
+            <div><b>${r.nome}</b> <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
             <small>${textoFaixa(r)}</small>
             <small class="custo">${textoCusto(p, r.custo)}</small>
             <button data-forjar="${id}" ${erro ? 'disabled' : ''}>${info.verbo}</button>

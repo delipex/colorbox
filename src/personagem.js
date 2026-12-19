@@ -212,6 +212,20 @@ function alternarBolsa(cena) {
         <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
 
+    const conjuntos = REGRAS.conjuntosAtivos(p);
+    const blocoConjuntos = conjuntos.length ? `
+      <div class="conjuntos-ativos">
+        ${conjuntos.map((cj) => {
+          const corCj = COR_ICONE[cj.cor] || '#c9c4bc';
+          const txtAtivo = cj.ativo ? `<span class="cj-on">Ativo (${cj.ativo.pecas}p): ${REGRAS.descreverBonus(cj.ativo.bonus)}</span>` : '';
+          const txtProx = cj.proximo ? `<small class="cj-prox">Próximo (${cj.proximo.pecas}p): ${REGRAS.descreverBonus(cj.proximo.bonus)}</small>` : '';
+          return `<div class="cj-item ${cj.ativo ? 'ativo' : ''}" style="--c:${corCj}">
+            <div class="cj-topo"><b>◆ ${cj.nome}</b><small>${cj.qtd}/${cj.maxPecas} peças</small></div>
+            ${txtAtivo}${txtProx}
+          </div>`;
+        }).join('')}
+      </div>` : '';
+
     painel.innerHTML = `
       <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções de vida</small></div></div>
@@ -232,6 +246,7 @@ function alternarBolsa(cena) {
         <div class="doll-giro" style="grid-area:dir"><button class="girar-dir" type="button" title="Girar para a direita" aria-label="Girar para a direita">▶</button></div>
       </div>
       ${inspetor}
+      ${blocoConjuntos}
       <h3>Mochila</h3>
       <div class="lista">${mochila}</div>
       <h3>Materiais</h3>
@@ -263,4 +278,46 @@ function alternarBolsa(cena) {
     });
   };
   desenhar();
+}
+
+// ---------- Inspecionar outro jogador online (0 chamadas ao banco: usa dados já recebidos via Presence) ----------
+function abrirInspecaoJogador(d) {
+  if (!d) return;
+  document.getElementById('painel-inspecao')?.remove();
+  document.getElementById('painel-ranking')?.remove();
+  const painel = document.createElement('div');
+  painel.id = 'painel-inspecao';
+  painel.className = 'painel-lateral';
+  document.body.appendChild(painel);
+
+  const classe = REGRAS.CLASSES[d.classe] ? d.classe : 'lamina';
+  const cor = d.cor || 'neutro';
+  const nomeCor = REGRAS.INFO_MATIZ[cor] ? REGRAS.INFO_MATIZ[cor].nome : 'Sem cor';
+  const img = VISUAL.imagemURL(classe, cor, d.aparencia || null, 0);
+  const eq = (d.aparencia && d.aparencia.equip) || {};
+  const pecas = [
+    ['elmo', 'Elmo'], ['peitoral', 'Armadura'], ['capa', 'Capa'],
+    ['botas', 'Botas'], ['arma', 'Arma'], ['secundaria', 'Mão secundária'],
+  ].map(([esp, nomeEsp]) => {
+    const v = eq[esp] || (esp === 'arma' && d.aparencia && d.aparencia.arma);
+    const info = v && BONECO.ITENS[esp] && BONECO.ITENS[esp][v.id];
+    const corHex = v ? (COR_ICONE[v.cor] || '#c9c4bc') : '#4a3f31';
+    return `<div class="insp-peca ${info ? '' : 'vazia'}" style="--c:${corHex}">
+      ${info ? `<span class="icone-equip" style="--c:${corHex}"><img src="arte/equip/item-${v.id}.png" alt=""></span>` : iconeSlotVazioHtml(esp === 'peitoral' ? 'armadura' : esp, nomeEsp)}
+      <div class="txt"><small>${nomeEsp}</small><b>${info ? info.nome : 'Kit da classe'}</b></div>
+    </div>`;
+  }).join('');
+
+  painel.innerHTML = `
+    <div class="cabeca">
+      <div><h2></h2><small>${REGRAS.CLASSES[classe].nome} · Nível ${d.nivel || 1} · ${nomeCor}</small></div>
+      <button class="fechar" aria-label="Fechar">×</button>
+    </div>
+    <div class="insp-hero">
+      <img src="${img}" alt="">
+    </div>
+    <h3>Equipamento visível</h3>
+    <div class="insp-grade">${pecas}</div>`;
+  painel.querySelector('h2').textContent = d.nome || 'Portador';
+  painel.querySelector('.fechar').onclick = () => painel.remove();
 }
