@@ -1,4 +1,4 @@
-// COLORBOX: gera as imagens das classes e subclasses (arte/boneco3d/) a partir do módulo do jogo (src/boneco.js).
+// PRIZMAX: gera as imagens das classes e subclasses (arte/boneco3d/) a partir do módulo do jogo (src/boneco.js).
 // Uso: node arte/boneco3d.js
 const fs = require('fs');
 const path = require('path');

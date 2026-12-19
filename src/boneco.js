@@ -1,4 +1,4 @@
-// COLORBOX: bonecos 3D feitos de formas (SDF) desenhados em pixel art, nas 8 direções (5 desenhadas + 3 espelhadas).
+// PRIZMAX: bonecos 3D feitos de formas (SDF) desenhados em pixel art, nas 8 direções (5 desenhadas + 3 espelhadas).
 // Proporção inspirada no Dofus; acabamento pixel com sombra em faixas. Roda no navegador (num Worker) e no Node (arte/).
 // Corpo-base igual para todos + equipamentos em peças (elmo, peitoral, capa, botas, arma, mão secundária).
 

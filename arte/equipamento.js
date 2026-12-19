@@ -1,4 +1,4 @@
-// COLORBOX: gera o catálogo de equipamentos (arte/equip/) a partir do módulo do jogo (src/boneco.js).
+// PRIZMAX: gera o catálogo de equipamentos (arte/equip/) a partir do módulo do jogo (src/boneco.js).
 // Uso: node arte/equipamento.js
 const fs = require('fs');
 const path = require('path');

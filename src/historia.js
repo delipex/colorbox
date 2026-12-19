@@ -149,7 +149,7 @@ const HISTORIA = (() => {
   function mostrarPrologoSeNovo(cena) {
     const p = cena && cena.personagem;
     if (!p) return;
-    const chave = 'colorbox_prologo_v1_' + (p.id || p.nome || 'offline');
+    const chave = 'prizmax_prologo_v1_' + (p.id || p.nome || 'offline');
     try { if (localStorage.getItem(chave)) return; } catch (_) { return; }
     if (document.getElementById('modal-prologo')) return;
 

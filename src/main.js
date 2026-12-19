@@ -1,4 +1,4 @@
-// COLORBOX - MMORPG
+// PRIZMAX - MMORPG
 // Um personagem andando num mapa isométrico com formas simples.
 // O mundo é cinza (ele perdeu as cores); só o jogador tem cor.
 

@@ -1,4 +1,4 @@
-// COLORBOX: personagens animados em 8 direções.
+// PRIZMAX: personagens animados em 8 direções.
 // O visual vem da classe (kit inicial) e da cor principal do jogador. A folha de sprites é desenhada
 // por src/boneco.js num Worker e guardada; enquanto não fica pronta, aparece a silhueta provisória.
 
@@ -36,7 +36,7 @@ const VISUAL = (() => {
     if (bancoP) return bancoP;
     bancoP = new Promise((ok) => {
       try {
-        const r = indexedDB.open('colorbox-folhas', 1);
+        const r = indexedDB.open('prizmax-folhas', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('folhas');
         r.onsuccess = () => ok(r.result);
         r.onerror = () => ok(null);

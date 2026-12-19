@@ -3,7 +3,7 @@
 RPG online tático por turnos, em pixel art isométrica, num reino que perdeu as cores.
 Roda no navegador e no celular.
 
-- Jogar: https://delipex.github.io/colorbox/
+- Jogar: https://delipex.github.io/prizmax/
 - Servidor: Supabase (contas, banco e a Edge Function `jogo`, que confere lutas e progresso).
 
 ## Rodar no seu computador

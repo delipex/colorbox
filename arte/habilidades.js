@@ -1,4 +1,4 @@
-// COLORBOX: livro de habilidades (4 classes x 6 cores) e ícones no estilo pixel 3D.
+// PRIZMAX: livro de habilidades (4 classes x 6 cores) e ícones no estilo pixel 3D.
 // Uso: node arte/habilidades.js  ->  arte/habilidades/ (ícones PNG, dados.js e livro.html)
 const fs = require('fs');
 const path = require('path');
