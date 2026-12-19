@@ -9,6 +9,10 @@ Object.assign(CenaMundo.prototype, {
 
   criarObjetos() {
     this.criarTexturasOficios();
+    this.bigorna = null;
+    this.escultor = null;
+    this.artesa = null;
+    this.vendedor = null;
     // Veios vêm de mapa.js, na mesma ordem que o servidor usa
     this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
@@ -128,6 +132,22 @@ function corItemHex(obj) {
   return COR_ICONE[cor] || '#c9c4bc';
 }
 
+const SILHUETA_SLOT = {
+  elmo: '<path d="M6 15v-3a6 6 0 0 1 12 0v3h-2.5v-2.5h-7V15H6zm3 0h6v3H9v-3z"/>',
+  armadura: '<path d="M7 5l3-1h4l3 1 3 3-2 3-2-1v9H8v-9l-2 1-2-3 3-3z"/>',
+  capa: '<path d="M8 4h8l3 15-4-2-3 2-3-2-4 2L8 4z"/>',
+  botas: '<path d="M6 5h4v9h2v4H5v-3h1V5zm8 0h4v10h1v3h-7v-4h2V5z"/>',
+  arma: '<path d="M17 4l3 3-9 9 2 2-1.5 1.5-2-2-2.5 2.5-2-2 2.5-2.5-2-2L8 12l2 2 9-9z"/>',
+  secundaria: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/>',
+  anel: '<circle cx="12" cy="14" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><polygon points="12,4 15,7.5 12,10 9,7.5"/>',
+  amuleto: '<path d="M7 4Q12 10 17 4" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="12,9 16.5,14.5 12,20 7.5,14.5"/>',
+};
+
+function iconeSlotVazioHtml(slot, titulo = '') {
+  const svg = SILHUETA_SLOT[slot] || '';
+  return `<span class="icone-equip vazio" title="${titulo}"><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></span>`;
+}
+
 function iconeEquipamentoHtml(obj) {
   const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
   const vis = (obj && obj.visual) || (rec && rec.visual);
@@ -142,7 +162,7 @@ function iconeEquipamentoHtml(obj) {
   if (slot === 'amuleto') {
     return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 Q12 11 17 4" fill="none" stroke="#d8c39a" stroke-width="2"/><polygon points="12,9 17,15 12,21 7,15" fill="${cor}" stroke="#d8c39a" stroke-width="1.6"/></svg></span>`;
   }
-  return `<span class="icone-equip vazio" style="--c:#5a4f40"></span>`;
+  return iconeSlotVazioHtml(slot);
 }
 
 // ---------- Oficinas (Ferreiro, Escultor, Alfaiate) ----------

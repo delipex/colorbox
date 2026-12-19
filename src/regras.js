@@ -719,7 +719,7 @@ const REGRAS = (() => {
   function custoAprimorar(item) {
     const r = RECEITAS[item.receita];
     const n = (item.aprimoramento || 0) + 1;
-    return { [r.base]: 3 * n, po: n };
+    return r.base === 'po' ? { po: 4 * n } : { [r.base]: 3 * n, po: n };
   }
 
   function aprimorar(p, itemId) {

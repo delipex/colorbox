@@ -444,55 +444,105 @@
       background: none; color: #ffb0a0; font: 400 15px/1 'Jersey 15', monospace; padding: 2px 6px; cursor: pointer; }
     #ui-combate .ver-perigo.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #fff0e0; }
 
+    /* ---------- Estética pixel-RPG unificada para painéis laterais (bolsa, oficinas, personagem, loja) ---------- */
+    .painel-lateral { color: var(--texto); }
+    .painel-lateral h2 { font: 400 26px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 2px 0 #120c06; letter-spacing: .03em; }
+    .painel-lateral h3 { font: 400 19px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 1px 0 #120c06; margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #4a3a24; }
+    .painel-lateral .fechar { color: var(--ouro-claro); font: 400 28px/1 'Jersey 15', monospace; padding: 0 4px; text-shadow: 0 2px 0 #120c06; }
+    .painel-lateral .fechar:hover { color: #fff3c4; }
+    .painel-lateral small, .painel-lateral .nota { color: var(--suave); }
+    .painel-lateral .xp { border-radius: 0; background: #0e0b09; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #3a2e22; }
+    .painel-lateral .xp i { background: linear-gradient(#ffe6a0 0 40%, #c99a32 40%); }
+    .painel-lateral .numeros div { background: #1a1510; border-radius: 0; box-shadow: inset 0 0 0 1px #4a3a24; }
+    .painel-lateral .numeros b { font: 400 22px/1 'Jersey 15', monospace; color: #ffe7a8; }
+    .painel-lateral .receita, .painel-lateral .linha, .painel-lateral .matiz, .painel-lateral .kit .hab {
+      background: #1a1510; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px #443522;
+    }
+    .painel-lateral .kit .hab { border-left: 3px solid var(--c); }
+    .painel-lateral .kit .hab:has(input:checked) { background: #261f16; box-shadow: inset 0 0 0 1px var(--c); }
+    .painel-lateral .matiz.usada { box-shadow: inset 0 0 0 1px #7a5f2e; }
+    .painel-lateral button:not(.fechar) {
+      border: 5px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 5px stretch;
+      image-rendering: pixelated; background: none; border-radius: 0;
+      color: var(--ouro-claro); font: 400 15px/1 'Jersey 15', monospace; letter-spacing: .03em;
+      padding: 2px 10px; cursor: pointer; text-shadow: 0 1px 0 #120c06;
+    }
+    .painel-lateral button:not(.fechar):hover:not(:disabled),
+    .painel-lateral button:not(.fechar):active:not(:disabled) {
+      border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #fff3c4;
+    }
+    .painel-lateral button:not(.fechar):disabled { opacity: .4; cursor: default; filter: grayscale(.35); }
+    .painel-lateral .matiz button { width: 30px; height: 28px; padding: 0; font-size: 18px; line-height: 1; }
+    .painel-lateral::-webkit-scrollbar { width: 8px; }
+    .painel-lateral::-webkit-scrollbar-track { background: #14100c; }
+    .painel-lateral::-webkit-scrollbar-thumb { background: #5a4628; box-shadow: inset 0 0 0 1px #120c06; }
+
     /* ---------- Ícones de equipamentos (oficinas e bolsa) ---------- */
-    .icone-equip { width: 42px; height: 42px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #14110e; box-shadow: inset 0 0 0 1px #4a3f31, inset 0 -2px 0 var(--c, #5a4f40); overflow: hidden; }
-    .icone-equip img { width: 38px; height: 38px; object-fit: contain; image-rendering: pixelated; }
-    .icone-equip svg { width: 28px; height: 28px; }
-    .icone-equip.vazio { background: #171410; opacity: 0.45; box-shadow: inset 0 0 0 1px #3a3128; }
+    .icone-equip {
+      position: relative; width: 44px; height: 44px; flex: none; box-sizing: border-box;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 5px solid transparent; border-image: url(arte/ui/slot.png?v=b16) 3 fill / 5px stretch;
+      image-rendering: pixelated; background: none; overflow: hidden;
+    }
+    .icone-equip::after { content: ''; position: absolute; inset: -1px; box-shadow: inset 0 -2px 0 var(--c, transparent); pointer-events: none; }
+    .icone-equip img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+    .icone-equip svg { width: 24px; height: 24px; }
+    .icone-equip.vazio { --c: transparent; }
+    .icone-equip.vazio svg { width: 20px; height: 20px; fill: #5e4f3b; color: #5e4f3b; opacity: .7; }
     .receita.com-icone { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
     .receita.com-icone .receita-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .receita.com-icone .icone-equip { width: 46px; height: 46px; margin-top: 2px; }
-    .receita.com-icone .icone-equip img { width: 42px; height: 42px; }
+    .receita.com-icone .icone-equip { width: 48px; height: 48px; margin-top: 2px; }
+    .receita.com-icone .icone-equip img { width: 38px; height: 38px; }
     .linha.com-icone { gap: 8px; }
-    .linha.com-icone .icone-equip { width: 34px; height: 34px; }
-    .linha.com-icone .icone-equip img { width: 30px; height: 30px; }
-    .linha.com-icone .icone-equip svg { width: 22px; height: 22px; }
+    .linha.com-icone .icone-equip { width: 38px; height: 38px; }
+    .linha.com-icone .icone-equip img { width: 28px; height: 28px; }
+    .linha.com-icone .icone-equip svg { width: 20px; height: 20px; }
 
     /* ---------- Bolsa ---------- */
     #painel-bolsa { width: min(560px, calc(100vw - 16px)); }
     #painel-bolsa .tesouro { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
-    #painel-bolsa .tesouro div { background: #1c1814; box-shadow: inset 0 0 0 1px #4a3f31; padding: 8px; display: flex; align-items: center; gap: 8px; }
-    #painel-bolsa .tesouro b { font: 400 28px/1 'Jersey 15', monospace; color: #ffe7a8; }
+    #painel-bolsa .tesouro div { background: #1a1510; box-shadow: inset 0 0 0 1px #4a3a24; padding: 7px 10px; display: flex; align-items: center; gap: 8px; }
+    #painel-bolsa .tesouro b { font: 400 28px/1 'Jersey 15', monospace; color: #ffe7a8; text-shadow: 0 2px 0 #120c06; }
     #painel-bolsa .tesouro small { color: #b9ae98; }
     .moeda.grande { width: 20px; height: 20px; }
     .frasco.grande { width: 14px; height: 20px; margin: 0 0 0 2px; }
-    #painel-bolsa h3 { font: 400 19px/1 'Jersey 15', monospace; color: #ead39a; margin: 14px 0 6px; }
-    #painel-bolsa .equip-boneco { display: grid; grid-template-columns: 1fr 124px 1fr; gap: 8px; align-items: stretch; }
+    #painel-bolsa .equip-boneco { display: grid; grid-template-columns: 1fr 132px 1fr; gap: 8px; align-items: stretch; }
     #painel-bolsa .col-slots { display: flex; flex-direction: column; gap: 6px; }
-    #painel-bolsa .boneco-previa { background: radial-gradient(circle at 50% 62%, #2c241b, #15110d 72%); box-shadow: inset 0 0 0 1px #4a3f31; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; }
-    #painel-bolsa .boneco-previa img { width: 112px; height: 168px; object-fit: contain; image-rendering: pixelated; }
-    #painel-bolsa .boneco-previa .girar-boneco { font-size: 11px; padding: 2px 9px; }
-    #painel-bolsa .vaga-equip { background: #1c1814; box-shadow: inset 0 0 0 1px #4a3f31, inset 0 -2px 0 var(--c); padding: 5px 6px; display: flex; flex-direction: column; gap: 3px; min-height: 54px; }
+    #painel-bolsa .boneco-previa {
+      background: radial-gradient(ellipse at 50% 68%, #34291c 0%, #1a140e 65%, #120e0a 100%);
+      box-shadow: inset 0 0 0 1px #5a4628, inset 0 0 0 3px #120c06;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 8px 6px 8px; gap: 4px;
+    }
+    #painel-bolsa .palco-boneco { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
+    #painel-bolsa .palco-boneco::after {
+      content: ''; position: absolute; bottom: 10px; width: 68px; height: 14px; border-radius: 50%;
+      background: radial-gradient(ellipse, #000a 0%, transparent 72%); pointer-events: none;
+    }
+    #painel-bolsa .boneco-previa .img-boneco { position: relative; z-index: 1; width: 112px; height: 168px; object-fit: contain; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(0 3px 2px #0008); }
+    #painel-bolsa .controles-giro { display: flex; gap: 6px; width: 100%; justify-content: center; }
+    #painel-bolsa .controles-giro button { width: 34px; height: 24px; padding: 0; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+    #painel-bolsa .vaga-equip { background: #1a1510; box-shadow: inset 0 0 0 1px #443522, inset 0 -2px 0 var(--c); padding: 5px 6px; display: flex; flex-direction: column; gap: 3px; min-height: 54px; }
     #painel-bolsa .vaga-topo { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    #painel-bolsa .vaga-equip .icone-equip { width: 32px; height: 32px; }
-    #painel-bolsa .vaga-equip .icone-equip img { width: 28px; height: 28px; }
-    #painel-bolsa .vaga-equip .icone-equip svg { width: 20px; height: 20px; }
+    #painel-bolsa .vaga-equip .icone-equip { width: 36px; height: 36px; }
+    #painel-bolsa .vaga-equip .icone-equip img { width: 26px; height: 26px; }
+    #painel-bolsa .vaga-equip .icone-equip svg { width: 18px; height: 18px; }
     #painel-bolsa .vaga-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
-    #painel-bolsa .vaga-equip.vazia b { color: #7a6f5c; font-weight: 400; }
-    #painel-bolsa .vaga-equip b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #painel-bolsa .vaga-equip.vazia b { color: #7a6b55; font-weight: 400; font-style: italic; }
+    #painel-bolsa .vaga-equip b { font-size: 11.5px; color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #painel-bolsa .vaga-equip small { font-size: 10px; color: #a8987a; }
     #painel-bolsa .vaga-equip .vaga-stats { font-size: 10px; color: #d5c7a7; line-height: 1.2; }
-    #painel-bolsa .vaga-equip button { margin-top: 1px; align-self: flex-start; font-size: 10.5px; padding: 1px 7px; }
+    #painel-bolsa .vaga-equip button { margin-top: 1px; align-self: flex-start; font-size: 13px; padding: 1px 8px; }
     #painel-bolsa .grade-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 5px; }
-    #painel-bolsa .mat { display: flex; align-items: center; gap: 6px; background: #1c1814; box-shadow: inset 0 0 0 1px #3a3128; padding: 5px 7px; }
+    #painel-bolsa .mat { display: flex; align-items: center; gap: 6px; background: #1a1510; box-shadow: inset 0 0 0 1px #3a2e20; padding: 5px 7px; }
     #painel-bolsa .mat i { width: 10px; height: 10px; transform: rotate(45deg); background: var(--c); box-shadow: 0 0 0 1px #120c06; flex: none; }
     #painel-bolsa .mat b { font: 400 18px/1 'Jersey 15', monospace; color: #ffe7a8; min-width: 18px; }
     #painel-bolsa .mat span { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.15; }
     #painel-bolsa .mat span small { font-size: 9.5px; color: #8f826c; }
     @media (max-width: 520px) {
       #painel-bolsa .equip-boneco { grid-template-columns: 1fr 1fr; }
-      #painel-bolsa .boneco-previa { grid-column: 1 / -1; order: -1; flex-direction: row; justify-content: center; padding: 6px; }
-      #painel-bolsa .boneco-previa img { width: 88px; height: 132px; }
+      #painel-bolsa .boneco-previa { grid-column: 1 / -1; order: -1; padding: 6px; }
+      #painel-bolsa .boneco-previa .img-boneco { width: 88px; height: 132px; }
     }
   </style>
 </head>
@@ -534,20 +584,20 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b17"></script>
-  <script src="src/regras.js?v=b17"></script>
-  <script src="src/boneco.js?v=b17"></script>
-  <script src="src/visual.js?v=b17"></script>
-  <script src="src/acoes.js?v=b17"></script>
-  <script src="src/servidor.js?v=b17"></script>
-  <script src="src/hud.js?v=b17"></script>
-  <script src="src/monstros-arte.js?v=b17"></script>
-  <script src="src/cenario-arte.js?v=b17"></script>
-  <script src="src/main.js?v=b17"></script>
-  <script src="src/combate.js?v=b17"></script>
-  <script src="src/personagem.js?v=b17"></script>
-  <script src="src/oficios.js?v=b17"></script>
-  <script src="src/rede.js?v=b17"></script>
-  <script src="src/conta.js?v=b17"></script>
+  <script src="src/mapa.js?v=b18"></script>
+  <script src="src/regras.js?v=b18"></script>
+  <script src="src/boneco.js?v=b18"></script>
+  <script src="src/visual.js?v=b18"></script>
+  <script src="src/acoes.js?v=b18"></script>
+  <script src="src/servidor.js?v=b18"></script>
+  <script src="src/hud.js?v=b18"></script>
+  <script src="src/monstros-arte.js?v=b18"></script>
+  <script src="src/cenario-arte.js?v=b18"></script>
+  <script src="src/main.js?v=b18"></script>
+  <script src="src/combate.js?v=b18"></script>
+  <script src="src/personagem.js?v=b18"></script>
+  <script src="src/oficios.js?v=b18"></script>
+  <script src="src/rede.js?v=b18"></script>
+  <script src="src/conta.js?v=b18"></script>
 </body>
 </html>

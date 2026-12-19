@@ -139,6 +139,11 @@ class CenaMundo extends Phaser.Scene {
     // só as cidades das cores têm cor; o resto do mundo é desbotado
     this.sufixo = zona.cfg.cidade ? '' : '_cinza';
     this.atravessando = false;
+    this.emCombate = false;
+    this.iniciandoCombate = false;
+    this.alvoCombate = null;
+    this.alvoInteracao = null;
+    this.minerando = false;
     this.criarTexturas();
     this.desenharMapa();
     this.criarJogador();

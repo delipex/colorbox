@@ -5,7 +5,7 @@ const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
   // cores do mapa por tipo de casa (iguais às do cenário)
-  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#c9c4bc', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c' };
+  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8' };
   const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#d8dfe6', vesp: '#3e3a48' };
   const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false;
@@ -148,8 +148,8 @@ const HUD = (() => {
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
           ${zonas.map((z) => `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${ZONAS[z].cidade ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[ZONAS[z].cidade].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`).join('')}</div></div>
-        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Bigorna</div>
-          <p class="nota">Toque num lugar do mapa para ir até lá.</p></div>
+        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
+          <p class="nota">Toque num lugar ou oficina do mapa para ir até lá.</p></div>
       </div></div>`;
     document.body.appendChild(div);
     div.onclick = (ev) => { if (ev.target === div) fecharMapa(); };
@@ -158,6 +158,8 @@ const HUD = (() => {
     cv.onclick = (ev) => {
       const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * cv.width / r.width, py = (ev.clientY - r.top) * cv.height / r.height;
       const y = Math.max(0, Math.min(N - 1, Math.floor(py / TH))), x = Math.max(0, Math.min(N - 1, Math.floor(px / TW - ((y & 1) ? 0.5 : 0))));
+      const obj = c.objetoEm ? c.objetoEm(x, y) : null;
+      if (obj) { fecharMapa(); c.alvoCombate = null; c.interagir(obj); return; }
       let alvo = { x, y };
       if (BLOQUEIA.has(c.mapa[y][x])) alvo = hexVizinhos(alvo).find((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(c.mapa[v.y][v.x]));
       if (!alvo) return;
@@ -185,7 +187,9 @@ const HUD = (() => {
         ctx.fillStyle = '#120c06'; ctx.fillText(nome, tx + 1, ty + 1); ctx.fillStyle = '#ffe7a0'; ctx.fillText(nome, tx, ty);
       }
       if (c.vendedor) ponto(c.vendedor.x, c.vendedor.y, '#e2c77e', 3);
-      if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#c9c4bc', 3);
+      if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#d8b48a', 3);
+      if (c.escultor) ponto(c.escultor.x, c.escultor.y, '#8ab8e6', 3);
+      if (c.artesa) ponto(c.artesa.x, c.artesa.y, '#d49ce8', 3);
       for (const m of c.monstros || []) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2);
       if (c.outros) for (const o of c.outros.values()) ponto(o.pos.x, o.pos.y, '#f4efe6', 2);
       const pisca = Math.floor(Date.now() / 400) % 2;

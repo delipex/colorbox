@@ -162,13 +162,13 @@ function alternarBolsa(cena) {
       const corBorda = item ? corItemHex(item) : '#4a3f31';
       return `<div class="vaga-equip ${item ? '' : 'vazia'}" style="--c:${corBorda}">
         <div class="vaga-topo">
-          ${item ? iconeEquipamentoHtml(item) : `<span class="icone-equip vazio" title="${nomeSlot}"></span>`}
+          ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
           <div class="vaga-txt">
             <small>${nomeSlot}</small>
             <b>${item ? item.nome + (item.aprimoramento ? ' +' + item.aprimoramento : '') : 'vazio'}</b>
           </div>
         </div>
-        ${item ? `<small class="vaga-stats">${REGRAS.descreverItem(item)}</small><button data-tirar="${slot}">Tirar</button>` : ''}
+        ${item ? `<small class="vaga-stats">${REGRAS.descreverItem(item)}</small><button class="btn-pixel mini" data-tirar="${slot}">Tirar</button>` : ''}
       </div>`;
     };
 
@@ -193,8 +193,13 @@ function alternarBolsa(cena) {
       <div class="equip-boneco">
         <div class="col-slots">${colEsq}</div>
         <div class="boneco-previa">
-          <img src="${imgBoneco}" alt="${p.nome}">
-          <button class="girar-boneco" type="button" title="Girar personagem">↻ Girar</button>
+          <div class="palco-boneco">
+            <img class="img-boneco" src="${imgBoneco}" alt="${p.nome}" title="Clique para girar">
+          </div>
+          <div class="controles-giro">
+            <button class="btn-pixel girar-esq" type="button" aria-label="Girar para a esquerda" title="Girar">◀</button>
+            <button class="btn-pixel girar-dir" type="button" aria-label="Girar para a direita" title="Girar">▶</button>
+          </div>
         </div>
         <div class="col-slots">${colDir}</div>
       </div>
@@ -204,7 +209,10 @@ function alternarBolsa(cena) {
       <div class="grade-mats">${mats}</div>
       <p class="nota">Ferreiro (armas de metal e armaduras pesadas), Escultor Gael (madeira, orbes, anéis e amuletos) e Artesã Lira (itens leves) ficam na praça.</p>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
-    painel.querySelector('.girar-boneco').onclick = () => { idxAng = (idxAng + 1) % ANGULOS.length; desenhar(); };
+    const girar = (d) => { idxAng = (idxAng + d + ANGULOS.length) % ANGULOS.length; desenhar(); };
+    painel.querySelector('.girar-esq').onclick = () => girar(-1);
+    painel.querySelector('.girar-dir').onclick = () => girar(1);
+    painel.querySelector('.img-boneco').onclick = () => girar(1);
     const pedir = async (acao, dados) => {
       painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
       const r = await SERVIDOR.acao(cena, acao, dados);
