@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b5');
+      worker = new Worker('src/boneco-worker.js?v=b6');
       worker.onmessage = (ev) => { const r = espera.get(ev.data.id); espera.delete(ev.data.id); if (r) r(ev.data); };
     } catch (e) { worker = null; }
     return worker;
@@ -56,13 +56,15 @@ const VISUAL = (() => {
   // cria o sprite: começa com a silhueta antiga e troca quando a folha fica pronta
   function criar(cena, x, y, classe, cor, dir = 'S', ap = null) {
     const provisoria = cena.textures.exists('jogador_' + classe) ? 'jogador_' + classe : 'jogador_lamina';
-    const s = cena.add.sprite(x, y, provisoria).setOrigin(0.5, 1);
+    // fica invisível até o boneco de verdade ficar pronto (nada de silhueta provisória piscando)
+    const s = cena.add.sprite(x, y, provisoria).setOrigin(0.5, 1).setAlpha(0);
     s.visual = { classe, cor, dir, ap, chave: null, andando: false };
     garantir(cena, classe, cor, ap).then((k) => {
       if (!s.scene || s.visual.cor !== cor || !cena.textures.exists(k)) return;
       s.visual.chave = k;
       s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
       aplicar(s);
+      cena.tweens.add({ targets: s, alpha: 1, duration: 180 });
     });
     return s;
   }

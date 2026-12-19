@@ -10,7 +10,7 @@ const { v, sdEllipsoid: elip, sdRoundCone: cone, sdRoundBox: caixaR, caixa, mate
 const M = {
   tronco: mat('#6a4a34'), troncoEsc: mat('#523828'),
   folha: mat('#5d7d41'), folhaClara: mat('#7a9a52'), folhaEsc: mat('#47633a'),
-  pinho: mat('#3f5f40'), pinhoClaro: mat('#56784f'),
+  pinho: mat('#3f6142'), pinhoClaro: mat('#4a6e49'),
   pedra: mat('#8d8a84'), pedraEsc: mat('#6c6964'), musgo: mat('#6b8446'),
   grama: mat('#77964f'), gramaEsc: mat('#5d7a3e'),
   ferro: mat('#b9b2a6'), cobre: mat('#c07a48'), cristal: emissivo('#9fd0e8'),
@@ -31,13 +31,28 @@ function arvore() {
   return S;
 }
 
-// pinheiro alto
+// pinheiro: camadas de cone com base reta e borda recortada em pontas de galho
+function camadaPinho(c, h, r1, r2, pontas, fase) {
+  return (p) => {
+    const x = p[0] - c[0], y = p[1] - c[1] - h, z = p[2] - c[2];
+    const k = 1 + 0.17 * Math.max(0, Math.cos(Math.atan2(z, x) * pontas + fase));
+    const qx = Math.hypot(x, z) / k, qy = y;
+    const k1x = r2, k1y = h, k2x = r2 - r1, k2y = 2 * h;
+    const cax = qx - Math.min(qx, qy < 0 ? r1 : r2), cay = Math.abs(qy) - h;
+    const t = Math.max(0, Math.min(1, ((k1x - qx) * k2x + (k1y - qy) * k2y) / (k2x * k2x + k2y * k2y)));
+    const cbx = qx - k1x + k2x * t, cby = qy - k1y + k2y * t;
+    return (cbx < 0 && cay < 0 ? -1 : 1) * Math.sqrt(Math.min(cax * cax + cay * cay, cbx * cbx + cby * cby)) * 0.85;
+  };
+}
 function pinheiro() {
   const { S, add_ } = cena();
-  add_('x', M.tronco, p => cone(p, v(0, 0, 0), v(0, 14, 0), 2.2, 1.7));
-  const camadas = [[10, 12, 23], [20, 10, 33], [29, 7.6, 41], [37, 5.2, 49], [44, 3, 55]];
-  camadas.forEach(([y, r, topo], i) => add_('x', i % 2 ? M.pinhoClaro : M.pinho, p => cone(p, v(0, y, 0), v(0, topo, 0), r, 0.4)));
-  S.raio = 14; S.alto = 58;
+  add_('x', M.tronco, p => cone(p, v(0, 0, 0), v(0, 14, 0), 1.9, 1.3));
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const y = 9 + i * 7.4, r = 11.8 - i * 2, h = 6.4 + (i === n - 1 ? 4.5 : 0);
+    add_('x', i % 2 ? M.pinhoClaro : M.pinho, camadaPinho(v(0, y, 0), h, r, i === n - 1 ? 0.3 : r * 0.28, 7, i * 0.9));
+  }
+  S.raio = 15; S.alto = 60;
   return S;
 }
 

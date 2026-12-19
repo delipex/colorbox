@@ -14,6 +14,12 @@ const DPR = () => Math.min(3, window.devicePixelRatio || 1);
 // Zoom inteiro em pixels reais da tela, o mais perto do tamanho desejado (em pixels CSS)
 function zoomInteiro(desejado) { return Math.max(1, Math.round(desejado * DPR())); }
 const celular = () => window.innerWidth < 760;
+// Zoom do mapa conforme a tela: ~6 casas na largura do celular em pé, ~12 no computador (sempre inteiro)
+function zoomDoMundo() {
+  const w = window.innerWidth * DPR(), h = window.innerHeight * DPR(), retrato = h > w;
+  const z = Math.min(w / ((retrato ? 6 : 12) * TILE_W), h / ((retrato ? 18 : 13) * LINHA_H));
+  return Math.max(1, Math.floor(z + 0.4));
+}
 
 // Grade hexagonal "pontuda": fileiras ímpares deslocadas meia casa para a direita.
 // Casa (x, y) → posição na tela (centro do hexágono)
@@ -99,10 +105,10 @@ class CenaMundo extends Phaser.Scene {
   constructor() { super('mundo'); }
 
   preload() {
-    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b4`);
+    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b6`);
     // cenário no estilo dos personagens (arte/cenario.js)
-    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) this.load.image('c_' + nome, `arte/cenario/${nome}.png?v=b4`);
-    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua']) for (let i = 0; i < 3; i++) this.load.image(`c_chao_${tema}_${i}`, `arte/cenario/chao_${tema}_${i}.png?v=b4`);
+    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) this.load.image('c_' + nome, `arte/cenario/${nome}.png?v=b6`);
+    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua']) for (let i = 0; i < 3; i++) this.load.image(`c_chao_${tema}_${i}`, `arte/cenario/chao_${tema}_${i}.png?v=b6`);
   }
 
   create() {
@@ -126,7 +132,7 @@ class CenaMundo extends Phaser.Scene {
     this.criarObjetos();
 
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
-    this.cameras.main.setZoom(zoomInteiro(celular() ? 1 : 1.3));
+    this.cameras.main.setZoom(zoomDoMundo());
   }
 
   // Todas as formas são desenhadas por código (arte provisória).
@@ -493,6 +499,7 @@ class CenaMundo extends Phaser.Scene {
     document.getElementById('painel-loja')?.remove();
     this.scene.sleep('hud');
     // a luta acontece aqui mesmo: some o boneco e o monstro do mapa (a luta desenha os seus)
+    HUD.fecharMapa();
     this.zoomMundo = this.cameras.main.zoom;
     this.cameras.main.stopFollow();
     for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(false);
@@ -680,7 +687,8 @@ class CenaMundo extends Phaser.Scene {
     this.input.on('wheel', (_p, _o, _dx, dy) => {
       const cam = this.cameras.main;
       const passo = dy > 0 ? -1 : 1;
-      cam.setZoom(Phaser.Math.Clamp(Math.round(cam.zoom) + passo, 1, Math.max(2, zoomInteiro(3))));
+      cam.setZoom(Phaser.Math.Clamp(Math.round(cam.zoom) + passo, 1, Math.max(3, zoomDoMundo() + 2)));
+      this.zoomManual = true;
     });
 
     // Teclado: WASD ou setas, seguindo a direção da TELA.
@@ -698,6 +706,8 @@ class CenaMundo extends Phaser.Scene {
       const k = e.key.toLowerCase();
       if (DIRECOES[k]) { this.teclas.add(k); this.alvoCombate = null; this.alvoInteracao = null; }
       else if (k === 'p') alternarPainelPersonagem(this);
+      else if (k === 'm') HUD.alternarMapa();
+      else if (k === 'escape') HUD.fecharMapa();
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
     this.game.events.on('blur', () => this.teclas.clear());
@@ -838,6 +848,9 @@ function iniciarJogo(personagem, rede) {
     window.jogo.canvas.style.width = w + 'px';
     window.jogo.canvas.style.height = h + 'px';
     window.jogo.scale.updateBounds();
+    // girou a tela ou mudou o tamanho: o mapa volta ao zoom certo (se o jogador não escolheu outro)
+    const m = window.jogo.scene.getScene('mundo');
+    if (m && m.cameras && m.cameras.main && !m.zoomManual && !m.emCombate) m.cameras.main.setZoom(zoomDoMundo());
   };
   window.jogo.events.once('ready', ajustarTela);
   window.addEventListener('resize', ajustarTela);

@@ -150,72 +150,150 @@
     .caixa-entrada .classe:has(input:checked) { border-color: #c8a85a; background: #24222a; }
     #botoes button { background: #1f1e23; border: 1px solid #3a3740; color: #d8d0c2; }
 
-    /* ---------- Interface do mundo (celular primeiro) ---------- */
-    :root { --ouro: #c8a35a; --ouro-claro: #ead39a; --ouro-esc: #7a5f2e; --painel: #221d18; --painel2: #2c251e; --texto: #efe4cc; --suave: #b3a68e; }
-    #botoes.hud { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; gap: 0; top: 0; right: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); }
+    /* ---------- Interface do mundo: molduras em pixel, 4 formatos de tela ---------- */
+    :root { --ouro: #c8a35a; --ouro-claro: #ead39a; --ouro-esc: #7a5f2e; --painel: #221d18; --painel2: #2c251e; --texto: #efe4cc; --suave: #b3a68e;
+      --seguro-e: max(6px, env(safe-area-inset-left)); --seguro-d: max(6px, env(safe-area-inset-right)); --seguro-c: max(6px, env(safe-area-inset-top)); --seguro-b: max(6px, env(safe-area-inset-bottom));
+      --slot: clamp(38px, calc((100vw - 34px) / 8.3), 50px); --btn: 42px; --barra-h: calc(var(--slot) + 18px); }
+    #botoes.hud { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); }
     .hud > * { pointer-events: auto; }
-    .moldura { background: linear-gradient(180deg, #2e261e 0%, #1d1814 100%); border: 1px solid var(--ouro-esc); box-shadow: inset 0 0 0 1px #00000080, inset 0 1px 0 #ffffff14, 0 6px 18px #00000070; border-radius: 10px; }
-    .hud-retrato { position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; padding: 6px 10px 6px 6px; align-items: center; min-width: 210px; }
-    .hud-retrato .rosto { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--ouro); background: radial-gradient(circle at 50% 40%, #4a4036, #1a1612) ; background-size: 128px 192px; background-repeat: no-repeat; background-position: -37px -44px; image-rendering: pixelated; box-shadow: 0 0 0 2px #00000080; flex: none; }
-    .hud-retrato .rosto { background-color: #2a241e; }
-    .hud-retrato .info { display: flex; flex-direction: column; gap: 3px; flex: 1; }
-    .linha-nome { display: flex; align-items: center; gap: 6px; }
-    .linha-nome b { font-family: Cinzel, Georgia, serif; font-size: 14px; letter-spacing: .03em; }
-    .selo-nivel { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: linear-gradient(#e8cf8e, #a8833f); color: #241a0c; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px #00000080; }
-    .hud-retrato .subtitulo { color: var(--suave); font-size: 11px; margin-top: -2px; }
-    .barra { position: relative; height: 12px; border-radius: 6px; background: #120f0c; box-shadow: inset 0 1px 2px #000; overflow: hidden; }
+    /* moldura de 9 partes (arte/ui/moldura.png): borda de ouro, madeira escura por dentro */
+    .moldura { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b6) 6 fill / 12px / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 4px 6px #000a); }
+    .num { font-family: 'Jersey 15', monospace; letter-spacing: .03em; }
+
+    /* retrato: canto de cima, à esquerda */
+    .hud-retrato { position: absolute; left: var(--seguro-e); top: var(--seguro-c); display: flex; gap: 8px; align-items: center; padding: 0 6px 0 0; width: min(258px, calc(100vw - 150px)); box-sizing: border-box; }
+    .hud-retrato .rosto { width: 52px; height: 52px; flex: none; background-color: #2a241e; background-size: 104px 156px; background-repeat: no-repeat; background-position: -26px -22px; image-rendering: pixelated;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); outline: none; box-shadow: inset 0 0 0 2px #c99a32; }
+    .hud-retrato .moldura-rosto { position: relative; width: 56px; height: 56px; flex: none; display: grid; place-items: center; background: #c99a32; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+    .hud-retrato .info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+    .linha-nome { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .linha-nome b { font-family: 'Jersey 15', monospace; font-weight: 400; font-size: 20px; line-height: 1; color: var(--ouro-claro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 #000; }
+    .selo-nivel { flex: none; min-width: 20px; height: 18px; padding: 0 4px; background: #c99a32; color: #1a1208; font: 400 16px/18px 'Jersey 15', monospace; text-align: center; box-shadow: inset 0 -2px 0 #8a6424, 0 0 0 1px #120c06; }
+    .hud-retrato .subtitulo { color: var(--suave); font-size: 10.5px; margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* barras em pixel: blocos marcados */
+    .barra { position: relative; height: 11px; background: #0e0b09; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #3a2e22; overflow: hidden; border-radius: 0; }
     .barra i { display: block; height: 100%; transition: width .4s; }
-    .barra.vida i { background: linear-gradient(#e05a4a, #9a2a24); }
-    .barra.xp { height: 7px; }
-    .barra.xp i { background: linear-gradient(#f0d48a, #b08a3e); }
-    .barra span { position: absolute; inset: 0; font-size: 9.5px; line-height: 12px; text-align: center; color: #fff; text-shadow: 0 1px 1px #000; }
+    .barra.vida i { background: linear-gradient(#ff7a62 0 30%, #d6402e 30% 70%, #8c2218 70%); }
+    .barra.xp { height: 5px; }
+    .barra.xp i { background: linear-gradient(#ffe6a0 0 40%, #c99a32 40%); }
+    .barra::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #0008 9px 10px); pointer-events: none; }
+    .barra span { position: absolute; inset: 0; z-index: 1; font: 400 12px/11px 'Jersey 15', monospace; text-align: center; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; }
     .barra.xp span { display: none; }
-    .selo-pontos { position: absolute; right: -8px; top: -8px; border: 0; border-radius: 12px; padding: 3px 8px; background: linear-gradient(#f4dc95, #b88c3a); color: #241a0c; font-weight: 800; font-size: 12px; cursor: pointer; animation: pulsar 1.6s infinite; }
-    @keyframes pulsar { 50% { box-shadow: 0 0 0 6px #f2c14e30; } }
-    .hud-mapa { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .moldura-mapa { padding: 4px; border-radius: 50%; }
-    #hud-minimapa { display: block; width: 96px; height: 96px; border-radius: 50%; image-rendering: pixelated; }
-    .hud-mapa .zona { text-align: center; text-shadow: 0 1px 2px #000; }
-    .hud-mapa .zona b { display: block; font-family: Cinzel, Georgia, serif; font-size: 11.5px; color: var(--ouro-claro); }
-    .hud-mapa .zona small { font-size: 10px; color: var(--suave); }
-    .hud-barra { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); padding: 5px; border-radius: 12px; }
-    .slots { display: flex; gap: 4px; }
-    .slot { position: relative; width: 44px; height: 44px; padding: 0; border: 1px solid var(--c); border-radius: 8px; background: #141110; cursor: pointer; box-shadow: inset 0 0 8px #000; }
-    .slot img { width: 40px; height: 40px; image-rendering: pixelated; display: block; margin: 1px; }
-    .slot kbd { position: absolute; left: 2px; top: 1px; font-size: 9px; color: #e8dcc0; text-shadow: 0 1px 1px #000; font-family: inherit; }
-    .slot.editar { border: 1px dashed var(--ouro-esc); color: var(--ouro); font-size: 20px; width: 30px; --c: var(--ouro-esc); }
-    .hud-menu { position: absolute; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); display: flex; flex-direction: column; gap: 6px; }
-    .hud-menu button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ouro-esc); background: linear-gradient(#3a3026, #1d1814); color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px #0008; padding: 0; }
-    .hud-menu button svg { width: 22px; height: 22px; fill: currentColor; }
-    .hud-menu button span { display: none; }
-    .hud-chat { position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); width: min(300px, 62vw); padding: 6px; display: none; flex-direction: column; gap: 4px; }
+    .bolsa-hud { font: 400 15px/1 'Jersey 15', monospace; color: #e8dcc0; display: flex; align-items: center; gap: 2px; }
+    .selo-pontos { position: absolute; right: -6px; top: -10px; border: 0; padding: 2px 7px; background: #f2c14e; color: #241a0c; font: 400 16px/18px 'Jersey 15', monospace; cursor: pointer; box-shadow: 0 0 0 2px #120c06; animation: pulsar 1.6s infinite; }
+    @keyframes pulsar { 50% { box-shadow: 0 0 0 2px #120c06, 0 0 0 6px #f2c14e40; } }
+
+    /* minimapa: canto de cima, à direita; tocar abre o mapa grande */
+    .hud-mapa { position: absolute; right: var(--seguro-d); top: var(--seguro-c); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+    .moldura-mapa { padding: 0; line-height: 0; }
+    #hud-minimapa { display: block; width: 84px; height: 84px; image-rendering: pixelated; }
+    .hud-mapa .zona { position: relative; min-width: 120px; text-align: center; padding: 3px 10px 4px; background: url(arte/logo/faixa.png?v=b6) center / 100% 100% no-repeat; image-rendering: pixelated; }
+    .hud-mapa .zona b { display: block; font: 400 15px/1 'Jersey 15', monospace; color: #2a180a; white-space: nowrap; }
+    .hud-mapa .zona small { display: none; }
+    .hud-mapa .dica-mapa { position: absolute; right: -2px; top: -4px; background: #c99a32; color: #1a1208; font: 400 13px/14px 'Jersey 15', monospace; padding: 0 3px; box-shadow: 0 0 0 1px #120c06; }
+
+    /* barra de habilidades: embaixo, no meio */
+    .hud-barra { position: absolute; left: 50%; transform: translateX(-50%); bottom: var(--seguro-b); padding: 0; }
+    .slots { display: flex; gap: 3px; }
+    .slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; cursor: pointer; border: 6px solid transparent; border-image: url(arte/ui/slot.png?v=b6) 3 fill / 6px stretch; image-rendering: pixelated; background: none; box-sizing: border-box; }
+    .slot::after { content: ''; position: absolute; inset: -2px; box-shadow: inset 0 -3px 0 var(--c); pointer-events: none; }
+    .slot img { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); image-rendering: pixelated; display: block; }
+    .slot kbd { position: absolute; left: -3px; top: -4px; z-index: 1; font: 400 13px/1 'Jersey 15', monospace; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000; }
+    .slot.editar { width: calc(var(--slot) * .62); color: var(--ouro-claro); font: 400 22px/1 'Jersey 15', monospace; --c: transparent; }
+
+    /* menu: botões de bronze */
+    .hud-menu { position: absolute; right: var(--seguro-d); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); display: flex; flex-direction: column; gap: 5px; }
+    .hud-menu button { width: var(--btn); height: var(--btn); border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b6) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
+      color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0; position: relative; filter: drop-shadow(0 2px 3px #000a); }
+    .hud-menu button:hover, .hud-menu button.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b6); }
+    .hud-menu button svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+    .hud-menu button span { display: none; font: 400 17px/1 'Jersey 15', monospace; }
+    #btn-chat.novo::after { content: ''; position: absolute; right: -4px; top: -4px; width: 8px; height: 8px; background: #f2c14e; box-shadow: 0 0 0 1px #120c06; }
+
+    /* chat: no celular abre pelo botão; no computador grande fica sempre aberto */
+    .hud-chat { position: absolute; left: var(--seguro-e); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); width: min(300px, calc(100vw - var(--btn) - 30px)); display: none; flex-direction: column; gap: 4px; box-sizing: border-box; }
     .hud-chat.aberto { display: flex; }
-    .hud-chat .mensagens { max-height: 120px; overflow-y: auto; font-size: 12.5px; line-height: 1.35; display: flex; flex-direction: column; gap: 2px; }
+    .hud-chat .mensagens { max-height: 110px; overflow-y: auto; font-size: 12.5px; line-height: 1.35; display: flex; flex-direction: column; gap: 2px; }
     .hud-chat .msg b { color: var(--ouro-claro); }
     .hud-chat .msg.minha b { color: #a8d0a0; }
-    .hud-chat input { width: 100%; box-sizing: border-box; background: #120f0c; border: 1px solid #4a3e2e; border-radius: 6px; color: var(--texto); padding: 8px; font-size: 16px; }
-    .hud-aviso { position: absolute; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); max-width: min(520px, 86vw); padding: 7px 14px; border-radius: 8px; background: #1d1814e6; border: 1px solid var(--ouro-esc); font-size: 13px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none !important; }
+    .hud-chat input { width: 100%; box-sizing: border-box; background: #0e0b09; border: 0; box-shadow: inset 0 0 0 1px #4a3e2e; color: var(--texto); padding: 7px 8px; font-size: 16px; outline: none; }
+    .hud-aviso { position: absolute; left: 50%; bottom: calc(var(--seguro-b) + var(--barra-h) + 10px); transform: translateX(-50%); max-width: min(460px, calc(100vw - 2 * var(--btn) - 40px)); padding: 6px 12px;
+      background: #1d1814f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #7a5f2e; font-size: 12.5px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
     .hud-aviso.visivel { opacity: 1; }
     #btn-chat.so-celular { display: flex; }
-    /* computador: mais espaço, chat sempre aberto, menu com nomes */
-    @media (min-width: 760px) {
-      .hud-retrato { min-width: 260px; padding: 8px 14px 8px 8px; }
-      .hud-retrato .rosto { width: 64px; height: 64px; background-position: -32px -38px; }
-      .linha-nome b { font-size: 16px; }
-      #hud-minimapa { width: 132px; height: 132px; }
-      .hud-mapa .zona b { font-size: 13px; }
-      .slot { width: 52px; height: 52px; }
-      .slot img { width: 48px; height: 48px; }
-      .hud-chat { display: flex; bottom: 12px; width: 320px; background: linear-gradient(180deg, #2e261ecc 0%, #1d1814cc 100%); }
-      .hud-chat .mensagens { max-height: 150px; }
+
+    /* celular deitado (pouca altura): menu em linha ao lado da barra, minimapa menor */
+    @media (max-height: 500px) and (orientation: landscape) {
+      :root { --slot: clamp(36px, calc((100vh - 40px) / 7), 44px); --btn: 38px; }
+      .hud-barra { left: calc(50% - var(--btn) * 2.5); }
+      .hud-menu { flex-direction: row; bottom: var(--seguro-b); }
+      .hud-chat { bottom: calc(var(--seguro-b) + var(--barra-h) + 6px); }
+      #hud-minimapa { width: 64px; height: 64px; }
+      .hud-retrato { width: 230px; }
+      .hud-retrato .moldura-rosto { width: 46px; height: 46px; } .hud-retrato .rosto { width: 42px; height: 42px; background-position: -31px -24px; }
+    }
+    /* tablet e computador */
+    @media (min-width: 760px) and (min-height: 501px) {
+      :root { --slot: 52px; --btn: 46px; }
+      .hud-retrato { width: 300px; }
+      .hud-retrato .moldura-rosto { width: 68px; height: 68px; } .hud-retrato .rosto { width: 64px; height: 64px; background-size: 128px 192px; background-position: -32px -26px; }
+      .linha-nome b { font-size: 24px; }
+      .barra { height: 13px; } .barra span { font-size: 13px; line-height: 13px; }
+      #hud-minimapa { width: 128px; height: 128px; }
+      .hud-mapa .zona b { font-size: 17px; }
+      .hud-menu { flex-direction: row; bottom: var(--seguro-b); }
+      .hud-menu button { width: auto; min-width: var(--btn); padding: 0 6px; }
+      .hud-menu button span { display: none; }
+      .hud-aviso { bottom: calc(var(--seguro-b) + var(--barra-h) + 12px); }
+    }
+    /* computador largo: chat sempre aberto à esquerda */
+    @media (min-width: 1180px) and (min-height: 501px) {
+      .hud-chat { display: flex; bottom: var(--seguro-b); width: 320px; }
+      .hud-chat .mensagens { max-height: 140px; }
       .hud-chat input { font-size: 13px; }
       #btn-chat.so-celular { display: none; }
-      .hud-menu { flex-direction: row; bottom: 12px; }
-      .hud-menu button { width: auto; height: 40px; border-radius: 8px; padding: 0 12px; gap: 6px; }
-      .hud-menu button span { display: inline; font-size: 13px; }
-      .hud-aviso { bottom: 84px; }
     }
-    @media (min-width: 760px) and (max-width: 1100px) { .hud-menu button span { display: none; } }
+    @media (min-width: 1400px) and (min-height: 501px) { .hud-menu button span { display: inline; } }
+    /* entre tablet e computador largo: menu só com ícones para caber ao lado da barra */
+    @media (min-width: 760px) and (max-width: 1179px) and (min-height: 501px) {
+      .hud-menu { flex-direction: column; bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); }
+      .hud-menu button span { display: none; }
+    }
+
+    /* ---------- Mapa grande ---------- */
+    #mapa-grande { position: fixed; inset: 0; z-index: 8; background: #0a0806d0; display: flex; align-items: center; justify-content: center; padding: var(--seguro-c) var(--seguro-d) var(--seguro-b) var(--seguro-e); box-sizing: border-box; }
+    #mapa-grande .janela { max-width: min(980px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 10px; }
+    #mapa-grande .cabeca { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+    #mapa-grande h2 { margin: 0; font: 400 26px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 2px 0 #000; }
+    #mapa-grande .fechar { background: none; border: 0; color: var(--ouro-claro); font: 400 28px/1 'Jersey 15', monospace; cursor: pointer; padding: 0 6px; }
+    #mapa-grande canvas.regiao { width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; display: block; box-shadow: 0 0 0 2px #120c06, 0 0 0 4px #7a5f2e; }
+    #mapa-grande .lado { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+    #mapa-grande .lado h3 { margin: 0 0 4px; font: 400 18px/1 'Jersey 15', monospace; color: var(--ouro-claro); }
+    #mapa-grande .mundo { position: relative; height: 150px; }
+    #mapa-grande .mundo .reg { position: absolute; transform: translate(-50%, -50%); padding: 4px 6px; font: 400 14px/1 'Jersey 15', monospace; background: #2a231c; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #4e3a1c; color: var(--suave); white-space: nowrap; }
+    #mapa-grande .mundo .reg.aqui { background: #c99a32; color: #1a1208; }
+    #mapa-grande .mundo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #mapa-grande .legenda { display: grid; grid-template-columns: 14px 1fr; gap: 4px 6px; align-items: center; color: var(--suave); }
+    #mapa-grande .legenda i { width: 10px; height: 10px; display: block; box-shadow: 0 0 0 1px #120c06; }
+    #mapa-grande .nota { color: var(--suave); font-size: 12px; margin: 0; }
+    @media (max-width: 700px), (max-height: 500px) {
+      #mapa-grande .janela { grid-template-columns: 1fr; }
+      #mapa-grande .lado { display: flex; }
+      #mapa-grande .mundo { height: 130px; }
+      #mapa-grande .mundo .reg { font-size: 12px; padding: 3px 4px; }
+      #mapa-grande .legenda { grid-template-columns: 14px 1fr 14px 1fr; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      #mapa-grande .janela { grid-template-columns: minmax(0, 1fr) 190px; }
+      #mapa-grande canvas.regiao { max-height: calc(100vh - 80px); width: auto; max-width: 100%; }
+      #mapa-grande .lado { display: flex; }
+      #mapa-grande .mundo { height: 110px; }
+    }
+
+    /* painéis laterais (personagem, ferraria, loja): no celular viram folha que ocupa a tela */
+    .painel-lateral { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b6) 6 fill / 12px stretch; image-rendering: pixelated; background: none !important; box-shadow: none !important; border-radius: 0 !important;
+      top: var(--seguro-c) !important; right: var(--seguro-d) !important; max-height: calc(100vh - var(--seguro-c) - var(--seguro-b)) !important; box-sizing: border-box; z-index: 9 !important; }
+    @media (max-width: 600px) { .painel-lateral { left: var(--seguro-e) !important; right: var(--seguro-d) !important; width: auto !important; } }
 
     /* ---------- Logo, fundo e lobby ---------- */
     #tela { background:
@@ -304,9 +382,47 @@
     .logo .brasao { display: block; width: 196px; height: 128px; margin: 0 auto -58px; image-rendering: pixelated; }
     .logo h1 { position: relative; background: linear-gradient(#fff3c4 0 34%, #f2c14e 34% 62%, #b9802c 62%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
       filter: drop-shadow(2px 0 0 #2a180a) drop-shadow(-2px 0 0 #2a180a) drop-shadow(0 2px 0 #2a180a) drop-shadow(0 -2px 0 #2a180a) drop-shadow(0 5px 0 #0d0703); font-size: 62px; }
-    .logo .faixa-logo { position: relative; width: 246px; height: 39px; margin: 4px auto 2px; background: url(arte/logo/faixa.png?v=b5) center / 246px 39px no-repeat; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; }
+    .logo .faixa-logo { position: relative; width: 246px; height: 39px; margin: 4px auto 2px; background: url(arte/logo/faixa.png?v=b6) center / 246px 39px no-repeat; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; }
     .logo .faixa-logo span { font: 700 11px system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #2a180a; margin-top: 1px; }
     .logo .gemas { display: none; }
+
+    /* ---------- Combate: mesmo visual do HUD e tamanhos que cabem em qualquer tela ---------- */
+    #ui-combate { --cslot: clamp(32px, calc((100vw - 52px) / 9), 50px); font-family: system-ui, sans-serif; }
+    #ui-combate .acoes { border: 10px solid transparent !important; border-image: url(arte/ui/moldura.png?v=b6) 6 fill / 10px stretch !important; image-rendering: pixelated; background: none !important; border-radius: 0 !important; padding: 0 !important; gap: 3px !important; }
+    #ui-combate .acoes button.hab.compacta, #ui-combate .acoes button.fim.redondo { width: var(--cslot) !important; height: var(--cslot) !important; }
+    #ui-combate .acoes button.hab.compacta { border: 5px solid transparent !important; border-image: url(arte/ui/slot.png?v=b6) 3 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+    #ui-combate .acoes button.hab.compacta::after { content: ''; position: absolute; inset: -1px; box-shadow: inset 0 -3px 0 var(--c); pointer-events: none; }
+    #ui-combate .acoes button.hab.compacta.ativa { outline: 2px solid #f2c14e; outline-offset: 1px; }
+    #ui-combate .acoes button.hab.compacta img { position: absolute; inset: -1px; width: calc(100% + 2px) !important; height: calc(100% + 2px) !important; margin: 0 !important; }
+    #ui-combate .acoes button.hab.compacta.pocao svg { position: absolute; inset: 0; margin: auto !important; width: 70%; height: 70%; }
+    #ui-combate .acoes button.fim.redondo { border: 5px solid transparent !important; border-image: url(arte/ui/botao.png?v=b6) 3 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; color: #ead39a !important; font-size: calc(var(--cslot) * .38) !important; }
+    #ui-combate .acoes button.hab.compacta kbd, #ui-combate .acoes button.hab.compacta .custo, #ui-combate .acoes button.hab.compacta .qtd { font-family: 'Jersey 15', monospace !important; font-weight: 400 !important; font-size: 14px !important; z-index: 1; }
+    #ui-combate .acoes button.hab.compacta .rec { font-family: 'Jersey 15', monospace; font-weight: 400; font-size: 24px; z-index: 2; }
+    #ui-combate .nome { font-family: 'Jersey 15', monospace !important; font-size: 20px !important; color: #ead39a; text-shadow: 0 2px 0 #000; letter-spacing: .03em; }
+    #ui-combate .barra { height: 11px !important; border-radius: 0 !important; background: #0e0b09 !important; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #3a2e22; position: relative; }
+    #ui-combate .barra i { background: linear-gradient(#ff7a62 0 30%, #d6402e 30% 70%, #8c2218 70%) !important; }
+    #ui-combate .barra.monstro i { background: linear-gradient(#e8e4dc 0 30%, #a8a296 30% 70%, #6c6964 70%) !important; }
+    #ui-combate .barra::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #0008 9px 10px); }
+    #ui-combate .centro strong { font-family: 'Jersey 15', monospace; font-weight: 400; font-size: 22px; color: #ead39a; text-shadow: 0 2px 0 #000; }
+    #ui-combate [data-relogio] { font-family: 'Jersey 15', monospace; font-size: 18px; }
+    #ui-combate .energia span { width: 11px !important; height: 11px !important; border-radius: 0 !important; transform: rotate(45deg); box-shadow: 0 0 0 1px #120c06; }
+    #ui-combate .energia em { font-family: 'Jersey 15', monospace; font-size: 16px !important; }
+    #ui-combate .base { padding: 6px var(--seguro-d, 8px) max(8px, env(safe-area-inset-bottom)) var(--seguro-e, 8px) !important; gap: 6px !important; }
+    #ui-combate .msg { font-size: 12px; text-align: center; margin: 0; }
+    @media (max-width: 420px) { #ui-combate .topo { padding: 6px 8px !important; gap: 6px !important; } #ui-combate .nome { font-size: 17px !important; } #ui-combate .centro { min-width: 70px !important; } }
+    @media (max-height: 500px) and (orientation: landscape) { #ui-combate .msg { display: none; } #ui-combate .base { flex-direction: row !important; justify-content: center; align-items: center !important; background: linear-gradient(#11111400, #111114d0 45%) !important; } #ui-combate .energia { flex-wrap: wrap; max-width: 104px; gap: 3px !important; justify-content: center; } #ui-combate .energia em { width: 100%; text-align: center; margin: 0 !important; } }
+
+    /* ---------- Telas de entrada em qualquer formato ---------- */
+    #tela { overflow-y: auto; align-items: safe center; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+    #tela > * { margin-block: auto; }
+    @media (max-height: 520px) {
+      .vitrine { display: none; }
+      .logo .brasao { width: 98px; height: 64px; margin-bottom: -26px; }
+      .logo h1 { font-size: 44px; }
+      .logo .faixa-logo { width: 196px; height: 31px; background-size: 196px 31px; }
+      .logo .faixa-logo span { font-size: 10px; }
+    }
+    @media (max-width: 380px) { .logo h1 { font-size: 50px; } .logo .brasao { width: 147px; height: 96px; margin-bottom: -42px; } }
   </style>
 </head>
 <body>
@@ -314,7 +430,7 @@
   <div id="tela"></div>
   <div id="botoes" class="hud">
     <div class="hud-retrato moldura">
-      <div class="rosto" id="hud-rosto"></div>
+      <div class="moldura-rosto"><div class="rosto" id="hud-rosto"></div></div>
       <div class="info">
         <div class="linha-nome"><b id="hud-nome"></b><span class="selo-nivel" id="hud-nivel">1</span></div>
         <small id="hud-classe" class="subtitulo"></small>
@@ -325,7 +441,7 @@
       <button class="selo-pontos" id="hud-pontos" hidden title="Pontos para distribuir"></button>
     </div>
     <div class="hud-mapa">
-      <div class="moldura moldura-mapa"><canvas id="hud-minimapa" width="132" height="132"></canvas></div>
+      <div class="moldura moldura-mapa" title="Abrir o mapa (M)"><canvas id="hud-minimapa" width="128" height="128"></canvas></div><span class="dica-mapa">M</span>
       <div class="zona"><b id="hud-zona">Clareira Cinzenta</b><small><span id="hud-online">1 online</span> · <span id="hud-coord"></span></small></div>
     </div>
     <div class="hud-chat moldura" id="hud-chat">
@@ -336,6 +452,7 @@
     <div class="hud-menu">
       <button id="btn-personagem" title="Personagem (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/></svg><span>Personagem</span></button>
       <button id="btn-habilidades" title="Habilidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Habilidades</span></button>
+      <button id="btn-mapa" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" opacity=".55"/><path d="M9 3v16l6 2V5z"/></svg><span>Mapa</span></button>
       <button id="btn-chat" class="so-celular" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
       <button id="sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9v18H6z"/><circle cx="12.5" cy="12" r="1.2" fill="#1b1814"/><path d="M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Sair</span></button>
     </div>
@@ -344,20 +461,20 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b5"></script>
-  <script src="src/regras.js?v=b5"></script>
-  <script src="src/boneco.js?v=b5"></script>
-  <script src="src/visual.js?v=b5"></script>
-  <script src="src/acoes.js?v=b5"></script>
-  <script src="src/servidor.js?v=b5"></script>
-  <script src="src/hud.js?v=b5"></script>
-  <script src="src/monstros-arte.js?v=b5"></script>
-  <script src="src/cenario-arte.js?v=b5"></script>
-  <script src="src/main.js?v=b5"></script>
-  <script src="src/combate.js?v=b5"></script>
-  <script src="src/personagem.js?v=b5"></script>
-  <script src="src/oficios.js?v=b5"></script>
-  <script src="src/rede.js?v=b5"></script>
-  <script src="src/conta.js?v=b5"></script>
+  <script src="src/mapa.js?v=b6"></script>
+  <script src="src/regras.js?v=b6"></script>
+  <script src="src/boneco.js?v=b6"></script>
+  <script src="src/visual.js?v=b6"></script>
+  <script src="src/acoes.js?v=b6"></script>
+  <script src="src/servidor.js?v=b6"></script>
+  <script src="src/hud.js?v=b6"></script>
+  <script src="src/monstros-arte.js?v=b6"></script>
+  <script src="src/cenario-arte.js?v=b6"></script>
+  <script src="src/main.js?v=b6"></script>
+  <script src="src/combate.js?v=b6"></script>
+  <script src="src/personagem.js?v=b6"></script>
+  <script src="src/oficios.js?v=b6"></script>
+  <script src="src/rede.js?v=b6"></script>
+  <script src="src/conta.js?v=b6"></script>
 </body>
 </html>

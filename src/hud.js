@@ -4,7 +4,10 @@
 const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
-  const COR_MINI = { 0: '#5d6a55', 1: '#8a8a8f', 2: '#2f4a33', 3: '#3b5c86', 4: '#c9a04a', 5: '#d8c070', 6: '#f2c14e' };
+  // cores do mapa por tipo de casa (iguais às do cenário)
+  const COR_MINI = { 0: '#68834a', 1: '#8d8a84', 2: '#3f6142', 3: '#3f6a8e', 4: '#c07a48', 5: '#c9c4bc', 6: '#f2c14e', 7: '#e2c77e' };
+  const CHAO_TEMA = { campo: '#68834a', bosque: '#566f3e', margem: '#8c8a5c', cripta: '#4a4752' };
+  const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : COR_MINI[t] || COR_MINI[0]);
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0;
 
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,7 +22,9 @@ const HUD = (() => {
     game.events.on('hud:zona', (nome) => { $('hud-zona').textContent = nome; aviso(nome, 1800); });
     $('btn-habilidades').onclick = () => { const c = cena(); if (c) { alternarPainelPersonagem(c); setTimeout(() => document.querySelector('#painel-personagem .kit')?.scrollIntoView({ block: 'start' }), 50); } };
     $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPersonagem(c); };
-    $('btn-chat').onclick = () => { $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
+    $('btn-chat').onclick = () => { $('btn-chat').classList.remove('novo'); $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
+    $('btn-mapa').onclick = alternarMapa;
+    document.querySelector('.hud-mapa').onclick = alternarMapa;
     $('hud-form-chat').onsubmit = (ev) => { ev.preventDefault(); enviarChat(); };
     clearInterval(timerMini);
     timerMini = setInterval(desenharMinimapa, 400);
@@ -75,7 +80,7 @@ const HUD = (() => {
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const x = c.pos.x + dx, y = c.pos.y + dy;
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
-      ctx.fillStyle = COR_MINI[c.mapa[y][x]] || COR_MINI[0];
+      ctx.fillStyle = corCasa(c, c.mapa[y][x]);
       ctx.fillRect((dx + R + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R) * t, Math.ceil(t), Math.ceil(t));
     }
     const ponto = (x, y, cor, r) => {
@@ -100,6 +105,7 @@ const HUD = (() => {
     while (box.children.length > 40) box.firstChild.remove();
     box.scrollTop = box.scrollHeight;
     $('hud-chat').classList.add('novo');
+    if (!msg.meu && getComputedStyle($('hud-chat')).display === 'none') $('btn-chat').classList.add('novo');
     setTimeout(() => $('hud-chat').classList.remove('novo'), 1500);
   }
   function enviarChat() {
@@ -114,5 +120,72 @@ const HUD = (() => {
     chat({ nome: personagem ? personagem.nome : 'Você', texto, meu: true });
   }
 
-  return { ligar, aviso, chat };
+  // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
+  const POS_MUNDO = { clareira: [27, 50], bosque: [73, 50], margem: [27, 86], cripta: [73, 14] };
+  const LIGACOES = [['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
+  let timerMapa = null;
+  function alternarMapa() {
+    if ($('mapa-grande')) { fecharMapa(); return; }
+    const c = cena(); if (!c || !c.mapa || c.emCombate) return;
+    const N = c.mapa.length, TW = 8, TH = 7;
+    const div = document.createElement('div');
+    div.id = 'mapa-grande';
+    const zonas = Object.keys(ZONAS);
+    div.innerHTML = `<div class="janela moldura">
+      <div class="cabeca"><h2>${escapar(ZONAS[c.zona].nome)}</h2><button class="fechar" aria-label="Fechar">×</button></div>
+      <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
+      <div class="lado">
+        <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
+          ${zonas.map((z) => `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`).join('')}</div></div>
+        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Bigorna</div>
+          <p class="nota">Toque num lugar do mapa para ir até lá.</p></div>
+      </div></div>`;
+    document.body.appendChild(div);
+    div.onclick = (ev) => { if (ev.target === div) fecharMapa(); };
+    div.querySelector('.fechar').onclick = fecharMapa;
+    const cv = div.querySelector('canvas.regiao');
+    cv.onclick = (ev) => {
+      const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * cv.width / r.width, py = (ev.clientY - r.top) * cv.height / r.height;
+      const y = Math.max(0, Math.min(N - 1, Math.floor(py / TH))), x = Math.max(0, Math.min(N - 1, Math.floor(px / TW - ((y & 1) ? 0.5 : 0))));
+      let alvo = { x, y };
+      if (BLOQUEIA.has(c.mapa[y][x])) alvo = hexVizinhos(alvo).find((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(c.mapa[v.y][v.x]));
+      if (!alvo) return;
+      fecharMapa();
+      c.alvoCombate = null; c.alvoInteracao = null;
+      c.irPara(alvo);
+    };
+    const desenhar = () => {
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0e0b09'; ctx.fillRect(0, 0, cv.width, cv.height);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        ctx.fillStyle = corCasa(c, c.mapa[y][x]);
+        ctx.fillRect(x * TW + ((y & 1) ? TW / 2 : 0), y * TH, TW, TH);
+      }
+      const centro = (x, y) => [x * TW + ((y & 1) ? TW / 2 : 0) + TW / 2, y * TH + TH / 2];
+      const ponto = (x, y, cor, r) => { const [px, py] = centro(x, y); ctx.fillStyle = '#120c06'; ctx.fillRect(px - r - 1, py - r - 1, 2 * r + 2, 2 * r + 2); ctx.fillStyle = cor; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); };
+      // saídas com o nome do destino
+      const feitos = new Set();
+      ctx.font = '16px "Jersey 15", monospace'; ctx.textAlign = 'center';
+      for (const p of c.portais || []) {
+        ponto(p.x, p.y, '#ffe7a0', 3);
+        if (feitos.has(p.para)) continue; feitos.add(p.para);
+        const [px, py] = centro(p.x, p.y), nome = (ZONAS[p.para] || {}).nome || '';
+        const tx = Math.max(60, Math.min(cv.width - 60, px)), ty = Math.max(16, Math.min(cv.height - 6, py + (py < 30 ? 18 : -8)));
+        ctx.fillStyle = '#120c06'; ctx.fillText(nome, tx + 1, ty + 1); ctx.fillStyle = '#ffe7a0'; ctx.fillText(nome, tx, ty);
+      }
+      if (c.vendedor) ponto(c.vendedor.x, c.vendedor.y, '#e2c77e', 3);
+      if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#c9c4bc', 3);
+      for (const m of c.monstros || []) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2);
+      if (c.outros) for (const o of c.outros.values()) ponto(o.pos.x, o.pos.y, '#f4efe6', 2);
+      const pisca = Math.floor(Date.now() / 400) % 2;
+      ponto(c.pos.x, c.pos.y, pisca ? '#f2c14e' : '#fff3c4', 4);
+    };
+    desenhar();
+    clearInterval(timerMapa);
+    timerMapa = setInterval(() => { if (!$('mapa-grande')) { clearInterval(timerMapa); return; } desenhar(); }, 400);
+    $('btn-mapa').classList.add('ativo');
+  }
+  function fecharMapa() { $('mapa-grande')?.remove(); clearInterval(timerMapa); $('btn-mapa')?.classList.remove('ativo'); }
+
+  return { ligar, aviso, chat, alternarMapa, fecharMapa };
 })();
