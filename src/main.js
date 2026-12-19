@@ -108,8 +108,8 @@ class CenaMundo extends Phaser.Scene {
     for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b7`);
     // cenário no estilo dos personagens (arte/cenario.js)
     // cada peça tem a versão com cor (cidades) e a cinza (o mundo desbotado)
-    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b12`);
-    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua', 'trigo', 'calcario', 'neve', 'gelo', 'tabuas', 'musgo', 'pantano', 'ardosia']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b12`);
+    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b13`);
+    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua', 'trigo', 'calcario', 'neve', 'gelo', 'tabuas', 'musgo', 'pantano', 'ardosia']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b13`);
   }
 
   create() {
@@ -142,25 +142,8 @@ class CenaMundo extends Phaser.Scene {
 
   // Todas as formas são desenhadas por código (arte provisória).
   criarTexturas() {
+    if (this.textures.exists('passo')) return; // já feitas (a cena reinicia a cada região)
     const g = this.add.graphics();
-    const losango = (cor, borda, nome) => {
-      g.clear();
-      g.fillStyle(cor, 1);
-      g.lineStyle(1, borda, 1);
-      const pts = pontosHex(TILE_W / 2, TILE_H / 2, 0.5);
-      g.fillPoints(pts, true);
-      g.strokePoints(pts, true);
-      g.generateTexture(nome, TILE_W, TILE_H);
-    };
-    losango(0x6b6b70, 0x5a5a5f, 'chao_a');
-    losango(0x737378, 0x5a5a5f, 'chao_b');
-    losango(0x4a4f57, 0x3f444b, 'agua');
-    losango(0x5c605a, 0x4c4f4a, 'bosque_a');
-    losango(0x62665f, 0x4c4f4a, 'bosque_b');
-    losango(0x6c727c, 0x5a606a, 'margem_a');
-    losango(0x747a84, 0x5a606a, 'margem_b');
-    losango(0x3f3d46, 0x302e36, 'cripta_a');
-    losango(0x45434c, 0x302e36, 'cripta_b');
     // parede da cripta: bloco de pedra com topo e duas faces
     {
       const PT = (x, y) => new Phaser.Geom.Point(x, y), H = 34;
@@ -186,91 +169,6 @@ class CenaMundo extends Phaser.Scene {
 
     const P = (x, y) => new Phaser.Geom.Point(x, y);
 
-    // Proporções: personagem ~44 px, pedra ~26 px, árvore ~120 a 135 px.
-
-    // Pedra grande: rocha irregular baixa
-    g.clear();
-    g.fillStyle(0x000000, 0.22);
-    g.fillEllipse(26, 30, 44, 12);
-    g.fillStyle(0x6e6e74, 1);
-    g.fillPoints([P(6, 28), P(4, 18), P(12, 8), P(26, 4), P(40, 8), P(48, 18), P(46, 28)], true);
-    g.fillStyle(0x8c8c92, 1);
-    g.fillPoints([P(10, 16), P(14, 9), P(26, 5), P(38, 9), P(42, 16), P(28, 19)], true);
-    g.generateTexture('pedra_a', 52, 36);
-
-    // Pedras pequenas agrupadas
-    g.clear();
-    g.fillStyle(0x000000, 0.22);
-    g.fillEllipse(24, 26, 40, 10);
-    g.fillStyle(0x6e6e74, 1);
-    g.fillPoints([P(6, 25), P(6, 16), P(14, 10), P(24, 13), P(24, 25)], true);
-    g.fillPoints([P(22, 26), P(24, 18), P(32, 14), P(42, 18), P(42, 26)], true);
-    g.fillStyle(0x8c8c92, 1);
-    g.fillPoints([P(8, 16), P(14, 11), P(22, 14), P(15, 17)], true);
-    g.fillPoints([P(26, 18), P(32, 15), P(40, 18), P(33, 20)], true);
-    g.generateTexture('pedra_b', 48, 32);
-
-    // Árvore de copa redonda
-    g.clear();
-    g.fillStyle(0x000000, 0.22);
-    g.fillEllipse(40, 118, 44, 14);
-    g.fillStyle(0x4a4a4e, 1);
-    g.fillRect(36, 78, 9, 40);
-    g.fillStyle(0x55595a, 1);
-    g.fillCircle(24, 66, 20); g.fillCircle(56, 66, 20); g.fillCircle(40, 72, 22);
-    g.fillStyle(0x616566, 1);
-    g.fillCircle(40, 48, 28);
-    g.fillStyle(0x6e7273, 1);
-    g.fillCircle(34, 34, 18); g.fillCircle(50, 42, 14);
-    g.generateTexture('arvore_a', 80, 126);
-
-    // Pinheiro alto
-    g.clear();
-    g.fillStyle(0x000000, 0.22);
-    g.fillEllipse(32, 132, 36, 12);
-    g.fillStyle(0x4a4a4e, 1);
-    g.fillRect(28, 104, 8, 28);
-    g.fillStyle(0x525655, 1);
-    g.fillTriangle(32, 50, 2, 112, 62, 112);
-    g.fillStyle(0x5d6160, 1);
-    g.fillTriangle(32, 24, 8, 80, 56, 80);
-    g.fillStyle(0x6a6e6d, 1);
-    g.fillTriangle(32, 2, 14, 50, 50, 50);
-    g.generateTexture('arvore_b', 64, 140);
-
-    // Tufo de grama (só decoração, não bloqueia)
-    g.clear();
-    g.fillStyle(0x7e7e83, 1);
-    g.fillTriangle(2, 10, 4, 0, 7, 10);
-    g.fillTriangle(6, 10, 9, 1, 11, 10);
-    g.fillTriangle(10, 10, 13, 3, 15, 10);
-    g.generateTexture('grama', 16, 10);
-
-    // Desbotado: criatura cinza e translúcida, sem cor como o mundo
-    g.clear();
-    g.fillStyle(0x000000, 0.25);
-    g.fillEllipse(18, 34, 26, 8);
-    g.fillStyle(0xbdbdc4, 0.85);
-    g.fillEllipse(18, 22, 28, 24);
-    g.fillTriangle(4, 24, 10, 34, 14, 24);
-    g.fillTriangle(22, 24, 26, 34, 32, 24);
-    g.fillStyle(0x2a2a2e, 1);
-    g.fillCircle(12, 19, 3); g.fillCircle(24, 19, 3);
-    g.generateTexture('desbotado', 36, 38);
-
-    // Borrão: mancha escura e alongada que cospe à distância
-    g.clear();
-    g.fillStyle(0x000000, 0.25);
-    g.fillEllipse(18, 40, 24, 8);
-    g.fillStyle(0x6a6a72, 0.9);
-    g.fillEllipse(18, 26, 22, 28);
-    g.fillCircle(18, 12, 9);
-    g.fillStyle(0xe8e8ee, 1);
-    g.fillCircle(14, 11, 2.5); g.fillCircle(22, 11, 2.5);
-    g.fillStyle(0x2a2a2e, 1);
-    g.fillEllipse(18, 19, 8, 4);
-    g.generateTexture('borrao', 36, 44);
-
     // Realces da arena de combate
     // destaque: preenchimento leve e borda forte (aparece em chão claro e escuro)
     const realce = (nome, cor, alfa, borda) => {
@@ -283,21 +181,6 @@ class CenaMundo extends Phaser.Scene {
     realce('realce_mov', 0xbfe8a0, 0.28, 0x3f8a2e);
     realce('realce_alcance', 0xffb070, 0.3, 0xc0601a);
     realce('realce_alvo', 0xff4040, 0.5, 0x9a1010);
-
-    // Jogadores: sombra + corpo + cabeça, uma cor por classe.
-    // São as únicas coisas coloridas do mundo.
-    for (const [classe, cores] of Object.entries(CORES_CLASSE)) {
-      g.clear();
-      g.fillStyle(0x000000, 0.28);
-      g.fillEllipse(16, 40, 22, 8);
-      g.fillStyle(cores.corpo, 1);
-      g.fillRoundedRect(7, 14, 18, 24, 6);
-      g.fillStyle(0xe8c9a0, 1);
-      g.fillCircle(16, 9, 7.5);
-      g.fillStyle(cores.cinto, 1);
-      g.fillRect(7, 27, 18, 3);
-      g.generateTexture('jogador_' + classe, 32, 44);
-    }
 
     // Marcadores
     g.clear();
@@ -880,6 +763,10 @@ function iniciarJogo(personagem, rede) {
     window.jogo.canvas.style.width = w + 'px';
     window.jogo.canvas.style.height = h + 'px';
     window.jogo.scale.updateBounds();
+    // o canvas tem a resolução real da tela, mas o CSS tem o tamanho da janela: o toque/mouse precisa
+    // ser convertido pela razão entre os dois (sem isto, no celular o toque caía no lugar errado)
+    const sm = window.jogo.scale;
+    sm.displayScale.set(sm.baseSize.width / sm.canvasBounds.width, sm.baseSize.height / sm.canvasBounds.height);
     // girou a tela ou mudou o tamanho: o mapa volta ao zoom certo (se o jogador não escolheu outro)
     const m = window.jogo.scene.getScene('mundo');
     if (m && m.cameras && m.cameras.main && !m.zoomManual && !m.emCombate) m.cameras.main.setZoom(zoomDoMundo());

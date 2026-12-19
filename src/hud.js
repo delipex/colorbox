@@ -39,7 +39,7 @@ const HUD = (() => {
     $('hud-nivel').textContent = p.nivel;
     $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
-    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b12)`;
+    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b13)`;
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
     $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;
     $('hud-vida').style.width = '100%';

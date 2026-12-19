@@ -4,46 +4,8 @@
 const TEMPO_MINERAR_MS = 1400;
 
 Object.assign(CenaMundo.prototype, {
-  criarTexturasOficios() {
-    if (this.textures.exists('veio_ferro')) return;
-    const g = this.add.graphics();
-    const P = (x, y) => new Phaser.Geom.Point(x, y);
-    const rocha = (nome, pintas, corPinta) => {
-      g.clear();
-      g.fillStyle(0x000000, 0.22); g.fillEllipse(26, 32, 44, 12);
-      g.fillStyle(0x606066, 1);
-      g.fillPoints([P(6, 30), P(4, 18), P(14, 6), P(28, 2), P(42, 8), P(48, 20), P(46, 30)], true);
-      g.fillStyle(0x7a7a80, 1);
-      g.fillPoints([P(10, 16), P(16, 8), P(28, 4), P(38, 10), P(40, 16), P(26, 20)], true);
-      if (pintas) { g.fillStyle(corPinta, 1); for (const [x, y, r] of pintas) g.fillCircle(x, y, r); }
-      g.generateTexture(nome, 52, 38);
-    };
-    rocha('veio_ferro', [[16, 14, 2.5], [30, 10, 2], [36, 22, 2.5], [22, 24, 2]], 0xd8d8de);
-    rocha('veio_cobre', [[16, 14, 3], [30, 10, 2.5], [36, 22, 3], [22, 24, 2.5]], 0xb07a52);
-    rocha('veio_vazio', null);
-    // Cristal: as únicas pedras com cor no mundo cinza
-    g.clear();
-    g.fillStyle(0x000000, 0.22); g.fillEllipse(26, 40, 44, 12);
-    g.fillStyle(0x606066, 1);
-    g.fillPoints([P(6, 38), P(6, 28), P(16, 22), P(36, 22), P(46, 28), P(46, 38)], true);
-    const cristais = [[14, 0xc8323c], [22, 0xe6c840], [30, 0x3a5fc0], [38, 0x8a4fb0]];
-    cristais.forEach(([x, cor], i) => {
-      g.fillStyle(cor, 1);
-      g.fillTriangle(x - 4, 30, x, 4 + (i % 2) * 8, x + 4, 30);
-    });
-    g.generateTexture('veio_cristal', 52, 46);
-    // Bigorna
-    g.clear();
-    g.fillStyle(0x000000, 0.25); g.fillEllipse(26, 40, 40, 10);
-    g.fillStyle(0x3c3c42, 1);
-    g.fillRect(18, 24, 16, 14);
-    g.fillStyle(0x55555c, 1);
-    g.fillPoints([P(6, 12), P(44, 12), P(48, 18), P(40, 24), P(12, 24), P(4, 18)], true);
-    g.fillStyle(0x7a7a82, 1);
-    g.fillRect(10, 12, 32, 3);
-    g.generateTexture('bigorna', 52, 44);
-    g.destroy();
-  },
+  // veios e bigorna agora são imagens de arte/cenario (não há mais nada a desenhar aqui)
+  criarTexturasOficios() {},
 
   criarObjetos() {
     this.criarTexturasOficios();
