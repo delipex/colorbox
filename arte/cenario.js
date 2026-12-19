@@ -118,7 +118,7 @@ const PECAS = {
 
 function desenharPeca(nome, yaw = Math.PI / 4) {
   const cfg = PECAS[nome];
-  const dim = { W: 160, H: 200, ESC: B.DIM.ESC, CY: 180, alvo: v(0, 0, 0), sombra: cfg.sombra };
+  const dim = { W: 160, H: 200, ESC: B.DIM.ESC, CY: 180, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
   const img = B.render(cfg.f(), yaw, dim);
   let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
   img.px.forEach((p, i) => { if (!p) return; const x = i % img.w, y = Math.floor(i / img.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });

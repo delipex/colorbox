@@ -105,10 +105,10 @@ class CenaMundo extends Phaser.Scene {
   constructor() { super('mundo'); }
 
   preload() {
-    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b6`);
+    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b7`);
     // cenário no estilo dos personagens (arte/cenario.js)
-    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) this.load.image('c_' + nome, `arte/cenario/${nome}.png?v=b6`);
-    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua']) for (let i = 0; i < 3; i++) this.load.image(`c_chao_${tema}_${i}`, `arte/cenario/chao_${tema}_${i}.png?v=b6`);
+    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) this.load.image('c_' + nome, `arte/cenario/${nome}.png?v=b7`);
+    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua']) for (let i = 0; i < 3; i++) this.load.image(`c_chao_${tema}_${i}`, `arte/cenario/chao_${tema}_${i}.png?v=b7`);
   }
 
   create() {
@@ -364,8 +364,8 @@ class CenaMundo extends Phaser.Scene {
     if (!this.jogador) return;
     this.andarPeloTeclado();
     // Nomes acompanham os personagens
-    this.meuNome.setPosition(this.jogador.x, this.jogador.y - 46);
-    for (const o of this.outros.values()) o.nome.setPosition(o.sprite.x, o.sprite.y - 46);
+    this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
+    for (const o of this.outros.values()) o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
 
     const jx = this.jogador.x, jy = this.jogador.y, jd = this.jogador.depth;
     for (const a of this.arvores) {

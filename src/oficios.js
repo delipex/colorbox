@@ -68,7 +68,7 @@ Object.assign(CenaMundo.prototype, {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'vendedor', 'aureo', 'SE', { sexo: 'f', pele: '#cf9f78', cabelo: { estilo: 'coque', cor: '#bdb8b0' } })
           .setDepth(prof(x, y) + 0.5);
         this.vendedor = { x, y, sprite };
-        this.add.text(p.x, p.y - 74, 'Mercadora Ilsa', {
+        this.add.text(p.x, p.y - 100, 'Mercadora Ilsa', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }

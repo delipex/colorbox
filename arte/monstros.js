@@ -142,7 +142,7 @@ const MONSTROS = {
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
 function desenhar(tipo) {
   const cfg = MONSTROS[tipo];
-  const dim = { W: 140, H: 170, ESC: B.DIM.ESC, CY: 150, alvo: v(0, 0, 0), sombra: cfg.sombra };
+  const dim = { W: 160, H: 190, ESC: B.DIM.ESC, CY: 170, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
   const img = B.espelhar(B.render(cfg.f(), Math.PI / 4, dim));
   let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
   img.px.forEach((p, i) => { if (!p) return; const x = i % img.w, y = Math.floor(i / img.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });

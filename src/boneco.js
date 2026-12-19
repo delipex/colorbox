@@ -76,6 +76,8 @@ const BONECO = (() => {
     return {
       pele: material(pele),
       olho: material('#1c1622', { luz: '#1c1622', sombra: '#1c1622' }),
+      brilhoOlho: emissivo('#f4f0ea'),
+      sobrancelha: material(mix(cabelo, '#140e0a', 0.45), { luz: mix(cabelo, '#140e0a', 0.35) }),
       cabelo: material(cabelo),
       pano: material(C.pano),
       panoEsc: material(mix(C.pano, '#1a1820', 0.45)),
@@ -123,18 +125,27 @@ const BONECO = (() => {
   };
 
   // ---------- corpo-base (y para cima, z para a frente, x = lado esquerdo do personagem) ----------
+  let CABECA = false; // peças da cabeça (diminuem no refino, para proporção mais adulta)
   function cena() {
     const S = [];
-    const add_ = (grupo, mat, f, fixo = false) => S.push({ grupo, mat, f, fixo });
+    const add_ = (grupo, mat, f, fixo = false) => S.push({ grupo, mat, f, fixo, cabeca: CABECA });
     return { S, add_ };
   }
   function corpo(M, o, { add_ }) {
+    CABECA = true;
     add_('pele', M.pele, p => sdEllipsoid(p, v(0, 37, 0.2), v(5.1, 5.3, 4.9)));
     add_('pele', M.pele, p => sdEllipsoid(p, v(0, 34.2, 1.1), v(3.3, 2.8, 3.4)));
+    CABECA = false;
     add_('pele', M.pele, p => sdRoundCone(p, v(0, 30, -0.2), v(0, 33, 0), 1.25, 1.15));
+    CABECA = true;
     if (!o.semOrelhas) for (const s of [-1, 1]) add_('pele', M.pele, p => sdRoundCone(p, v(s * 4.7, 36.4, -0.2), v(s * 6.8, 38.9, -1.6), 0.95, 0.2));
     for (const s of [-1, 1]) add_('olho', M.olho, p => sdEllipsoid(p, v(s * 1.95, 36.5, 4.75), o.feminino ? v(0.66, 1.15, 0.45) : v(0.62, 1.05, 0.45)));
     const F = o.feminino;
+    if (o.rosto) for (const s of [-1, 1]) {
+      add_('olho', M.brilhoOlho, p => sdEllipsoid(p, v(s * 1.7, 36.95, 5.05), v(0.24, 0.26, 0.2)));
+      add_('x', M.sobrancelha, caixa(v(s * 1.15, 38.15 + (F ? 0.15 : 0), 4.75), v(s * 2.75, 38.45 + (F ? 0.25 : 0), 4.35), 0.2, 0.22, 0.08, [0, 1, 0]));
+    }
+    CABECA = false;
     add_('x', M.pano, p => sdEllipsoid(p, v(0, 27, 0.15), F ? v(3.8, 4.0, 2.8) : v(4.4, 4.0, 3.0)));
     if (F) add_('x', M.pano, p => sdEllipsoid(p, v(0, 27.2, 1.5), v(3.4, 1.9, 2.2)));
     add_('x', M.panoEsc, p => sdEllipsoid(p, v(0, 23.2, 0), F ? v(2.6, 2.6, 2.0) : v(3.3, 2.6, 2.35)));
@@ -148,7 +159,10 @@ const BONECO = (() => {
         add_('x', M.calca, p => sdRoundCone(p, v(s * 1.9, 19, 0), joelho, 1.8, 1.28), true);
         add_('x', M.calca, p => sdRoundCone(p, joelho, tornozelo, 1.28, 1.02), true);
       }
-      add_('x', M.couro, p => sdRoundBox(p, v(s * 2.4, 2.3 + e, 0.9 + f), v(1.35, 1.95, 2.35), 0.85), true);
+      if (REFINO.ligado) {
+        add_('x', M.couro, p => sdRoundCone(p, v(s * 2.35, 1.6 + e, 0.2 + f), v(s * 2.35, 4.6 + e, f), 1.25, 1.15), true);
+        add_('x', M.couro, p => sdEllipsoid(p, v(s * 2.35, 1.05 + e, 1.35 + f), v(1.2, 1.0, 1.95)), true);
+      } else add_('x', M.couro, p => sdRoundBox(p, v(s * 2.4, 2.3 + e, 0.9 + f), v(1.35, 1.95, 2.35), 0.85), true);
     }
     for (const B of [o.bracoD || POSES_D.baixo, o.bracoE || POSES_E.livre]) {
       add_('x', M.pano, p => sdRoundCone(p, B.ombro, B.cotovelo, 1.22, 0.98));
@@ -382,13 +396,19 @@ const BONECO = (() => {
     botas: {
       botasCouro: { nome: 'Botas de couro', nivel: 'comum', f: (a, M) => {
         for (const s of [-1, 1]) {
-          a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.42, 2.35 + e, 0.95 + f), v(1.45, 2.05, 2.45), 0.85)), true);
+          if (REFINO.ligado) {
+            a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * 2.38, 1.6 + e, 0.2 + f), v(s * 2.38, 5.6 + e, f), 1.4, 1.3)), true);
+            a('x', M.couro, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.38, 1.1 + e, 1.4 + f), v(1.3, 1.05, 2.05))), true);
+          } else a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.42, 2.35 + e, 0.95 + f), v(1.45, 2.05, 2.45), 0.85)), true);
           a('x', M.couro, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.38, 6.4 + e, f), v(1.85, 0.8, 1.8))), true);
         }
       } },
       botasFerro: { nome: 'Botas de ferro', nivel: 'comum', f: (a, M) => {
         for (const s of [-1, 1]) {
-          a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.45, 2.4 + e, 0.95 + f), v(1.55, 2.15, 2.5), 0.9)), true);
+          if (REFINO.ligado) {
+            a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * 2.4, 1.6 + e, 0.2 + f), v(s * 2.4, 5.4 + e, f), 1.5, 1.4)), true);
+            a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.4, 1.1 + e, 1.45 + f), v(1.4, 1.1, 2.1))), true);
+          } else a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.45, 2.4 + e, 0.95 + f), v(1.55, 2.15, 2.5), 0.9)), true);
           a('x', M.metal, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.4, 5.9 + e, f), v(2.0, 0.85, 1.95))), true);
         }
       } },
@@ -428,9 +448,21 @@ const BONECO = (() => {
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
     const bracoD = POSES_D[arma?.pose || 'baixo'];
     const bracoE = POSES_E[sec?.pose || arma?.poseE || 'livre'];
-    corpo(M, { feminino: sexo === 'f', bracoD, bracoE, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
+    corpo(M, { rosto: REFINO.ligado, feminino: sexo === 'f', bracoD, bracoE, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
+    CABECA = true;
     if (!escondidos.has('cabelo')) (CABELOS[cabelo.estilo] || CABELOS.curto)(add_, M);
-    for (const it of itens) it.f(add_, materiais(it.cor, cabelo.cor, pele));
+    CABECA = false;
+    for (const it of itens) { CABECA = it.espaco === 'elmo'; it.f(add_, materiais(it.cor, cabelo.cor, pele)); }
+    CABECA = false;
+    // refino: cabeça 16% menor e corpo 7% mais alto (proporção mais adulta)
+    if (REFINO.ligado) {
+      const kh = 0.84, sy = 1.07, pc = [0, 32.4, 0.3];
+      for (const s of c.S) {
+        const f0 = s.f;
+        const f1 = s.cabeca ? (p) => f0([pc[0] + (p[0] - pc[0]) / kh, pc[1] + (p[1] - pc[1]) / kh, pc[2] + (p[2] - pc[2]) / kh]) * kh : f0;
+        s.f = (p) => f1([p[0], p[1] / sy, p[2]]);
+      }
+    }
     return c.S;
   }
 
@@ -469,7 +501,11 @@ const BONECO = (() => {
   const INCL = 30 * Math.PI / 180, SI = Math.sin(INCL), CO = Math.cos(INCL);
   const PARA_CAM = v(0, SI, CO), DIR = v(1, 0, 0), CIMA = v(0, CO, -SI);
   const LUZ = norm(add(add(mul(DIR, -0.55), mul(CIMA, 0.72)), mul(PARA_CAM, 0.5)));
-  const DIM = { W: 64, H: 96, ESC: 0.62, CY: 58 };
+  // REFINO: mais pixels por boneco (ESC menor), pontilhado, contorno seletivo e rosto com sobrancelha
+  const REFINO = { ligado: true };
+  const DIM_BASE = { W: 64, H: 96, ESC: 0.62, CY: 58 };
+  const DIM_REFINO = { W: 86, H: 130, ESC: 0.46, CY: 78, refino: true };
+  const DIM = { ...DIM_REFINO };
   const CIL = { R: 15, Y0: -1, Y1: 56 }; // cilindro que envolve o boneco (pula raios vazios)
   const rgb = c => hex(c);
 
@@ -508,7 +544,8 @@ const BONECO = (() => {
       else {
         const n = mundo(normal(S, local(hit.p), lista));
         const dif = dot(n, LUZ);
-        cor = dif > 0.62 ? hit.mat.luz : dif > 0.22 ? hit.mat.base : dif > -0.18 ? mix(hit.mat.base, hit.mat.sombra, 0.55) : hit.mat.sombra;
+        const d2 = dim.refino ? dif + (((px + py) & 1) ? 0.035 : -0.035) : dif;
+        cor = d2 > 0.62 ? hit.mat.luz : d2 > 0.22 ? hit.mat.base : d2 > -0.18 ? mix(hit.mat.base, hit.mat.sombra, 0.55) : hit.mat.sombra;
         if (hit.mat.brilho && dot(n, norm(add(LUZ, PARA_CAM))) > 0.95) cor = hit.mat.brilho;
       }
       buf[py * W + px] = { cor, mat: hit.mat, t: hit.t };
@@ -536,8 +573,9 @@ const BONECO = (() => {
       let cor = c.cor;
       if (!c.mat.emissivo) {
         const viz = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
-        if (viz.some(n => !n)) cor = c.mat.linha;
-        else if (viz.some(n => n.t > c.t + 2.2)) cor = mix(c.mat.linha, c.mat.sombra, 0.4);
+        if (viz.some(n => !n)) cor = dim.refino && (!viz[0] || !viz[2]) && viz[1] && viz[3] ? mix(c.mat.sombra, c.mat.linha, 0.45) : c.mat.linha;
+        else if (viz.some(n => n.t > c.t + (dim.refino ? 1.6 : 2.2))) cor = mix(c.mat.linha, c.mat.sombra, dim.refino ? 0.2 : 0.4);
+        else if (dim.refino && [viz[1], viz[3]].some(n => n && n.mat !== c.mat && !n.mat.emissivo && n.mat.base !== c.mat.base)) cor = mix(cor, c.mat.linha, 0.5);
       }
       out[y * W + x] = [...rgb(cor), 255];
     }
@@ -580,7 +618,7 @@ const BONECO = (() => {
   const CORES_CABELO = ['#241b17', '#4a3426', '#7a3f24', '#b0743a', '#d8bf86', '#bdb8b0', '#e9e5dd'];
   const ESTILOS_CABELO = { curto: 'Curto', espetado: 'Espetado', rabo: 'Rabo de cavalo', longo: 'Longo', coque: 'Coque' };
   const FORMAS = { v, add, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, gume, casca, cena, material, emissivo };
-  return { FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
+  return { REFINO, DIM_BASE, DIM_REFINO, FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
 })();
 
 if (typeof module !== 'undefined') module.exports = BONECO;

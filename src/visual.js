@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b6');
+      worker = new Worker('src/boneco-worker.js?v=b7');
       worker.onmessage = (ev) => { const r = espera.get(ev.data.id); espera.delete(ev.data.id); if (r) r(ev.data); };
     } catch (e) { worker = null; }
     return worker;
