@@ -21,8 +21,24 @@ Object.assign(CenaMundo.prototype, {
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
         this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
-        this.add.text(p.x, p.y - 44, 'Bigorna', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e0e0e6', stroke: '#111114', strokeThickness: 3,
+        this.add.text(p.x, p.y - 44, 'Ferreiro (Bigorna)', {
+          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+      }
+      if (t === T.ESCULTOR) {
+        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'escultor', 'anil', 'SE', { sexo: 'm', pele: '#c79772', cabelo: { estilo: 'curto', cor: '#6b4a32' } })
+          .setDepth(prof(x, y) + 0.5);
+        this.escultor = { x, y, sprite };
+        this.add.text(p.x, p.y - 100, 'Escultor Gael', {
+          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+      }
+      if (t === T.ARTESA) {
+        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'artesa', 'violeta', 'SW', { sexo: 'f', pele: '#d9b08c', cabelo: { estilo: 'longo', cor: '#7d3a58' } })
+          .setDepth(prof(x, y) + 0.5);
+        this.artesa = { x, y, sprite };
+        this.add.text(p.x, p.y - 100, 'Artesã Lira (Leves)', {
+          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }
       if (t === T.VENDEDOR) {
@@ -39,6 +55,8 @@ Object.assign(CenaMundo.prototype, {
 
   objetoEm(x, y) {
     if (this.bigorna && this.bigorna.x === x && this.bigorna.y === y) return { tipo: 'bigorna', x, y };
+    if (this.escultor && this.escultor.x === x && this.escultor.y === y) return { tipo: 'escultor', x, y };
+    if (this.artesa && this.artesa.x === x && this.artesa.y === y) return { tipo: 'artesa', x, y };
     if (this.vendedor && this.vendedor.x === x && this.vendedor.y === y) return { tipo: 'vendedor', x, y };
     const v = this.veios?.find((o) => o.x === x && o.y === y);
     return v ? { tipo: 'veio', x, y, veio: v } : null;
@@ -62,7 +80,9 @@ Object.assign(CenaMundo.prototype, {
     const obj = this.alvoInteracao;
     this.alvoInteracao = null;
     if (!obj || hexDist(obj, this.pos) !== 1) return;
-    if (obj.tipo === 'bigorna') abrirFerraria(this);
+    if (obj.tipo === 'bigorna') abrirOficina(this, 'ferreiro');
+    else if (obj.tipo === 'escultor') abrirOficina(this, 'escultor');
+    else if (obj.tipo === 'artesa') abrirOficina(this, 'alfaiate');
     else if (obj.tipo === 'vendedor') abrirLoja(this);
     else if (obj.tipo === 'veio') this.minerarVeio(obj.veio);
   },
@@ -99,7 +119,33 @@ Object.assign(CenaMundo.prototype, {
   },
 });
 
-// ---------- Ferraria (painel HTML) ----------
+// ---------- Ícones de equipamentos (compartilhado entre oficinas e bolsa) ----------
+const COR_ICONE = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#b892e8', neutro: '#c9c4bc' };
+
+function corItemHex(obj) {
+  const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
+  const cor = (obj && obj.visual && obj.visual.cor) || (obj && obj.cor) || (rec && rec.visual && rec.visual.cor) || (rec && rec.cor) || 'neutro';
+  return COR_ICONE[cor] || '#c9c4bc';
+}
+
+function iconeEquipamentoHtml(obj) {
+  const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
+  const vis = (obj && obj.visual) || (rec && rec.visual);
+  const cor = corItemHex(obj);
+  if (vis && vis.id) {
+    return `<span class="icone-equip" style="--c:${cor}"><img src="arte/equip/item-${vis.id}.png" alt=""></span>`;
+  }
+  const slot = (obj && obj.slot) || (rec && rec.slot);
+  if (slot === 'anel') {
+    return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6.5" fill="none" stroke="#d8c39a" stroke-width="2.6"/><polygon points="12,3 15.5,7.5 12,10.5 8.5,7.5" fill="${cor}" stroke="#1c1610" stroke-width="1"/></svg></span>`;
+  }
+  if (slot === 'amuleto') {
+    return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 Q12 11 17 4" fill="none" stroke="#d8c39a" stroke-width="2"/><polygon points="12,9 17,15 12,21 7,15" fill="${cor}" stroke="#d8c39a" stroke-width="1.6"/></svg></span>`;
+  }
+  return `<span class="icone-equip vazio" style="--c:#5a4f40"></span>`;
+}
+
+// ---------- Oficinas (Ferreiro, Escultor, Alfaiate) ----------
 
 function textoCusto(p, custo) {
   return Object.entries(custo).map(([m, q]) => {
@@ -122,6 +168,7 @@ function textoFaixa(r) {
 // Loja da Mercadora Ilsa: compra poções e materiais
 function abrirLoja(cena) {
   document.getElementById('painel-personagem')?.remove();
+  document.getElementById('painel-bolsa')?.remove();
   document.getElementById('painel-ferraria')?.remove();
   document.getElementById('painel-loja')?.remove();
   const painel = document.createElement('div');
@@ -157,9 +204,14 @@ function abrirLoja(cena) {
   desenhar();
 }
 
-function abrirFerraria(cena) {
+function abrirFerraria(cena) { abrirOficina(cena, 'ferreiro'); }
+
+function abrirOficina(cena, oficina = 'ferreiro') {
   document.getElementById('painel-personagem')?.remove();
+  document.getElementById('painel-bolsa')?.remove();
+  document.getElementById('painel-loja')?.remove();
   document.getElementById('painel-ferraria')?.remove();
+  const info = REGRAS.OFICINAS[oficina] || REGRAS.OFICINAS.ferreiro;
   const painel = document.createElement('div');
   painel.id = 'painel-ferraria';
   painel.className = 'painel-lateral';
@@ -168,36 +220,51 @@ function abrirFerraria(cena) {
 
   const desenhar = () => {
     const p = cena.personagem;
-    const f = p.profissoes.ferreiro;
-    const receitas = Object.entries(REGRAS.RECEITAS).filter(([, r]) => !r.oculta && (!r.classe || r.classe === p.classe)).map(([id, r]) => {
-      const erro = REGRAS.podeForjar(p, id);
-      const bloqueada = f.nivel < r.nivel;
-      return `<div class="receita ${bloqueada ? 'bloqueada' : ''}">
-        <div><b>${r.nome}</b> <small>${REGRAS.SLOTS[r.slot]} · Ferreiro ${r.nivel}</small></div>
-        <small>${textoFaixa(r)}</small>
-        <small class="custo">${textoCusto(p, r.custo)}</small>
-        <button data-forjar="${id}" ${erro ? 'disabled' : ''}>Forjar</button>
-      </div>`;
-    }).join('');
-    const itens = p.inventario.itens.map((it) => {
+    const pr = p.profissoes[oficina] || { nivel: 1, xp: 0 };
+    const receitas = Object.entries(REGRAS.RECEITAS)
+      .filter(([, r]) => !r.oculta && (r.oficina || 'ferreiro') === oficina && (!r.classe || r.classe === p.classe))
+      .sort((a, b) => a[1].nivel - b[1].nivel || a[1].slot.localeCompare(b[1].slot))
+      .map(([id, r]) => {
+        const erro = REGRAS.podeForjar(p, id);
+        const bloqueada = pr.nivel < r.nivel;
+        return `<div class="receita com-icone ${bloqueada ? 'bloqueada' : ''}">
+          ${iconeEquipamentoHtml(r)}
+          <div class="receita-corpo">
+            <div><b>${r.nome}</b> <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small></div>
+            <small>${textoFaixa(r)}</small>
+            <small class="custo">${textoCusto(p, r.custo)}</small>
+            <button data-forjar="${id}" ${erro ? 'disabled' : ''}>${info.verbo}</button>
+          </div>
+        </div>`;
+      }).join('');
+
+    const itensDaOficina = p.inventario.itens.filter((it) => {
+      const rec = REGRAS.RECEITAS[it.receita];
+      return (it.oficina || (rec && rec.oficina) || 'ferreiro') === oficina;
+    });
+    const itens = itensDaOficina.map((it) => {
       const max = (it.aprimoramento || 0) >= REGRAS.APRIMORAMENTO_MAX;
       const custo = max ? null : REGRAS.custoAprimorar(it);
-      return `<div class="receita">
-        <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b> <small>${REGRAS.SLOTS[it.slot]}</small></div>
-        <small>${REGRAS.descreverItem(it)}</small>
-        ${max ? '<small>Aprimoramento máximo.</small>' : `<small class="custo">${textoCusto(p, custo)}</small>`}
-        <button data-aprimorar="${it.id}" ${max || !REGRAS.temMateriais(p, custo || {}) ? 'disabled' : ''}>Aprimorar</button>
+      return `<div class="receita com-icone">
+        ${iconeEquipamentoHtml(it)}
+        <div class="receita-corpo">
+          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b> <small>${REGRAS.SLOTS[it.slot]}</small></div>
+          <small>${REGRAS.descreverItem(it)}</small>
+          ${max ? '<small>Aprimoramento máximo.</small>' : `<small class="custo">${textoCusto(p, custo)}</small>`}
+          <button data-aprimorar="${it.id}" ${max || !REGRAS.temMateriais(p, custo || {}) ? 'disabled' : ''}>Aprimorar</button>
+        </div>
       </div>`;
-    }).join('') || '<p class="nota">Você ainda não tem itens. Forje o primeiro acima.</p>';
+    }).join('') || `<p class="nota">Nenhum item desta oficina ainda. Produza o primeiro acima.</p>`;
 
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2>Bigorna</h2><small>Ferreiro nível ${f.nivel} · ${f.xp}/${REGRAS.xpProfissao(f.nivel)} XP</small></div>
+        <div><h2>${info.npc}</h2><small>${info.nome} nível ${pr.nivel} · ${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
+      <p class="nota">${info.desc}</p>
       <p class="msg-painel">${msg}</p>
-      <h3>Forjar</h3>
-      <p class="nota">Os atributos são sorteados dentro da faixa. Itens forjados vão para o inventário (P).</p>
+      <h3>${info.verbo}</h3>
+      <p class="nota">Os atributos são sorteados dentro da faixa. Itens produzidos vão para a bolsa (B).</p>
       <div class="receitas">${receitas}</div>
       <h3>Aprimorar</h3>
       <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +3.</p>
@@ -210,8 +277,10 @@ function abrirFerraria(cena) {
       if (resp.erro) msg = resp.erro;
       else {
         const r = resp.resposta;
-        msg = `Forjou ${r.item.nome}: ${REGRAS.descreverItem(r.item)}. +${r.xp} XP de Ferreiro`
-          + (r.subiu ? `. Ferreiro subiu para o nível ${cena.personagem.profissoes.ferreiro.nivel}!` : '.');
+        const profNome = REGRAS.OFICINAS[r.profissao || oficina]?.nome || info.nome;
+        const nvNovo = cena.personagem.profissoes[r.profissao || oficina]?.nivel || 1;
+        msg = `Produziu ${r.item.nome}: ${REGRAS.descreverItem(r.item)}. +${r.xp} XP de ${profNome}`
+          + (r.subiu ? `. ${profNome} subiu para o nível ${nvNovo}!` : '.');
         cena.salvarProgresso();
       }
       desenhar();

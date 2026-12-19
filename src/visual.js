@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b16');
+      worker = new Worker('src/boneco-worker.js?v=b17');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -69,8 +69,13 @@ const VISUAL = (() => {
   function corPrincipal(p) {
     try { return REGRAS.atributos(p).primaria || 'neutro'; } catch (e) { return 'neutro'; }
   }
-  // aparência escolhida na criação: { sexo, pele, cabelo: { estilo, cor } }
-  const textoAp = (ap) => (ap ? [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : ''].join('_').replace(/[^a-z0-9_]/gi, '') : '');
+  // aparência escolhida na criação + equipamentos visíveis: { sexo, pele, cabelo, equip }
+  const SLOTS_VISUAIS = ['elmo', 'peitoral', 'capa', 'botas', 'arma', 'secundaria'];
+  const textoAp = (ap) => {
+    if (!ap) return '';
+    const eq = ap.equip ? SLOTS_VISUAIS.map((s) => (ap.equip[s] ? `${s}${ap.equip[s].id}${ap.equip[s].cor || ''}` : '')).filter(Boolean).join('-') : '';
+    return [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : '', eq].join('_').replace(/[^a-z0-9_-]/gi, '');
+  };
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
   // garante a textura e as animações de uma combinação classe + cor
@@ -153,12 +158,21 @@ const VISUAL = (() => {
       aplicar(s);
     });
   }
-  // aparência completa de um personagem: corpo, pele e cabelo escolhidos + a arma equipada
+  // aparência completa de um personagem: corpo, pele, cabelo e todos os equipamentos visíveis
+  const MAPA_SLOT_BONECO = { elmo: 'elmo', armadura: 'peitoral', capa: 'capa', botas: 'botas', arma: 'arma', secundaria: 'secundaria' };
   function aparenciaDe(p) {
     const ap = { ...(p.aparencia || {}) };
-    const id = p.equipados && p.equipados.arma;
-    const item = id && p.inventario && (p.inventario.itens || []).find((i) => i.id === id);
-    if (item && item.visual) ap.arma = item.visual;
+    const equip = {};
+    const itens = (p.inventario && p.inventario.itens) || [];
+    for (const [slotJogo, slotBoneco] of Object.entries(MAPA_SLOT_BONECO)) {
+      const id = p.equipados && p.equipados[slotJogo];
+      if (!id) continue;
+      const item = itens.find((i) => i.id === id);
+      const vis = item && (item.visual || (typeof REGRAS !== 'undefined' && REGRAS.RECEITAS[item.receita]?.visual));
+      if (vis) equip[slotBoneco] = { id: vis.id, cor: vis.cor };
+    }
+    if (Object.keys(equip).length) ap.equip = equip;
+    if (equip.arma) ap.arma = equip.arma;
     return Object.keys(ap).length ? ap : null;
   }
 

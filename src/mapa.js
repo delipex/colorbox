@@ -5,8 +5,8 @@
 const MAP_SIZE = 56;        // mapa de 56 x 56 casas
 
 // Tipos de casa
-const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7, CASA: 8 };
-const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR, T.CASA]);
+const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7, CASA: 8, ESCULTOR: 9, ARTESA: 10 };
+const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR, T.CASA, T.ESCULTOR, T.ARTESA]);
 
 // Gerador aleatório com semente: o mapa sai sempre igual.
 function mulberry32(seed) {
@@ -135,7 +135,7 @@ function abrirCaminho(mapa, de, para) {
   for (let i = 0; i < 400 && (x !== para.x || y !== para.y); i++) {
     for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) {
       const cx = x + dx, cy = y + dy;
-      if (dentroDoMapa(cx, cy) && mapa[cy][cx] !== T.SAIDA && mapa[cy][cx] !== T.BIGORNA) mapa[cy][cx] = T.CHAO;
+      if (dentroDoMapa(cx, cy) && ![T.SAIDA, T.BIGORNA, T.VENDEDOR, T.ESCULTOR, T.ARTESA].includes(mapa[cy][cx])) mapa[cy][cx] = T.CHAO;
     }
     if (x !== para.x && (y === para.y || i % 2)) x += Math.sign(para.x - x); else y += Math.sign(para.y - y);
   }
@@ -189,8 +189,12 @@ function gerarCampo(cfg) {
   }
   // Área inicial livre
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (!longeDoInicio(x, y, 2.5)) mapa[y][x] = T.CHAO;
-  if (cfg.bigorna) mapa[centro - 2][centro + 2] = T.BIGORNA;
-  if (cfg.bigorna) mapa[centro + 2][centro - 3] = T.VENDEDOR;
+  if (cfg.bigorna) {
+    mapa[centro - 2][centro + 2] = T.BIGORNA;
+    mapa[centro - 2][centro - 2] = T.ESCULTOR;
+    mapa[centro + 2][centro + 2] = T.ARTESA;
+    mapa[centro + 2][centro - 3] = T.VENDEDOR;
+  }
   return mapa;
 }
 
@@ -246,7 +250,11 @@ function gerarCidade(cfg) {
     mapa[y][x] = T.VEIO; veios++;
   }
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (dist(x, y) < 3.2) mapa[y][x] = T.CHAO;
-  if (cfg.bigorna) mapa[c - 2][c + 2] = T.BIGORNA;
+  if (cfg.bigorna) {
+    mapa[c - 2][c + 2] = T.BIGORNA;
+    mapa[c - 2][c - 2] = T.ESCULTOR;
+    mapa[c + 2][c + 2] = T.ARTESA;
+  }
   // templo no fim da avenida, ao norte da praça
   if (cfg.templo) { mapa[c - 6][c] = T.CASA; mapa[c - 6][c - 1] = T.CASA; mapa[c - 6][c + 1] = T.CASA; }
   return mapa;

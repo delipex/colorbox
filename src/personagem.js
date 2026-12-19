@@ -5,6 +5,8 @@ function corCss(n) { return '#' + n.toString(16).padStart(6, '0'); }
 
 function alternarPainelPersonagem(cena) {
   document.getElementById('painel-ferraria')?.remove();
+  document.getElementById('painel-bolsa')?.remove();
+  document.getElementById('painel-loja')?.remove();
   const existente = document.getElementById('painel-personagem');
   if (existente) { existente.remove(); return; }
   if (cena.emCombate) return;
@@ -49,23 +51,7 @@ function alternarPainelPersonagem(cena) {
         <input type="checkbox" data-ativa="${id}" ${ativas.includes(id) ? 'checked' : ''} ${tem ? '' : 'disabled'}>
         ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small><small>${tem ? `${h.custo} energia${h.recarga ? ` · recarga ${h.recarga}` : ''}` : `aprende no nível ${nv}`}</small><em>${h.desc}</em></span></label>`;
     }).join('');
-    const inv = p.inventario;
-    const slots = Object.entries(REGRAS.SLOTS).map(([slot, nomeSlot]) => {
-      const item = inv.itens.find((i) => i.id === p.equipados[slot]);
-      return `<div class="linha"><div class="txt"><small>${nomeSlot}</small>
-        <b>${item ? item.nome + (item.aprimoramento ? ' +' + item.aprimoramento : '') : 'vazio'}</b>
-        ${item ? `<small>${REGRAS.descreverItem(item)}</small>` : ''}</div>
-        ${item ? `<button data-tirar="${slot}">Tirar</button>` : ''}</div>`;
-    }).join('');
-    const equipados = new Set(Object.values(p.equipados));
-    const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => `<div class="linha">
-        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>
-        <small>${REGRAS.SLOTS[it.slot]} · ${REGRAS.descreverItem(it)}</small></div>
-        <div class="acoes-item"><button data-equipar="${it.id}">Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div>
-      </div>`).join('') || '<p class="nota">Nenhum item guardado. Forje na bigorna da cidade.</p>';
-    const mats = Object.entries(inv.materiais).filter(([, q]) => q > 0)
-      .map(([m, q]) => `<span>${q}x ${REGRAS.MATERIAIS[m].nome}</span>`).join('') || '<span>nenhum</span>';
-    const prof = (id, nome) => { const pr = p.profissoes[id]; return `<div class="linha"><div class="txt"><b>${nome} · nível ${pr.nivel}</b><small>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div></div>`; };
+    const prof = (id, nome) => { const pr = p.profissoes[id] || { nivel: 1, xp: 0 }; return `<div class="linha"><div class="txt"><b>${nome} · nível ${pr.nivel}</b><small>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div></div>`; };
 
     let notaMatiz = 'Cada ponto deixa as habilidades dessa cor 2% mais fortes. Até 2 cores; vizinhas no círculo dão +5% a mais nas duas.';
     if (usadas.length === 2) {
@@ -100,8 +86,8 @@ function alternarPainelPersonagem(cena) {
       <h3>Equipamento e bolsa</h3>
       <button class="abrir-bolsa">Abrir a bolsa (B)</button>
       <h3>Profissões</h3>
-      <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}</div>
-      <p class="nota">Minere os veios clicando neles. Forje na bigorna, perto do centro.</p>
+      <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}${prof('escultor', 'Escultor')}${prof('alfaiate', 'Alfaiate (Leves)')}</div>
+      <p class="nota">Minere os veios clicando neles. Produza itens no Ferreiro, no Escultor Gael ou na Artesã Lira, na praça.</p>
       `;
     painel.querySelector('h2').textContent = p.nome;
 
@@ -160,36 +146,65 @@ function alternarBolsa(cena) {
   painel.className = 'painel-lateral';
   document.body.appendChild(painel);
 
+  const ANGULOS = [0, 0.78, Math.PI, -0.78];
+  let idxAng = 0;
+
   const desenhar = () => {
     const p = cena.personagem, inv = p.inventario;
     const equipados = new Set(Object.values(p.equipados || {}));
-    const slots = Object.entries(REGRAS.SLOTS).map(([slot, nomeSlot]) => {
+    const cor = VISUAL.corPrincipal(p);
+    const ap = VISUAL.aparenciaDe(p);
+    const imgBoneco = VISUAL.imagemURL(p.classe, cor, ap, ANGULOS[idxAng]);
+
+    const desenharSlot = (slot) => {
+      const nomeSlot = REGRAS.SLOTS[slot];
       const item = inv.itens.find((i) => i.id === p.equipados[slot]);
-      const cor = item && item.visual ? (REGRAS.INFO_MATIZ[item.visual.cor] ? '#' + REGRAS.INFO_MATIZ[item.visual.cor].cor.toString(16).padStart(6, '0') : '#c9c4bc') : '#5a4f40';
-      return `<div class="vaga-equip ${item ? '' : 'vazia'}" style="--c:${cor}"><small>${nomeSlot}</small>
-        <b>${item ? item.nome + (item.aprimoramento ? ' +' + item.aprimoramento : '') : 'vazio'}</b>
-        ${item ? `<small>${REGRAS.descreverItem(item)}</small><button data-tirar="${slot}">Tirar</button>` : '<small>forje na bigorna</small>'}</div>`;
-    }).join('');
+      const corBorda = item ? corItemHex(item) : '#4a3f31';
+      return `<div class="vaga-equip ${item ? '' : 'vazia'}" style="--c:${corBorda}">
+        <div class="vaga-topo">
+          ${item ? iconeEquipamentoHtml(item) : `<span class="icone-equip vazio" title="${nomeSlot}"></span>`}
+          <div class="vaga-txt">
+            <small>${nomeSlot}</small>
+            <b>${item ? item.nome + (item.aprimoramento ? ' +' + item.aprimoramento : '') : 'vazio'}</b>
+          </div>
+        </div>
+        ${item ? `<small class="vaga-stats">${REGRAS.descreverItem(item)}</small><button data-tirar="${slot}">Tirar</button>` : ''}
+      </div>`;
+    };
+
+    const colEsq = ['elmo', 'armadura', 'capa', 'botas'].map(desenharSlot).join('');
+    const colDir = ['arma', 'secundaria', 'anel', 'amuleto'].map(desenharSlot).join('');
+
     const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => {
       const outra = it.classe && it.classe !== p.classe;
-      return `<div class="linha"><div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>
-        <small>${REGRAS.SLOTS[it.slot]} · ${REGRAS.descreverItem(it)}${outra ? ' · de outra classe' : ''}</small></div>
+      return `<div class="linha com-icone">
+        ${iconeEquipamentoHtml(it)}
+        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>
+        <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${outra ? ' · de outra classe' : ''}</small></div>
         <div class="acoes-item"><button data-equipar="${it.id}" ${outra ? 'disabled' : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
-    }).join('') || '<p class="nota">Nada guardado. As armas da sua classe são forjadas na bigorna de qualquer cidade.</p>';
+    }).join('') || '<p class="nota">Nada guardado. Produza equipamentos no Ferreiro, Escultor ou Artesã Lira.</p>';
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
         <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
     painel.innerHTML = `
-      <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções de vida</small></div></div>
-      <h3>Equipado</h3>
-      <div class="vagas-equip">${slots}</div>
+      <h3>Equipamento</h3>
+      <div class="equip-boneco">
+        <div class="col-slots">${colEsq}</div>
+        <div class="boneco-previa">
+          <img src="${imgBoneco}" alt="${p.nome}">
+          <button class="girar-boneco" type="button" title="Girar personagem">↻ Girar</button>
+        </div>
+        <div class="col-slots">${colDir}</div>
+      </div>
       <h3>Mochila</h3>
       <div class="lista">${mochila}</div>
       <h3>Materiais</h3>
       <div class="grade-mats">${mats}</div>
-      <p class="nota">Venda materiais e compre poções com a Mercadora Ilsa, na Clareira. Os materiais das cidades fazem as armas da sua classe na bigorna.</p>`;
+      <p class="nota">Ferreiro (armas de metal e armaduras pesadas), Escultor Gael (madeira, orbes, anéis e amuletos) e Artesã Lira (itens leves) ficam na praça.</p>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelector('.girar-boneco').onclick = () => { idxAng = (idxAng + 1) % ANGULOS.length; desenhar(); };
     const pedir = async (acao, dados) => {
       painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
       const r = await SERVIDOR.acao(cena, acao, dados);

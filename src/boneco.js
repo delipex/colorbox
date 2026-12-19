@@ -431,13 +431,21 @@ const BONECO = (() => {
     atirador: { cabelo: { estilo: 'rabo', cor: '#8a3c22' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga', arma: 'arco', secundaria: 'aljava' } },
     tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { peitoral: 'mantoMago', arma: 'cajado', secundaria: 'orbe' } },
     vendedor: { cabelo: { estilo: 'coque', cor: '#bdb8b0' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga' } },
+    escultor: { cabelo: { estilo: 'curto', cor: '#6b4a32' }, equip: { botas: 'botasCouro', peitoral: 'gibao', arma: 'cajado', secundaria: 'grimorio' } },
+    artesa:   { cabelo: { estilo: 'longo', cor: '#7d3a58' }, equip: { botas: 'botasCouro', peitoral: 'mantoMago', capa: 'mantoPele', elmo: 'coroaAlada' } },
   };
   // visual de um personagem: classe + cor principal (pode ser 'neutro')
-  // aparencia: { sexo: 'm' | 'f', pele: '#hex', cabelo: { estilo, cor } } (opcional)
+  // aparencia: { sexo: 'm' | 'f', pele: '#hex', cabelo: { estilo, cor }, equip: { espaco: { id, cor } } } (opcional)
   function visualDaClasse(classe, cor, aparencia) {
     const k = KITS[classe] || KITS.guardiao, ap = aparencia || {};
     const equip = Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }]));
     if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor };
+    if (ap.equip) {
+      for (const [esp, v] of Object.entries(ap.equip)) {
+        if (v && ITENS[esp] && ITENS[esp][v.id]) equip[esp] = { id: v.id, cor: v.cor || cor };
+      }
+    }
+    if (equip.arma && ITENS.arma[equip.arma.id]?.duasMaos) delete equip.secundaria;
     return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip };
   }
 
