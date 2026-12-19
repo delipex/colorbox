@@ -103,7 +103,7 @@ const ZONAS = {
   margem: { nome: 'Margem Anil', tema: 'margem', semente: 7171, lagos: 10, florestas: 4,
     monstros: { semente: 8383, qtd: 14, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
     veios: { semente: 9191, qtd: 40, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
-    saidas: [{ lado: 'norte', para: 'clareira' }] },
+    saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: as únicas partes do mundo que ainda têm cor
   brasaforte: { nome: 'Brasaforte', tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true,
     monstros: { semente: 4343, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'salamandra' : 'cao_brasa' },
@@ -113,6 +113,10 @@ const ZONAS = {
     monstros: { semente: 5353, qtd: 14, longe: 14, tipos: (d, r) => r < 0.55 ? 'mariposa' : 'sentinela' },
     veios: { semente: 5555, qtd: 24, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }] },
+  marefunda: { nome: 'Maré Funda', tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 2, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
+    monstros: { semente: 6363, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'caranguejo' : 'espirito' },
+    veios: { semente: 6565, qtd: 24, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
+    saidas: [{ lado: 'norte', para: 'margem' }] },
   cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true,
     monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 6, tipos: () => 'cristal' } },
 };
@@ -211,7 +215,12 @@ function gerarCidade(cfg) {
       if (Math.hypot(x - cx, y - cy) < raio * (1 + 0.3 * Math.sin(ang * 3 + i))) mapa[y][x] = T.AGUA;
     }
   }
-  // rochas e árvores queimadas
+  // mar ao sul: gelo que ninguém atravessa, com a costa recortada
+  if (cfg.mar) for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+    const costa = MAP_SIZE - 13 + Math.round(2 * Math.sin(x * 0.45) + Math.sin(x * 1.3));
+    if (y >= costa) mapa[y][x] = T.AGUA;
+  }
+  // rochas e árvores
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
     if (mapa[y][x] !== T.CHAO || dist(x, y) < 14.5) continue;
     const r = rnd();
@@ -384,9 +393,9 @@ const REGRAS = (() => {
   const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR || t === CASA;
 
   // ---------- Moedas, mercadora e poção ----------
-  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9], mariposa: [4, 7], sentinela: [8, 12] };
+  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9], mariposa: [4, 7], sentinela: [8, 12], caranguejo: [6, 9], espirito: [5, 8] };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
-  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2 }; // a mercadora compra
+  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2, sal: 4, perola: 5, quitina: 2 }; // a mercadora compra
   const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
@@ -734,6 +743,10 @@ const REGRAS = (() => {
                  ataque: { nome: 'Pó ofuscante', custo: 4, alcance: [2, 4], visao: true, dano: [7, 10] } },
     sentinela: { nome: 'Sentinela de pedra', nivel: 5, vida: 96, energia: 8, xp: 55, cor: 'aureo',
                  ataque: { nome: 'Golpe de pedra', custo: 3, alcance: [1, 1], dano: [10, 14] } },
+    caranguejo: { nome: 'Caranguejo de geada', nivel: 4, vida: 84, energia: 8, xp: 44, cor: 'anil',
+                 ataque: { nome: 'Pinça gelada', custo: 3, alcance: [1, 1], dano: [9, 13] } },
+    espirito:  { nome: 'Espírito da maré', nivel: 3, vida: 54, energia: 8, xp: 34, cor: 'anil',
+                 ataque: { nome: 'Jato de maré', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] } },
     arauto:    { nome: 'Arauto Desbotado', nivel: 9, vida: 260, energia: 9, xp: 420, chefe: true,
                  ataque: { nome: 'Lamento cinza', custo: 3, alcance: [1, 2], dano: [13, 18] } },
   };
@@ -839,6 +852,9 @@ const REGRAS = (() => {
     ambar:   { nome: 'Âmbar' },
     po_luz:  { nome: 'Pó de luz' },
     lasca:   { nome: 'Lasca de arenito' },
+    sal:     { nome: 'Sal de geada' },
+    perola:  { nome: 'Pérola' },
+    quitina: { nome: 'Casca de geada' },
   };
 
   // nivel = nível de Minerador necessário
@@ -848,6 +864,7 @@ const REGRAS = (() => {
     cristal: { nome: 'Veio de cristal', material: 'cristal', qtd: [1, 1], nivel: 8, xp: 30 },
     rubro:   { nome: 'Veio rubro',      material: 'rubro',   qtd: [1, 2], nivel: 2, xp: 14 },
     ambar:   { nome: 'Veio de âmbar',   material: 'ambar',   qtd: [1, 2], nivel: 2, xp: 14 },
+    sal:     { nome: 'Veio de sal',     material: 'sal',     qtd: [1, 2], nivel: 2, xp: 14 },
   };
 
   const DROPS = {
@@ -858,6 +875,8 @@ const REGRAS = (() => {
     cao_brasa: [{ material: 'carvao', qtd: [1, 2], chance: 1 }, { material: 'escama', qtd: [1, 1], chance: 0.4 }],
     mariposa:  [{ material: 'po_luz', qtd: [1, 2], chance: 1 }],
     sentinela: [{ material: 'lasca', qtd: [1, 3], chance: 1 }, { material: 'ambar', qtd: [1, 1], chance: 0.4 }],
+    caranguejo: [{ material: 'quitina', qtd: [1, 3], chance: 1 }, { material: 'perola', qtd: [1, 1], chance: 0.25 }],
+    espirito:  [{ material: 'perola', qtd: [1, 1], chance: 0.7 }, { material: 'sal', qtd: [1, 1], chance: 0.4 }],
     arauto:    [{ material: 'po', qtd: [4, 6], chance: 1 }, { material: 'tinta', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.8 }],
   };
 

@@ -23,6 +23,9 @@ const M = {
   paredeSol: mat('#e6dcc4'), telhaSol: mat('#c89a3a'), telhaSolEsc: mat('#a87a28'), coluna: mat('#efe6d0'), cupula: mat('#d8b04a', { brilho: '#fff3c4' }),
   sol: emissivo('#ffd870'), arenito: mat('#c8b48a'), arenitoEsc: mat('#a8946a'), folhaOuro: mat('#c8a03a'), folhaOuroClara: mat('#e2c45a'), folhaOuroEsc: mat('#9a7a2a'),
   ambar: emissivo('#f0a830'), trigo: mat('#d8bc6a'), trigoEsc: mat('#b0924a'), portaSol: mat('#5a4a30'), janelaSol: mat('#4a6a9a'),
+  // Maré Funda (Anil)
+  madeiraMar: mat('#4a5a6a'), madeiraMarEsc: mat('#34404c'), telhaMar: mat('#3a4e6e'), neve: mat('#eef2f6', { luz: '#ffffff' }), gelo: mat('#a8d0e8', { brilho: '#f4fbff' }),
+  geloEsc: mat('#7aa8c8'), farolBranco: mat('#e8eaee'), farolAzul: mat('#2e4e80'), luzFarol: emissivo('#fff0b0'), sal: emissivo('#d8f0ff'), pinhoNeve: mat('#2f4a44'),
 };
 
 // árvore de copa redonda
@@ -96,7 +99,7 @@ function veio(tipo) {
   add_('pele', M.pedraEsc, p => elip(p, v(2.4, 6, -1.2), v(3.8, 3.4, 3.4)));
   const mm = M[tipo] || M.ferro;
   for (const [x, y, z, r] of [[-2.4, 6.2, 3.4, 1.5], [2.6, 8.2, 1.6, 1.3], [4.2, 4.4, 3.2, 1.2], [-4.6, 3.4, 2.4, 1.1]]) {
-    if (tipo === 'cristal' || tipo === 'ambar') add_('x', mm, p => cone(p, v(x, y - 1.4, z), v(x * 1.15, y + 2.4, z * 1.1), r * 0.9, 0.2));
+    if (tipo === 'cristal' || tipo === 'ambar' || tipo === 'sal') add_('x', mm, p => cone(p, v(x, y - 1.4, z), v(x * 1.15, y + 2.4, z * 1.1), r * 0.9, 0.2));
     else add_('x', mm, p => elip(p, v(x, y, z), v(r, r * 0.9, r * 0.7)));
   }
   S.raio = 11; S.alto = 14;
@@ -197,6 +200,55 @@ function tufoTrigo() {
   return S;
 }
 
+// casa de Maré Funda: madeira azulada, telhado de ardósia com neve e janelas quentes
+function casaMar(alta) {
+  const { S, add_ } = cena();
+  const h = alta ? 22 : 16, l = alta ? 10 : 12, pr = alta ? 10 : 9, topo = h + (alta ? 11 : 11);
+  add_('x', M.madeiraMar, p => caixaR(p, v(0, h / 2, 0), v(l, h / 2, pr), 0.3));
+  for (let y = 3; y < h; y += 3) add_('x', M.madeiraMarEsc, p => caixaR(p, v(0, y, pr + 0.05), v(l, 0.18, 0.2), 0.05));
+  add_('x', M.porta, p => caixaR(p, v(alta ? 0 : -4, 4.2, pr + 0.3), v(2.2, 4.2, 0.4), 0.3));
+  for (const [x, y] of alta ? [[-5, 11], [5, 11], [-5, 17], [5, 17]] : [[4.5, 8.5]]) add_('x', M.janela, p => caixaR(p, v(x, y, pr + 0.2), v(1.3, 1.6, 0.3), 0.15));
+  add_('x', M.telhaMar, telhado(h - 0.5, topo, l + 2, pr + 2));
+  add_('x', M.neve, p => Math.max(telhado(h + 3, topo + 0.6, l + 2.2, pr + 2.2)(p), p[1] - topo - 1));
+  add_('x', M.madeiraMarEsc, p => caixaR(p, v(-l + 3.5, topo - 2, -3), v(1.5, 4, 1.5), 0.3));
+  add_('x', M.neve, p => caixaR(p, v(-l + 3.5, topo + 2.2, -3), v(1.8, 0.5, 1.8), 0.4));
+  S.raio = 22; S.alto = topo + 6;
+  return S;
+}
+// farol: torre listrada de branco e azul, com a luz no alto
+function farol() {
+  const { S, add_ } = cena();
+  add_('x', M.pedraEsc, p => caixaR(p, v(0, 1.5, 0), v(9, 1.5, 9), 0.6));
+  for (let i = 0; i < 6; i++) add_('x', i % 2 ? M.farolAzul : M.farolBranco, p => Math.max(cone(p, v(0, 3, 0), v(0, 40, 0), 7, 4.4), Math.abs(p[1] - (6 + i * 6)) - 3));
+  add_('x', M.madeiraMarEsc, p => caixaR(p, v(0, 41, 0), v(6, 0.8, 6), 0.3));
+  add_('x', M.luzFarol, p => cone(p, v(0, 42, 0), v(0, 47.5, 0), 3.6, 3.6));
+  add_('x', M.farolAzul, p => cone(p, v(0, 48, 0), v(0, 53, 0), 4.6, 0.4));
+  add_('x', M.porta, p => caixaR(p, v(0, 6, 6.4), v(1.8, 3.4, 0.6), 0.3));
+  S.raio = 14; S.alto = 56;
+  return S;
+}
+function pinhoNeve() {
+  const { S, add_ } = cena();
+  add_('x', M.tronco, p => cone(p, v(0, 0, 0), v(0, 14, 0), 1.9, 1.3));
+  for (let i = 0; i < 5; i++) {
+    const y = 9 + i * 7.4, r = 11.8 - i * 2, h = 6.4 + (i === 4 ? 4.5 : 0);
+    add_('x', M.pinhoNeve, camadaPinho(v(0, y, 0), h, r, i === 4 ? 0.3 : r * 0.28, 7, i * 0.9));
+    // neve na borda de cima de cada camada (a parte que aparece embaixo da camada seguinte)
+    const camada = camadaPinho(v(0, y + 0.5, 0), h, r + 0.3, i === 4 ? 0.3 : (r + 0.3) * 0.28, 7, i * 0.9);
+    add_('x', M.neve, p => Math.max(camada(p), (r - 3.2) - Math.hypot(p[0], p[2]) * 1, y + 1.6 - p[1]));
+  }
+  S.raio = 15; S.alto = 60;
+  return S;
+}
+function pedraGelo() {
+  const { S, add_ } = cena();
+  add_('pele', M.gelo, p => elip(p, v(0, 3.6, 0), v(7, 5, 6)));
+  add_('pele', M.gelo, p => cone(p, v(3, 3, -1), v(4, 11, -2), 3, 0.6));
+  add_('x', M.neve, p => Math.max(elip(p, v(-1, 6.2, 0.5), v(6, 2.6, 5)), 6.6 - p[1]));
+  S.raio = 12; S.alto = 14;
+  return S;
+}
+
 function arvoreQueimada() {
   const { S, add_ } = cena();
   add_('x', M.troncoQueimado, p => cone(p, v(0, 0, 0), v(0.8, 24, 0), 2.6, 1.2));
@@ -236,6 +288,12 @@ const PECAS = {
   pedra_sol: { f: pedraSol, sombra: [12, 4.5] },
   trigo: { f: tufoTrigo, sombra: [0.01, 0.01] },
   veio_ambar: { f: () => veio('ambar'), sombra: [10, 4] },
+  casa_mar_a: { f: () => casaMar(false), sombra: [26, 9] },
+  casa_mar_b: { f: () => casaMar(true), sombra: [24, 9] },
+  farol: { f: farol, sombra: [16, 6] },
+  pinho_neve: { f: pinhoNeve, sombra: [13, 5] },
+  pedra_gelo: { f: pedraGelo, sombra: [11, 4] },
+  veio_sal: { f: () => veio('sal'), sombra: [10, 4] },
 };
 
 function desenharPeca(nome, yaw = Math.PI / 4) {
@@ -271,6 +329,9 @@ const TEMAS = {
   lava:   { base: '#c84a1e', claro: '#f08a2a', escuro: '#7a2a14', borda: '#5a1e10', flor: [] },
   trigo:  { base: '#b49a52', claro: '#c8b064', escuro: '#9a8244', borda: '#806a36', flor: ['#e8d48a', '#7a9a4a'] },
   calcario: { base: '#d6cbb2', claro: '#e4dac4', escuro: '#b8ac92', borda: '#a89c84', flor: [] },
+  neve:   { base: '#d8dfe6', claro: '#eef2f6', escuro: '#bcc6d0', borda: '#a8b4c0', flor: ['#9aa8b4'] },
+  gelo:   { base: '#8ab8d8', claro: '#b8dcf0', escuro: '#5a88b0', borda: '#4a789e', flor: [] },
+  tabuas: { base: '#6a5440', claro: '#7c6450', escuro: '#4e3c2e', borda: '#40322a', flor: [] },
   rua:    { base: '#6e625a', claro: '#7d7068', escuro: '#564c46', borda: '#463e3a', flor: [] },
 };
 function ladrilho(tema, variante) {
@@ -285,6 +346,8 @@ function ladrilho(tema, variante) {
     if (tema === 'lava') { const crosta = ((x * 7 + y * 13 + variante * 5) % 17) < 3; c = crosta ? escuro : ((y + Math.floor(x / 7) + variante) % 6 === 0 && r < 0.6) ? claro : base; }
     else if (tema === 'trigo') { const sulco = (x + y * 2 + variante) % 7 === 0; c = sulco ? escuro : r < 0.2 ? claro : r < 0.3 ? escuro : base; }
     else if (tema === 'calcario') { const gx = (x + (Math.floor(y / 6) % 2) * 6) % 12, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.12 ? claro : base; }
+    else if (tema === 'gelo') { const racha = ((x * 5 + y * 9 + variante * 3) % 23) === 0 || ((x - y * 2 + variante) % 31) === 0; c = racha ? escuro : r < 0.12 ? claro : base; }
+    else if (tema === 'tabuas') { const junta = y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 9) % 18 === 0; c = junta ? escuro : r < 0.15 ? claro : base; }
     else if (tema === 'rua') { const gx = (x + (Math.floor(y / 6) % 2) * 5) % 10, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.15 ? claro : base; }
     else if (tema === 'agua') { if ((y + Math.floor(x / 9) + variante) % 7 === 0 && r < 0.5) c = claro; else if (r < 0.08) c = escuro; }
     else if (tema === 'cripta') { if ((x + y * 2) % 13 === 0) c = escuro; else if (r < 0.1) c = claro; else if (r < 0.18) c = escuro; }

@@ -98,7 +98,7 @@ const ZONAS = {
   margem: { nome: 'Margem Anil', tema: 'margem', semente: 7171, lagos: 10, florestas: 4,
     monstros: { semente: 8383, qtd: 14, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
     veios: { semente: 9191, qtd: 40, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
-    saidas: [{ lado: 'norte', para: 'clareira' }] },
+    saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: as únicas partes do mundo que ainda têm cor
   brasaforte: { nome: 'Brasaforte', tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true,
     monstros: { semente: 4343, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'salamandra' : 'cao_brasa' },
@@ -108,6 +108,10 @@ const ZONAS = {
     monstros: { semente: 5353, qtd: 14, longe: 14, tipos: (d, r) => r < 0.55 ? 'mariposa' : 'sentinela' },
     veios: { semente: 5555, qtd: 24, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }] },
+  marefunda: { nome: 'Maré Funda', tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 2, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
+    monstros: { semente: 6363, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'caranguejo' : 'espirito' },
+    veios: { semente: 6565, qtd: 24, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
+    saidas: [{ lado: 'norte', para: 'margem' }] },
   cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true,
     monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 6, tipos: () => 'cristal' } },
 };
@@ -206,7 +210,12 @@ function gerarCidade(cfg) {
       if (Math.hypot(x - cx, y - cy) < raio * (1 + 0.3 * Math.sin(ang * 3 + i))) mapa[y][x] = T.AGUA;
     }
   }
-  // rochas e árvores queimadas
+  // mar ao sul: gelo que ninguém atravessa, com a costa recortada
+  if (cfg.mar) for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+    const costa = MAP_SIZE - 13 + Math.round(2 * Math.sin(x * 0.45) + Math.sin(x * 1.3));
+    if (y >= costa) mapa[y][x] = T.AGUA;
+  }
+  // rochas e árvores
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
     if (mapa[y][x] !== T.CHAO || dist(x, y) < 14.5) continue;
     const r = rnd();

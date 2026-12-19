@@ -16,6 +16,8 @@ const M = {
   estandarte: mat('#6a5a78'),
   olhoPalido: emissivo('#d8d0f0'), olhoBrasa: emissivo('#ffd060'), brasa: emissivo('#f07a32'), brasaEsc: emissivo('#c8502a'),
   arenito: mat('#c8b48a'), arenitoEsc: mat('#9a8662'), luz: emissivo('#ffe08a'), asaLuz: mat('#e8d48a', { brilho: '#fff6d0' }), asaEsc: mat('#b89a50'), corpoMariposa: mat('#6a5a40'),
+  casco: mat('#5a7a9a', { brilho: '#dff0ff' }), cascoEsc: mat('#3e5670'), geada: mat('#d8ecf8', { luz: '#ffffff' }), olhoGelo: emissivo('#bfe8ff'),
+  agua: mat('#4a8ac0', { brilho: '#e8f6ff' }), aguaClara: mat('#7ab8e0'), espuma: emissivo('#d8f2ff'),
   pelBasalto: mat('#5a4a44'), carvao: mat('#3a302c'), carvaoEsc: mat('#2a2220'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
 };
 
@@ -198,6 +200,38 @@ function mariposa() {
   return S;
 }
 
+// Caranguejo de geada: casco azul com crosta de gelo e garras grandes
+function caranguejo() {
+  const { S, add_ } = cena();
+  add_('x', M.casco, p => elip(p, v(0, 6, 0), v(8, 3.6, 6.2)));
+  add_('x', M.geada, p => Math.max(elip(p, v(0, 6.6, -0.6), v(7.4, 3.4, 5.6)), 8 - p[1]));
+  for (const [x, z] of [[-2.4, 1], [2.4, 0.4], [0, -2.6], [-4, -1.6]]) add_('x', M.geada, p => cone(p, v(x, 8.6, z), v(x * 1.1, 10.8, z), 0.8, 0.2));
+  for (const s of [-1, 1]) {
+    for (const k of [-1, 0, 1]) add_('x', M.cascoEsc, p => cone(p, v(s * 6, 4.6, k * 2.6), v(s * 10, 0.4, k * 3.4), 0.8, 0.5));
+    add_('x', M.cascoEsc, p => cone(p, v(s * 5.4, 6, 4.4), v(s * 7.4, 7.4, 8.4), 1.1, 0.9));
+    add_('x', M.casco, p => elip(p, v(s * 7.6, 8.2, 10), v(2.6, 2.2, 3)));
+    add_('x', M.cascoEsc, p => cone(p, v(s * 7.2, 9.2, 12.2), v(s * 6.4, 10.4, 14.2), 0.9, 0.3));
+    add_('x', M.cascoEsc, p => cone(p, v(s * 1.6, 8.4, 5.2), v(s * 1.8, 11, 6), 0.3, 0.25));
+    add_('x', M.olhoGelo, p => elip(p, v(s * 1.8, 11.3, 6.1), v(0.6, 0.6, 0.6)));
+  }
+  S.raio = 17; S.alto = 16;
+  return S;
+}
+// Espírito da maré: corpo de água que flutua, com uma onda de espuma na cabeça
+function espirito() {
+  const { S, add_ } = cena();
+  add_('pele', M.agua, p => elip(p, v(0, 15, 0), v(5.2, 7, 4.6)));
+  add_('pele', M.agua, p => cone(p, v(0, 10, -0.5), v(1.2, 2, -3), 4.4, 0.8));
+  for (const s of [-1, 1]) add_('pele', M.agua, p => cone(p, v(s * 4.4, 15, 0.8), v(s * 7.6, 10.6, 2.8), 1.5, 0.6));
+  add_('x', M.aguaClara, p => elip(p, v(-1.4, 17, 3.2), v(2.4, 3.2, 1.4)));
+  add_('x', M.espuma, p => cone(p, v(-3.4, 21, -0.5), v(3.6, 23.6, -2.4), 1.6, 0.4));
+  add_('x', M.espuma, p => cone(p, v(3.6, 23.6, -2.4), v(5, 21, -1), 0.6, 0.3));
+  for (const s of [-1, 1]) add_('x', M.olhoGelo, p => elip(p, v(s * 1.7, 16.6, 4.3), v(0.55, 0.8, 0.4)));
+  for (const [x, y, z] of [[-3.2, 5.2, 1.6], [2.6, 3.4, 0.8], [0, 1.6, 2]]) add_('x', M.espuma, p => elip(p, v(x, y, z), v(0.5, 0.5, 0.5)));
+  S.raio = 13; S.alto = 28;
+  return S;
+}
+
 const MONSTROS = {
   desbotado: { f: desbotado, sombra: [10, 3.6] },
   borrao: { f: borrao, sombra: [8, 3] },
@@ -207,6 +241,8 @@ const MONSTROS = {
   cao_brasa: { f: caoBrasa, sombra: [15, 5.5] },
   sentinela: { f: sentinela, sombra: [14, 5] },
   mariposa: { f: mariposa, sombra: [9, 3.2] },
+  caranguejo: { f: caranguejo, sombra: [16, 5.5] },
+  espirito: { f: espirito, sombra: [9, 3.2] },
 };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
