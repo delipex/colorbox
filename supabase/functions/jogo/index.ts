@@ -947,7 +947,7 @@ const REGRAS = (() => {
     oy -= oy & 1;
     const casas = [];
     for (let y = 0; y < ARENA; y++) casas.push(mapaMundo[oy + y].slice(ox, ox + ARENA));
-    const pj = { x: 2, y: meio }, pm = { x: ARENA - 3, y: meio };
+    const pj = { x: 3, y: meio }, pm = { x: ARENA - 3, y: meio };
     casas[pj.y][pj.x] = CHAO;
     casas[pm.y][pm.x] = CHAO;
     if (!caminho({ casas, atores: {}, chao: {} }, pj, pm, true)) {

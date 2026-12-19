@@ -48,10 +48,12 @@ class CenaCombate extends Phaser.Scene {
 
     // arrastar move a arena (no celular ela não cabe inteira)
     this.input.on('pointermove', (ptr) => {
-      if (!ptr.isDown || !this.retrato) return;
-      this.cameras.main.scrollX -= (ptr.x - ptr.prevPosition.x) / this.cameras.main.zoom;
+      if (!ptr.isDown) return;
+      const cam = this.cameras.main;
+      cam.scrollX -= (ptr.x - ptr.prevPosition.x) / cam.zoom;
+      cam.scrollY -= (ptr.y - ptr.prevPosition.y) / cam.zoom;
       this.arrastouEm = this.time.now;
-      this.limitarCamera();
+      this.centrarEm({ x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 + this.desvioY }, true);
     });
     this.input.on('pointerup', (ptr) => {
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 12) return;
@@ -80,51 +82,44 @@ class CenaCombate extends Phaser.Scene {
     this.comecarTurnoJogador();
   }
 
-  // A arena ocupa todo o espaço livre entre a barra de cima e a de baixo.
-  // Zoom inteiro quando perde pouco tamanho (pixels iguais); senão, o maior que couber.
+  // Zoom sempre inteiro (pixels iguais, sem distorção). Escolhe o zoom em que cabem ~6 casas
+  // na largura; se a arena inteira não couber, a câmera acompanha os lutadores e dá para arrastar.
   enquadrar() {
     const e = this.estado, d = DPR();
     const topo = (this.ui?.querySelector('.topo')?.offsetHeight || 60) * d;
     const base = (this.ui?.querySelector('.base')?.offsetHeight || 150) * d;
-    const larguraLivre = this.scale.width - 8 * d, alturaLivre = this.scale.height - topo - base;
-    const largura = (e.tamanho + 0.5) * TILE_W, altura = (e.tamanho - 1) * LINHA_H + TILE_H + 60;
-    // celular em pé: aproxima (cabem ~7 casas na largura) e o resto se vê arrastando
-    const retrato = this.scale.height > this.scale.width * 1.2;
-    const cabe = Math.max(0.3, Math.min(retrato ? larguraLivre / (8.5 * TILE_W) : larguraLivre / largura, alturaLivre / altura));
-    const inteiro = Math.floor(cabe);
-    const zoom = inteiro >= 1 && (cabe - inteiro) / cabe < 0.2 ? inteiro : cabe;
+    this.livre = { w: this.scale.width, h: Math.max(100, this.scale.height - topo - base) };
+    const porLargura = this.livre.w / (6 * TILE_W), porAltura = this.livre.h / (7 * LINHA_H + 80);
+    const zoom = Math.max(1, Math.floor(Math.min(porLargura, porAltura) + 0.25));
     const cam = this.cameras.main;
     cam.setZoom(zoom);
-    this.retrato = retrato;
-    const meio = { x: (e.tamanho - 0.5) * TILE_W / 2, y: (e.tamanho - 1) * LINHA_H / 2 - 30 };
+    // a área livre fica entre as barras: o centro dela está deslocado do centro da tela
     this.desvioY = ((topo + (this.scale.height - base)) / 2 - this.scale.height / 2) / zoom;
-    if (retrato) {
-      // começa entre os dois lutadores
-      const a = e.atores.jogador, b = e.atores.monstro;
-      meio.x = (isoParaTela(a.x, a.y).x + isoParaTela(b.x, b.y).x) / 2;
-    }
-    cam.centerOn(meio.x, meio.y - this.desvioY);
-    this.limitarCamera();
+    this.centrarEm(this.meioDaLuta(), true);
   }
 
-  // celular em pé: a câmera acompanha os dois lutadores (menos logo depois de arrastar)
+  meioDaLuta() {
+    const a = this.sprites.jogador, b = this.sprites.monstro;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 24 };
+  }
+
+  // põe o ponto no meio da área livre, sem deixar a câmera sair da arena
+  centrarEm(p, direto) {
+    const cam = this.cameras.main, e = this.estado, z = cam.zoom;
+    const meiaL = this.livre.w / z / 2, meiaA = this.livre.h / z / 2;
+    const lim = (v, min, max) => (min > max ? (min + max) / 2 : Math.max(min, Math.min(max, v)));
+    const x = lim(p.x, -TILE_W / 2 + meiaL - 16, e.tamanho * TILE_W + 16 - meiaL);
+    const y = lim(p.y, -TILE_H / 2 - 70 + meiaA, (e.tamanho - 1) * LINHA_H + TILE_H / 2 + 16 - meiaA);
+    const alvoX = x - cam.width / 2, alvoY = y - this.desvioY - cam.height / 2;
+    if (direto) { cam.scrollX = alvoX; cam.scrollY = alvoY; return; }
+    cam.scrollX += (alvoX - cam.scrollX) * 0.08;
+    cam.scrollY += (alvoY - cam.scrollY) * 0.08;
+  }
+
+  // a câmera segue a luta (menos logo depois de o jogador arrastar)
   update(tempo) {
-    if (!this.retrato || !this.sprites || tempo - (this.arrastouEm || -9999) < 2500) return;
-    const cam = this.cameras.main;
-    const alvo = (this.sprites.jogador.x + this.sprites.monstro.x) / 2 - cam.width / 2;
-    if (Math.abs(cam.scrollX - alvo) < 0.5) return;
-    cam.scrollX += (alvo - cam.scrollX) * 0.08;
-    this.limitarCamera();
-  }
-
-  // não deixa arrastar a arena para fora da tela
-  limitarCamera() {
-    const cam = this.cameras.main, e = this.estado;
-    const meiaVista = cam.width / cam.zoom / 2;
-    const min = -TILE_W / 2 + meiaVista - 16, max = (e.tamanho + 0.5) * TILE_W - TILE_W / 2 - meiaVista + 16;
-    const cx = cam.scrollX + cam.width / 2;
-    const alvo = min > max ? (min + max) / 2 : Math.max(min, Math.min(max, cx));
-    cam.scrollX = alvo - cam.width / 2;
+    if (!this.sprites || !this.livre || tempo - (this.arrastouEm || -9999) < 2500) return;
+    this.centrarEm(this.meioDaLuta(), false);
   }
 
   posicionar(id) {

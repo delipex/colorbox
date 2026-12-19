@@ -99,7 +99,7 @@ class CenaMundo extends Phaser.Scene {
   constructor() { super('mundo'); }
 
   preload() {
-    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b2`);
+    for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b3`);
   }
 
   create() {
