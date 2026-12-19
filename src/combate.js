@@ -69,7 +69,7 @@ class CenaCombate extends Phaser.Scene {
       this.centrarEm({ x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 + this.desvioY }, true);
     });
     this.input.on('pointerup', (ptr) => {
-      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 12) return;
+      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
       this.clicouCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.keyboard.on('keydown', (ev) => {
@@ -512,7 +512,7 @@ class CenaCombate extends Phaser.Scene {
     const painel = document.createElement('div');
     painel.className = 'fim-combate';
     painel.innerHTML = `<h2>${vitoria ? 'Vitória!' : 'Derrota'}</h2>
-      <p>${vitoria ? `+${xp} XP${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao centro do reino, sem perder nada.'}</p>
+      <p>${vitoria ? `+${xp} XP${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao começo da região, sem perder nada.'}</p>
       <button>Continuar</button>`;
     this.ui.appendChild(painel);
     painel.querySelector('button').addEventListener('click', () => this.dados.aoTerminar({ fim: e.fim, xp, drops, jogadas: this.jogadas }));

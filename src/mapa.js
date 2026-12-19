@@ -118,10 +118,10 @@ const ZONAS = {
 const ZONA_INICIAL = 'clareira';
 
 const LADOS = {
-  leste: (m) => ({ portal: [[MAP_SIZE - 1, m - 1], [MAP_SIZE - 1, m], [MAP_SIZE - 1, m + 1]], chega: { x: MAP_SIZE - 3, y: m } }),
-  oeste: (m) => ({ portal: [[0, m - 1], [0, m], [0, m + 1]], chega: { x: 2, y: m } }),
-  sul: (m) => ({ portal: [[m - 1, MAP_SIZE - 1], [m, MAP_SIZE - 1], [m + 1, MAP_SIZE - 1]], chega: { x: m, y: MAP_SIZE - 3 } }),
-  norte: (m) => ({ portal: [[m - 1, 0], [m, 0], [m + 1, 0]], chega: { x: m, y: 2 } }),
+  leste: (m) => ({ portal: [[MAP_SIZE - 1, m - 1], [MAP_SIZE - 1, m], [MAP_SIZE - 1, m + 1]], chega: { x: MAP_SIZE - 5, y: m } }),
+  oeste: (m) => ({ portal: [[0, m - 1], [0, m], [0, m + 1]], chega: { x: 4, y: m } }),
+  sul: (m) => ({ portal: [[m - 1, MAP_SIZE - 1], [m, MAP_SIZE - 1], [m + 1, MAP_SIZE - 1]], chega: { x: m, y: MAP_SIZE - 5 } }),
+  norte: (m) => ({ portal: [[m - 1, 0], [m, 0], [m + 1, 0]], chega: { x: m, y: 4 } }),
 };
 const OPOSTO = { leste: 'oeste', oeste: 'leste', norte: 'sul', sul: 'norte' };
 
@@ -300,6 +300,7 @@ function gerarZona(id) {
       const l = LADOS[s.lado](m);
       for (const [x, y] of l.portal) { mapa[y][x] = T.SAIDA; portais.push({ x, y, para: s.para, chega: LADOS[OPOSTO[s.lado]](m).chega }); }
       abrirCaminho(mapa, { x: m, y: m }, l.chega);
+      abrirCaminho(mapa, l.chega, { x: l.portal[1][0], y: l.portal[1][1] });
     }
     if (cfg.entrada) {
       const { x, y } = cfg.entrada;

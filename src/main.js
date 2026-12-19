@@ -108,8 +108,8 @@ class CenaMundo extends Phaser.Scene {
     for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b7`);
     // cenário no estilo dos personagens (arte/cenario.js)
     // cada peça tem a versão com cor (cidades) e a cinza (o mundo desbotado)
-    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b10`);
-    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua', 'trigo', 'calcario', 'neve', 'gelo', 'tabuas']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b10`);
+    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b11`);
+    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua', 'trigo', 'calcario', 'neve', 'gelo', 'tabuas']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b11`);
   }
 
   create() {
@@ -135,6 +135,8 @@ class CenaMundo extends Phaser.Scene {
     this.criarObjetos();
 
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
+    // a câmera não sai do mapa (ao chegar pela borda de uma região, não aparece o vazio)
+    this.prenderCamera();
     this.cameras.main.setZoom(zoomDoMundo());
   }
 
@@ -405,6 +407,12 @@ class CenaMundo extends Phaser.Scene {
     return { x, y };
   }
 
+  prenderCamera() {
+    const cam = this.cameras.main;
+    cam.setBounds(-TILE_W / 2, -TILE_H / 2 - 110, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H + 110);
+    cam.setBackgroundColor({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x2a2830, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd8dfe6 }[this.tema] || 0x1c1c1f);
+  }
+
   // passa para a região vizinha (ou entra/sai da dungeon)
   atravessar(portal) {
     if (this.atravessando) return;
@@ -523,6 +531,7 @@ class CenaMundo extends Phaser.Scene {
     HUD.fecharMapa();
     this.zoomMundo = this.cameras.main.zoom;
     this.cameras.main.stopFollow();
+    this.cameras.main.removeBounds();
     for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(false);
     this.scene.pause();
     this.scene.launch('combate', {
@@ -544,6 +553,7 @@ class CenaMundo extends Phaser.Scene {
     for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(true);
     this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
+    this.prenderCamera();
     const r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
     if (r.erro) { this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
     const res = r.resposta;
@@ -694,7 +704,7 @@ class CenaMundo extends Phaser.Scene {
 
     this.input.on('pointerup', (ptr) => {
       // Ignora se foi um arraste longo
-      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 12) return;
+      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
       const alvo = telaParaIso(ptr.worldX, ptr.worldY);
       const objeto = this.objetoEm(alvo.x, alvo.y);
       if (objeto) { this.alvoCombate = null; this.interagir(objeto); return; }

@@ -14,15 +14,56 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b10');
-      worker.onmessage = (ev) => { const r = espera.get(ev.data.id); espera.delete(ev.data.id); if (r) r(ev.data); };
+      worker = new Worker('src/boneco-worker.js?v=b11');
+      worker.onmessage = (ev) => {
+        const e = espera.get(ev.data.id); if (!e) return;
+        if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
+        espera.delete(ev.data.id); e.ok(ev.data);
+      };
     } catch (e) { worker = null; }
     return worker;
   }
-  function desenhar(visual) {
+  function desenhar(visual, parcial) {
     const w = iniciarWorker();
     if (!w) { const f = BONECO.folha(visual); return Promise.resolve({ w: f.w, h: f.h, data: f.data }); }
-    return new Promise((ok) => { const id = ++seq; espera.set(id, ok); w.postMessage({ id, visual }); });
+    return new Promise((ok) => { const id = ++seq; espera.set(id, { ok, parcial }); w.postMessage({ id, visual }); });
+  }
+
+  // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
+  const VERSAO_ARTE = 'b11';
+  let bancoP = null;
+  function banco() {
+    if (bancoP) return bancoP;
+    bancoP = new Promise((ok) => {
+      try {
+        const r = indexedDB.open('colorbox-folhas', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('folhas');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ok(null);
+      } catch (e) { ok(null); }
+    });
+    return bancoP;
+  }
+  async function cacheLer(k) {
+    const db = await banco(); if (!db) return null;
+    return new Promise((ok) => { try { const q = db.transaction('folhas').objectStore('folhas').get(VERSAO_ARTE + ':' + k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  }
+  async function cacheGravar(k, r) {
+    const db = await banco(); if (!db) return;
+    try { db.transaction('folhas', 'readwrite').objectStore('folhas').put({ w: r.w, h: r.h, data: r.data }, VERSAO_ARTE + ':' + k); } catch (e) { /* sem espaço: tudo bem */ }
+  }
+
+  // cria (ou atualiza) a textura da folha, com os quadros e as animações de andar
+  function pintarTextura(cena, k, r) {
+    let tex = cena.textures.exists(k) ? cena.textures.get(k) : null;
+    if (!tex) {
+      tex = cena.textures.createCanvas(k, r.w, r.h);
+      DIRS.forEach((d, lin) => FASES.forEach((_, col) => tex.add(lin * NQ + col, 0, col * DIM.W, lin * DIM.H, DIM.W, DIM.H)));
+      DIRS.forEach((d, lin) => {
+        if (!cena.anims.exists(`${k}_andar_${d}`)) cena.anims.create({ key: `${k}_andar_${d}`, frames: [1, 2, 3, 4].map(c => ({ key: k, frame: lin * NQ + c })), frameRate: 9, repeat: -1 });
+      });
+    }
+    if (tex.getContext) { tex.getContext().putImageData(new ImageData(new Uint8ClampedArray(r.data), r.w, r.h), 0, 0); tex.refresh(); }
   }
 
   function corPrincipal(p) {
@@ -37,17 +78,16 @@ const VISUAL = (() => {
     const k = chave(classe, cor, ap);
     if (cena.textures.exists(k)) return Promise.resolve(k);
     if (pendentes.has(k)) return pendentes.get(k);
-    const pr = desenhar(BONECO.visualDaClasse(classe, cor, ap)).then((r) => {
-      if (r.erro || cena.textures.exists(k)) return k;
-      const canvas = document.createElement('canvas');
-      canvas.width = r.w; canvas.height = r.h;
-      canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data), r.w, r.h), 0, 0);
-      const tex = cena.textures.addCanvas(k, canvas);
-      DIRS.forEach((d, lin) => FASES.forEach((_, col) => tex.add(lin * NQ + col, 0, col * DIM.W, lin * DIM.H, DIM.W, DIM.H)));
-      DIRS.forEach((d, lin) => {
-        cena.anims.create({ key: `${k}_andar_${d}`, frames: [1, 2, 3, 4].map(c => ({ key: k, frame: lin * NQ + c })), frameRate: 9, repeat: -1 });
-      });
-      return k;
+    // resolve assim que existir algo para mostrar (o boneco parado); a folha completa chega depois
+    const pr = new Promise((pronto) => {
+      (async () => {
+        const guardada = await cacheLer(k);
+        if (guardada) { pintarTextura(cena, k, guardada); pronto(k); return; }
+        const r = await desenhar(BONECO.visualDaClasse(classe, cor, ap), (parcial) => { pintarTextura(cena, k, parcial); pronto(k); });
+        if (r.erro) { pronto(k); return; }
+        pintarTextura(cena, k, r); pronto(k);
+        cacheGravar(k, r);
+      })().catch(() => pronto(k));
     });
     pendentes.set(k, pr);
     return pr;
