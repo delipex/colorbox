@@ -51,14 +51,14 @@ Object.assign(CenaMundo.prototype, {
     this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
       const o = ARTE_CENARIO['veio_' + v.tipo] || ARTE_CENARIO.veio_ferro;
-      const sprite = this.add.image(p.x, p.y + 4, 'c_veio_' + v.tipo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y));
+      const sprite = this.add.image(p.x, p.y + 4, 'c_veio_' + v.tipo + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y));
       return { ...v, indice: i, sprite, cheio: true };
     });
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
-        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna').setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
+        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
         this.add.text(p.x, p.y - 44, 'Bigorna', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e0e0e6', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -127,8 +127,8 @@ Object.assign(CenaMundo.prototype, {
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;
       v.cheio = false;
-      v.sprite.setTexture('c_veio_vazio');
-      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => { v.cheio = true; v.sprite.setTexture('c_veio_' + v.tipo); });
+      v.sprite.setTexture('c_veio_vazio' + this.sufixo);
+      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => { v.cheio = true; v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo); });
       this.salvarProgresso();
       const nomeMat = REGRAS.MATERIAIS[r.material].nome;
       this.mostrarAviso(`+${r.qtd} ${nomeMat} · +${r.xp} XP de Minerador`

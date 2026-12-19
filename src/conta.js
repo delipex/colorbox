@@ -23,7 +23,7 @@ const REGRAS_CONTA = {
     ['diferente do usuário', (s, u) => s.length > 0 && s.toLowerCase() !== (u || '').toLowerCase()],
   ],
 };
-const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b7`;
+const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b8`;
 const VAGAS = 2; // personagens por conta
 // logo: brasão em pixel, nome dourado e a faixa 'o reino sem cores'
 const logo = (sub) => `<div class="logo"><img class="brasao" src="arte/logo/brasao.png?v=b8" alt=""><h1>COLORBOX</h1><div class="faixa-logo"><span>O reino sem cores</span></div><p>${sub}</p><span class="beta">beta</span></div>`;

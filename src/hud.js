@@ -5,9 +5,9 @@ const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
   // cores do mapa por tipo de casa (iguais às do cenário)
-  const COR_MINI = { 0: '#68834a', 1: '#8d8a84', 2: '#3f6142', 3: '#3f6a8e', 4: '#c07a48', 5: '#c9c4bc', 6: '#f2c14e', 7: '#e2c77e' };
-  const CHAO_TEMA = { campo: '#68834a', bosque: '#566f3e', margem: '#8c8a5c', cripta: '#4a4752' };
-  const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : COR_MINI[t] || COR_MINI[0]);
+  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#c9c4bc', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c' };
+  const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532' };
+  const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : COR_MINI[t] || COR_MINI[0]);
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0;
 
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,7 +39,7 @@ const HUD = (() => {
     $('hud-nivel').textContent = p.nivel;
     $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
-    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b7)`;
+    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b8)`;
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
     $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;
     $('hud-vida').style.width = '100%';
@@ -121,8 +121,8 @@ const HUD = (() => {
   }
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
-  const POS_MUNDO = { clareira: [27, 50], bosque: [73, 50], margem: [27, 86], cripta: [73, 14] };
-  const LIGACOES = [['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
+  const POS_MUNDO = { brasaforte: [16, 30], clareira: [44, 52], bosque: [80, 52], margem: [44, 88], cripta: [80, 16] };
+  const LIGACOES = [['brasaforte', 'clareira'], ['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
   let timerMapa = null;
   function alternarMapa() {
     if ($('mapa-grande')) { fecharMapa(); return; }
@@ -136,7 +136,7 @@ const HUD = (() => {
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
-          ${zonas.map((z) => `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`).join('')}</div></div>
+          ${zonas.map((z) => `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${ZONAS[z].cidade ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[ZONAS[z].cidade].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`).join('')}</div></div>
         <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Bigorna</div>
           <p class="nota">Toque num lugar do mapa para ir até lá.</p></div>
       </div></div>`;

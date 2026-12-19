@@ -14,7 +14,8 @@ const M = {
   tinta: mat('#4b4954'), tintaEsc: mat('#33313b'), pedra: mat('#6a686e'), pedraEsc: mat('#55535a'),
   pano: mat('#4c4954'), panoEsc: mat('#3a3742'), manto: mat('#5e5a66'), madeira: mat('#a89e8c'),
   estandarte: mat('#6a5a78'),
-  olhoPalido: emissivo('#d8d0f0'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
+  olhoPalido: emissivo('#d8d0f0'), olhoBrasa: emissivo('#ffd060'), brasa: emissivo('#f07a32'), brasaEsc: emissivo('#c8502a'),
+  pelBasalto: mat('#5a4a44'), carvao: mat('#3a302c'), carvaoEsc: mat('#2a2220'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
 };
 
 // Desbotado: criatura pequena e curvada, corpo de cinza e uma máscara de louça rachada
@@ -132,11 +133,43 @@ function arauto() {
   return S;
 }
 
+// Salamandra de cinza: lagarto de pele de basalto com brasas nas costas
+function salamandra() {
+  const { S, add_ } = cena();
+  add_('pele', M.pelBasalto, p => elip(p, v(0, 4.2, 0), v(3.4, 2.6, 7)));
+  add_('pele', M.pelBasalto, p => elip(p, v(0, 5.4, 7.6), v(2.7, 2.2, 3.4)));
+  add_('pele', M.pelBasalto, p => cone(p, v(0, 4, -6), v(1.5, 2, -16), 2.3, 0.4));
+  for (const [x, z] of [[-1, 4.5], [1, 4.5], [-1, -3.5], [1, -3.5]]) add_('x', M.pelBasalto, p => cone(p, v(x * 2.6, 3.4, z), v(x * 4.6, 0.4, z + 1), 1.0, 0.7));
+  for (let i = 0; i < 6; i++) add_('x', i % 2 ? M.brasa : M.brasaEsc, p => cone(p, v(0, 6.2, 5 - i * 2.4), v(0, 8.2 - i * 0.2, 4.4 - i * 2.4), 0.8, 0.2));
+  for (const s of [-1, 1]) add_('x', M.olhoBrasa, p => elip(p, v(s * 1.9, 6.4, 9.6), v(0.5, 0.45, 0.4)));
+  add_('x', M.brasa, p => elip(p, v(0, 4.6, 10.9), v(1.1, 0.5, 0.4)));
+  S.raio = 18; S.alto = 14;
+  return S;
+}
+// Cão de brasa: cão de carvão com rachaduras acesas e juba de fogo
+function caoBrasa() {
+  const { S, add_ } = cena();
+  add_('pele', M.carvao, p => elip(p, v(0, 9.5, -0.5), v(3.6, 3.4, 7)));
+  add_('pele', M.carvao, p => elip(p, v(0, 11, 4.5), v(3.8, 3.8, 3.6)));
+  add_('pele', M.carvao, p => elip(p, v(0, 14, 7.8), v(2.8, 2.7, 3.2)));
+  add_('pele', M.carvao, p => cone(p, v(0, 13.2, 9.5), v(0, 12.4, 12.6), 1.7, 1.1));
+  for (const [x, z] of [[-1, 4.5], [1, 4.5], [-1, -4.5], [1, -4.5]]) add_('pele', M.carvao, p => cone(p, v(x * 2.2, 8, z), v(x * 2.4, 0.6, z + 0.6), 1.3, 0.9));
+  for (const s of [-1, 1]) add_('x', M.carvaoEsc, p => cone(p, v(s * 1.8, 16, 7.2), v(s * 2.4, 19, 6.2), 0.9, 0.2));
+  add_('x', M.carvao, p => cone(p, v(0, 10.5, -7), v(0, 14, -11), 1.0, 0.3));
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.45; add_('x', i % 2 ? M.brasa : M.brasaEsc, p => cone(p, v(Math.sin(a) * 2.6, 13.5, 4.6 + Math.cos(a) * 0.6 - 1), v(Math.sin(a) * 3.6, 17.5 - Math.abs(i - 3) * 0.6, 3.2), 0.9, 0.2)); }
+  for (const [a, b] of [[v(-3.4, 9, 2), v(-3.3, 11, -3)], [v(3.4, 8.5, -1), v(3.2, 10.5, -5)]]) add_('x', M.brasa, caixa(a, b, 0.3, 0.3, 0.1, [0, 1, 0]));
+  for (const s of [-1, 1]) add_('x', M.olhoBrasa, p => elip(p, v(s * 1.4, 14.8, 10.4), v(0.45, 0.4, 0.35)));
+  S.raio = 17; S.alto = 22;
+  return S;
+}
+
 const MONSTROS = {
   desbotado: { f: desbotado, sombra: [10, 3.6] },
   borrao: { f: borrao, sombra: [8, 3] },
   grande: { f: grande, sombra: [20, 6.5] },
   arauto: { f: arauto, sombra: [14, 5] },
+  salamandra: { f: salamandra, sombra: [16, 5] },
+  cao_brasa: { f: caoBrasa, sombra: [15, 5.5] },
 };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas

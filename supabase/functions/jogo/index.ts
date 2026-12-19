@@ -10,8 +10,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const MAP_SIZE = 56;        // mapa de 56 x 56 casas
 
 // Tipos de casa
-const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7 };
-const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR]);
+const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7, CASA: 8 };
+const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR, T.CASA]);
 
 // Gerador aleatório com semente: o mapa sai sempre igual.
 function mulberry32(seed) {
@@ -95,7 +95,7 @@ const ZONAS = {
   clareira: { nome: 'Clareira Cinzenta', tema: 'campo', semente: 20261217, lagos: 4, florestas: 9, bigorna: true,
     monstros: { semente: 4242, qtd: 16, tipos: (d, r) => d > 20 && r < 0.45 ? 'grande' : d > 13 && r < 0.6 ? 'borrao' : 'desbotado' },
     veios: { semente: 9090, qtd: 48, tipos: (d, r) => d > 20 && r < 0.35 ? 'cristal' : d > 12 && r < 0.65 ? 'cobre' : 'ferro' },
-    saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }] },
+    saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }, { lado: 'oeste', para: 'brasaforte' }] },
   bosque: { nome: 'Bosque das Cinzas', tema: 'bosque', semente: 3131, lagos: 1, florestas: 22,
     monstros: { semente: 5353, qtd: 18, tipos: (d, r) => r < 0.4 ? 'grande' : r < 0.8 ? 'borrao' : 'desbotado' },
     veios: { semente: 6161, qtd: 30, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
@@ -104,6 +104,11 @@ const ZONAS = {
     monstros: { semente: 8383, qtd: 14, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
     veios: { semente: 9191, qtd: 40, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }] },
+  // cidades das cores: as únicas partes do mundo que ainda têm cor
+  brasaforte: { nome: 'Brasaforte', tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true,
+    monstros: { semente: 4343, qtd: 14, longe: 14, tipos: (d, r) => r < 0.5 ? 'salamandra' : 'cao_brasa' },
+    veios: { semente: 4545, qtd: 26, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
+    saidas: [{ lado: 'leste', para: 'clareira' }] },
   cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true,
     monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 6, tipos: () => 'cristal' } },
 };
@@ -182,6 +187,56 @@ function gerarCampo(cfg) {
   return mapa;
 }
 
+// ruas da cidade: praça, avenida no meio e ruas a cada 4 fileiras (o desenho usa a mesma regra)
+function ruaDaCidade(x, y, c) {
+  const d = Math.hypot(x - c, y - c);
+  return d < 3.5 || (d < 12.4 && ((y - c) % 4 === 0 || Math.abs(x - c) <= 1));
+}
+function gerarCidade(cfg) {
+  const rnd = mulberry32(cfg.semente);
+  const c = Math.floor(MAP_SIZE / 2);
+  const mapa = Array.from({ length: MAP_SIZE }, () => Array(MAP_SIZE).fill(T.CHAO));
+  const dist = (x, y) => Math.hypot(x - c, y - c);
+  // lava em poças fora da cidade
+  for (let i = 0; i < 7; i++) {
+    let cx, cy;
+    do { cx = 5 + rnd() * (MAP_SIZE - 10); cy = 5 + rnd() * (MAP_SIZE - 10); } while (dist(cx, cy) < 16);
+    const raio = 2.5 + rnd() * 3.5;
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+      const ang = Math.atan2(y - cy, x - cx);
+      if (Math.hypot(x - cx, y - cy) < raio * (1 + 0.3 * Math.sin(ang * 3 + i))) mapa[y][x] = T.AGUA;
+    }
+  }
+  // rochas e árvores queimadas
+  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+    if (mapa[y][x] !== T.CHAO || dist(x, y) < 14.5) continue;
+    const r = rnd();
+    if (r < 0.06) mapa[y][x] = T.PEDRA; else if (r < 0.1) mapa[y][x] = T.ARVORE;
+  }
+  // casas enfileiradas dos dois lados das ruas (fileiras ímpares), avenida no meio e praça livre
+  for (let y = c - 11; y <= c + 11; y++) for (let x = c - 11; x <= c + 11; x++) {
+    const d = dist(x, y);
+    if (d > 11.2 || d < 4) continue;
+    if (ruaDaCidade(x, y, c)) continue;
+    if (((y - c) & 1) === 1 && ((x - c) & 1) === 0 && rnd() < 0.88) mapa[y][x] = T.CASA;
+  }
+  // muro de rocha em volta, com portões nos quatro lados
+  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+    const d = dist(x, y);
+    if (d > 12.6 && d < 13.6 && Math.abs(x - c) > 1 && Math.abs(y - c) > 1) mapa[y][x] = T.PEDRA;
+  }
+  // veios nas rochas de fora
+  let veios = 0;
+  for (let t = 0; t < 6000 && veios < cfg.veios.qtd; t++) {
+    const x = 1 + Math.floor(rnd() * (MAP_SIZE - 2)), y = 1 + Math.floor(rnd() * (MAP_SIZE - 2));
+    if (mapa[y][x] !== T.CHAO || dist(x, y) < 14) continue;
+    mapa[y][x] = T.VEIO; veios++;
+  }
+  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (dist(x, y) < 3.2) mapa[y][x] = T.CHAO;
+  if (cfg.bigorna) mapa[c - 2][c + 2] = T.BIGORNA;
+  return mapa;
+}
+
 // Dungeon: salas em sequência ligadas por corredores, cercadas de paredes de pedra
 function gerarCripta(cfg) {
   const rnd = mulberry32(cfg.semente);
@@ -227,7 +282,7 @@ function gerarZona(id) {
     mapa[py][px] = T.SAIDA;
     portais.push({ x: px, y: py, para: 'bosque', chega: entradaDe('bosque').saida });
   } else {
-    mapa = gerarCampo(cfg);
+    mapa = cfg.cidade ? gerarCidade(cfg) : gerarCampo(cfg);
     for (const s of cfg.saidas || []) {
       const l = LADOS[s.lado](m);
       for (const [x, y] of l.portal) { mapa[y][x] = T.SAIDA; portais.push({ x, y, para: s.para, chega: LADOS[OPOSTO[s.lado]](m).chega }); }
@@ -280,7 +335,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
   while (lista.length < cfg.monstros.qtd && tentativas++ < 3000) {
     const x = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     const y = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
-    if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < 6) continue;
+    if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < (cfg.monstros.longe || 6)) continue;
     if (lista.some((m) => hexDist(m, { x, y }) < 5)) continue;
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });
@@ -315,14 +370,14 @@ const REGRAS = (() => {
   const PONTOS_POR_NIVEL = 3;
 
   // Tipos de casa (iguais aos do mapa)
-  const CHAO = 0, PEDRA = 1, ARVORE = 2, AGUA = 3, VEIO = 4, BIGORNA = 5, VENDEDOR = 7;
-  const bloqueiaPasso = (t) => t === PEDRA || t === ARVORE || t === AGUA || t === VEIO || t === BIGORNA || t === VENDEDOR;
-  const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR;
+  const CHAO = 0, PEDRA = 1, ARVORE = 2, AGUA = 3, VEIO = 4, BIGORNA = 5, VENDEDOR = 7, CASA = 8;
+  const bloqueiaPasso = (t) => t === PEDRA || t === ARVORE || t === AGUA || t === VEIO || t === BIGORNA || t === VENDEDOR || t === CASA;
+  const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR || t === CASA;
 
   // ---------- Moedas, mercadora e poção ----------
-  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60] };
+  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9] };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
-  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5 }; // a mercadora compra
+  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2 }; // a mercadora compra
   const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
@@ -662,6 +717,10 @@ const REGRAS = (() => {
                  ataque: { nome: 'Cuspe cinza', custo: 4, alcance: [2, 4], visao: true, dano: [9, 12] } },
     grande:    { nome: 'Desbotado Grande', nivel: 5, vida: 95,  energia: 8, xp: 70,
                  ataque: { nome: 'Esmagar',   custo: 3, alcance: [1, 1], dano: [10, 14] } },
+    salamandra: { nome: 'Salamandra de cinza', nivel: 3, vida: 60, energia: 8, xp: 34, cor: 'rubro',
+                 ataque: { nome: 'Cuspe de brasa', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] } },
+    cao_brasa: { nome: 'Cão de brasa', nivel: 4, vida: 72, energia: 8, xp: 42, cor: 'rubro',
+                 ataque: { nome: 'Mordida em brasa', custo: 3, alcance: [1, 1], dano: [9, 13] } },
     arauto:    { nome: 'Arauto Desbotado', nivel: 9, vida: 260, energia: 9, xp: 420, chefe: true,
                  ataque: { nome: 'Lamento cinza', custo: 3, alcance: [1, 2], dano: [13, 18] } },
   };
@@ -761,6 +820,9 @@ const REGRAS = (() => {
     po:      { nome: 'Pó cinza' },
     tinta:   { nome: 'Tinta escura' },
     nucleo:  { nome: 'Núcleo desbotado' },
+    rubro:   { nome: 'Minério rubro' },
+    escama:  { nome: 'Escama de brasa' },
+    carvao:  { nome: 'Carvão vivo' },
   };
 
   // nivel = nível de Minerador necessário
@@ -768,12 +830,15 @@ const REGRAS = (() => {
     ferro:   { nome: 'Veio de ferro',   material: 'ferro',   qtd: [1, 2], nivel: 1, xp: 10 },
     cobre:   { nome: 'Veio de cobre',   material: 'cobre',   qtd: [1, 2], nivel: 4, xp: 18 },
     cristal: { nome: 'Veio de cristal', material: 'cristal', qtd: [1, 1], nivel: 8, xp: 30 },
+    rubro:   { nome: 'Veio rubro',      material: 'rubro',   qtd: [1, 2], nivel: 2, xp: 14 },
   };
 
   const DROPS = {
     desbotado: [{ material: 'po', qtd: [1, 2], chance: 1 }],
     borrao:    [{ material: 'po', qtd: [1, 2], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.8 }],
     grande:    [{ material: 'po', qtd: [2, 3], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.6 }, { material: 'nucleo', qtd: [1, 1], chance: 0.7 }],
+    salamandra: [{ material: 'escama', qtd: [1, 2], chance: 1 }, { material: 'po', qtd: [1, 1], chance: 0.5 }],
+    cao_brasa: [{ material: 'carvao', qtd: [1, 2], chance: 1 }, { material: 'escama', qtd: [1, 1], chance: 0.4 }],
     arauto:    [{ material: 'po', qtd: [4, 6], chance: 1 }, { material: 'tinta', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.8 }],
   };
 

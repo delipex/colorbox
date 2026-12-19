@@ -1,2 +1,2 @@
 // gerado por arte/monstros.js: ponto do chão (pés) de cada imagem de monstro
-const ARTE_MONSTROS = {"desbotado":{"ox":0.6111,"oy":0.8226,"w":36,"h":62},"borrao":{"ox":0.5588,"oy":0.9273,"w":34,"h":55},"grande":{"ox":0.5676,"oy":0.8043,"w":74,"h":92},"arauto":{"ox":0.54,"oy":0.916,"w":50,"h":131}};
+const ARTE_MONSTROS = {"desbotado":{"ox":0.6111,"oy":0.8226,"w":36,"h":62},"borrao":{"ox":0.5588,"oy":0.9273,"w":34,"h":55},"grande":{"ox":0.5676,"oy":0.8043,"w":74,"h":92},"arauto":{"ox":0.54,"oy":0.916,"w":50,"h":131},"salamandra":{"ox":0.4667,"oy":0.6875,"w":45,"h":32},"cao_brasa":{"ox":0.5476,"oy":0.8182,"w":42,"h":44}};

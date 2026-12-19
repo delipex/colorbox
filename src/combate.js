@@ -2,7 +2,7 @@
 // A barra de ações é HTML (#ui-combate), para funcionar bem no celular.
 
 // imagens dos monstros (arte/monstros.js); o ponto de origem fica nos pés
-const TEXTURA_MONSTRO = { desbotado: 'mon_desbotado', borrao: 'mon_borrao', grande: 'mon_grande', arauto: 'mon_arauto' };
+const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => 'mon_' + String(tipo) });
 const origemMonstro = (tipo) => { const a = ARTE_MONSTROS[tipo] || { ox: 0.5, oy: 1, h: 40 }; return a; };
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy); };
 

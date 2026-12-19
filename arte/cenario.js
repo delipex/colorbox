@@ -15,6 +15,10 @@ const M = {
   grama: mat('#77964f'), gramaEsc: mat('#5d7a3e'),
   ferro: mat('#b9b2a6'), cobre: mat('#c07a48'), cristal: emissivo('#9fd0e8'),
   bigorna: mat('#4c4b52'), madeira: mat('#7a573a'),
+  // Brasaforte (Rubro)
+  basalto: mat('#4a403c'), basaltoEsc: mat('#2f2826'), brasa: emissivo('#f07a32'), brasaFraca: emissivo('#c8502a'),
+  paredeCasa: mat('#9a8a78'), madeiraEsc: mat('#4a3426'), telha: mat('#9a3a2c'), telhaEsc: mat('#7a2a22'),
+  porta: mat('#3a2418'), janela: emissivo('#ffb050'), troncoQueimado: mat('#3a2c26'), folhaRubra: mat('#a8402a'), rubro: emissivo('#e0503c'),
 };
 
 // árvore de copa redonda
@@ -104,6 +108,48 @@ function bigorna() {
   return S;
 }
 
+// telhado de duas águas (prisma), em coordenadas locais
+function telhado(base, topo, meiaLarg, meiaProf) {
+  return (p) => {
+    const x = Math.abs(p[0]), y = p[1], z = Math.abs(p[2]);
+    const sobe = topo - base, n = Math.hypot(sobe, meiaLarg);
+    const plano = (x * sobe + (y - topo) * meiaLarg) / n;
+    return Math.max(plano, base - y, z - meiaProf) * 0.9;
+  };
+}
+// casa de Brasaforte: pedra clara, vigas escuras, telhado vermelho, janelas acesas e chaminé com brasa
+function casa(alta) {
+  const { S, add_ } = cena();
+  const h = alta ? 24 : 17, l = alta ? 10 : 12, pr = alta ? 10 : 9;
+  add_('x', M.paredeCasa, p => caixaR(p, v(0, h / 2, 0), v(l, h / 2, pr), 0.4));
+  for (const x of [-l, l]) add_('x', M.madeiraEsc, p => caixaR(p, v(x, h / 2, pr), v(0.8, h / 2, 0.6), 0.2));
+  add_('x', M.madeiraEsc, p => caixaR(p, v(0, h - 0.6, pr), v(l, 0.7, 0.6), 0.2));
+  add_('x', M.porta, p => caixaR(p, v(alta ? 0 : -4, 4.2, pr + 0.3), v(2.2, 4.2, 0.4), 0.3));
+  for (const [x, y] of alta ? [[-4.5, 12], [4.5, 12], [-4.5, 19], [4.5, 19]] : [[4.5, 9]]) add_('x', M.janela, p => caixaR(p, v(x, y, pr + 0.2), v(1.4, 1.6, 0.3), 0.15));
+  add_('x', M.telha, telhado(h - 0.5, h + (alta ? 9 : 10), l + 2, pr + 2));
+  add_('x', M.telhaEsc, p => caixaR(p, v(0, h + (alta ? 9 : 10) - 0.4, 0), v(0.8, 0.8, pr + 2.2), 0.3));
+  add_('x', M.basalto, p => caixaR(p, v(l - 3.5, h + 8, -3), v(1.6, 4.5, 1.6), 0.3));
+  add_('x', M.brasa, p => elip(p, v(l - 3.5, h + 12.8, -3), v(1.2, 0.6, 1.2)));
+  S.raio = 22; S.alto = alta ? 40 : 34;
+  return S;
+}
+function arvoreQueimada() {
+  const { S, add_ } = cena();
+  add_('x', M.troncoQueimado, p => cone(p, v(0, 0, 0), v(0.8, 24, 0), 2.6, 1.2));
+  for (const [a, b, r] of [[v(0.4, 14, 0), v(-7, 24, 2), 1.1], [v(0.6, 18, 0), v(7, 28, -1), 1], [v(0.8, 22, 0), v(-3, 31, -2), 0.8], [v(-7, 24, 2), v(-10, 27, 3), 0.6]]) add_('x', M.troncoQueimado, p => cone(p, a, b, r, r * 0.5));
+  for (const [x, y, z] of [[-9, 27, 3], [7, 28, -1], [-3, 31, -2], [3, 26, 2]]) add_('x', M.folhaRubra, p => elip(p, v(x, y, z), v(2.4, 1.8, 2.2)));
+  S.raio = 15; S.alto = 36;
+  return S;
+}
+function rochaBrasa() {
+  const { S, add_ } = cena();
+  add_('pele', M.basalto, p => cone(p, v(0, 0, 0), v(0.6, 16, 0.4), 6.5, 1.6));
+  add_('pele', M.basalto, p => cone(p, v(3.5, 0, 1), v(4, 8, 1), 3.4, 1));
+  for (const [a, b] of [[v(-2.2, 3, 4), v(-0.6, 11, 1.8)], [v(4.6, 2, 3.4), v(4.4, 6, 2)]]) add_('x', M.brasa, caixa(a, b, 0.35, 0.35, 0.1, [0, 0, 1]));
+  S.raio = 11; S.alto = 20;
+  return S;
+}
+
 const PECAS = {
   arvore_a: { f: arvore, sombra: [20, 7] },
   arvore_b: { f: pinheiro, sombra: [13, 5] },
@@ -114,6 +160,11 @@ const PECAS = {
   veio_cobre: { f: () => veio('cobre'), sombra: [10, 4] },
   veio_cristal: { f: () => veio('cristal'), sombra: [10, 4] },
   bigorna: { f: bigorna, sombra: [10, 4] },
+  casa_a: { f: () => casa(false), sombra: [26, 9] },
+  casa_b: { f: () => casa(true), sombra: [24, 9] },
+  arvore_queimada: { f: arvoreQueimada, sombra: [12, 4.5] },
+  rocha_brasa: { f: rochaBrasa, sombra: [12, 4.5] },
+  veio_rubro: { f: () => veio('rubro'), sombra: [10, 4] },
 };
 
 function desenharPeca(nome, yaw = Math.PI / 4) {
@@ -145,6 +196,9 @@ const TEMAS = {
   margem: { base: '#8c8a5c', claro: '#a09c68', escuro: '#77764e', borda: '#666442', flor: ['#d6cca0'] },
   cripta: { base: '#4a4752', claro: '#57535f', escuro: '#3c3a44', borda: '#2f2d36', flor: [] },
   agua:   { base: '#3f6a8e', claro: '#5786ab', escuro: '#33597a', borda: '#2d4f6c', flor: [] },
+  brasa:  { base: '#3d3532', claro: '#4a403c', escuro: '#2e2826', borda: '#262020', flor: ['#e06a2a', '#c8502a'] },
+  lava:   { base: '#c84a1e', claro: '#f08a2a', escuro: '#7a2a14', borda: '#5a1e10', flor: [] },
+  rua:    { base: '#6e625a', claro: '#7d7068', escuro: '#564c46', borda: '#463e3a', flor: [] },
 };
 function ladrilho(tema, variante) {
   const T = TEMAS[tema], img = new Img(TW, TH);
@@ -155,7 +209,9 @@ function ladrilho(tema, variante) {
     if (!dentroHex(x, y)) continue;
     let c = base;
     const r = rnd();
-    if (tema === 'agua') { if ((y + Math.floor(x / 9) + variante) % 7 === 0 && r < 0.5) c = claro; else if (r < 0.08) c = escuro; }
+    if (tema === 'lava') { const crosta = ((x * 7 + y * 13 + variante * 5) % 17) < 3; c = crosta ? escuro : ((y + Math.floor(x / 7) + variante) % 6 === 0 && r < 0.6) ? claro : base; }
+    else if (tema === 'rua') { const gx = (x + (Math.floor(y / 6) % 2) * 5) % 10, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.15 ? claro : base; }
+    else if (tema === 'agua') { if ((y + Math.floor(x / 9) + variante) % 7 === 0 && r < 0.5) c = claro; else if (r < 0.08) c = escuro; }
     else if (tema === 'cripta') { if ((x + y * 2) % 13 === 0) c = escuro; else if (r < 0.1) c = claro; else if (r < 0.18) c = escuro; }
     else if (r < 0.14) c = claro; else if (r < 0.26) c = escuro;
     img.p[y * TW + x] = [...c, 255];
@@ -168,7 +224,18 @@ function ladrilho(tema, variante) {
   return img;
 }
 
-module.exports = { PECAS, desenharPeca, ladrilho, TEMAS, TW, TH };
+// versão dessaturada (o mundo cinza): mistura com a luminância e puxa um pouco para o frio
+function cinza(img, quanto = 0.72) {
+  const out = new Img(img.w, img.h);
+  out.p = img.p.map((p) => {
+    if (!p) return null;
+    const l = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2];
+    return [Math.round(p[0] + (l - p[0]) * quanto - 2), Math.round(p[1] + (l - p[1]) * quanto), Math.round(p[2] + (l - p[2]) * quanto + 5), p[3]];
+  });
+  return out;
+}
+
+module.exports = { cinza, PECAS, desenharPeca, ladrilho, TEMAS, TW, TH };
 
 if (require.main === module) {
   const PASTA = path.join(__dirname, 'cenario');
@@ -177,11 +244,17 @@ if (require.main === module) {
   for (const nome of Object.keys(PECAS)) {
     const r = desenharPeca(nome);
     salvar(r.img, 1, nome, PASTA);
+    salvar(cinza(r.img), 1, nome + '_cinza', PASTA);
     origens[nome] = { ox: +r.ox.toFixed(4), oy: +r.oy.toFixed(4), w: r.img.w, h: r.img.h };
     console.log(nome, r.img.w + 'x' + r.img.h);
   }
   salvar(desenharPeca('pedra_b').img, 1, 'veio_vazio', PASTA);
-  for (const tema of Object.keys(TEMAS)) for (let i = 0; i < 3; i++) salvar(ladrilho(tema, i), 1, `chao_${tema}_${i}`, PASTA);
+  salvar(cinza(desenharPeca('pedra_b').img), 1, 'veio_vazio_cinza', PASTA);
+  for (const tema of Object.keys(TEMAS)) for (let i = 0; i < 3; i++) {
+    const t = ladrilho(tema, i);
+    salvar(t, 1, `chao_${tema}_${i}`, PASTA);
+    salvar(cinza(t, 0.7), 1, `chao_${tema}_${i}_cinza`, PASTA);
+  }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'cenario-arte.js'),
     `// gerado por arte/cenario.js: ponto do chão de cada peça do cenário\nconst ARTE_CENARIO = ${JSON.stringify(origens)};\n`);
 }
