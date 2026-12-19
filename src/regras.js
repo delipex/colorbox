@@ -14,9 +14,9 @@ const REGRAS = (() => {
   const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR || t === CASA;
 
   // ---------- Moedas, mercadora e poção ----------
-  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9] };
+  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9], mariposa: [4, 7], sentinela: [8, 12] };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
-  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2 }; // a mercadora compra
+  const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2 }; // a mercadora compra
   const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
@@ -360,6 +360,10 @@ const REGRAS = (() => {
                  ataque: { nome: 'Cuspe de brasa', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] } },
     cao_brasa: { nome: 'Cão de brasa', nivel: 4, vida: 72, energia: 8, xp: 42, cor: 'rubro',
                  ataque: { nome: 'Mordida em brasa', custo: 3, alcance: [1, 1], dano: [9, 13] } },
+    mariposa:  { nome: 'Mariposa de luz', nivel: 3, vida: 52, energia: 8, xp: 32, cor: 'aureo',
+                 ataque: { nome: 'Pó ofuscante', custo: 4, alcance: [2, 4], visao: true, dano: [7, 10] } },
+    sentinela: { nome: 'Sentinela de pedra', nivel: 5, vida: 96, energia: 8, xp: 55, cor: 'aureo',
+                 ataque: { nome: 'Golpe de pedra', custo: 3, alcance: [1, 1], dano: [10, 14] } },
     arauto:    { nome: 'Arauto Desbotado', nivel: 9, vida: 260, energia: 9, xp: 420, chefe: true,
                  ataque: { nome: 'Lamento cinza', custo: 3, alcance: [1, 2], dano: [13, 18] } },
   };
@@ -462,6 +466,9 @@ const REGRAS = (() => {
     rubro:   { nome: 'Minério rubro' },
     escama:  { nome: 'Escama de brasa' },
     carvao:  { nome: 'Carvão vivo' },
+    ambar:   { nome: 'Âmbar' },
+    po_luz:  { nome: 'Pó de luz' },
+    lasca:   { nome: 'Lasca de arenito' },
   };
 
   // nivel = nível de Minerador necessário
@@ -470,6 +477,7 @@ const REGRAS = (() => {
     cobre:   { nome: 'Veio de cobre',   material: 'cobre',   qtd: [1, 2], nivel: 4, xp: 18 },
     cristal: { nome: 'Veio de cristal', material: 'cristal', qtd: [1, 1], nivel: 8, xp: 30 },
     rubro:   { nome: 'Veio rubro',      material: 'rubro',   qtd: [1, 2], nivel: 2, xp: 14 },
+    ambar:   { nome: 'Veio de âmbar',   material: 'ambar',   qtd: [1, 2], nivel: 2, xp: 14 },
   };
 
   const DROPS = {
@@ -478,6 +486,8 @@ const REGRAS = (() => {
     grande:    [{ material: 'po', qtd: [2, 3], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.6 }, { material: 'nucleo', qtd: [1, 1], chance: 0.7 }],
     salamandra: [{ material: 'escama', qtd: [1, 2], chance: 1 }, { material: 'po', qtd: [1, 1], chance: 0.5 }],
     cao_brasa: [{ material: 'carvao', qtd: [1, 2], chance: 1 }, { material: 'escama', qtd: [1, 1], chance: 0.4 }],
+    mariposa:  [{ material: 'po_luz', qtd: [1, 2], chance: 1 }],
+    sentinela: [{ material: 'lasca', qtd: [1, 3], chance: 1 }, { material: 'ambar', qtd: [1, 1], chance: 0.4 }],
     arauto:    [{ material: 'po', qtd: [4, 6], chance: 1 }, { material: 'tinta', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.8 }],
   };
 

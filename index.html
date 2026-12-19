@@ -157,7 +157,7 @@
     #botoes.hud { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); }
     .hud > * { pointer-events: auto; }
     /* moldura de 9 partes (arte/ui/moldura.png): borda de ouro, madeira escura por dentro */
-    .moldura { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b8) 6 fill / 12px / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 4px 6px #000a); }
+    .moldura { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b9) 6 fill / 12px / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 4px 6px #000a); }
     .num { font-family: 'Jersey 15', monospace; letter-spacing: .03em; }
 
     /* retrato: canto de cima, à esquerda */
@@ -187,7 +187,7 @@
     .hud-mapa { position: absolute; right: var(--seguro-d); top: var(--seguro-c); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
     .moldura-mapa { padding: 0; line-height: 0; }
     #hud-minimapa { display: block; width: 84px; height: 84px; image-rendering: pixelated; }
-    .hud-mapa .zona { position: relative; min-width: 120px; text-align: center; padding: 3px 10px 4px; background: url(arte/logo/faixa.png?v=b8) center / 100% 100% no-repeat; image-rendering: pixelated; }
+    .hud-mapa .zona { position: relative; min-width: 120px; text-align: center; padding: 3px 10px 4px; background: url(arte/logo/faixa.png?v=b9) center / 100% 100% no-repeat; image-rendering: pixelated; }
     .hud-mapa .zona b { display: block; font: 400 15px/1 "Jersey 15", monospace; color: #f2d27a; text-shadow: 0 1px 0 #120a04; white-space: nowrap; margin-top: -2px; }
     .hud-mapa .zona small { display: none; }
     .hud-mapa .dica-mapa { position: absolute; right: -2px; top: -4px; background: #c99a32; color: #1a1208; font: 400 13px/14px 'Jersey 15', monospace; padding: 0 3px; box-shadow: 0 0 0 1px #120c06; }
@@ -195,7 +195,7 @@
     /* barra de habilidades: embaixo, no meio */
     .hud-barra { position: absolute; left: 50%; transform: translateX(-50%); bottom: var(--seguro-b); padding: 0; }
     .slots { display: flex; gap: 3px; }
-    .slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; cursor: pointer; border: 6px solid transparent; border-image: url(arte/ui/slot.png?v=b8) 3 fill / 6px stretch; image-rendering: pixelated; background: none; box-sizing: border-box; }
+    .slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; cursor: pointer; border: 6px solid transparent; border-image: url(arte/ui/slot.png?v=b9) 3 fill / 6px stretch; image-rendering: pixelated; background: none; box-sizing: border-box; }
     .slot::after { content: ''; position: absolute; inset: -2px; box-shadow: inset 0 -3px 0 var(--c); pointer-events: none; }
     .slot img { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); image-rendering: pixelated; display: block; }
     .slot kbd { position: absolute; left: -3px; top: -4px; z-index: 1; font: 400 13px/1 'Jersey 15', monospace; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000; }
@@ -203,9 +203,9 @@
 
     /* menu: botões de bronze */
     .hud-menu { position: absolute; right: var(--seguro-d); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); display: flex; flex-direction: column; gap: 5px; }
-    .hud-menu button { width: var(--btn); height: var(--btn); border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b8) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
+    .hud-menu button { width: var(--btn); height: var(--btn); border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b9) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
       color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0; position: relative; filter: drop-shadow(0 2px 3px #000a); }
-    .hud-menu button:hover, .hud-menu button.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b8); }
+    .hud-menu button:hover, .hud-menu button.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b9); }
     .hud-menu button svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
     .hud-menu button span { display: none; font: 400 17px/1 'Jersey 15', monospace; }
     #btn-chat.novo::after { content: ''; position: absolute; right: -4px; top: -4px; width: 8px; height: 8px; background: #f2c14e; box-shadow: 0 0 0 1px #120c06; }
@@ -291,7 +291,7 @@
     }
 
     /* painéis laterais (personagem, ferraria, loja): no celular viram folha que ocupa a tela */
-    .painel-lateral { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b8) 6 fill / 12px stretch; image-rendering: pixelated; background: none !important; box-shadow: none !important; border-radius: 0 !important;
+    .painel-lateral { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b9) 6 fill / 12px stretch; image-rendering: pixelated; background: none !important; box-shadow: none !important; border-radius: 0 !important;
       top: var(--seguro-c) !important; right: var(--seguro-d) !important; max-height: calc(100vh - var(--seguro-c) - var(--seguro-b)) !important; box-sizing: border-box; z-index: 9 !important; }
     @media (max-width: 600px) { .painel-lateral { left: var(--seguro-e) !important; right: var(--seguro-d) !important; width: auto !important; } }
 
@@ -382,20 +382,20 @@
     .logo .brasao { display: block; width: 264px; height: 208px; margin: -8px auto -52px; image-rendering: pixelated; }
     .logo h1 { position: relative; background: linear-gradient(#f6e3a8 0 30%, #d8ae4a 30% 58%, #9a6a22 58% 82%, #6e4a18 82%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
       filter: drop-shadow(3px 0 0 #120a04) drop-shadow(-3px 0 0 #120a04) drop-shadow(0 3px 0 #120a04) drop-shadow(0 -3px 0 #120a04) drop-shadow(0 6px 0 #000) drop-shadow(0 0 14px #c99a3240); font-size: 66px; letter-spacing: .06em; }
-    .logo .faixa-logo { position: relative; width: 240px; height: 36px; margin: 2px auto 2px; background: url(arte/logo/faixa.png?v=b8) center / 240px 36px no-repeat; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; }
+    .logo .faixa-logo { position: relative; width: 240px; height: 36px; margin: 2px auto 2px; background: url(arte/logo/faixa.png?v=b9) center / 240px 36px no-repeat; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; }
     .logo .faixa-logo span { font: 400 17px 'Jersey 15', monospace; letter-spacing: .14em; text-transform: uppercase; color: #f2d27a; text-shadow: 0 1px 0 #120a04; margin-top: -4px; }
     .logo .gemas { display: none; }
 
     /* ---------- Combate: mesmo visual do HUD e tamanhos que cabem em qualquer tela ---------- */
     #ui-combate { --cslot: clamp(32px, calc((100vw - 52px) / 9), 50px); font-family: system-ui, sans-serif; }
-    #ui-combate .acoes { border: 10px solid transparent !important; border-image: url(arte/ui/moldura.png?v=b8) 6 fill / 10px stretch !important; image-rendering: pixelated; background: none !important; border-radius: 0 !important; padding: 0 !important; gap: 3px !important; }
+    #ui-combate .acoes { border: 10px solid transparent !important; border-image: url(arte/ui/moldura.png?v=b9) 6 fill / 10px stretch !important; image-rendering: pixelated; background: none !important; border-radius: 0 !important; padding: 0 !important; gap: 3px !important; }
     #ui-combate .acoes button.hab.compacta, #ui-combate .acoes button.fim.redondo { width: var(--cslot) !important; height: var(--cslot) !important; }
-    #ui-combate .acoes button.hab.compacta { border: 5px solid transparent !important; border-image: url(arte/ui/slot.png?v=b8) 3 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+    #ui-combate .acoes button.hab.compacta { border: 5px solid transparent !important; border-image: url(arte/ui/slot.png?v=b9) 3 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
     #ui-combate .acoes button.hab.compacta::after { content: ''; position: absolute; inset: -1px; box-shadow: inset 0 -3px 0 var(--c); pointer-events: none; }
     #ui-combate .acoes button.hab.compacta.ativa { outline: 2px solid #f2c14e; outline-offset: 1px; }
     #ui-combate .acoes button.hab.compacta img { position: absolute; inset: -1px; width: calc(100% + 2px) !important; height: calc(100% + 2px) !important; margin: 0 !important; }
     #ui-combate .acoes button.hab.compacta.pocao svg { position: absolute; inset: 0; margin: auto !important; width: 70%; height: 70%; }
-    #ui-combate .acoes button.fim.redondo { border: 5px solid transparent !important; border-image: url(arte/ui/botao.png?v=b8) 3 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; color: #ead39a !important; font-size: calc(var(--cslot) * .38) !important; }
+    #ui-combate .acoes button.fim.redondo { border: 5px solid transparent !important; border-image: url(arte/ui/botao.png?v=b9) 3 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; color: #ead39a !important; font-size: calc(var(--cslot) * .38) !important; }
     #ui-combate .acoes button.hab.compacta kbd, #ui-combate .acoes button.hab.compacta .custo, #ui-combate .acoes button.hab.compacta .qtd { font-family: 'Jersey 15', monospace !important; font-weight: 400 !important; font-size: 14px !important; z-index: 1; }
     #ui-combate .acoes button.hab.compacta .rec { font-family: 'Jersey 15', monospace; font-weight: 400; font-size: 24px; z-index: 2; }
     #ui-combate .nome { font-family: 'Jersey 15', monospace !important; font-size: 20px !important; color: #ead39a; text-shadow: 0 2px 0 #000; letter-spacing: .03em; }
@@ -461,20 +461,20 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b8"></script>
-  <script src="src/regras.js?v=b8"></script>
-  <script src="src/boneco.js?v=b8"></script>
-  <script src="src/visual.js?v=b8"></script>
-  <script src="src/acoes.js?v=b8"></script>
-  <script src="src/servidor.js?v=b8"></script>
-  <script src="src/hud.js?v=b8"></script>
-  <script src="src/monstros-arte.js?v=b8"></script>
-  <script src="src/cenario-arte.js?v=b8"></script>
-  <script src="src/main.js?v=b8"></script>
-  <script src="src/combate.js?v=b8"></script>
-  <script src="src/personagem.js?v=b8"></script>
-  <script src="src/oficios.js?v=b8"></script>
-  <script src="src/rede.js?v=b8"></script>
-  <script src="src/conta.js?v=b8"></script>
+  <script src="src/mapa.js?v=b9"></script>
+  <script src="src/regras.js?v=b9"></script>
+  <script src="src/boneco.js?v=b9"></script>
+  <script src="src/visual.js?v=b9"></script>
+  <script src="src/acoes.js?v=b9"></script>
+  <script src="src/servidor.js?v=b9"></script>
+  <script src="src/hud.js?v=b9"></script>
+  <script src="src/monstros-arte.js?v=b9"></script>
+  <script src="src/cenario-arte.js?v=b9"></script>
+  <script src="src/main.js?v=b9"></script>
+  <script src="src/combate.js?v=b9"></script>
+  <script src="src/personagem.js?v=b9"></script>
+  <script src="src/oficios.js?v=b9"></script>
+  <script src="src/rede.js?v=b9"></script>
+  <script src="src/conta.js?v=b9"></script>
 </body>
 </html>

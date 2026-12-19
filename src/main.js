@@ -108,8 +108,8 @@ class CenaMundo extends Phaser.Scene {
     for (const tipo of Object.keys(ARTE_MONSTROS)) this.load.image('mon_' + tipo, `arte/monstros/${tipo}.png?v=b7`);
     // cenário no estilo dos personagens (arte/cenario.js)
     // cada peça tem a versão com cor (cidades) e a cinza (o mundo desbotado)
-    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b8`);
-    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b8`);
+    for (const nome of [...Object.keys(ARTE_CENARIO), 'veio_vazio']) for (const s of ['', '_cinza']) this.load.image('c_' + nome + s, `arte/cenario/${nome}${s}.png?v=b9`);
+    for (const tema of ['campo', 'terra', 'bosque', 'margem', 'cripta', 'agua', 'brasa', 'lava', 'rua', 'trigo', 'calcario']) for (let i = 0; i < 3; i++) for (const s of ['', '_cinza']) this.load.image(`c_chao_${tema}_${i}${s}`, `arte/cenario/chao_${tema}_${i}${s}.png?v=b9`);
   }
 
   create() {
@@ -317,9 +317,15 @@ class CenaMundo extends Phaser.Scene {
     const chao = this.add.renderTexture(minX, minY, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H)
       .setOrigin(0, 0).setDepth(-10000);
     // fundo na cor do chão, para não sobrar fresta entre os hexágonos
-    chao.fill({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532 }[this.tema] || 0x6f7468);
+    chao.fill({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52 }[this.tema] || 0x6f7468);
+    // peças de cada cidade (o resto do mundo usa as normais)
+    const ARTE_TEMA = {
+      brasa: { chao: 'brasa', agua: 'lava', rua: 'rua', pedra: ['rocha_brasa'], arvore: ['arvore_queimada'], casa: ['casa_a', 'casa_b'], tufo: null },
+      sol: { chao: 'trigo', agua: 'agua', rua: 'calcario', pedra: ['pedra_sol'], arvore: ['arvore_ouro'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'trigo' },
+    }[this.tema];
+    const templo = this.tema === 'sol' ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
     const centroMapa = Math.floor(MAP_SIZE / 2);
-    const rua = (x, y) => ruaDaCidade(x, y, centroMapa);
+    const rua = (x, y) => ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
     chao.beginDraw();
     // manchas de terra no campo e na margem (ruído grosso, sempre igual)
     const terra = (x, y) => { const h = Math.sin(Math.floor(x / 3) * 12.9898 + Math.floor(y / 3) * 78.233) * 43758.5453; return h - Math.floor(h) < 0.13; };
@@ -330,7 +336,7 @@ class CenaMundo extends Phaser.Scene {
         const p = isoParaTela(x, y);
         const variante = (x * 7 + y * 13) % 3;
         let tema = tipo === T.AGUA ? 'agua' : (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y)) ? 'terra' : this.tema;
-        if (this.tema === 'brasa') tema = tipo === T.AGUA ? 'lava' : rua(x, y) ? 'rua' : 'brasa';
+        if (ARTE_TEMA) tema = tipo === T.AGUA ? ARTE_TEMA.agua : rua(x, y) ? ARTE_TEMA.rua : ARTE_TEMA.chao;
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
         chao.batchDraw(textura, p.x - TILE_W / 2 - minX, p.y - TILE_H / 2 - minY);
         const sorte = rnd();
@@ -347,25 +353,27 @@ class CenaMundo extends Phaser.Scene {
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
           }
         } else if (tipo === T.CASA) {
-          const n = sorte < 0.55 ? 'casa_a' : 'casa_b', o = ARTE_CENARIO[n];
+          if (templo && y === templo.y && Math.abs(x - templo.x) === 1) continue; // o templo ocupa as 3 casas
+          const lista = ARTE_TEMA ? ARTE_TEMA.casa : ['casa_a', 'casa_b'];
+          const n = templo && x === templo.x && y === templo.y ? 'templo' : lista[sorte < 0.55 ? 0 : 1], o = ARTE_CENARIO[n];
           const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(sorte < 0.3);
           this.arvores.push(casa);
         } else if (tipo === T.PEDRA) {
-          const n = this.tema === 'brasa' ? 'rocha_brasa' : sorte < 0.5 ? 'pedra_a' : 'pedra_b', o = ARTE_CENARIO[n];
+          const n = ARTE_TEMA ? ARTE_TEMA.pedra[0] : sorte < 0.5 ? 'pedra_a' : 'pedra_b', o = ARTE_CENARIO[n];
           this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(sorte < 0.25);
         } else if (tipo === T.ARVORE) {
-          const n = this.tema === 'brasa' ? 'arvore_queimada' : sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
+          const n = ARTE_TEMA ? ARTE_TEMA.arvore[0] : sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
           const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 8), p.y + 4, 'c_' + n + this.sufixo)
             .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
-        } else if (tipo === T.CHAO && sorte < 0.12 && this.tema !== 'cripta' && this.tema !== 'brasa') {
+        } else if (tipo === T.CHAO && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
           gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
         }
       }
     }
     // Grama por cima do chão, na mesma imagem
-    const og = ARTE_CENARIO.grama;
-    for (const [gx, gy] of gramas) chao.batchDraw('c_grama' + this.sufixo, Math.round(gx - og.w * og.ox - minX), Math.round(gy - og.h * og.oy - minY));
+    const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
+    for (const [gx, gy] of gramas) chao.batchDraw('c_' + tufo + this.sufixo, Math.round(gx - og.w * og.ox - minX), Math.round(gy - og.h * og.oy - minY));
     chao.endDraw();
   }
 

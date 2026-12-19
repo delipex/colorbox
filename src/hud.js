@@ -6,8 +6,8 @@ const HUD = (() => {
   const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
   // cores do mapa por tipo de casa (iguais às do cenário)
   const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#c9c4bc', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c' };
-  const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532' };
-  const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : COR_MINI[t] || COR_MINI[0]);
+  const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52' };
+  const corCasa = (c, t) => (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : COR_MINI[t] || COR_MINI[0]);
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0;
 
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,7 +39,7 @@ const HUD = (() => {
     $('hud-nivel').textContent = p.nivel;
     $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
-    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b8)`;
+    $('hud-rosto').style.backgroundImage = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b9)`;
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
     $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;
     $('hud-vida').style.width = '100%';
@@ -121,8 +121,8 @@ const HUD = (() => {
   }
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
-  const POS_MUNDO = { brasaforte: [16, 30], clareira: [44, 52], bosque: [80, 52], margem: [44, 88], cripta: [80, 16] };
-  const LIGACOES = [['brasaforte', 'clareira'], ['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
+  const POS_MUNDO = { brasaforte: [14, 52], solaria: [44, 16], clareira: [44, 52], bosque: [80, 52], margem: [44, 88], cripta: [80, 16] };
+  const LIGACOES = [['brasaforte', 'clareira'], ['solaria', 'clareira'], ['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
   let timerMapa = null;
   function alternarMapa() {
     if ($('mapa-grande')) { fecharMapa(); return; }

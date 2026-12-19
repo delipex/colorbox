@@ -15,6 +15,7 @@ const M = {
   pano: mat('#4c4954'), panoEsc: mat('#3a3742'), manto: mat('#5e5a66'), madeira: mat('#a89e8c'),
   estandarte: mat('#6a5a78'),
   olhoPalido: emissivo('#d8d0f0'), olhoBrasa: emissivo('#ffd060'), brasa: emissivo('#f07a32'), brasaEsc: emissivo('#c8502a'),
+  arenito: mat('#c8b48a'), arenitoEsc: mat('#9a8662'), luz: emissivo('#ffe08a'), asaLuz: mat('#e8d48a', { brilho: '#fff6d0' }), asaEsc: mat('#b89a50'), corpoMariposa: mat('#6a5a40'),
   pelBasalto: mat('#5a4a44'), carvao: mat('#3a302c'), carvaoEsc: mat('#2a2220'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
 };
 
@@ -163,6 +164,40 @@ function caoBrasa() {
   return S;
 }
 
+// Sentinela de pedra: estátua de arenito que ainda guarda Solária, com uma fresta de luz no rosto
+function sentinela() {
+  const { S, add_ } = cena();
+  add_('x', M.arenito, p => caixaR(p, v(0, 15, 0), v(5.6, 6.5, 3.8), 1.2));
+  add_('x', M.arenitoEsc, p => caixaR(p, v(0, 7, 0), v(4.4, 2.4, 3.2), 0.9));
+  for (const s of [-1, 1]) {
+    add_('x', M.arenito, p => caixaR(p, v(s * 2.4, 2.6, 0), v(1.8, 2.6, 2.4), 0.7));
+    add_('x', M.arenito, p => caixaR(p, v(s * 7.6, 17.5, 0.4), v(2.2, 2.6, 2.4), 0.8));
+    add_('x', M.arenitoEsc, p => caixaR(p, v(s * 8, 10.8, 1.2), v(1.9, 4.2, 2), 0.7));
+    add_('x', M.arenito, p => elip(p, v(s * 8.1, 6, 1.8), v(2.3, 2, 2.3)));
+  }
+  add_('x', M.arenito, p => caixaR(p, v(0, 24.4, 0.4), v(3, 3.2, 2.8), 0.9));
+  add_('x', M.luz, p => caixaR(p, v(0, 24.8, 3.75), v(2.1, 0.4, 0.25), 0.1));
+  add_('x', M.luz, p => elip(p, v(0, 15.5, 5.0), v(1.4, 1.4, 0.35)));
+  for (const [a, b] of [[v(-3, 19, 4.95), v(-1, 13, 5.0)], [v(3.6, 12, 4.95), v(1.6, 17, 5.0)]]) add_('x', M.arenitoEsc, caixa(a, b, 0.25, 0.2, 0.05, [0, 0, 1]));
+  S.raio = 13; S.alto = 30;
+  return S;
+}
+// Mariposa de luz: inseto grande que flutua, com asas douradas que soltam pó brilhante
+function mariposa() {
+  const { S, add_ } = cena();
+  add_('x', M.corpoMariposa, p => elip(p, v(0, 13, 0), v(1.6, 4.2, 1.6)));
+  add_('x', M.corpoMariposa, p => elip(p, v(0, 17.6, 0.6), v(1.5, 1.5, 1.5)));
+  for (const s of [-1, 1]) {
+    add_('x', M.asaLuz, p => Math.max(elip(p, v(s * 6.4, 16, -0.4), v(6.2, 4.6, 0.6)), -elip(p, v(s * 11.5, 12, -0.4), v(2.4, 2.4, 2))));
+    add_('x', M.asaEsc, p => elip(p, v(s * 4.6, 10.4, -0.2), v(3.8, 3, 0.5)));
+    add_('x', M.luz, p => elip(p, v(s * 6.6, 16.6, 0.15), v(1.3, 1.3, 0.2)));
+    add_('x', M.corpoMariposa, p => cone(p, v(s * 0.6, 18.8, 1.4), v(s * 2.8, 22, 2.6), 0.25, 0.15));
+  }
+  for (const [x, y, z] of [[-3, 6.6, 1], [2.4, 4.6, -0.6], [0.6, 2.4, 1.2]]) add_('x', M.luz, p => elip(p, v(x, y, z), v(0.45, 0.45, 0.45)));
+  S.raio = 15; S.alto = 26;
+  return S;
+}
+
 const MONSTROS = {
   desbotado: { f: desbotado, sombra: [10, 3.6] },
   borrao: { f: borrao, sombra: [8, 3] },
@@ -170,6 +205,8 @@ const MONSTROS = {
   arauto: { f: arauto, sombra: [14, 5] },
   salamandra: { f: salamandra, sombra: [16, 5] },
   cao_brasa: { f: caoBrasa, sombra: [15, 5.5] },
+  sentinela: { f: sentinela, sombra: [14, 5] },
+  mariposa: { f: mariposa, sombra: [9, 3.2] },
 };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
