@@ -25,7 +25,8 @@ const REGRAS_CONTA = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png`;
 const VAGAS = 2; // personagens por conta
-const logo = (sub) => `<div class="logo"><h1>COLORBOX</h1><div class="gemas"><i class="g-rubro"></i><i class="g-aureo"></i><i class="g-anil"></i><i class="g-violeta"></i></div><p>${sub}</p><span class="beta">beta</span></div>`;
+// logo: brasão em pixel, nome dourado e a faixa 'o reino sem cores'
+const logo = (sub) => `<div class="logo"><img class="brasao" src="arte/logo/brasao.png?v=b5" alt=""><h1>COLORBOX</h1><div class="faixa-logo"><span>O reino sem cores</span></div><p>${sub}</p><span class="beta">beta</span></div>`;
 const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${retrato(k.id, k.cor, 'SE')}" alt="">`).join('')}</div>`;
 
 (function () {
@@ -69,7 +70,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     const lista = (regras) => regras.map(([t]) => `<li>${t}</li>`).join('');
     el(`
       <form class="caixa caixa-entrada" id="form-login" novalidate>
-        ${logo('O reino perdeu as cores. Recupere-as.')}
+        ${logo('Recupere as cores do reino.')}
         ${vitrine()}
         <div class="abas" role="tablist">
           <button type="button" role="tab" data-aba="entrar" class="${criar ? '' : 'ativa'}">Entrar</button>
