@@ -26,6 +26,7 @@ const HUD = (() => {
     $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPersonagem(c); };
     $('btn-chat').onclick = () => { $('btn-chat').classList.remove('novo'); $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
     $('btn-mapa').onclick = alternarMapa;
+    $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
     document.querySelector('.hud-mapa').onclick = alternarMapa;
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
@@ -44,7 +45,8 @@ const HUD = (() => {
     $('hud-nivel').textContent = p.nivel;
     $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
-    const rosto = p.aparencia ? `url(${VISUAL.imagemURL(p.classe, cor, p.aparencia, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b15)`;
+    const apHud = VISUAL.aparenciaDe(p);
+    const rosto = apHud ? `url(${VISUAL.imagemURL(p.classe, cor, apHud, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b16)`;
     if (rosto !== ultimoRosto) { ultimoRosto = rosto; $('hud-rosto').style.backgroundImage = rosto; }
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
     $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;

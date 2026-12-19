@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b15');
+      worker = new Worker('src/boneco-worker.js?v=b16');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -70,7 +70,7 @@ const VISUAL = (() => {
     try { return REGRAS.atributos(p).primaria || 'neutro'; } catch (e) { return 'neutro'; }
   }
   // aparência escolhida na criação: { sexo, pele, cabelo: { estilo, cor } }
-  const textoAp = (ap) => (ap ? [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : ''].join('_').replace(/[^a-z0-9_]/gi, '') : '');
+  const textoAp = (ap) => (ap ? [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : ''].join('_').replace(/[^a-z0-9_]/gi, '') : '');
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
   // garante a textura e as animações de uma combinação classe + cor
@@ -143,6 +143,25 @@ const VISUAL = (() => {
     });
   }
 
+  function trocarAparencia(cena, s, ap) {
+    if (textoAp(s.visual.ap) === textoAp(ap)) return;
+    s.visual.ap = ap;
+    garantir(cena, s.visual.classe, s.visual.cor, ap).then((k) => {
+      if (!s.scene || textoAp(s.visual.ap) !== textoAp(ap)) return;
+      s.visual.chave = k;
+      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
+      aplicar(s);
+    });
+  }
+  // aparência completa de um personagem: corpo, pele e cabelo escolhidos + a arma equipada
+  function aparenciaDe(p) {
+    const ap = { ...(p.aparencia || {}) };
+    const id = p.equipados && p.equipados.arma;
+    const item = id && p.inventario && (p.inventario.itens || []).find((i) => i.id === id);
+    if (item && item.visual) ap.arma = item.visual;
+    return Object.keys(ap).length ? ap : null;
+  }
+
   // imagem parada (64 x 96) para retrato, lobby e prévia da criação; yaw 0 = de frente
   const imagens = new Map();
   function imagemURL(classe, cor, ap, yaw = 0) {
@@ -159,5 +178,5 @@ const VISUAL = (() => {
     return url;
   }
 
-  return { corPrincipal, garantir, criar, andar, parar, virar, trocarCor, direcao, imagemURL };
+  return { corPrincipal, garantir, criar, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
 })();

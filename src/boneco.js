@@ -436,7 +436,9 @@ const BONECO = (() => {
   // aparencia: { sexo: 'm' | 'f', pele: '#hex', cabelo: { estilo, cor } } (opcional)
   function visualDaClasse(classe, cor, aparencia) {
     const k = KITS[classe] || KITS.guardiao, ap = aparencia || {};
-    return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip: Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }])) };
+    const equip = Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }]));
+    if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor };
+    return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip };
   }
 
   // monta o boneco: base + itens equipados { espaco: { id, cor } }

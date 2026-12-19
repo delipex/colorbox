@@ -97,12 +97,8 @@ function alternarPainelPersonagem(cena) {
       <p class="nota">${notaMatiz}</p>
       <div class="matizes">${matizes}</div>
       <button class="redistribuir" ${usadas.length ? '' : 'disabled'}>Redistribuir pontos</button>
-      <h3>Equipamento</h3>
-      <div class="lista">${slots}</div>
-      <h3>Mochila</h3>
-      <div class="lista">${mochila}</div>
-      <h3>Materiais</h3>
-      <div class="mats">${mats}</div>
+      <h3>Equipamento e bolsa</h3>
+      <button class="abrir-bolsa">Abrir a bolsa (B)</button>
       <h3>Profissões</h3>
       <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}</div>
       <p class="nota">Minere os veios clicando neles. Forje na bigorna, perto do centro.</p>
@@ -125,6 +121,7 @@ function alternarPainelPersonagem(cena) {
       if (confirm('Jogar este item fora? Não dá para desfazer.')) pedir('descartar', { item: b.dataset.descartar });
     });
     painel.querySelector('.redistribuir').onclick = () => pedir('redistribuir', {});
+    painel.querySelector('.abrir-bolsa').onclick = () => { painel.remove(); alternarBolsa(cena); };
     // menu de ativas: até 6 marcadas; salvar só quando mudou
     const caixas = [...painel.querySelectorAll('[data-ativa]')];
     const salvar = painel.querySelector('.salvar-ativas');
@@ -140,5 +137,71 @@ function alternarPainelPersonagem(cena) {
     salvar.onclick = () => pedir('ativas', { lista: marcadas() });
   };
 
+  desenhar();
+}
+
+// ---------- Bolsa: moedas e poções, equipamento vestido, mochila e materiais ----------
+const COR_MATERIAL = {
+  ferro: '#b9b2a6', cobre: '#c07a48', cristal: '#9fd0e8', po: '#a8a29a', tinta: '#4a4652', nucleo: '#8a7a9a',
+  rubro: '#e0503c', escama: '#e88a40', carvao: '#7a2a22', ambar: '#f0a830', po_luz: '#f2e2a0', lasca: '#c8b48a',
+  sal: '#d8f0ff', perola: '#eef6ff', quitina: '#5a7a9a', ametista: '#b070e8', seda: '#6a4a8a', essencia: '#d0a0ff',
+};
+const ORIGEM_MATERIAL = { rubro: 'Brasaforte', escama: 'Brasaforte', carvao: 'Brasaforte', ambar: 'Solária', po_luz: 'Solária', lasca: 'Solária',
+  sal: 'Maré Funda', perola: 'Maré Funda', quitina: 'Maré Funda', ametista: 'Vespéria', seda: 'Vespéria', essencia: 'Vespéria' };
+
+function alternarBolsa(cena) {
+  const antigo = document.getElementById('painel-bolsa');
+  if (antigo) { antigo.remove(); return; }
+  document.getElementById('painel-personagem')?.remove();
+  document.getElementById('painel-ferraria')?.remove();
+  document.getElementById('painel-loja')?.remove();
+  const painel = document.createElement('div');
+  painel.id = 'painel-bolsa';
+  painel.className = 'painel-lateral';
+  document.body.appendChild(painel);
+
+  const desenhar = () => {
+    const p = cena.personagem, inv = p.inventario;
+    const equipados = new Set(Object.values(p.equipados || {}));
+    const slots = Object.entries(REGRAS.SLOTS).map(([slot, nomeSlot]) => {
+      const item = inv.itens.find((i) => i.id === p.equipados[slot]);
+      const cor = item && item.visual ? (REGRAS.INFO_MATIZ[item.visual.cor] ? '#' + REGRAS.INFO_MATIZ[item.visual.cor].cor.toString(16).padStart(6, '0') : '#c9c4bc') : '#5a4f40';
+      return `<div class="vaga-equip ${item ? '' : 'vazia'}" style="--c:${cor}"><small>${nomeSlot}</small>
+        <b>${item ? item.nome + (item.aprimoramento ? ' +' + item.aprimoramento : '') : 'vazio'}</b>
+        ${item ? `<small>${REGRAS.descreverItem(item)}</small><button data-tirar="${slot}">Tirar</button>` : '<small>forje na bigorna</small>'}</div>`;
+    }).join('');
+    const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => {
+      const outra = it.classe && it.classe !== p.classe;
+      return `<div class="linha"><div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>
+        <small>${REGRAS.SLOTS[it.slot]} · ${REGRAS.descreverItem(it)}${outra ? ' · de outra classe' : ''}</small></div>
+        <div class="acoes-item"><button data-equipar="${it.id}" ${outra ? 'disabled' : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
+    }).join('') || '<p class="nota">Nada guardado. As armas da sua classe são forjadas na bigorna de qualquer cidade.</p>';
+    const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
+        <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
+      || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
+    painel.innerHTML = `
+      <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções de vida</small></div></div>
+      <h3>Equipado</h3>
+      <div class="vagas-equip">${slots}</div>
+      <h3>Mochila</h3>
+      <div class="lista">${mochila}</div>
+      <h3>Materiais</h3>
+      <div class="grade-mats">${mats}</div>
+      <p class="nota">Venda materiais e compre poções com a Mercadora Ilsa, na Clareira. Os materiais das cidades fazem as armas da sua classe na bigorna.</p>`;
+    painel.querySelector('.fechar').onclick = () => painel.remove();
+    const pedir = async (acao, dados) => {
+      painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
+      const r = await SERVIDOR.acao(cena, acao, dados);
+      if (r.erro) cena.mostrarAviso(r.erro);
+      cena.salvarProgresso(); cena.atualizarHud();
+      if (document.body.contains(painel)) desenhar();
+    };
+    painel.querySelectorAll('[data-equipar]').forEach((b) => b.onclick = () => pedir('equipar', { item: b.dataset.equipar }));
+    painel.querySelectorAll('[data-tirar]').forEach((b) => b.onclick = () => pedir('desequipar', { slot: b.dataset.tirar }));
+    painel.querySelectorAll('[data-descartar]').forEach((b) => b.onclick = () => {
+      if (confirm('Jogar este item fora? Não dá para desfazer.')) pedir('descartar', { item: b.dataset.descartar });
+    });
+  };
   desenhar();
 }

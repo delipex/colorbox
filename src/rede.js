@@ -4,7 +4,7 @@
 function criarRede(sb, userId, personagem) {
   const jogadores = new Map(); // id → { nome, classe, x, y }
   const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null };
-  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira', aparencia: personagem.aparencia || null,
+  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira', aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
 
@@ -89,6 +89,12 @@ function criarRede(sb, userId, personagem) {
       });
     },
     // cor principal: muda o visual que os outros veem
+    // aparência (arma equipada): os outros passam a ver a arma nova
+    atualizarAparencia(ap) {
+      if (JSON.stringify(meusDados.aparencia || null) === JSON.stringify(ap || null)) return;
+      meusDados = { ...meusDados, aparencia: ap || null };
+      canal.track(meusDados);
+    },
     atualizarCor(cor) {
       if (meusDados.cor === cor) return;
       meusDados = { ...meusDados, cor };

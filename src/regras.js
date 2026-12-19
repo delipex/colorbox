@@ -515,13 +515,34 @@ const REGRAS = (() => {
 
   // nivel = nível de Ferreiro necessário. Atributos: faixa sorteada na hora de forjar.
   const RECEITAS = {
-    gumeFerro:       { nome: 'Gume de ferro',      slot: 'arma',     nivel: 1, custo: { ferro: 5, po: 2 },               atributos: { dano: [0.05, 0.10] }, xp: 25, base: 'ferro' },
+    gumeFerro:       { oculta: true, nome: 'Gume de ferro',      slot: 'arma',     nivel: 1, custo: { ferro: 5, po: 2 },               atributos: { dano: [0.05, 0.10] }, xp: 25, base: 'ferro' },
     couracaFerro:    { nome: 'Couraça de ferro',   slot: 'armadura', nivel: 1, custo: { ferro: 6, po: 2 },               atributos: { vida: [6, 12] }, xp: 25, base: 'ferro' },
     anelCobre:       { nome: 'Anel de cobre',      slot: 'amuleto',  nivel: 3, custo: { cobre: 4, tinta: 2 },            atributos: { critico: [0.02, 0.04] }, xp: 40, base: 'cobre' },
-    gumeCobre:       { nome: 'Gume de cobre',      slot: 'arma',     nivel: 5, custo: { cobre: 6, tinta: 3, nucleo: 1 }, atributos: { dano: [0.12, 0.18] }, xp: 60, base: 'cobre' },
+    gumeCobre:       { oculta: true, nome: 'Gume de cobre',      slot: 'arma',     nivel: 5, custo: { cobre: 6, tinta: 3, nucleo: 1 }, atributos: { dano: [0.12, 0.18] }, xp: 60, base: 'cobre' },
     couracaCobre:    { nome: 'Couraça de cobre',   slot: 'armadura', nivel: 5, custo: { cobre: 8, nucleo: 1 },           atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'cobre' },
     pingenteCristal: { nome: 'Pingente de cristal', slot: 'amuleto', nivel: 8, custo: { cristal: 3, nucleo: 2 },         atributos: { matiz: [3, 5], critico: [0.01, 0.02] }, xp: 90, base: 'cristal' },
   };
+  // Armas de cada classe: uma de ferro e uma por cidade, feita com os materiais daquela cor.
+  // "visual" é a peça do boneco (src/boneco.js) que aparece na mão, pintada na cor da arma.
+  const ARMAS_CLASSE = {
+    guardiao: { visual: 'espada', nomes: ['Espada de ferro', 'Espada de Brasaforte', 'Espada Solar', 'Espada da Maré', 'Espada Crepuscular'] },
+    lamina:   { visual: 'adagas', nomes: ['Adagas de ferro', 'Adagas de Brasaforte', 'Adagas Solares', 'Adagas da Maré', 'Adagas Crepusculares'] },
+    atirador: { visual: 'arco',   nomes: ['Arco de ferro', 'Arco de Brasaforte', 'Arco Solar', 'Arco da Maré', 'Arco Crepuscular'] },
+    tecelao:  { visual: 'cajado', nomes: ['Cajado de ferro', 'Cajado de Brasaforte', 'Cajado Solar', 'Cajado da Maré', 'Cajado Crepuscular'] },
+  };
+  const NIVEIS_ARMA = [
+    { cor: 'neutro', nivel: 1, base: 'ferro', custo: { ferro: 5, po: 2 }, atributos: { dano: [0.05, 0.10] }, xp: 25 },
+    { cor: 'rubro', nivel: 3, base: 'rubro', custo: { rubro: 5, escama: 3, carvao: 2 }, atributos: { dano: [0.14, 0.20] }, xp: 55 },
+    { cor: 'aureo', nivel: 3, base: 'ambar', custo: { ambar: 5, po_luz: 3, lasca: 2 }, atributos: { dano: [0.08, 0.12], vida: [10, 16] }, xp: 55 },
+    { cor: 'anil', nivel: 3, base: 'sal', custo: { sal: 5, quitina: 3, perola: 1 }, atributos: { dano: [0.08, 0.12], reducao: [0.03, 0.05] }, xp: 55 },
+    { cor: 'violeta', nivel: 3, base: 'ametista', custo: { ametista: 5, seda: 3, essencia: 1 }, atributos: { dano: [0.08, 0.12], critico: [0.04, 0.06] }, xp: 55 },
+  ];
+  for (const [classe, a] of Object.entries(ARMAS_CLASSE)) {
+    NIVEIS_ARMA.forEach((n, i) => {
+      RECEITAS[`arma_${classe}_${n.cor}`] = { nome: a.nomes[i], slot: 'arma', classe, visual: { id: a.visual, cor: n.cor },
+        nivel: n.nivel, custo: n.custo, atributos: n.atributos, xp: n.xp, base: n.base };
+    });
+  }
   const APRIMORAMENTO_MAX = 3;
 
   const NOME_ATRIBUTO = {
@@ -588,6 +609,8 @@ const REGRAS = (() => {
   function podeForjar(p, receitaId) {
     const r = RECEITAS[receitaId];
     if (!r) return 'Receita desconhecida.';
+    if (r.oculta) return 'Receita fora de uso.';
+    if (r.classe && r.classe !== p.classe) return 'Esta arma é de outra classe.';
     if (p.profissoes.ferreiro.nivel < r.nivel) return `Precisa de Ferreiro nível ${r.nivel}.`;
     if (!temMateriais(p, r.custo)) return 'Faltam materiais.';
     return null;
@@ -608,6 +631,7 @@ const REGRAS = (() => {
       id: Date.now().toString(36) + Math.floor(rnd() * 1e6).toString(36),
       receita: receitaId, nome: r.nome, slot: r.slot, atributos: atrib, aprimoramento: 0,
     };
+    if (r.classe) { item.classe = r.classe; item.visual = r.visual; }
     if (atrib.matiz) item.matiz = usadas[0] || MATIZES[Math.floor(rnd() * MATIZES.length)];
     p.inventario.itens.push(item);
     const subiu = ganharXpProfissao(p, 'ferreiro', r.xp);
@@ -635,6 +659,7 @@ const REGRAS = (() => {
   function equipar(p, itemId) {
     const item = p.inventario.itens.find((i) => i.id === itemId);
     if (!item) return false;
+    if (item.classe && item.classe !== p.classe) return false;
     p.equipados = { ...p.equipados, [item.slot]: itemId };
     return true;
   }
@@ -1413,7 +1438,7 @@ const REGRAS = (() => {
   return {
     ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, comprar, vender, usarPocao,
-    MATERIAIS, VEIOS, DROPS, SLOTS, RECEITAS, APRIMORAMENTO_MAX,
+    MATERIAIS, VEIOS, DROPS, SLOTS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, redistribuir, atributos,

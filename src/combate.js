@@ -45,7 +45,7 @@ class CenaCombate extends Phaser.Scene {
     this.events.once('shutdown', () => { for (const a of this.arvoresApagadas) a.setAlpha(1); });
     const j = e.atores.jogador, m = e.atores.monstro;
     this.sprites = {
-      jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', (this.dados.personagem && this.dados.personagem.aparencia) || null),
+      jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
       monstro: this.add.image(0, 0, TEXTURA_MONSTRO[m.tipo]).setOrigin(origemMonstro(m.tipo).ox, origemMonstro(m.tipo).oy),
     };
     this.escudos = {

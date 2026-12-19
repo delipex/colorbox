@@ -169,7 +169,7 @@ function abrirFerraria(cena) {
   const desenhar = () => {
     const p = cena.personagem;
     const f = p.profissoes.ferreiro;
-    const receitas = Object.entries(REGRAS.RECEITAS).map(([id, r]) => {
+    const receitas = Object.entries(REGRAS.RECEITAS).filter(([, r]) => !r.oculta && (!r.classe || r.classe === p.classe)).map(([id, r]) => {
       const erro = REGRAS.podeForjar(p, id);
       const bloqueada = f.nivel < r.nivel;
       return `<div class="receita ${bloqueada ? 'bloqueada' : ''}">

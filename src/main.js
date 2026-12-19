@@ -116,7 +116,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = cfg.cidade ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b15';
+    const V = '?v=b16';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
@@ -360,7 +360,7 @@ class CenaMundo extends Phaser.Scene {
   criarJogador() {
     this.pos = this.casaLivre(this.personagem.x, this.personagem.y);
     const p = isoParaTela(this.pos.x, this.pos.y);
-    this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem), 'S', this.personagem.aparencia || null);
+    this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem), 'S', VISUAL.aparenciaDe(this.personagem));
     this.jogador.setDepth(prof(this.pos.x, this.pos.y) + 0.5);
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
     this.andando = false;
@@ -460,6 +460,7 @@ class CenaMundo extends Phaser.Scene {
     document.getElementById('painel-personagem')?.remove();
     document.getElementById('painel-ferraria')?.remove();
     document.getElementById('painel-loja')?.remove();
+    document.getElementById('painel-bolsa')?.remove();
     this.scene.sleep('hud');
     // a luta acontece aqui mesmo: some o boneco e o monstro do mapa (a luta desenha os seus)
     HUD.fecharMapa();
@@ -533,6 +534,10 @@ class CenaMundo extends Phaser.Scene {
     const cor = VISUAL.corPrincipal(this.personagem);
     VISUAL.trocarCor(this, this.jogador, cor);
     this.rede?.atualizarCor?.(cor);
+    // a arma equipada aparece no boneco (e os outros jogadores veem)
+    const ap = VISUAL.aparenciaDe(this.personagem);
+    if (this.jogador && this.jogador.visual) VISUAL.trocarAparencia(this, this.jogador, ap);
+    this.rede?.atualizarAparencia?.(ap);
     window.dispatchEvent(new CustomEvent('personagem-mudou', { detail: this.personagem }));
   }
 
@@ -554,6 +559,7 @@ class CenaMundo extends Phaser.Scene {
       // Corrige a posição quando ele para, se algum passo se perdeu
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
       if (o && d.cor && o.sprite.visual && o.sprite.visual.cor !== d.cor) VISUAL.trocarCor(this, o.sprite, d.cor);
+      if (o && o.sprite.visual) VISUAL.trocarAparencia(this, o.sprite, d.aparencia || null);
     });
     this.rede.parou(this.pos.x, this.pos.y);
   }
@@ -686,6 +692,7 @@ class CenaMundo extends Phaser.Scene {
       if (DIRECOES[k]) { this.teclas.add(k); this.alvoCombate = null; this.alvoInteracao = null; }
       else if (k === 'p') alternarPainelPersonagem(this);
       else if (k === 'm') HUD.alternarMapa();
+      else if (k === 'b') alternarBolsa(this);
       else if (k === 'escape') HUD.fecharMapa();
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
