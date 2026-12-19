@@ -1338,6 +1338,26 @@ const REGRAS = (() => {
   }
 
   // IA: chega até poder atacar (perto ou à distância) e ataca enquanto tiver energia.
+// Onde o monstro consegue te acertar no próximo turno: casas ao alcance do ataque a partir de
+  // qualquer lugar aonde ele chegue andando com a energia que sobra depois de guardar a do ataque.
+  function energiaProximoTurno(ator) { return ator.congelado ? 0 : Math.max(0, ator.energiaMax - (ator.lentidao || 0)); }
+  function zonaPerigo(estado) {
+    const m = estado.atores.monstro, atq = MONSTROS[m.tipo].ataque, res = new Set();
+    if (!m || m.vida <= 0 || m.semAtaque) return res;
+    const passos = Math.max(0, energiaProximoTurno(m) - atq.custo);
+    const origens = [{ x: m.x, y: m.y }];
+    if (!m.preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
+    const alcMax = Math.max(atq.alcance[0], atq.alcance[1] - (m.cego || 0));
+    for (const o of origens) for (const c of hexRaio(o, alcMax)) {
+      const k = chave(c.x, c.y);
+      if (res.has(k) || !dentro(estado, c.x, c.y)) continue;
+      if (dist(o, c) < atq.alcance[0]) continue;
+      if (atq.visao && !temVisao(estado, o, c)) continue;
+      res.add(k);
+    }
+    return res;
+  }
+
   function turnoMonstro(estado, rnd) {
     const m = estado.atores.monstro, j = estado.atores.jogador;
     const atq = MONSTROS[m.tipo].ataque;
@@ -1397,7 +1417,7 @@ const REGRAS = (() => {
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, redistribuir, atributos,
-    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal,
+    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno,
     OPOSTA, SUBCLASSES, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas,
     mover, usarHabilidade, passarTurno, turnoMonstro,
   };

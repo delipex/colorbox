@@ -116,7 +116,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = cfg.cidade ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b14';
+    const V = '?v=b15';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
@@ -196,6 +196,19 @@ class CenaMundo extends Phaser.Scene {
     realce('realce_mov', 0xbfe8a0, 0.28, 0x3f8a2e);
     realce('realce_alcance', 0xffb070, 0.3, 0xc0601a);
     realce('realce_alvo', 0xff4040, 0.5, 0x9a1010);
+    realce('realce_perigo', 0xe04030, 0.3, 0xc0281a);
+
+    // espadinha de alvo (em pixel): fica sobre o monstro que você escolheu atacar
+    {
+      const PX = (x, y, w, h, cor) => { g.fillStyle(cor, 1); g.fillRect(x, y, w, h); };
+      g.clear();
+      PX(5, 0, 3, 1, '0x120c06' | 0); // ponta
+      PX(4, 1, 5, 12, 0x120c06); PX(5, 1, 3, 11, 0xd8dee6); PX(5, 1, 1, 11, 0xffffff); PX(7, 1, 1, 11, 0x9aa4b0);
+      PX(0, 12, 13, 4, 0x120c06); PX(1, 13, 11, 2, 0xd8ae4a); PX(1, 13, 11, 1, 0xf2d27a);
+      PX(4, 16, 5, 6, 0x120c06); PX(5, 16, 3, 5, 0x6a4a34);
+      PX(3, 21, 7, 4, 0x120c06); PX(4, 22, 5, 2, 0xd8ae4a);
+      g.generateTexture('espada_alvo', 13, 25);
+    }
 
     // Marcadores
     g.clear();
@@ -282,6 +295,11 @@ class CenaMundo extends Phaser.Scene {
   // Árvores na frente do personagem ficam transparentes para ele não sumir.
   update() {
     if (!this.jogador) return;
+    if (this.espadaAlvo) {
+      const m = this.alvoCombate;
+      if (!m || !m.vivo || this.emCombate) this.espadaAlvo.setVisible(false);
+      else this.espadaAlvo.setVisible(true).setPosition(m.sprite.x, m.sprite.y - alturaMonstro(m.tipo) - 22);
+    }
     this.andarPeloTeclado();
     // Nomes acompanham os personagens
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
@@ -402,9 +420,19 @@ class CenaMundo extends Phaser.Scene {
     return this.monstros.find((m) => m.vivo && m.pos.x === x && m.pos.y === y);
   }
 
+  // espadinha sobre o monstro escolhido (segue o monstro até a luta começar)
+  marcarAlvo(m) {
+    if (!this.espadaAlvo) {
+      this.espadaAlvo = this.add.image(0, 0, 'espada_alvo').setOrigin(0.5, 1).setDepth(49500).setScale(2);
+      this.tweens.add({ targets: this.espadaAlvo, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 });
+    }
+    this.espadaAlvo.setVisible(!!m);
+  }
+
   // Clicou num monstro: anda até o lado dele e a luta começa.
   atacarMonstro(m) {
     this.alvoCombate = m;
+    this.marcarAlvo(m);
     if (hexDist(m.pos, this.pos) === 1 && !this.andando) {
       this.iniciarCombate(m);
       return;
@@ -435,6 +463,7 @@ class CenaMundo extends Phaser.Scene {
     this.scene.sleep('hud');
     // a luta acontece aqui mesmo: some o boneco e o monstro do mapa (a luta desenha os seus)
     HUD.fecharMapa();
+    this.espadaAlvo?.setVisible(false); // na luta a espadinha é a do combate
     this.zoomMundo = this.cameras.main.zoom;
     this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();

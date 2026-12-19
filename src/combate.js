@@ -134,6 +134,11 @@ class CenaCombate extends Phaser.Scene {
 
   // a câmera segue a luta (menos logo depois de o jogador arrastar)
   update(tempo) {
+    if (this.sprites && this.sprites.monstro) {
+      if (!this.espada) { this.espada = this.add.image(0, 0, 'espada_alvo').setOrigin(0.5, 1).setDepth(70000).setScale(2); this.tweens.add({ targets: this.espada, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 }); }
+      const mo = this.sprites.monstro;
+      this.espada.setVisible(mo.visible && mo.alpha > 0.3 && !this.estado.fim).setPosition(mo.x, mo.y - mo.displayHeight * mo.originY - 10);
+    }
     if (!this.sprites || !this.livre || tempo - (this.arrastouEm || -9999) < 2500) return;
     this.centrarEm(this.meioDaLuta(), false);
   }
@@ -164,7 +169,8 @@ class CenaCombate extends Phaser.Scene {
       <div class="topo">
         <div class="lado"><span class="nome" data-n="jogador"></span><div class="barra"><i data-v="jogador"></i></div><small data-t="jogador"></small></div>
         <div class="centro"><strong data-vez></strong><span data-relogio></span></div>
-        <div class="lado direita"><span class="nome" data-n="monstro"></span><div class="barra monstro"><i data-v="monstro"></i></div><small data-t="monstro"></small></div>
+        <div class="lado direita"><span class="nome" data-n="monstro"></span><div class="barra monstro"><i data-v="monstro"></i></div><div class="energia mini" data-energia-monstro></div><small data-t="monstro"></small>
+          <button class="ver-perigo" data-perigo title="Mostrar onde o monstro te alcança no próximo turno">Alcance dele</button></div>
       </div>
       <div class="base">
         <div class="energia" data-energia></div>
@@ -177,6 +183,7 @@ class CenaCombate extends Phaser.Scene {
     ui.querySelector('[data-n="monstro"]').textContent = `${e.atores.monstro.nome} · Nv ${e.atores.monstro.nivel}`;
     ui.querySelectorAll('[data-hab]').forEach((b) => b.addEventListener('click', () => this.selecionar(b.dataset.hab)));
     ui.querySelector('[data-fim]').addEventListener('click', () => this.encerrarTurno());
+    ui.querySelector('[data-perigo]').addEventListener('click', () => this.alternarPerigo());
     ui.querySelector('[data-pocao]').addEventListener('click', () => this.beberPocao());
     this.atualizarUi();
   }
@@ -217,6 +224,12 @@ class CenaCombate extends Phaser.Scene {
     ui.querySelector('[data-energia]').innerHTML =
       Array.from({ length: j.energiaMax }, (_, i) => `<span class="${i < j.energia ? 'cheia' : ''}"></span>`).join('')
       + `<em>${j.energia} energia</em>`;
+    // energia do monstro: a de agora no turno dele; no seu turno, a que ele terá no próximo
+    const mo = e.atores.monstro, enM = e.vez === 'monstro' ? mo.energia : REGRAS.energiaProximoTurno(mo);
+    ui.querySelector('[data-energia-monstro]').innerHTML =
+      Array.from({ length: mo.energiaMax }, (_, i) => `<span class="${i < enM ? 'cheia' : ''}"></span>`).join('') + `<em>${enM}</em>`;
+    ui.querySelector('[data-perigo]').classList.toggle('ativo', !!this.verPerigo);
+    this.desenharPerigo();
     ui.querySelectorAll('[data-hab]').forEach((b) => {
       const h = REGRAS.HABILIDADES[b.dataset.hab];
       b.classList.toggle('ativa', this.habSelecionada === b.dataset.hab);
@@ -302,6 +315,24 @@ class CenaCombate extends Phaser.Scene {
 
   limparRealces() { this.realces.clear(true, true); }
 
+  // área vermelha: onde o monstro consegue te acertar no próximo turno
+  alternarPerigo() {
+    this.verPerigo = !this.verPerigo;
+    const m = this.estado.atores.monstro, atq = REGRAS.MONSTROS[m.tipo].ataque;
+    const alc = atq.alcance[0] === atq.alcance[1] ? `alcance ${atq.alcance[1]}` : `alcance ${atq.alcance[0]} a ${atq.alcance[1]}`;
+    this.mensagem(this.verPerigo ? `Vermelho: onde ${m.nome} te alcança no próximo turno (${atq.nome}, ${alc}, ${atq.custo} de energia). Toque nele de novo para esconder.` : '');
+    this.atualizarUi();
+  }
+  desenharPerigo() {
+    if (!this.perigo) this.perigo = this.add.group();
+    this.perigo.clear(true, true);
+    if (!this.verPerigo || this.estado.fim) return;
+    for (const k of REGRAS.zonaPerigo(this.estado)) {
+      const [x, y] = k.split(',').map(Number), p = this.tela(x, y);
+      this.perigo.add(this.add.image(p.x, p.y, 'realce_perigo').setDepth(-8950)); // por cima de onde dá para andar
+    }
+  }
+
   mostrarRealces() {
     this.limparRealces();
     const e = this.estado, j = e.atores.jogador;
@@ -349,7 +380,7 @@ class CenaCombate extends Phaser.Scene {
       if (!r.erro) this.jogadas.push({ a: 'h', id: this.habSelecionada, x: c.x, y: c.y });
     } else {
       const m = e.atores.monstro;
-      if (c.x === m.x && c.y === m.y) { this.mensagem(`Escolha uma habilidade primeiro (1 a ${e.atores.jogador.habilidades.length}).`); return; }
+      if (c.x === m.x && c.y === m.y) { this.alternarPerigo(); return; }
       r = REGRAS.mover(e, 'jogador', c);
       if (!r.erro) this.jogadas.push({ a: 'm', x: c.x, y: c.y });
     }
