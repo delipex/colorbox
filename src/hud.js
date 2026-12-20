@@ -102,6 +102,7 @@ const HUD = (() => {
       };
     });
     $('btn-mapa').onclick = alternarMapa;
+    $('btn-teleporte')?.addEventListener('click', () => { const c = cena(); if (c && typeof alternarTeleporte === 'function') alternarTeleporte(c); });
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
     $('btn-historia').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c); } };
     $('btn-ranking').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrirRanking(c); } };

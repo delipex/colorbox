@@ -172,8 +172,12 @@
     .barra { position: relative; height: 11px; background: #0e0b09; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #3a2e22; overflow: hidden; border-radius: 0; }
     .barra i { display: block; height: 100%; transition: width .4s; }
     .barra.vida i { background: linear-gradient(#ff7a62 0 30%, #d6402e 30% 70%, #8c2218 70%); }
-    .barra.xp { height: 5px; }
-    .barra.xp i { background: linear-gradient(#ffe6a0 0 40%, #c99a32 40%); }
+    .barra.xp { height: 6px; }
+    .barra.xp i { background: linear-gradient(#8ad8ff 0 35%, #2f8ae0 35% 75%, #1a4f96 75%); box-shadow: 0 0 6px #3ca0ff66; }
+    .barra.escudo { height: 9px; margin-top: 2px; background: #0c1520; box-shadow: 0 0 0 1px #102438, inset 0 0 0 1px #2f5a80; }
+    .barra.escudo[hidden] { display: none; }
+    .barra.escudo i { background: linear-gradient(#d0f4ff 0 35%, #5eb8f2 35% 75%, #2c6ea8 75%); box-shadow: 0 0 6px #72c8ff88; }
+    .barra.escudo .hp-txt { font-size: 10.5px; line-height: 9px; color: #e8f8ff; }
     .barra::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #0008 9px 10px); pointer-events: none; }
     .barra span { position: absolute; inset: 0; z-index: 1; font: 400 12px/11px 'Jersey 15', monospace; text-align: center; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; }
     .barra.xp span { display: none; }
@@ -858,6 +862,21 @@
     .hud-online-lista .on-item b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hud-online-lista .on-item small { color: #a8997c; font-size: 10.5px; white-space: nowrap; }
     .hud-online-lista .gem { width: 7px; height: 7px; transform: rotate(45deg); background: var(--c, #c4b89e); flex: none; }
+    /* Barra de XP azul no painel de Pontos + Bônus de equipamento entre parênteses */
+    #painel-pontos .xp i { background: linear-gradient(#8ad8ff 0 35%, #2f8ae0 35% 75%, #1a4f96 75%) !important; }
+    .eq-bonus { font-style: normal; font-size: 11px; color: #7fd4ff; font-weight: 600; }
+    /* Combate integrado na tela: borda vermelha tática pulsante + grupo de 2-3 monstros */
+    #ui-combate.em-luta { box-shadow: inset 0 0 0 3px #e03a3acc, inset 0 0 28px #b81d1d44; }
+    .grupo-monstros { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 2px 0 3px; }
+    .grupo-monstros[hidden] { display: none; }
+    .mini-mon { display: flex; flex-direction: column; gap: 2px; min-width: 84px; padding: 3px 6px; background: #1c1514e6; border: 1px solid #5c3232; color: #ead8d2; font-size: 10.5px; cursor: pointer; text-align: left; }
+    .mini-mon.foco { border-color: #ff5a5a; box-shadow: 0 0 6px #ff444466; background: #2c1918f0; }
+    .mini-mon.morto { opacity: .4; text-decoration: line-through; }
+    .mini-mon span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+    .mini-mon i { display: block; height: 4px; background: #0e0a0a; border: 1px solid #3a2222; }
+    .mini-mon i b { display: block; height: 100%; background: #e04a3a; }
+    .mini-mon .mini-esc { font-style: normal; font-size: 9.5px; color: #9fd8ff; }
+    .tele-card.atual { opacity: .78; }
   </style>
 </head>
 <body>
@@ -915,6 +934,7 @@
       <button id="btn-historia" title="Missões e História (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>Missões</span></button>
       <button id="btn-ranking" title="Ranking (Hall dos Portadores)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 7.3 14H7a4 4 0 0 1-4-4V7h3V4zm-1 5v1a2 2 0 0 0 2 2V9H5zm14 0h-2v3a2 2 0 0 0 2-2V9z"/></svg><span>Rank</span></button>
       <button id="btn-mapa" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" opacity=".55"/><path d="M9 3v16l6 2V5z"/></svg><span>Mapa</span></button>
+      <button id="btn-teleporte" title="Teleporte para Cidades (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 18,12 12,22 6,12" opacity=".9"/><polygon points="12,6 15,12 12,18 9,12" fill="#1b1814"/></svg><span>Teleporte</span></button>
       <button id="btn-chat" class="so-celular" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
       <button id="sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9v18H6z"/><circle cx="12.5" cy="12" r="1.2" fill="#1b1814"/><path d="M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Sair</span></button>
     </div>
@@ -923,21 +943,21 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b32"></script>
-  <script src="src/regras.js?v=b32"></script>
-  <script src="src/boneco.js?v=b29"></script>
-  <script src="src/visual.js?v=b32"></script>
-  <script src="src/acoes.js?v=b32"></script>
-  <script src="src/servidor.js?v=b31"></script>
+  <script src="src/mapa.js?v=b33"></script>
+  <script src="src/regras.js?v=b33"></script>
+  <script src="src/boneco.js?v=b33"></script>
+  <script src="src/visual.js?v=b33"></script>
+  <script src="src/acoes.js?v=b33"></script>
+  <script src="src/servidor.js?v=b33"></script>
   <script src="src/historia.js?v=b25"></script>
-  <script src="src/hud.js?v=b32"></script>
+  <script src="src/hud.js?v=b33"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b32"></script>
-  <script src="src/combate.js?v=b32"></script>
-  <script src="src/personagem.js?v=b32"></script>
-  <script src="src/oficios.js?v=b32"></script>
-  <script src="src/rede.js?v=b32"></script>
+  <script src="src/main.js?v=b33"></script>
+  <script src="src/combate.js?v=b33"></script>
+  <script src="src/personagem.js?v=b33"></script>
+  <script src="src/oficios.js?v=b33"></script>
+  <script src="src/rede.js?v=b33"></script>
   <script src="src/conta.js?v=b25"></script>
 </body>
 </html>

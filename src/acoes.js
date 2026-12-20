@@ -10,11 +10,12 @@ const ACOES = (() => {
   const MAX_JOGADAS = 400;
 
   // Colunas que o servidor grava no banco
-  const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor'];
+  const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor', 'zona', 'x', 'y'];
 
   // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
   function refazerLuta(p, c, jogadas, mapa) {
-    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo, c.semente, c.vidaInicio);
+    const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
+    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -67,6 +68,24 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
+      case 'teleporte': {
+        const destId = String(dados?.zona || '');
+        const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === destId);
+        if (!pt || !ZONAS[destId]) return { erro: 'Destino de teleporte inválido.' };
+        if (p.zona === destId) return { erro: 'Você já está nessa cidade.' };
+        if ((p.nivel || 1) < pt.nivelMin) return { erro: `Precisa de nível ${pt.nivelMin} para teleportar para ${pt.nome}.` };
+        const custo = REGRAS.custoTeleporte(p, destId);
+        const moedas = (p.inventario && p.inventario.moedas) || 0;
+        if (moedas < custo) return { erro: `Precisa de ${custo} moedas de ouro para teleportar (você tem ${moedas}).` };
+        p.inventario.moedas = moedas - custo;
+        const gz = gerarZona(destId);
+        delete est.combate;
+        p.zona = destId;
+        p.x = gz.inicio.x;
+        p.y = gz.inicio.y;
+        return { resposta: { zona: destId, nome: pt.nome, x: gz.inicio.x, y: gz.inicio.y, custo } };
+      }
+
       case 'equipar': {
         const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
         if (!it) return { erro: 'Item não encontrado.' };
@@ -116,20 +135,35 @@ const ACOES = (() => {
       }
 
       case 'iniciarCombate': {
-        const Z = daZona(ctx, dados.zona), k = Z.chave(dados.monstro);
-        const m = Z.monstros[dados.monstro];
-        if (!m) return { erro: 'Monstro não encontrado.' };
-        const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
-        if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
-          return { erro: 'Esse monstro ainda não voltou.' };
+        const Z = daZona(ctx, dados.zona);
+        const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
+          ? dados.monstros
+          : [dados.monstro];
+        const indices = [...new Set(indicesBrutos.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].slice(0, 3);
+        if (!indices.length) return { erro: 'Monstro não encontrado.' };
+        const selecionados = [];
+        for (const idx of indices) {
+          const m = Z.monstros[idx];
+          if (!m) continue;
+          const k = Z.chave(idx);
+          const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
+          if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
+            if (selecionados.length === 0) return { erro: 'Esse monstro ainda não voltou.' };
+            continue;
+          }
+          selecionados.push({ indice: idx, chave: k, tipo: m.tipo, x: m.x, y: m.y });
         }
+        if (!selecionados.length) return { erro: 'Monstro não encontrado.' };
+        const m0 = selecionados[0];
         const rx = Number(dados.centro?.x), ry = Number(dados.centro?.y);
-        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m.x)));
-        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m.y)));
+        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m0.x)));
+        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m0.y)));
         const semente = ctx.novaSemente();
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
-        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, vidaInicio, inicio: ctx.agora };
-        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo, vidaInicio } };
+        const tipos = selecionados.map((s) => s.tipo);
+        const chaves = selecionados.map((s) => s.chave);
+        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, vidaInicio, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio } };
       }
 
       case 'finalizarCombate': {
@@ -148,20 +182,32 @@ const ACOES = (() => {
           return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida } };
         }
         const vidaRestante = Math.max(1, estado.atores.jogador.vida);
-        const xp = REGRAS.MONSTROS[c.tipo].xp;
-        const drops = REGRAS.sortearDrops(c.tipo, rnd);
+        const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
+        const chaves = Array.isArray(c.monstros) && c.monstros.length ? c.monstros : [c.monstro];
+        const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
+        const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
+        const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
+        let xpBase = 0, moedas = 0, reliquia = null;
+        const drops = {};
+        for (const tp of tipos) {
+          xpBase += REGRAS.MONSTROS[tp].xp;
+          const d = REGRAS.sortearDrops(tp, rnd);
+          for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
+          const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
+          moedas += mn + Math.floor(rnd() * (mx - mn + 1));
+          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd);
+          REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
+        }
+        const xp = Math.round(xpBase * multGrupo * multDesafio);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
-        const [mn, mx] = REGRAS.MOEDAS_MONSTRO[c.tipo] || [1, 2];
-        const moedas = mn + Math.floor(rnd() * (mx - mn + 1));
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
-        const reliquia = REGRAS.sortearReliquia ? REGRAS.sortearReliquia(p, c.tipo, rnd) : null;
-        est.monstros[c.monstro] = ctx.agora;
-        // Ao sair de combate, o jogador mantém a vida restante (ou sobe proporcionalmente se upou)
-        est.vida = Math.min(REGRAS.atributos(p).vidaMax, vidaRestante);
+        for (const ch of chaves) est.monstros[ch] = ctx.agora;
+        // Ao sair de combate, mantém a vida restante (e ganha +30% de fôlego ao subir de nível)
+        const vMaxNovo = REGRAS.atributos(p).vidaMax;
+        est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        REGRAS.registrarProgressoMissao(p, 'matar', { tipo: c.tipo });
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida, grupo: tipos.length } };
       }
 
       case 'comprar': {

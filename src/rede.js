@@ -58,6 +58,17 @@ function criarRede(sb, userId, personagem) {
     ouvintes.chat?.({ id: payload.id, nome: String(payload.nome || '?').slice(0, 16), texto: payload.texto.slice(0, 120), cor: String(payload.cor || 'neutro') });
   });
 
+  canal.on('broadcast', { event: 'nivel' }, ({ payload }) => {
+    if (!payload || payload.id === userId || !payload.nivel) return;
+    const d = jogadores.get(payload.id);
+    if (d) {
+      const novo = { ...d, nivel: Number(payload.nivel) };
+      jogadores.set(payload.id, novo);
+      ouvintes.atualizou?.(payload.id, novo);
+      emitirOnline();
+    }
+  });
+
   canal.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') {
       conectado = true;
@@ -112,6 +123,7 @@ function criarRede(sb, userId, personagem) {
       if (meusDados.nivel === nivel) return;
       meusDados = { ...meusDados, nivel };
       trackSeguro();
+      try { canal.send({ type: 'broadcast', event: 'nivel', payload: { id: userId, nivel } }); } catch (_) {}
       emitirOnline();
     },
     // mudou de região: os outros passam a ver você lá

@@ -14,10 +14,25 @@ const SERVIDOR = {
     };
   },
 
+  sincronizarPersonagem(cena, nivelAntes) {
+    if (!cena || !cena.personagem) return;
+    cena.registry?.set('personagem', cena.personagem);
+    if (cena.meuNome && cena.meuNome.scene) {
+      cena.meuNome.setText(`${cena.personagem.nome} · Nv ${cena.personagem.nivel}`);
+    }
+    if (cena.personagem.nivel !== nivelAntes) {
+      cena.atualizarRotulosMonstros?.();
+      cena.rede?.atualizarNivel?.(cena.personagem.nivel);
+    }
+    cena.atualizarHud?.();
+  },
+
   // Devolve { resposta } ou { erro }. Em caso de sucesso, cena.personagem já vem atualizado.
   async acao(cena, acao, dados = {}) {
+    const nivelAntes = cena?.personagem?.nivel;
     if (!cena.rede) {
       const r = ACOES.executar(cena.personagem, acao, dados, this.contextoLocal(cena));
+      if (!r.erro) this.sincronizarPersonagem(cena, nivelAntes);
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };
     }
     try {
@@ -31,6 +46,7 @@ const SERVIDOR = {
       }
       if (data?.erro) return { erro: data.erro };
       Object.assign(cena.personagem, REGRAS.normalizar({ ...cena.personagem, ...data.personagem }));
+      this.sincronizarPersonagem(cena, nivelAntes);
       return { resposta: data.resposta };
     } catch (e) {
       return { erro: e && e.message === 'timeout' ? 'Tempo esgotado ao falar com o servidor. Tente de novo.' : 'Sem conexão com o servidor.' };

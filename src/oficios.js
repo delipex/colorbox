@@ -13,6 +13,7 @@ Object.assign(CenaMundo.prototype, {
     this.escultor = null;
     this.artesa = null;
     this.vendedor = null;
+    this.teleporte = null;
     // Veios vêm de mapa.js, na mesma ordem que o servidor usa
     this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
@@ -55,6 +56,33 @@ Object.assign(CenaMundo.prototype, {
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
     }
+    // Ponto de Teleporte (Pedra Prismática) na praça das cidades
+    const cfgZ = ZONAS[this.zona];
+    if (cfgZ && cfgZ.bigorna && this.inicioZona) {
+      const cands = [
+        { x: this.inicioZona.x - 3, y: this.inicioZona.y - 1 },
+        { x: this.inicioZona.x + 3, y: this.inicioZona.y - 1 },
+        { x: this.inicioZona.x, y: this.inicioZona.y - 3 },
+      ];
+      const pt = cands.find((c) => dentroDoMapa(c.x, c.y) && this.mapa[c.y][c.x] === T.CHAO) || this.inicioZona;
+      const pp = isoParaTela(pt.x, pt.y);
+      const halo = this.add.ellipse(pp.x, pp.y + 4, 42, 20, 0x56b8ff, 0.28).setStrokeStyle(2, 0xb8ecff, 0.9).setDepth(prof(pt.x, pt.y) - 0.1);
+      this.tweens.add({ targets: halo, scaleX: 1.12, scaleY: 1.12, alpha: 0.55, duration: 950, yoyo: true, repeat: -1 });
+      const g = this.add.graphics();
+      g.fillStyle(0x2a3444, 1); g.fillEllipse(0, 4, 30, 14);
+      g.fillStyle(0x4ea8f0, 0.95);
+      g.fillPoints([new Phaser.Geom.Point(0, -38), new Phaser.Geom.Point(10, -14), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-10, -14)], true);
+      g.fillStyle(0xd8f4ff, 0.8);
+      g.fillPoints([new Phaser.Geom.Point(0, -38), new Phaser.Geom.Point(10, -14), new Phaser.Geom.Point(0, -10), new Phaser.Geom.Point(-4, -18)], true);
+      g.lineStyle(1.5, 0xfff5d6, 0.95);
+      g.strokePoints([new Phaser.Geom.Point(0, -38), new Phaser.Geom.Point(10, -14), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-10, -14)], true);
+      const cont = this.add.container(pp.x, pp.y, [g]).setDepth(prof(pt.x, pt.y) + 0.45);
+      this.tweens.add({ targets: cont, y: pp.y - 5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.add.text(pp.x, pp.y - 46, '✦ Pedra de Teleporte · Cidades', {
+        fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9fe2ff', stroke: '#111114', strokeThickness: 3,
+      }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
+      this.teleporte = { x: pt.x, y: pt.y, sprite: halo };
+    }
   },
 
   objetoEm(x, y) {
@@ -62,6 +90,7 @@ Object.assign(CenaMundo.prototype, {
     if (this.escultor && this.escultor.x === x && this.escultor.y === y) return { tipo: 'escultor', x, y };
     if (this.artesa && this.artesa.x === x && this.artesa.y === y) return { tipo: 'artesa', x, y };
     if (this.vendedor && this.vendedor.x === x && this.vendedor.y === y) return { tipo: 'vendedor', x, y };
+    if (this.teleporte && this.teleporte.x === x && this.teleporte.y === y) return { tipo: 'teleporte', x, y };
     const v = this.veios?.find((o) => o.x === x && o.y === y);
     return v ? { tipo: 'veio', x, y, veio: v } : null;
   },
@@ -92,6 +121,7 @@ Object.assign(CenaMundo.prototype, {
     else if (obj.tipo === 'escultor') abrirOficina(this, 'escultor');
     else if (obj.tipo === 'artesa') abrirOficina(this, 'alfaiate');
     else if (obj.tipo === 'vendedor') abrirLoja(this);
+    else if (obj.tipo === 'teleporte') alternarTeleporte(this);
     else if (obj.tipo === 'veio') this.minerarVeio(obj.veio);
   },
 
@@ -452,6 +482,59 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       if (resp.erro) msg = resp.erro;
       else { const r = resp.resposta; msg = `${r.item.nome} agora é +${r.item.aprimoramento}: ${REGRAS.descreverItem(r.item)}.`; cena.salvarProgresso(); }
       desenhar();
+    });
+  };
+  desenhar();
+}
+
+// ---------- Pedra de Teleporte entre Cidades (gasta ouro) ----------
+function alternarTeleporte(cena) {
+  const antigo = document.getElementById('painel-teleporte');
+  if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
+  else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  if (antigo || cena.emCombate) return;
+  const painel = document.createElement('div');
+  painel.id = 'painel-teleporte';
+  painel.className = 'painel-lateral';
+  document.body.appendChild(painel);
+  let msg = '';
+
+  const desenhar = () => {
+    const p = cena.personagem;
+    const moedas = (p.inventario && p.inventario.moedas) || 0;
+    const lista = REGRAS.PONTOS_TELEPORTE.map((pt) => {
+      const aqui = cena.zona === pt.zona;
+      const custo = REGRAS.custoTeleporte(p, pt.zona);
+      const travNv = (p.nivel || 1) < pt.nivelMin;
+      const semOuro = moedas < custo;
+      const dis = aqui || travNv || semOuro;
+      return `<div class="receita tele-card ${aqui ? 'atual' : ''}" style="border-left:3px solid ${pt.cor}">
+        <div class="receita-corpo">
+          <div><b>✦ ${pt.nome}</b> ${aqui ? '<span class="tag-nivel-equip ok">Você está aqui</span>' : `<span class="tag-nivel-equip ${travNv ? 'bloq' : 'ok'}">Nv ${pt.nivelMin}+</span>`}</div>
+          <small>${pt.desc}</small>
+          <button type="button" data-tp="${pt.zona}" ${dis ? 'disabled' : ''}>${aqui ? 'Local atual' : travNv ? `Bloqueado (Nv ${pt.nivelMin})` : `Teleportar (${custo} 🪙)`}</button>
+        </div>
+      </div>`;
+    }).join('');
+    painel.innerHTML = `
+      <div class="cabeca">
+        <div><h2>✦ Teleporte · Cidades</h2><small>Viaje instantaneamente para a praça das cidades</small></div>
+        <button class="fechar" aria-label="Fechar">×</button>
+      </div>
+      <div class="bolsa"><span class="moeda"></span><b>${moedas}</b> moedas disponíveis</div>
+      ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
+      <div class="receitas">${lista}</div>`;
+    painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelectorAll('[data-tp]').forEach((b) => {
+      b.onclick = async () => {
+        const dest = b.dataset.tp;
+        painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
+        const r = await SERVIDOR.acao(cena, 'teleporte', { zona: dest });
+        if (r.erro) { msg = r.erro; desenhar(); return; }
+        painel.remove();
+        cena.mostrarAviso(`Teleportado para ${r.resposta.nome} (-${r.resposta.custo} moedas)!`, 2600);
+        cena.atravessar({ para: r.resposta.zona, chega: { x: r.resposta.x, y: r.resposta.y } });
+      };
     });
   };
   desenhar();

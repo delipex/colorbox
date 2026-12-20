@@ -632,7 +632,7 @@ class CenaMundo extends Phaser.Scene {
       if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) return { tipo, x: o.x, y: o.y, veio: tipo === 'veio' ? o : undefined };
       return null;
     };
-    for (const [o, t] of [[this.vendedor, 'vendedor'], [this.escultor, 'escultor'], [this.artesa, 'artesa'], [this.bigorna, 'bigorna']]) {
+    for (const [o, t] of [[this.vendedor, 'vendedor'], [this.escultor, 'escultor'], [this.artesa, 'artesa'], [this.bigorna, 'bigorna'], [this.teleporte, 'teleporte']]) {
       const r = checar(o, t); if (r) return r;
     }
     for (const v of this.veios || []) { const r = checar(v, 'veio'); if (r) return r; }
@@ -686,11 +686,18 @@ class CenaMundo extends Phaser.Scene {
       VISUAL.parar(this.jogador);
     }
     this.marcasCaminho.clear(true, true);
-    this.mostrarAviso('Entrando em combate...', 2500);
+    // Aggro automático de até 3 monstros próximos (distância <= 5 hexes) para lutas em grupo!
+    const ehChefeAlvo = !!(REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe);
+    const extras = (this.monstros || [])
+      .filter((o) => o !== m && o.vivo && hexDist(o.pos, m.pos) <= 5 && (ehChefeAlvo || !(REGRAS.MONSTROS[o.tipo] && REGRAS.MONSTROS[o.tipo].chefe)))
+      .sort((a, b) => hexDist(a.pos, m.pos) - hexDist(b.pos, m.pos))
+      .slice(0, 2);
+    const grupo = [m, ...extras];
+    this.mostrarAviso(grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...', 2500);
     const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     let r;
     try {
-      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro, zona: this.zona });
+      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona });
     } finally {
       this.iniciandoCombate = false;
     }
@@ -701,13 +708,14 @@ class CenaMundo extends Phaser.Scene {
     document.getElementById('modal-prologo')?.remove();
     document.getElementById('ui-combate')?.remove();
     this.scene.sleep('hud');
-    // a luta acontece aqui mesmo: some o boneco e o monstro do mapa (a luta desenha os seus)
+    // a luta acontece aqui mesmo: some o boneco e os monstros engajados do mapa (a luta desenha os seus)
     HUD.fecharMapa();
-    if (this.espadaAlvo && this.espadaAlvo.scene) this.espadaAlvo.setVisible(false); // na luta a espadinha é a do combate
+    if (this.espadaAlvo && this.espadaAlvo.scene) this.espadaAlvo.setVisible(false);
     this.zoomMundo = this.cameras.main.zoom;
     this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();
-    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo, m.aura]) if (o) o.setVisible(false);
+    for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(false);
+    for (const gm of grupo) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(false);
     this.scene.pause();
     this.scene.launch('combate', {
       mapa: this.mapa,
@@ -716,18 +724,21 @@ class CenaMundo extends Phaser.Scene {
       vidaInicio: r.resposta.vidaInicio,
       personagem: this.personagem,
       tipo: m.tipo,
-      aoTerminar: (resultado) => this.terminarCombate(m, resultado),
+      tipos: r.resposta.tipos || grupo.map((x) => x.tipo),
+      aoTerminar: (resultado) => this.terminarCombate(grupo, resultado),
     });
   }
 
   // O navegador manda as jogadas; o servidor refaz a luta e decide XP e itens.
-  async terminarCombate(m, resultado) {
+  async terminarCombate(grupo, resultado) {
     if (!this.emCombate) return;
+    const lista = Array.isArray(grupo) ? grupo : [grupo];
     this.emCombate = false;
     this.scene.stop('combate');
     this.scene.resume();
     this.scene.wake('hud');
-    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo, m.aura]) if (o) o.setVisible(true);
+    for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(true);
+    for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
     this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
     this.prenderCamera();
@@ -736,31 +747,33 @@ class CenaMundo extends Phaser.Scene {
     if (r.erro) { this.atualizarHud(); this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
     const res = r.resposta;
     if (res.fim === 'vitoria') {
-      m.vivo = false;
-      m.sprite.setVisible(false);
-      m.rotulo.setVisible(false);
-      if (m.aura) m.aura.setVisible(false);
+      for (const gm of lista) {
+        gm.vivo = false;
+        gm.sprite.setVisible(false);
+        gm.rotulo.setVisible(false);
+        if (gm.aura) gm.aura.setVisible(false);
+        const recarga = REGRAS.MONSTROS[gm.tipo]?.chefe ? ACOES.RECARGA_MONSTRO_MS * 4 : ACOES.RECARGA_MONSTRO_MS;
+        this.time.delayedCall(recarga, () => {
+          if (!gm.sprite || !gm.sprite.scene) return;
+          const p = isoParaTela(gm.casa.x, gm.casa.y);
+          gm.pos = { ...gm.casa };
+          gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setVisible(true);
+          gm.rotulo.setPosition(p.x, p.y - alturaMonstro(gm.tipo) - 4).setVisible(true);
+          if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) - 0.1).setVisible(true);
+          gm.vivo = true;
+        });
+      }
       this.salvarProgresso();
       this.meuNome.setText(`${this.personagem.nome} · Nv ${this.personagem.nivel}`);
       this.atualizarRotulosMonstros();
       this.atualizarHud();
       const itens = Object.entries(res.drops || {}).map(([mat, q]) => `${q}x ${REGRAS.MATERIAIS[mat].nome}`).join(', ');
       const relTxt = res.reliquia ? ` · ★ RELÍQUIA: ${res.reliquia.nome}!` : '';
+      const grpTxt = lista.length > 1 ? ` (${lista.length} monstros)` : '';
       this.mostrarAviso((res.subiu
-        ? `Vitória! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra o personagem (P) e distribua os pontos.`
-        : `Vitória! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);
+        ? `Vitória${grpTxt}! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra Pontos (P) e distribua.`
+        : `Vitória${grpTxt}! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);
       if (res.subiu || res.reliquia) this.cameras.main.flash(450, 255, 225, 140);
-      // Renasce em casa depois do tempo de recarga (chefe leva 4x mais, igual ao servidor)
-      const recarga = REGRAS.MONSTROS[m.tipo]?.chefe ? ACOES.RECARGA_MONSTRO_MS * 4 : ACOES.RECARGA_MONSTRO_MS;
-      this.time.delayedCall(recarga, () => {
-        if (!m.sprite || !m.sprite.scene) return;
-        const p = isoParaTela(m.casa.x, m.casa.y);
-        m.pos = { ...m.casa };
-        m.sprite.setPosition(p.x, p.y + 4).setDepth(prof(m.casa.x, m.casa.y) + 0.3).setVisible(true);
-        m.rotulo.setPosition(p.x, p.y - alturaMonstro(m.tipo) - 4).setVisible(true);
-        if (m.aura && m.aura.scene) m.aura.setPosition(p.x, p.y + 4).setDepth(prof(m.casa.x, m.casa.y) - 0.1).setVisible(true);
-        m.vivo = true;
-      });
     } else {
       if (resultado.fim === 'vitoria') this.mostrarAviso('O servidor não confirmou a vitória.');
       // Derrota: volta ao começo da região, sem perder nada
@@ -1030,6 +1043,7 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 'p') alternarPainelPontos(this);
       else if (k === 'k') alternarPainelSkills(this);
       else if (k === 'm') HUD.alternarMapa();
+      else if (k === 't' && typeof alternarTeleporte === 'function') alternarTeleporte(this);
       else if (k === 'b') alternarBolsa(this);
       else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
       else if (k === 'escape') { HUD.fecharMapa(); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }

@@ -14,7 +14,10 @@ class CenaCombate extends Phaser.Scene {
     // Mesma semente que o servidor sorteou: ele vai refazer a luta e chegar no mesmo resultado
     this.rnd = mulberry32(dados.semente);
     this.jogadas = [];
-    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, dados.tipo, dados.semente, dados.vidaInicio);
+    const tipos = Array.isArray(dados.tipos) && dados.tipos.length ? dados.tipos : [dados.tipo];
+    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio);
+    this.monstrosIds = REGRAS.monstrosDe(this.estado).map((m) => m.id);
+    this.alvoFoco = this.monstrosIds[0] || 'monstro';
     this.habSelecionada = null;
     this.ocupado = false; // true enquanto anima
     this.perigo = null;
@@ -26,23 +29,33 @@ class CenaCombate extends Phaser.Scene {
     this.arvoresApagadas = [];
   }
 
+  monstroFoco() {
+    const a = this.estado?.atores?.[this.alvoFoco];
+    if (a && a.vida > 0) return a;
+    const vivo = REGRAS.monstrosVivos(this.estado)[0];
+    if (vivo) { this.alvoFoco = vivo.id; return vivo; }
+    return this.estado.atores.monstro;
+  }
+
   // casa da arena (x, y) → posição no mapa do mundo, e o contrário
   tela(x, y) { return isoParaTela(x + this.estado.origem.x, y + this.estado.origem.y); }
   casa(wx, wy) { const c = telaParaIso(wx, wy); return { x: c.x - this.estado.origem.x, y: c.y - this.estado.origem.y }; }
 
   create() {
     const e = this.estado;
-    // A luta acontece no próprio mapa: escurece em volta e mostra a grade só na arena
+    // Combate integrado na própria tela do mapa: mantém o mundo visível e destaca a arena com borda vermelha tática
     const g = this.add.graphics().setDepth(-9800);
-    g.fillStyle(0x0c0b10, 0.5);
-    for (let y = -7; y < e.tamanho + 7; y++) for (let x = -7; x < e.tamanho + 7; x++) {
+    g.fillStyle(0x0c0b10, 0.16);
+    for (let y = -5; y < e.tamanho + 5; y++) for (let x = -5; x < e.tamanho + 5; x++) {
       if (x >= 0 && y >= 0 && x < e.tamanho && y < e.tamanho) continue;
       const p = this.tela(x, y); g.fillPoints(pontosHex(p.x, p.y, 0), true);
     }
     for (let y = 0; y < e.tamanho; y++) for (let x = 0; x < e.tamanho; x++) {
       if (BLOQUEIA.has(e.casas[y][x])) continue;
       const p = this.tela(x, y);
-      g.lineStyle(1, 0xffffff, 0.28); g.strokePoints(pontosHex(p.x, p.y, 1.5), true);
+      const borda = x === 0 || y === 0 || x === e.tamanho - 1 || y === e.tamanho - 1;
+      g.lineStyle(borda ? 1.8 : 1, borda ? 0xe04848 : 0xffffff, borda ? 0.62 : 0.28);
+      g.strokePoints(pontosHex(p.x, p.y, 1.5), true);
     }
     // árvores da arena ficam transparentes, para não esconder ninguém
     this.mundo = this.scene.get('mundo');
@@ -66,21 +79,31 @@ class CenaCombate extends Phaser.Scene {
       const botoes = document.getElementById('botoes');
       if (botoes) botoes.style.visibility = '';
     });
-    const j = e.atores.jogador, m = e.atores.monstro;
+    const j = e.atores.jogador;
     this.sprites = {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
-      monstro: this.add.image(0, 0, TEXTURA_MONSTRO[m.tipo]).setOrigin(origemMonstro(m.tipo).ox, origemMonstro(m.tipo).oy),
     };
     this.escudos = {
       jogador: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
-      monstro: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
     };
+    this.aneisInimigos = {};
+    for (const mid of this.monstrosIds) {
+      const mo = e.atores[mid];
+      this.sprites[mid] = this.add.image(0, 0, TEXTURA_MONSTRO[mo.tipo]).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy);
+      this.escudos[mid] = this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
+      const anel = this.add.ellipse(0, 0, 44, 20, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
+      this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });
+      this.aneisInimigos[mid] = anel;
+    }
     this.camadaChao = this.add.graphics().setDepth(-9500);
     this.runasVis = [];
     this.desenharChao();
-    this.posicionar('jogador'); this.posicionar('monstro');
-    this.virarPara('jogador', 'monstro');
-    this.virarPara('monstro', 'jogador');
+    this.posicionar('jogador');
+    for (const mid of this.monstrosIds) {
+      this.posicionar(mid);
+      this.virarPara(mid, 'jogador');
+    }
+    this.virarPara('jogador', this.alvoFoco);
     this.realces = this.add.group();
 
 
@@ -120,7 +143,8 @@ class CenaCombate extends Phaser.Scene {
     const botoes = document.getElementById('botoes');
     if (botoes) botoes.style.visibility = 'hidden';
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
-    this.registrarLog('sis', `Combate iniciado contra ${e.atores.monstro.nome} (Nv ${e.atores.monstro.nivel}).`);
+    const nomesM = this.monstrosIds.map((id) => `${e.atores[id].nome} (Nv ${e.atores[id].nivel})`).join(', ');
+    this.registrarLog('sis', `Combate iniciado contra ${nomesM}.`);
     this.comecarTurnoJogador();
   }
 
@@ -141,8 +165,12 @@ class CenaCombate extends Phaser.Scene {
   }
 
   meioDaLuta() {
-    const a = this.sprites.jogador, b = this.sprites.monstro;
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 24 };
+    const a = this.sprites.jogador;
+    const vivosM = REGRAS.monstrosVivos(this.estado).map((m) => this.sprites[m.id]).filter(Boolean);
+    if (!vivosM.length) return { x: a.x, y: a.y - 24 };
+    const mx = vivosM.reduce((s, sp) => s + sp.x, 0) / vivosM.length;
+    const my = vivosM.reduce((s, sp) => s + sp.y, 0) / vivosM.length;
+    return { x: (a.x + mx) / 2, y: (a.y + my) / 2 - 24 };
   }
 
   // põe o ponto no meio da área livre, sem deixar a câmera sair da arena
@@ -163,13 +191,14 @@ class CenaCombate extends Phaser.Scene {
 
   // a câmera segue a luta (menos logo depois de o jogador arrastar)
   update(tempo) {
-    if (this.sprites && this.sprites.monstro) {
+    const mf = this.monstroFoco();
+    if (this.sprites && mf && this.sprites[mf.id]) {
       if (!this.espada || !this.espada.scene) {
         this.espada = this.add.image(0, 0, 'espada_alvo').setOrigin(0.5, 1).setDepth(70000).setScale(2);
         this.tweens.add({ targets: this.espada, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 });
       }
-      const mo = this.sprites.monstro;
-      this.espada.setVisible(mo.visible && mo.alpha > 0.3 && !this.estado.fim).setPosition(mo.x, mo.y - (mo.displayHeight || 40) * mo.originY - 10);
+      const mo = this.sprites[mf.id];
+      this.espada.setVisible(mf.vida > 0 && mo.visible && mo.alpha > 0.3 && !this.estado.fim).setPosition(mo.x, mo.y - (mo.displayHeight || 40) * mo.originY - 10);
     }
     if (!this.sprites || !this.livre || tempo - (this.arrastouEm || -9999) < 2500) return;
     this.centrarEm(this.meioDaLuta(), false);
@@ -180,6 +209,9 @@ class CenaCombate extends Phaser.Scene {
     const p = this.tela(a.x, a.y);
     this.sprites[id].setPosition(p.x, p.y + 6).setDepth(prof(a.x, a.y) + 0.5);
     this.escudos[id].setPosition(p.x, p.y - 16).setDepth(prof(a.x, a.y) + 0.6);
+    if (this.aneisInimigos && this.aneisInimigos[id]) {
+      this.aneisInimigos[id].setPosition(p.x, p.y + 4).setDepth(prof(a.x, a.y) - 0.1);
+    }
   }
 
   // Vira o ator (jogador ou monstro) para olhar na direção do oponente
@@ -196,6 +228,7 @@ class CenaCombate extends Phaser.Scene {
     const e = this.estado, j = e.atores.jogador;
     const ui = document.createElement('div');
     ui.id = 'ui-combate';
+    ui.className = 'em-luta';
     const botoes = j.habilidades.map((id, i) => {
       const h = REGRAS.HABILIDADES[id];
       const alc = h.alcance ? (h.alcance[0] === h.alcance[1] ? `alcance ${h.alcance[0]}` : `alcance ${h.alcance[0]} a ${h.alcance[1]}`)
@@ -210,6 +243,7 @@ class CenaCombate extends Phaser.Scene {
         <div class="lado">
           <span class="nome" data-n="jogador"></span>
           <div class="barra"><i data-v="jogador"></i><span class="hp-txt" data-hp="jogador"></span></div>
+          <div class="barra escudo" data-esc-box="jogador" hidden><i data-esc="jogador"></i><span class="hp-txt" data-esc-txt="jogador"></span></div>
           <div class="ficha-combate" data-ficha-j></div>
           <div class="pills-status" data-pills="jogador"></div>
         </div>
@@ -224,9 +258,11 @@ class CenaCombate extends Phaser.Scene {
         </div>
         <div class="lado direita">
           <span class="nome" data-n="monstro"></span>
+          <div class="grupo-monstros" data-grupo-monstros hidden></div>
           <div class="meta-monstro"><span class="tag-alc" data-alc></span><span class="tag-intent" data-intent hidden></span></div>
           <div class="meta-monstro res-monstro" data-res></div>
           <div class="barra monstro"><i data-v="monstro"></i><span class="hp-txt" data-hp="monstro"></span></div>
+          <div class="barra escudo" data-esc-box="monstro" hidden><i data-esc="monstro"></i><span class="hp-txt" data-esc-txt="monstro"></span></div>
           <div class="energia mini" data-energia-monstro></div>
           <div class="pills-status dir" data-pills="monstro"></div>
           <button class="ver-perigo" data-perigo title="Mostrar onde o monstro te alcança no próximo turno (R)">Alcance dele (R)</button>
@@ -356,7 +392,7 @@ class CenaCombate extends Phaser.Scene {
     }
     const h = REGRAS.HABILIDADES[alvoId];
     if (!h) { el.hidden = true; return; }
-    const est = REGRAS.estimarHabilidade(e, 'jogador', alvoId) || {};
+    const est = REGRAS.estimarHabilidade(e, 'jogador', alvoId, this.monstroFoco()?.id) || {};
     const [a0, a1] = REGRAS.alcanceReal(j, h);
     const alcTxt = h.alvo === 'si' ? 'Em si' : h.alvo === 'area' ? `Área r=${h.raioArea || 1}` : h.alvo === 'zona' ? `Zona 7 casas (${a0}–${a1})` : (a0 === a1 ? `Alc ${a1}` : `Alc ${a0}–${a1}`);
     const tags = [`${h.custo} EN`, alcTxt];
@@ -403,16 +439,59 @@ class CenaCombate extends Phaser.Scene {
 
   atualizarUi() {
     const e = this.estado, ui = this.ui;
-    const j = e.atores.jogador, mo = e.atores.monstro;
-    for (const id of ['jogador', 'monstro']) {
-      const a = e.atores[id];
-      ui.querySelector(`[data-v="${id}"]`).style.width = (100 * a.vida / a.vidaMax) + '%';
+    const j = e.atores.jogador, mo = this.monstroFoco();
+    const cfgFoco = REGRAS.MONSTROS[mo.tipo] || {};
+    const prefChefe = cfgFoco.chefe ? '☠ ' : cfgFoco.minichefe ? '★ ' : '';
+    const nVivos = REGRAS.monstrosVivos(e).length;
+    ui.querySelector('[data-n="monstro"]').textContent = `${prefChefe}${mo.nome} · Nv ${mo.nivel}${this.monstrosIds.length > 1 ? ` (${nVivos}/${this.monstrosIds.length})` : ''}`;
+
+    const boxGrupo = ui.querySelector('[data-grupo-monstros]');
+    if (boxGrupo) {
+      if (this.monstrosIds.length > 1) {
+        boxGrupo.hidden = false;
+        boxGrupo.innerHTML = this.monstrosIds.map((mid, idx) => {
+          const m = e.atores[mid];
+          const pct = Math.round(100 * m.vida / Math.max(1, m.vidaMax));
+          return `<button type="button" class="mini-mon ${mid === mo.id ? 'foco' : ''} ${m.vida <= 0 ? 'morto' : ''}" data-focar="${mid}">
+            <span>${idx + 1}. ${m.nome}</span>
+            <i><b style="width:${pct}%"></b></i>
+            ${m.escudo > 0 ? `<em class="mini-esc">🛡${m.escudo}</em>` : ''}
+          </button>`;
+        }).join('');
+        boxGrupo.querySelectorAll('[data-focar]').forEach((b) => {
+          b.onclick = () => { this.alvoFoco = b.dataset.focar; this.atualizarUi(); };
+        });
+      } else boxGrupo.hidden = true;
+    }
+
+    const atualizarBarraAtor = (slot, a) => {
+      ui.querySelector(`[data-v="${slot}"]`).style.width = (100 * a.vida / Math.max(1, a.vidaMax)) + '%';
       const pct = Math.round(100 * a.vida / Math.max(1, a.vidaMax));
-      const hpEl = ui.querySelector(`[data-hp="${id}"]`);
-      if (hpEl) hpEl.textContent = `${a.vida}/${a.vidaMax}${a.escudo > 0 ? ` (+${a.escudo})` : ''} · ${pct}%`;
-      const pillsEl = ui.querySelector(`[data-pills="${id}"]`);
+      const hpEl = ui.querySelector(`[data-hp="${slot}"]`);
+      if (hpEl) hpEl.textContent = `${a.vida}/${a.vidaMax} · ${pct}%`;
+      const escBox = ui.querySelector(`[data-esc-box="${slot}"]`);
+      if (escBox) {
+        escBox.hidden = !(a.escudo > 0 && a.vida > 0);
+        if (!escBox.hidden) {
+          const escW = Math.min(100, Math.round(100 * a.escudo / Math.max(1, a.vidaMax * 0.5)));
+          ui.querySelector(`[data-esc="${slot}"]`).style.width = escW + '%';
+          ui.querySelector(`[data-esc-txt="${slot}"]`).textContent = `🛡 Escudo ${a.escudo}`;
+        }
+      }
+      const pillsEl = ui.querySelector(`[data-pills="${slot}"]`);
       if (pillsEl) pillsEl.innerHTML = this.statusPillsHtml(a);
-      this.escudos[id].setVisible(a.escudo > 0 && a.vida > 0);
+    };
+    atualizarBarraAtor('jogador', j);
+    atualizarBarraAtor('monstro', mo);
+    this.escudos.jogador.setVisible(j.escudo > 0 && j.vida > 0);
+    for (const mid of this.monstrosIds) {
+      const m = e.atores[mid];
+      if (this.escudos[mid]) this.escudos[mid].setVisible(m.escudo > 0 && m.vida > 0);
+      if (this.aneisInimigos && this.aneisInimigos[mid]) {
+        const vivo = m.vida > 0 && !e.fim;
+        this.aneisInimigos[mid].setVisible(vivo);
+        this.aneisInimigos[mid].setStrokeStyle(mid === mo.id ? 2.5 : 1.5, mid === mo.id ? 0xff4444 : 0xd05858, mid === mo.id ? 0.95 : 0.65);
+      }
     }
     const fichaEl = ui.querySelector('[data-ficha-j]');
     if (fichaEl && j.atrib) {
@@ -610,9 +689,9 @@ class CenaCombate extends Phaser.Scene {
   // área vermelha: onde o monstro consegue te acertar no próximo turno
   alternarPerigo() {
     this.verPerigo = !this.verPerigo;
-    const m = this.estado.atores.monstro, atq = REGRAS.MONSTROS[m.tipo].ataque;
+    const m = this.monstroFoco(), atq = REGRAS.MONSTROS[m.tipo].ataque;
     const alc = atq.alcance[0] === atq.alcance[1] ? `alcance ${atq.alcance[1]}` : `alcance ${atq.alcance[0]} a ${atq.alcance[1]}`;
-    this.mensagem(this.verPerigo ? `Vermelho: onde ${m.nome} te alcança no próximo turno (${atq.nome}, ${alc}, ${atq.custo} de energia). Toque nele de novo para esconder.` : '');
+    this.mensagem(this.verPerigo ? `Vermelho: área de ataque inimiga (${this.monstrosIds.length > 1 ? 'todos os monstros vivos' : `${m.nome}, ${atq.nome}, ${alc}`}). Toque de novo para esconder.` : '');
     this.atualizarUi();
   }
   desenharPerigo() {
@@ -699,8 +778,8 @@ class CenaCombate extends Phaser.Scene {
       r = REGRAS.usarHabilidade(e, 'jogador', this.habSelecionada, c, this.rnd);
       if (!r.erro) this.jogadas.push({ a: 'h', id: this.habSelecionada, x: c.x, y: c.y });
     } else {
-      const m = e.atores.monstro;
-      if (c.x === m.x && c.y === m.y) { this.alternarPerigo(); return; }
+      const monHit = REGRAS.monstrosVivos(e).find((m) => m.x === c.x && m.y === c.y);
+      if (monHit) { this.alvoFoco = monHit.id; this.alternarPerigo(); return; }
       r = REGRAS.mover(e, 'jogador', c);
       if (!r.erro) this.jogadas.push({ a: 'm', x: c.x, y: c.y });
     }
@@ -755,11 +834,14 @@ class CenaCombate extends Phaser.Scene {
       s.setDepth(prof(passo.x, passo.y) + 0.5);
       this.escudos[id].setDepth(prof(passo.x, passo.y) + 0.6);
       await this.tween({ targets: [s], x: p.x, y: p.y + 6, duration: dur,
-        onUpdate: () => this.escudos[id].setPosition(s.x, s.y - 22) });
+        onUpdate: () => {
+          this.escudos[id].setPosition(s.x, s.y - 22);
+          if (this.aneisInimigos && this.aneisInimigos[id]) this.aneisInimigos[id].setPosition(s.x, s.y - 2).setDepth(prof(passo.x, passo.y) - 0.1);
+        } });
     }
     if (s.visual) VISUAL.parar(s);
-    this.virarPara('jogador', 'monstro');
-    this.virarPara('monstro', 'jogador');
+    this.virarPara('jogador', this.monstroFoco().id);
+    for (const mid of this.monstrosIds) this.virarPara(mid, 'jogador');
   }
 
   async animar(ev) {
@@ -856,6 +938,11 @@ class CenaCombate extends Phaser.Scene {
       this.registrarLog(ev.alvo === 'monstro' ? 'dano-m' : 'dano-j', `${ev.alvo === 'monstro' ? this.estado.atores.monstro.nome : 'Você'} sofreu <b>${txt}</b>.`);
       if (ev.critico) this.cameras.main.shake(120, 0.005);
       this.tweens.add({ targets: s, alpha: 0.3, duration: 70, yoyo: true, repeat: 1 });
+      const atorAlvo = this.estado.atores[ev.alvo];
+      if (atorAlvo && atorAlvo.lado === 'monstro' && atorAlvo.vida <= 0) {
+        this.tweens.add({ targets: s, alpha: 0, scaleY: 0.25, duration: 360 });
+        if (this.aneisInimigos && this.aneisInimigos[ev.alvo]) this.aneisInimigos[ev.alvo].setVisible(false);
+      }
       this.atualizarUi();
       await this.esperar(300);
     } else if (ev.tipo === 'cura') {
@@ -1002,18 +1089,31 @@ class CenaCombate extends Phaser.Scene {
     this.limparRealces();
     this.atualizarUi();
     const vitoria = e.fim === 'vitoria';
-    if (vitoria) await this.tween({ targets: this.sprites.monstro, alpha: 0, scaleY: 0.2, duration: 500 });
-    else await this.tween({ targets: this.sprites.jogador, alpha: 0.2, angle: 80, duration: 500 });
-    if (!this.ui) return true;
-    const tipoM = e.atores.monstro.tipo;
-    const xp = vitoria ? REGRAS.MONSTROS[tipoM].xp : 0;
-    const drops = vitoria ? REGRAS.sortearDrops(tipoM, this.rnd) : {};
-    let moedas = 0, reliquia = null;
     if (vitoria) {
-      const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tipoM] || [1, 2];
-      moedas = mn + Math.floor(this.rnd() * (mx - mn + 1));
-      reliquia = REGRAS.sortearReliquia ? REGRAS.sortearReliquia(this.dados.personagem, tipoM, this.rnd, true) : null;
+      for (const mid of this.monstrosIds) {
+        const sp = this.sprites[mid];
+        if (sp && sp.alpha > 0.05) this.tweens.add({ targets: sp, alpha: 0, scaleY: 0.2, duration: 400 });
+      }
+      await this.esperar(420);
+    } else await this.tween({ targets: this.sprites.jogador, alpha: 0.2, angle: 80, duration: 500 });
+    if (!this.ui) return true;
+    const monsLuta = REGRAS.monstrosDe(e);
+    const multGrupo = monsLuta.length >= 3 ? 1.4 : monsLuta.length === 2 ? 1.2 : 1;
+    const maiorNvM = Math.max(...monsLuta.map((m) => m.nivel || 1));
+    const multDesafio = maiorNvM > (this.dados.personagem?.nivel || 1) ? 1.15 : 1;
+    let xpBase = 0, moedas = 0, reliquia = null;
+    const drops = {};
+    if (vitoria) {
+      for (const m of monsLuta) {
+        xpBase += REGRAS.MONSTROS[m.tipo].xp;
+        const d = REGRAS.sortearDrops(m.tipo, this.rnd);
+        for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
+        const [mn, mx] = REGRAS.MOEDAS_MONSTRO[m.tipo] || [1, 2];
+        moedas += mn + Math.floor(this.rnd() * (mx - mn + 1));
+        if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(this.dados.personagem, m.tipo, this.rnd, true);
+      }
     }
+    const xp = vitoria ? Math.round(xpBase * multGrupo * multDesafio) : 0;
     const textoDrops = Object.entries(drops).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m].nome}`).join(', ');
     const rarInfo = reliquia && REGRAS.RARIDADES && REGRAS.RARIDADES[reliquia.raridade];
     const relHtml = reliquia ? `<div class="drop-reliquia" style="--rc:${rarInfo ? rarInfo.cor : '#ffd166'}">★ RELÍQUIA ${rarInfo ? rarInfo.nome.toUpperCase() : ''}: <b>${reliquia.nome}</b><br><small>${REGRAS.descreverItem(reliquia)}</small></div>` : '';

@@ -39,12 +39,13 @@ function alternarPainelPontos(cena) {
       const info = REGRAS.INFO_MATIZ[m];
       const pts = p.matizes[m] || 0;
       const ptsEf = (a.matizesEfetivas && a.matizesEfetivas[m]) || pts;
+      const ptsEq = Math.max(0, ptsEf - pts);
       const bonusPct = Math.round(((a.forcaCor[m] || 1) - 1) * 100);
       const pode = REGRAS.podeInvestir(p, m);
       return `<div class="matiz ${pts ? 'usada' : ''}">
         <span class="cor" style="background:${corCss(info.cor)}"></span>
         <div class="txt"><b>${info.nome}${bonusPct ? ` <em class="bonus-matiz">+${bonusPct}%</em>` : ''}</b><small>${info.bonus}</small></div>
-        <span class="pts" title="${ptsEf !== pts ? `${pts} base + ${ptsEf - pts} equip.` : ''}">${ptsEf}</span>
+        <span class="pts" title="${ptsEq ? `${pts} base + ${ptsEq} de equipamentos` : ''}">${pts}${ptsEq ? ` <em class="eq-bonus">(+${ptsEq})</em>` : ''}</span>
         <button data-matiz="${m}" ${pode ? '' : 'disabled'} aria-label="Investir em ${info.nome}">+</button>
       </div>`;
     }).join('');
@@ -57,11 +58,12 @@ function alternarPainelPontos(cena) {
         ? `Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+8% de força nas duas).`
         : 'Cores opostas: sem bônus de sinergia, mas cobre mais fraquezas dos monstros.';
     }
+    const eq = a.eq || {};
     const resumoForca = [
       `Nível: +${Math.round(((a.multNivel || 1) - 1) * 100)}%`,
-      `Equip: +${Math.round((a.danoEquip || 0) * 100)}%`,
+      `Equip: +${Math.round((eq.dano || 0) * 100)}%`,
       `Neutras: +${Math.round(((a.forcaCor.neutra || 1) - 1) * 100)}%`,
-      a.reducao > 0 ? `Defesa: -${Math.round(a.reducao * 100)}% dano` : '',
+      a.reducao > 0 ? `Defesa: -${Math.round(a.reducao * 100)}%${eq.reducao ? ` (+${Math.round(eq.reducao * 100)}% eq)` : ''}` : '',
     ].filter(Boolean).join(' · ');
 
     painel.innerHTML = `
@@ -72,10 +74,10 @@ function alternarPainelPontos(cena) {
       <div class="xp"><i style="width:${p.nivel >= REGRAS.NIVEL_MAX ? 100 : (100 * p.xp / prox)}%"></i></div>
       <small class="xp-txt">${p.nivel >= REGRAS.NIVEL_MAX ? 'Nível máximo' : `${p.xp} / ${prox} XP para o nível ${p.nivel + 1}`}</small>
       <div class="numeros">
-        <div><b>${a.vidaMax}</b><small>vida</small></div>
-        <div><b>${a.energiaMax}</b><small>energia</small></div>
-        <div><b>+${Math.round((a.multDano - 1) * 100)}%</b><small>poder geral</small></div>
-        <div><b>${Math.round(a.critico * 100)}%</b><small>crítico</small></div>
+        <div><b>${a.vidaMax}${eq.vida ? ` <em class="eq-bonus">(+${eq.vida})</em>` : ''}</b><small>vida</small></div>
+        <div><b>${a.energiaMax}${eq.energia ? ` <em class="eq-bonus">(+${eq.energia})</em>` : ''}</b><small>energia</small></div>
+        <div><b>+${Math.round((a.multDano - 1) * 100)}%${eq.dano ? ` <em class="eq-bonus">(+${Math.round(eq.dano * 100)}%)</em>` : ''}</b><small>poder geral</small></div>
+        <div><b>${Math.round(a.critico * 100)}%${eq.critico ? ` <em class="eq-bonus">(+${Math.round(eq.critico * 100)}%)</em>` : ''}</b><small>crítico</small></div>
       </div>
       <small class="forca-strip">${resumoForca}</small>
       <h3>Pontos de Cor <span class="livres">${p.pontos_livres} ponto${p.pontos_livres === 1 ? '' : 's'} livre${p.pontos_livres === 1 ? '' : 's'}</span></h3>

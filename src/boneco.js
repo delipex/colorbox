@@ -225,7 +225,7 @@ const BONECO = (() => {
 
   // ---------- catálogo de equipamentos ----------
   // a(grupo, material, forma, fixo) ; M = materiais na cor do item
-  const botaPerna = (s, fn) => p => { const { frente: f, ergue: e } = perna(s); return fn(p, f, e); };
+  const botaPerna = (s, fn) => { const { frente: f, ergue: e } = perna(s); return p => fn(p, f, e); };
   const ITENS = {
     arma: {
       espada: { nome: 'Espada longa', nivel: 'comum', pose: 'baixo', f: (a, M) => {

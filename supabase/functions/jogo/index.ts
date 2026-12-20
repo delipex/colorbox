@@ -1006,7 +1006,7 @@ const REGRAS = (() => {
 
   // ---------- Progressão ----------
 
-  function xpParaSubir(nivel) { return Math.round(40 * Math.pow(nivel, 1.7) + 10); }
+  function xpParaSubir(nivel) { return Math.round(55 * Math.pow(nivel, 1.55) + 25); }
 
   // Preenche campos que podem faltar (personagens antigos ou SQL ainda não rodado)
   function normalizar(p) {
@@ -1105,13 +1105,32 @@ const REGRAS = (() => {
     return { custo, devolvidos: total };
   }
 
+  const PONTOS_TELEPORTE = [
+    { zona: 'clareira',     nome: 'Clareira Cinzenta', desc: 'Praça Central · Oficinas e Mercadora',   nivelMin: 1,  cor: '#c8b896' },
+    { zona: 'brasaforte',   nome: 'Brasaforte',        desc: 'Cidade Rubra · Fornalha Profunda',       nivelMin: 3,  cor: '#e0503c' },
+    { zona: 'solaria',      nome: 'Solária',           desc: 'Cidade Áurea · Cidadela do Zênite',      nivelMin: 4,  cor: '#f2dc96' },
+    { zona: 'marefunda',    nome: 'Maré Funda',        desc: 'Cidade Anil · Santuário Submerso',       nivelMin: 5,  cor: '#7da6d8' },
+    { zona: 'vesperia',     nome: 'Vespéria',          desc: 'Cidade Violeta · Fenda de Vespéria',     nivelMin: 6,  cor: '#be96e6' },
+    { zona: 'serra_prisma', nome: 'Serra do Prisma',   desc: 'Terras Altas (Nv 28–39) · Endgame',      nivelMin: 20, cor: '#9fd8ff' },
+  ];
+
+  function custoTeleporte(p, zonaDestino) {
+    const nv = Math.max(1, (p && p.nivel) || 1);
+    if (zonaDestino === 'clareira') return 10 + nv * 2;
+    if (zonaDestino === 'serra_prisma') return 25 + nv * 4;
+    return 15 + nv * 3;
+  }
+
   // Números do personagem, a partir de classe, nível, subclasses, equipamento e cores
   function atributos(p) {
     p = normalizar(p);
     const eq = bonusEquipamento(p);
     const m = { ...p.matizes };
+    const matizEq = {};
     // Pingente/amuleto: pontos extras só valem numa cor que você já usa
-    for (const [mz, v] of Object.entries(eq.matiz)) if (m[mz] > 0) m[mz] += v;
+    for (const [mz, v] of Object.entries(eq.matiz)) {
+      if (m[mz] > 0 && v > 0) { m[mz] += v; matizEq[mz] = v; }
+    }
     const usadas = matizesUsadas({ matizes: m });
     const [prim, sec] = usadas;
     const sinergia = !!(prim && sec && vizinhas(prim[0], sec[0]));
@@ -1120,17 +1139,22 @@ const REGRAS = (() => {
     for (const c of MATIZES) forcaCor[c] = 1 + 0.03 * (m[c] || 0) + (sinergia && (c === prim[0] || c === sec[0]) ? 0.08 : 0);
     // Habilidades neutras também escalam com +1% por ponto na cor principal
     forcaCor.neutra = 1 + 0.01 * (prim ? prim[1] : 0);
-    const multNivel = 1 + 0.02 * (p.nivel - 1);
-    const vida = (CLASSES[p.classe].vida + 7 * (p.nivel - 1) + eq.vida) * (pas.colosso ? 1.2 : 1);
+    const multNivel = 1 + 0.03 * (p.nivel - 1);
+    const vidaBase = (CLASSES[p.classe].vida + 9 * (p.nivel - 1)) * (pas.colosso ? 1.2 : 1);
+    const vidaEquip = eq.vida * (pas.colosso ? 1.2 : 1);
+    const vida = vidaBase + vidaEquip;
+    const critNivel = Math.floor((p.nivel - 1) / 2) * 0.004;
+    const redNivel = Math.min(0.10, Math.floor((p.nivel - 1) / 4) * 0.01);
     return {
       vidaMax: Math.round(vida),
       energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + (pas.arcanista ? 1 : 0) + (eq.energia || 0),
       multNivel,
       multDano: multNivel * (1 + eq.dano),
       danoEquip: eq.dano,
-      roubo: 0, critico: 0.05 + eq.critico, multCura: multNivel, multEscudo: multNivel,
-      reducao: Math.min(0.45, eq.reducao), alcanceExtra: 0, multEfeito: 1, forcaCor,
+      roubo: 0, critico: 0.05 + critNivel + eq.critico, multCura: multNivel, multEscudo: multNivel,
+      reducao: Math.min(0.45, redNivel + eq.reducao), alcanceExtra: 0, multEfeito: 1, forcaCor,
       matizesEfetivas: m,
+      eq: { vida: Math.round(vidaEquip), dano: eq.dano, critico: eq.critico, reducao: eq.reducao, energia: eq.energia || 0, matiz: matizEq },
       primaria: prim ? prim[0] : null, pontosPrim: prim ? prim[1] : 0,
       secundaria: sec ? sec[0] : null, pontosSec: sec ? sec[1] : 0, sinergia,
     };
@@ -1936,6 +1960,13 @@ const REGRAS = (() => {
     return { vida: nova, vidaMax: vMax, curado: nova - atual };
   }
 
+  function monstrosDe(estado) {
+    return Object.values(estado.atores || {}).filter((a) => a && a.lado === 'monstro');
+  }
+  function monstrosVivos(estado) {
+    return monstrosDe(estado).filter((a) => a.vida > 0);
+  }
+
   function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
@@ -1945,38 +1976,57 @@ const REGRAS = (() => {
     oy -= oy & 1;
     const casas = [];
     for (let y = 0; y < ARENA; y++) casas.push(mapaMundo[oy + y].slice(ox, ox + ARENA));
-    const pj = { x: 3, y: meio }, pm = { x: ARENA - 3, y: meio };
+    const pj = { x: 3, y: meio };
+    const posMons = [
+      { x: ARENA - 3, y: meio },
+      { x: ARENA - 3, y: Math.max(1, meio - 2) },
+      { x: ARENA - 3, y: Math.min(ARENA - 2, meio + 2) },
+    ];
     casas[pj.y][pj.x] = CHAO;
-    casas[pm.y][pm.x] = CHAO;
-    if (!caminho({ casas, atores: {}, chao: {} }, pj, pm, true)) {
-      for (let x = 0; x < ARENA; x++) casas[meio][x] = CHAO;
+    const listaTipos = (Array.isArray(tipoMonstro) ? tipoMonstro : [tipoMonstro]).filter((t) => MONSTROS[t]).slice(0, 3);
+    if (!listaTipos.length) listaTipos.push('desbotado');
+    for (let i = 0; i < listaTipos.length; i++) {
+      const pm = posMons[i];
+      casas[pm.y][pm.x] = CHAO;
+      if (!caminho({ casas, atores: {}, chao: {} }, pj, pm, true)) {
+        for (let x = 0; x < ARENA; x++) casas[pm.y][x] = CHAO;
+        if (pm.y !== meio) {
+          const dy = pm.y < meio ? 1 : -1;
+          for (let y = pm.y; y !== meio; y += dy) casas[y][ARENA - 3] = CHAO;
+        }
+      }
     }
 
     const at = atributos(p);
-    const m = MONSTROS[tipoMonstro];
     const passivas = passivasDe(p.classe, p.nivel);
     const subs = subclassesDe(p.classe, p.nivel);
     const vidaStart = typeof vidaInicio === 'number' && Number.isFinite(vidaInicio)
       ? Math.max(1, Math.min(at.vidaMax, Math.round(vidaInicio)))
       : vidaAtual(p);
+    const atores = {
+      jogador: novoAtor({
+        id: 'jogador', lado: 'jogador', nome: p.nome, classe: p.classe, nivel: p.nivel,
+        habilidades: ativasDe(p), passivas, atrib: at, subclasse: subs.length ? subs[subs.length - 1].nome : null,
+        x: pj.x, y: pj.y, vida: vidaStart, vidaMax: at.vidaMax, energia: at.energiaMax, energiaMax: at.energiaMax,
+        pocoes: Math.min(POCAO.maxPorLuta, Math.max(0, Math.floor((p.inventario && p.inventario.pocoes) || 0))), pocoesUsadas: 0,
+      }),
+    };
+    listaTipos.forEach((tp, idx) => {
+      const m = MONSTROS[tp];
+      const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
+      const pm = posMons[idx];
+      atores[mid] = novoAtor({
+        id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: ATRIB_MONSTRO, cor: m.cor || null,
+        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false,
+        x: pm.x, y: pm.y, vida: m.vida, vidaMax: m.vida, energia: m.energia, energiaMax: m.energia,
+        recargas: m.especial ? { especial: 2 + idx } : {},
+      });
+    });
     const estado = {
       tamanho: ARENA, origem: { x: ox, y: oy }, casas, chao: {},
       vez: 'jogador', turno: 1, fim: null,
       stats: { danoCausado: 0, maiorGolpe: 0, danoRecebido: 0, danoAbsorvido: 0, curaTotal: 0, criticos: 0, ataques: 0, habilidades: 0, comboMax: 0, ressonancias: 0, runas: 0, guardas: 0 },
-      atores: {
-        jogador: novoAtor({
-          id: 'jogador', lado: 'jogador', nome: p.nome, classe: p.classe, nivel: p.nivel,
-          habilidades: ativasDe(p), passivas, atrib: at, subclasse: subs.length ? subs[subs.length - 1].nome : null,
-          x: pj.x, y: pj.y, vida: vidaStart, vidaMax: at.vidaMax, energia: at.energiaMax, energiaMax: at.energiaMax,
-          pocoes: Math.min(POCAO.maxPorLuta, Math.max(0, Math.floor((p.inventario && p.inventario.pocoes) || 0))), pocoesUsadas: 0,
-        }),
-        monstro: novoAtor({
-          id: 'monstro', lado: 'monstro', tipo: tipoMonstro, nome: m.nome, nivel: m.nivel, atrib: ATRIB_MONSTRO, cor: m.cor || null,
-          res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false,
-          x: pm.x, y: pm.y, vida: m.vida, vidaMax: m.vida, energia: m.energia, energiaMax: m.energia,
-          recargas: m.especial ? { especial: 2 } : {},
-        }),
-      },
+      atores,
     };
     // passivas que agem no começo do combate
     const j = estado.atores.jogador;
@@ -1989,9 +2039,10 @@ const REGRAS = (() => {
     const rndRuna = mulberry32(rSeed);
     const tiposRuna = ['poder', 'energia', 'escudo'];
     const livresRuna = [];
+    const monsAtivos = monstrosDe(estado);
     for (let y = 1; y < ARENA - 1; y++) for (let x = 1; x < ARENA - 1; x++) {
       if (!livre(estado, x, y) || estado.chao[chave(x, y)]) continue;
-      if (hexDist({ x, y }, pj) < 2 || hexDist({ x, y }, pm) < 2) continue;
+      if (hexDist({ x, y }, pj) < 2 || monsAtivos.some((mo) => hexDist({ x, y }, mo) < 2)) continue;
       livresRuna.push({ x, y });
     }
     const colocadas = [];
@@ -2123,7 +2174,7 @@ const REGRAS = (() => {
   }
 
   function verificarFim(estado) {
-    if (estado.atores.monstro.vida <= 0) estado.fim = 'vitoria';
+    if (monstrosVivos(estado).length === 0) estado.fim = 'vitoria';
     else if (estado.atores.jogador.vida <= 0) estado.fim = 'derrota';
     return estado.fim;
   }
@@ -2656,49 +2707,52 @@ const REGRAS = (() => {
       }
       eventos.push({ tipo: 'chao' });
     }
-    const ator = estado.atores[proximo];
-    ator.escudo = 0; ator.reflexo = 0; ator.gelarAtacante = 0; ator.invisivel = false; ator.pacto = 0;
-    ator.teleportou = false; ator.primeiroGolpe = true; ator.correntezaUsada = false; ator.atacou = false;
-    ator.passosTurno = 0; ator.defendeuTurno = false; ator.guardaAtiva = false; ator.ressonanciaTurno = false; ator.atacouTurno = false;
-    for (const k of Object.keys(ator.recargas)) if (--ator.recargas[k] <= 0) delete ator.recargas[k];
-    ator.energia = Math.max(0, ator.energiaMax - ator.lentidao);
-    ator.lentidao = 0;
-    if (ator.congelado) { ator.energia = 0; ator.congelado = false; eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Perdeu o turno' }); }
-    ator.preso = ator.enraizado > 0; if (ator.enraizado > 0) ator.enraizado -= 1;
-    ator.semAtaque = ator.selado > 0; if (ator.selado > 0) ator.selado -= 1;
-    ator.confusoAgora = ator.confuso > 0; if (ator.confuso > 0) ator.confuso -= 1;
-    ator.cegoAgora = ator.cego; ator.cego = 0;
-    if (ator.tiroDuplo > 0) ator.tiroDuplo -= 1;
-    if (ator.rouboTemp && --ator.rouboTemp.turnos <= 0) ator.rouboTemp = null;
-    if (ator.reerguer && --ator.reerguer.turnos <= 0) ator.reerguer = null;
-    if (ator.corrosao && --ator.corrosao.turnos <= 0) ator.corrosao = null;
-    // feridas, queimaduras e veneno
-    if (ator.sangramento) {
-      const s = ator.sangramento;
-      aplicarDano(estado, ator, s.dano * s.pilhas, eventos, { sangue: true });
-      if (--s.turnos <= 0) ator.sangramento = null;
+    const alvosTurno = proximo === 'jogador' ? [estado.atores.jogador] : monstrosVivos(estado);
+    for (const ator of alvosTurno) {
+      if (!ator || ator.vida <= 0) continue;
+      ator.escudo = 0; ator.reflexo = 0; ator.gelarAtacante = 0; ator.invisivel = false; ator.pacto = 0;
+      ator.teleportou = false; ator.primeiroGolpe = true; ator.correntezaUsada = false; ator.atacou = false;
+      ator.passosTurno = 0; ator.defendeuTurno = false; ator.guardaAtiva = false; ator.ressonanciaTurno = false; ator.atacouTurno = false;
+      for (const k of Object.keys(ator.recargas)) if (--ator.recargas[k] <= 0) delete ator.recargas[k];
+      ator.energia = Math.max(0, ator.energiaMax - ator.lentidao);
+      ator.lentidao = 0;
+      if (ator.congelado) { ator.energia = 0; ator.congelado = false; eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Perdeu o turno' }); }
+      ator.preso = ator.enraizado > 0; if (ator.enraizado > 0) ator.enraizado -= 1;
+      ator.semAtaque = ator.selado > 0; if (ator.selado > 0) ator.selado -= 1;
+      ator.confusoAgora = ator.confuso > 0; if (ator.confuso > 0) ator.confuso -= 1;
+      ator.cegoAgora = ator.cego; ator.cego = 0;
+      if (ator.tiroDuplo > 0) ator.tiroDuplo -= 1;
+      if (ator.rouboTemp && --ator.rouboTemp.turnos <= 0) ator.rouboTemp = null;
+      if (ator.reerguer && --ator.reerguer.turnos <= 0) ator.reerguer = null;
+      if (ator.corrosao && --ator.corrosao.turnos <= 0) ator.corrosao = null;
+      // feridas, queimaduras e veneno
+      if (ator.sangramento) {
+        const s = ator.sangramento;
+        aplicarDano(estado, ator, s.dano * s.pilhas, eventos, { sangue: true });
+        if (--s.turnos <= 0) ator.sangramento = null;
+      }
+      if (ator.queimadura && ator.vida > 0) {
+        aplicarDano(estado, ator, ator.queimadura.dano, eventos, { fogo: true });
+        if (ator.vida > 0) addBrasas(estado, ator, 1, eventos);
+        if (ator.queimadura && --ator.queimadura.turnos <= 0) ator.queimadura = null;
+      }
+      if (ator.veneno > 0 && ator.vida > 0) { aplicarDano(estado, ator, 2 * ator.veneno, eventos, { veneno: true }); ator.veneno -= 1; }
+      if (ator.danoAtrasado && ator.vida > 0) { aplicarDano(estado, ator, ator.danoAtrasado, eventos, {}); ator.danoAtrasado = 0; }
+      // chão embaixo
+      const c = estado.chao[chave(ator.x, ator.y)];
+      if (c && ator.vida > 0) {
+        if (c.chamas) aplicarDano(estado, ator, 4, eventos, { fogo: true });
+        if (c.espinho && c.espinho.lado !== ator.lado && ator.vida > 0) { aplicarDano(estado, ator, 5, eventos, { espinho: true }); ator.energia = Math.max(0, ator.energia - 2); }
+        if (c.gelo && c.gelo.lado !== ator.lado) { ator.energia = Math.max(0, ator.energia - 2); eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Gelo: -2 energia' }); }
+        if (c.bosque && ator.vida > 0) { if (c.bosque.lado === ator.lado) curar(ator, 5, eventos); else addVeneno(ator, 2, eventos); }
+      }
+      if (ator.vida > 0 && pertoDoEstandarte(estado, ator)) curar(ator, 5, eventos);
+      // regeneração
+      for (const r of ator.regen) { if (ator.vida > 0) curar(ator, r.valor, eventos); r.turnos -= 1; }
+      ator.regen = ator.regen.filter((r) => r.turnos > 0);
+      const regenPassiva = Math.round(3 * pas(ator, 'guardiao_verdete')) + Math.round(3 * pas(ator, 'tecelao_verdete'));
+      if (regenPassiva && ator.vida > 0) curar(ator, regenPassiva, eventos);
     }
-    if (ator.queimadura && ator.vida > 0) {
-      aplicarDano(estado, ator, ator.queimadura.dano, eventos, { fogo: true });
-      if (ator.vida > 0) addBrasas(estado, ator, 1, eventos);
-      if (ator.queimadura && --ator.queimadura.turnos <= 0) ator.queimadura = null;
-    }
-    if (ator.veneno > 0 && ator.vida > 0) { aplicarDano(estado, ator, 2 * ator.veneno, eventos, { veneno: true }); ator.veneno -= 1; }
-    if (ator.danoAtrasado && ator.vida > 0) { aplicarDano(estado, ator, ator.danoAtrasado, eventos, {}); ator.danoAtrasado = 0; }
-    // chão embaixo
-    const c = estado.chao[chave(ator.x, ator.y)];
-    if (c && ator.vida > 0) {
-      if (c.chamas) aplicarDano(estado, ator, 4, eventos, { fogo: true });
-      if (c.espinho && c.espinho.lado !== ator.lado && ator.vida > 0) { aplicarDano(estado, ator, 5, eventos, { espinho: true }); ator.energia = Math.max(0, ator.energia - 2); }
-      if (c.gelo && c.gelo.lado !== ator.lado) { ator.energia = Math.max(0, ator.energia - 2); eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Gelo: -2 energia' }); }
-      if (c.bosque && ator.vida > 0) { if (c.bosque.lado === ator.lado) curar(ator, 5, eventos); else addVeneno(ator, 2, eventos); }
-    }
-    if (ator.vida > 0 && pertoDoEstandarte(estado, ator)) curar(ator, 5, eventos);
-    // regeneração
-    for (const r of ator.regen) { if (ator.vida > 0) curar(ator, r.valor, eventos); r.turnos -= 1; }
-    ator.regen = ator.regen.filter((r) => r.turnos > 0);
-    const regenPassiva = Math.round(3 * pas(ator, 'guardiao_verdete')) + Math.round(3 * pas(ator, 'tecelao_verdete'));
-    if (regenPassiva && ator.vida > 0) curar(ator, regenPassiva, eventos);
     verificarFim(estado);
     return { eventos };
   }
@@ -2712,8 +2766,9 @@ const REGRAS = (() => {
     const faltam = Math.max(0, rec - 1); // no início do turno do monstro a recarga cai 1
     return { nome: esp.nome, pronto: faltam === 0, faltam, custo: esp.custo, alcance: esp.alcance };
   }
-  function estimarHabilidade(estado, atorId, habId) {
-    const ator = estado.atores[atorId], alvo = estado.atores[atorId === 'jogador' ? 'monstro' : 'jogador'];
+  function estimarHabilidade(estado, atorId, habId, alvoId = null) {
+    const ator = estado.atores[atorId];
+    const alvo = alvoId ? estado.atores[alvoId] : (atorId === 'jogador' ? (monstrosVivos(estado)[0] || estado.atores.monstro) : estado.atores.jogador);
     const h = HABILIDADES[habId];
     if (!ator || !h) return null;
     const res = {};
@@ -2763,123 +2818,131 @@ const REGRAS = (() => {
     const nota = estado.fim !== 'vitoria' ? 'D' : pontos >= 85 ? 'S' : pontos >= 62 ? 'A' : pontos >= 42 ? 'B' : 'C';
     return { nota, turnos, dpt, vidaPct, ...s };
   }
-  function zonaPerigo(estado) {
-    const m = estado.atores.monstro, cfgM = MONSTROS[m.tipo], res = new Set();
-    if (!m || m.vida <= 0 || m.semAtaque) return res;
-    const golpes = [cfgM.ataque];
-    const infoEsp = especialInfo(m);
-    const espOfensivo = cfgM.especial && ((cfgM.especial.dano && cfgM.especial.dano[1] > 0) || cfgM.especial.enraizar || cfgM.especial.congelar || cfgM.especial.chamasAlvo || cfgM.especial.puxar || cfgM.especial.empurrar);
-    if (infoEsp && infoEsp.pronto && espOfensivo) golpes.push(cfgM.especial);
-    const enProx = energiaProximoTurno(m);
-    for (const g of golpes) {
-      const passos = Math.max(0, enProx - g.custo);
-      if (enProx < g.custo) continue;
-      const origens = [{ x: m.x, y: m.y }];
-      if (!m.preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
-      const alcMax = Math.max(g.alcance[0], g.alcance[1] - (m.cego || 0));
-      for (const o of origens) for (const c of hexRaio(o, alcMax)) {
-        const k = chave(c.x, c.y);
-        if (res.has(k) || !dentro(estado, c.x, c.y)) continue;
-        if (dist(o, c) < g.alcance[0]) continue;
-        if (g.visao && !temVisao(estado, o, c)) continue;
-        res.add(k);
+  function zonaPerigo(estado, monstroId = null) {
+    const res = new Set();
+    const lista = monstroId ? [estado.atores[monstroId]].filter(Boolean) : monstrosVivos(estado);
+    for (const m of lista) {
+      const cfgM = MONSTROS[m.tipo];
+      if (!m || !cfgM || m.vida <= 0 || m.semAtaque) continue;
+      const golpes = [cfgM.ataque];
+      const infoEsp = especialInfo(m);
+      const espOfensivo = cfgM.especial && ((cfgM.especial.dano && cfgM.especial.dano[1] > 0) || cfgM.especial.enraizar || cfgM.especial.congelar || cfgM.especial.chamasAlvo || cfgM.especial.puxar || cfgM.especial.empurrar);
+      if (infoEsp && infoEsp.pronto && espOfensivo) golpes.push(cfgM.especial);
+      const enProx = energiaProximoTurno(m);
+      for (const g of golpes) {
+        const passos = Math.max(0, enProx - g.custo);
+        if (enProx < g.custo) continue;
+        const origens = [{ x: m.x, y: m.y }];
+        if (!m.preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
+        const alcMax = Math.max(g.alcance[0], g.alcance[1] - (m.cego || 0));
+        for (const o of origens) for (const c of hexRaio(o, alcMax)) {
+          const k = chave(c.x, c.y);
+          if (res.has(k) || !dentro(estado, c.x, c.y)) continue;
+          if (dist(o, c) < g.alcance[0]) continue;
+          if (g.visao && !temVisao(estado, o, c)) continue;
+          res.add(k);
+        }
       }
     }
     return res;
   }
 
   function turnoMonstro(estado, rnd) {
-    const m = estado.atores.monstro, j = estado.atores.jogador;
-    const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
+    const j = estado.atores.jogador;
     const eventos = [];
-    // Fúria de mini-chefes e chefes abaixo de 50% de vida (ativa uma vez por luta)
-    if (cfgM.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
-      m.enfurecido = true;
-      eventos.push({ tipo: 'status', alvo: 'monstro', texto: `⚡ FÚRIA! +${Math.round(cfgM.furia * 100)}% dano` });
-    }
-    const passo = (prox) => {
-      m.x = prox.x; m.y = prox.y; m.energia -= 1;
-      const ultimo = eventos[eventos.length - 1];
-      if (ultimo && ultimo.tipo === 'mover' && ultimo.ator === 'monstro') ultimo.passos.push(prox);
-      else eventos.push({ tipo: 'mover', ator: 'monstro', passos: [prox] });
-      if (pisar(estado, m, eventos)) { verificarFim(estado); return false; }
-      return true;
-    };
-    // sem rumo: anda até 2 casas ao acaso antes de agir
-    if (m.confusoAgora && !m.preso) {
-      for (let i = 0; i < 2 && m.energia > 0 && m.vida > 0; i++) {
-        const op = hexVizinhos(m).filter((c) => livre(estado, c.x, c.y));
-        if (!op.length) break;
-        if (!passo(op[Math.floor(rnd() * op.length)])) break;
+    for (const m of monstrosVivos(estado)) {
+      if (estado.fim || m.vida <= 0) break;
+      const mid = m.id;
+      const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
+      // Fúria de mini-chefes e chefes abaixo de 50% de vida (ativa uma vez por luta)
+      if (cfgM.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
+        m.enfurecido = true;
+        eventos.push({ tipo: 'status', alvo: mid, texto: `⚡ FÚRIA! +${Math.round(cfgM.furia * 100)}% dano` });
       }
-    }
-    const podeUsar = (g) => {
-      if (!g || m.semAtaque) return false;
-      const aMax = Math.max(g.alcance[0], g.alcance[1] - (m.cegoAgora || 0));
-      if (j.invisivel && g.alcance[1] > 1) return false;
-      const d = dist(m, j);
-      return d >= g.alcance[0] && d <= aMax && (!g.visao || temVisao(estado, m, j));
-    };
-    const espPronto = () => !!(esp && !(m.recargas.especial > 0) && m.energia >= esp.custo);
-    let recuos = 0;
-    for (let seguranca = 0; seguranca < 30 && !estado.fim && m.vida > 0; seguranca++) {
-      if (espPronto() && podeUsar(esp)) {
-        m.energia -= esp.custo;
-        m.recargas.especial = esp.recarga || 3;
-        m.atacou = true;
-        eventos.push({ tipo: 'uso', ator: 'monstro', hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, distancia: esp.alcance[1] > 1 });
-        let dano = 0;
-        if (esp.dano && esp.dano[1] > 0) {
-          dano = causarDano(estado, m, j, esp.dano, rnd, eventos, { perto: esp.alcance[1] <= 1, distancia: esp.alcance[1] > 1, ignoraEscudo: !!esp.ignoraEscudo });
+      const passo = (prox) => {
+        m.x = prox.x; m.y = prox.y; m.energia -= 1;
+        const ultimo = eventos[eventos.length - 1];
+        if (ultimo && ultimo.tipo === 'mover' && ultimo.ator === mid) ultimo.passos.push(prox);
+        else eventos.push({ tipo: 'mover', ator: mid, passos: [prox] });
+        if (pisar(estado, m, eventos)) { verificarFim(estado); return false; }
+        return true;
+      };
+      // sem rumo: anda até 2 casas ao acaso antes de agir
+      if (m.confusoAgora && !m.preso) {
+        for (let i = 0; i < 2 && m.energia > 0 && m.vida > 0; i++) {
+          const op = hexVizinhos(m).filter((c) => livre(estado, c.x, c.y));
+          if (!op.length) break;
+          if (!passo(op[Math.floor(rnd() * op.length)])) break;
         }
-        if (esp.curaPct && dano > 0 && m.vida > 0) curar(m, Math.round(dano * esp.curaPct), eventos);
-        if (esp.curaSi && m.vida > 0) curar(m, esp.curaSi, eventos);
-        if (esp.escudoSi && m.vida > 0) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: 'monstro', valor: m.escudo }); }
-        if (esp.reflexo && m.vida > 0) { m.reflexo = esp.reflexo; eventos.push({ tipo: 'status', alvo: 'monstro', texto: `Espinhos ${Math.round(esp.reflexo * 100)}%` }); }
-        if (esp.regen && m.vida > 0) { m.regen.push({ ...esp.regen }); eventos.push({ tipo: 'status', alvo: 'monstro', texto: 'Regenerando' }); }
-        efeitosNoAlvo(estado, m, j, esp, eventos, 1);
-        if (esp.chamasAlvo) {
-          const r = esp.chamasAlvo.raio || 0;
-          for (const c of hexRaio(j, r)) porNoChao(estado, c.x, c.y, 'chamas', { turnos: esp.chamasAlvo.turnos });
-          eventos.push({ tipo: 'chao' });
+      }
+      const podeUsar = (g) => {
+        if (!g || m.semAtaque) return false;
+        const aMax = Math.max(g.alcance[0], g.alcance[1] - (m.cegoAgora || 0));
+        if (j.invisivel && g.alcance[1] > 1) return false;
+        const d = dist(m, j);
+        return d >= g.alcance[0] && d <= aMax && (!g.visao || temVisao(estado, m, j));
+      };
+      const espPronto = () => !!(esp && !(m.recargas.especial > 0) && m.energia >= esp.custo);
+      let recuos = 0;
+      // Cada monstro executa no máximo 1 skill/ataque por turno (justo e legível em lutas 1v2 e 1v3)
+      for (let seguranca = 0; seguranca < 30 && !estado.fim && m.vida > 0; seguranca++) {
+        if (!m.atacou && espPronto() && podeUsar(esp)) {
+          m.energia -= esp.custo;
+          m.recargas.especial = esp.recarga || 3;
+          m.atacou = true;
+          eventos.push({ tipo: 'uso', ator: mid, hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, distancia: esp.alcance[1] > 1 });
+          let dano = 0;
+          if (esp.dano && esp.dano[1] > 0) {
+            dano = causarDano(estado, m, j, esp.dano, rnd, eventos, { perto: esp.alcance[1] <= 1, distancia: esp.alcance[1] > 1, ignoraEscudo: !!esp.ignoraEscudo });
+          }
+          if (esp.curaPct && dano > 0 && m.vida > 0) curar(m, Math.round(dano * esp.curaPct), eventos);
+          if (esp.curaSi && m.vida > 0) curar(m, esp.curaSi, eventos);
+          if (esp.escudoSi && m.vida > 0) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: mid, valor: m.escudo }); }
+          if (esp.reflexo && m.vida > 0) { m.reflexo = esp.reflexo; eventos.push({ tipo: 'status', alvo: mid, texto: `Espinhos ${Math.round(esp.reflexo * 100)}%` }); }
+          if (esp.regen && m.vida > 0) { m.regen.push({ ...esp.regen }); eventos.push({ tipo: 'status', alvo: mid, texto: 'Regenerando' }); }
+          efeitosNoAlvo(estado, m, j, esp, eventos, 1);
+          if (esp.chamasAlvo) {
+            const r = esp.chamasAlvo.raio || 0;
+            for (const c of hexRaio(j, r)) porNoChao(estado, c.x, c.y, 'chamas', { turnos: esp.chamasAlvo.turnos });
+            eventos.push({ tipo: 'chao' });
+          }
+          if (esp.puxar && j.vida > 0) puxar(estado, m, j, esp.puxar, eventos);
+          if (esp.empurrar && j.vida > 0) empurrar(estado, m, j, esp.empurrar, eventos, esp);
+          if (esp.trocar && j.vida > 0 && m.vida > 0) {
+            const a = { x: m.x, y: m.y };
+            m.x = j.x; m.y = j.y; j.x = a.x; j.y = a.y;
+            eventos.push({ tipo: 'troca', a: mid, b: 'jogador' });
+            pisar(estado, m, eventos);
+            pisar(estado, j, eventos);
+          }
+          verificarFim(estado);
+          continue;
         }
-        if (esp.puxar && j.vida > 0) puxar(estado, m, j, esp.puxar, eventos);
-        if (esp.empurrar && j.vida > 0) empurrar(estado, m, j, esp.empurrar, eventos, esp);
-        if (esp.trocar && j.vida > 0 && m.vida > 0) {
-          const a = { x: m.x, y: m.y };
-          m.x = j.x; m.y = j.y; j.x = a.x; j.y = a.y;
-          eventos.push({ tipo: 'troca', a: 'monstro', b: 'jogador' });
-          pisar(estado, m, eventos);
-          pisar(estado, j, eventos);
+        if (!m.atacou && podeUsar(atq) && m.energia >= atq.custo) {
+          m.energia -= atq.custo;
+          m.atacou = true;
+          eventos.push({ tipo: 'uso', ator: mid, hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, distancia: atq.alcance[1] > 1 });
+          causarDano(estado, m, j, atq.dano, rnd, eventos, { perto: atq.alcance[1] <= 1, distancia: atq.alcance[1] > 1 });
+          verificarFim(estado);
+          continue;
         }
-        verificarFim(estado);
-        continue;
+        // Monstro de distância que já atacou e sobrou energia tenta manter distância segura (kiting)
+        if ((cfgM.ia === 'distancia' || atq.alcance[0] >= 2) && m.atacou && m.energia >= 1 && !m.preso && recuos < 2 && dist(m, j) <= 2) {
+          const recuo = hexVizinhos(m).filter((c) => livre(estado, c.x, c.y) && dist(c, j) > dist(m, j)).sort((a, b) => dist(b, j) - dist(a, j))[0];
+          if (recuo) { recuos++; if (!passo(recuo)) break; continue; }
+        }
+        if (m.atacou || podeUsar(atq) || m.energia < 1 || m.preso) break;
+        let prox = null;
+        if (dist(m, j) < atq.alcance[0]) {
+          prox = hexVizinhos(m)
+            .filter((c) => livre(estado, c.x, c.y) && dist(c, j) > dist(m, j)).sort((a, b) => dist(b, j) - dist(a, j))[0];
+        } else {
+          const passos = caminho(estado, m, j);
+          if (passos && passos.length >= 2) prox = passos[0];
+        }
+        if (!prox) break;
+        if (!passo(prox)) break;
       }
-      if (podeUsar(atq) && m.energia >= atq.custo) {
-        m.energia -= atq.custo;
-        m.atacou = true;
-        eventos.push({ tipo: 'uso', ator: 'monstro', hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, distancia: atq.alcance[1] > 1 });
-        causarDano(estado, m, j, atq.dano, rnd, eventos, { perto: atq.alcance[1] <= 1, distancia: atq.alcance[1] > 1 });
-        verificarFim(estado);
-        continue;
-      }
-      // Monstro de distância que já atacou e sobrou energia tenta manter distância segura (kiting)
-      if ((cfgM.ia === 'distancia' || atq.alcance[0] >= 2) && m.atacou && m.energia >= 1 && !m.preso && recuos < 2 && dist(m, j) <= 2) {
-        const recuo = hexVizinhos(m).filter((c) => livre(estado, c.x, c.y) && dist(c, j) > dist(m, j)).sort((a, b) => dist(b, j) - dist(a, j))[0];
-        if (recuo) { recuos++; if (!passo(recuo)) break; continue; }
-      }
-      if (podeUsar(atq) || m.energia < 1 || m.preso) break;
-      // Quem ataca de longe e está colado recua um passo (só se realmente aumentar a distância); os outros se aproximam
-      let prox = null;
-      if (dist(m, j) < atq.alcance[0]) {
-        prox = hexVizinhos(m)
-          .filter((c) => livre(estado, c.x, c.y) && dist(c, j) > dist(m, j)).sort((a, b) => dist(b, j) - dist(a, j))[0];
-      } else {
-        const passos = caminho(estado, m, j);
-        if (passos && passos.length >= 2) prox = passos[0];
-      }
-      if (!prox) break;
-      if (!passo(prox)) break;
     }
     return { eventos };
   }
@@ -2894,6 +2957,7 @@ const REGRAS = (() => {
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
     OPOSTA, SUBCLASSES, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas,
@@ -2915,11 +2979,12 @@ const ACOES = (() => {
   const MAX_JOGADAS = 400;
 
   // Colunas que o servidor grava no banco
-  const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor'];
+  const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor', 'zona', 'x', 'y'];
 
   // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
   function refazerLuta(p, c, jogadas, mapa) {
-    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo, c.semente, c.vidaInicio);
+    const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
+    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -2972,6 +3037,24 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
+      case 'teleporte': {
+        const destId = String(dados?.zona || '');
+        const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === destId);
+        if (!pt || !ZONAS[destId]) return { erro: 'Destino de teleporte inválido.' };
+        if (p.zona === destId) return { erro: 'Você já está nessa cidade.' };
+        if ((p.nivel || 1) < pt.nivelMin) return { erro: `Precisa de nível ${pt.nivelMin} para teleportar para ${pt.nome}.` };
+        const custo = REGRAS.custoTeleporte(p, destId);
+        const moedas = (p.inventario && p.inventario.moedas) || 0;
+        if (moedas < custo) return { erro: `Precisa de ${custo} moedas de ouro para teleportar (você tem ${moedas}).` };
+        p.inventario.moedas = moedas - custo;
+        const gz = gerarZona(destId);
+        delete est.combate;
+        p.zona = destId;
+        p.x = gz.inicio.x;
+        p.y = gz.inicio.y;
+        return { resposta: { zona: destId, nome: pt.nome, x: gz.inicio.x, y: gz.inicio.y, custo } };
+      }
+
       case 'equipar': {
         const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
         if (!it) return { erro: 'Item não encontrado.' };
@@ -3021,20 +3104,35 @@ const ACOES = (() => {
       }
 
       case 'iniciarCombate': {
-        const Z = daZona(ctx, dados.zona), k = Z.chave(dados.monstro);
-        const m = Z.monstros[dados.monstro];
-        if (!m) return { erro: 'Monstro não encontrado.' };
-        const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
-        if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
-          return { erro: 'Esse monstro ainda não voltou.' };
+        const Z = daZona(ctx, dados.zona);
+        const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
+          ? dados.monstros
+          : [dados.monstro];
+        const indices = [...new Set(indicesBrutos.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].slice(0, 3);
+        if (!indices.length) return { erro: 'Monstro não encontrado.' };
+        const selecionados = [];
+        for (const idx of indices) {
+          const m = Z.monstros[idx];
+          if (!m) continue;
+          const k = Z.chave(idx);
+          const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
+          if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
+            if (selecionados.length === 0) return { erro: 'Esse monstro ainda não voltou.' };
+            continue;
+          }
+          selecionados.push({ indice: idx, chave: k, tipo: m.tipo, x: m.x, y: m.y });
         }
+        if (!selecionados.length) return { erro: 'Monstro não encontrado.' };
+        const m0 = selecionados[0];
         const rx = Number(dados.centro?.x), ry = Number(dados.centro?.y);
-        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m.x)));
-        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m.y)));
+        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m0.x)));
+        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m0.y)));
         const semente = ctx.novaSemente();
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
-        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, vidaInicio, inicio: ctx.agora };
-        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo, vidaInicio } };
+        const tipos = selecionados.map((s) => s.tipo);
+        const chaves = selecionados.map((s) => s.chave);
+        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, vidaInicio, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio } };
       }
 
       case 'finalizarCombate': {
@@ -3053,20 +3151,32 @@ const ACOES = (() => {
           return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida } };
         }
         const vidaRestante = Math.max(1, estado.atores.jogador.vida);
-        const xp = REGRAS.MONSTROS[c.tipo].xp;
-        const drops = REGRAS.sortearDrops(c.tipo, rnd);
+        const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
+        const chaves = Array.isArray(c.monstros) && c.monstros.length ? c.monstros : [c.monstro];
+        const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
+        const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
+        const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
+        let xpBase = 0, moedas = 0, reliquia = null;
+        const drops = {};
+        for (const tp of tipos) {
+          xpBase += REGRAS.MONSTROS[tp].xp;
+          const d = REGRAS.sortearDrops(tp, rnd);
+          for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
+          const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
+          moedas += mn + Math.floor(rnd() * (mx - mn + 1));
+          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd);
+          REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
+        }
+        const xp = Math.round(xpBase * multGrupo * multDesafio);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
-        const [mn, mx] = REGRAS.MOEDAS_MONSTRO[c.tipo] || [1, 2];
-        const moedas = mn + Math.floor(rnd() * (mx - mn + 1));
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
-        const reliquia = REGRAS.sortearReliquia ? REGRAS.sortearReliquia(p, c.tipo, rnd) : null;
-        est.monstros[c.monstro] = ctx.agora;
-        // Ao sair de combate, o jogador mantém a vida restante (ou sobe proporcionalmente se upou)
-        est.vida = Math.min(REGRAS.atributos(p).vidaMax, vidaRestante);
+        for (const ch of chaves) est.monstros[ch] = ctx.agora;
+        // Ao sair de combate, mantém a vida restante (e ganha +30% de fôlego ao subir de nível)
+        const vMaxNovo = REGRAS.atributos(p).vidaMax;
+        est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        REGRAS.registrarProgressoMissao(p, 'matar', { tipo: c.tipo });
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida, grupo: tipos.length } };
       }
 
       case 'comprar': {
