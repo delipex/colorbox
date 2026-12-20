@@ -12,8 +12,9 @@ const HUD = (() => {
     if (t === 1 && ZONAS[c.zona]?.dungeon) return { brasa: '#2a1a16', mar: '#223a54', sol: '#6c5424', vesp: '#221632' }[c.tema] || '#2a2830';
     return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d44c1c' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#1e5078' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#211938' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : t === 3 && c.tema === 'prisma' ? '#1a2038' : COR_MINI[t] || COR_MINI[0]);
   };
-  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false;
+  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false, naoLidas = 0;
   let ultimoRosto = '', ultimasAtivas = '';
+  const COR_MATIZ = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#be96e6', neutro: '#c4b89e' };
 
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cena = () => jogo && jogo.scene.getScene('mundo');
@@ -23,14 +24,54 @@ const HUD = (() => {
     if (ligado) return;
     ligado = true;
     game.events.on('hud:personagem', atualizarPersonagem);
-    game.events.on('hud:online', (n) => { $('hud-online').textContent = `${n} online`; });
+    game.events.on('hud:online', (n) => {
+      $('hud-online').textContent = `${n} online`;
+      const co = $('hud-chat-online');
+      if (co) co.textContent = `${n} online`;
+    });
     game.events.on('hud:pos', (p) => { $('hud-coord').textContent = `${p.x}, ${p.y}`; });
     game.events.on('hud:aviso', aviso);
     // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
-    game.events.on('hud:zona', (nome) => { if ($('hud-zona').textContent === nome && zonaMostrada) return; zonaMostrada = true; $('hud-zona').textContent = nome; aviso(nome, 1800); });
+    game.events.on('hud:zona', (nome) => {
+      if ($('hud-zona').textContent === nome && zonaMostrada) return;
+      zonaMostrada = true;
+      $('hud-zona').textContent = nome;
+      aviso(nome, 1800);
+      sistema(`Você chegou em ${nome}.`);
+    });
     $('btn-habilidades').onclick = () => { const c = cena(); if (c) alternarPainelSkills(c); };
     $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPontos(c); };
-    $('btn-chat').onclick = () => { $('btn-chat').classList.remove('novo'); $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
+    $('btn-chat').onclick = () => {
+      $('btn-chat').classList.remove('novo');
+      const boxChat = $('hud-chat');
+      boxChat.classList.remove('minimizado');
+      boxChat.classList.toggle('aberto');
+      limparNaoLidas();
+      if (boxChat.classList.contains('aberto')) $('hud-chat-texto').focus();
+    };
+    $('btn-chat-min')?.addEventListener('click', () => {
+      const boxChat = $('hud-chat');
+      if (window.innerWidth < 1220) { boxChat.classList.remove('aberto'); return; }
+      const min = boxChat.classList.toggle('minimizado');
+      $('btn-chat-min').textContent = min ? '▴' : '▾';
+      $('btn-chat-min').title = min ? 'Expandir chat' : 'Recolher chat';
+      $('hud-chat-emotes')?.setAttribute('hidden', '');
+      if (!min) limparNaoLidas();
+    });
+    $('btn-chat-emotes')?.addEventListener('click', () => {
+      const em = $('hud-chat-emotes');
+      if (!em) return;
+      $('hud-chat').classList.remove('minimizado');
+      if ($('btn-chat-min')) $('btn-chat-min').textContent = '▾';
+      em.hidden = !em.hidden;
+    });
+    document.querySelectorAll('#hud-chat-emotes button').forEach((btn) => {
+      btn.onclick = () => {
+        const frase = btn.dataset.msg || btn.textContent;
+        $('hud-chat-emotes').hidden = true;
+        enviarChat(frase);
+      };
+    });
     $('btn-mapa').onclick = alternarMapa;
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
     $('btn-historia').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c); } };
@@ -132,30 +173,61 @@ const HUD = (() => {
     ponto(c.pos.x, c.pos.y, '#f2c14e', 3.4);
   }
 
-  // chat: mensagens na hora, sem histórico guardado
+  // chat: mensagens em tempo real com hora, gema da matiz, balão no mundo e avisos de sistema
+  const horaAgora = () => {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  };
+  function limparNaoLidas() {
+    naoLidas = 0;
+    const b = $('chat-nao-lidas');
+    if (b) { b.hidden = true; b.textContent = ''; }
+  }
   function chat(msg) {
     const box = $('hud-mensagens');
     if (!box) return;
     const linha = document.createElement('div');
-    linha.className = 'msg' + (msg.meu ? ' minha' : '');
-    linha.innerHTML = `<b>${escapar(msg.nome)}</b> ${escapar(msg.texto)}`;
+    if (msg.sistema) {
+      linha.className = 'msg sistema';
+      linha.innerHTML = `<time>${horaAgora()}</time><span>✦ ${escapar(msg.texto)}</span>`;
+    } else {
+      const corGem = COR_MATIZ[msg.cor] || COR_MATIZ.neutro;
+      linha.className = 'msg' + (msg.meu ? ' minha' : '');
+      linha.innerHTML = `<time>${horaAgora()}</time><i class="gem" style="--c:${corGem}"></i><b>${escapar(msg.nome)}</b><span>${escapar(msg.texto)}</span>`;
+    }
     box.appendChild(linha);
-    while (box.children.length > 40) box.firstChild.remove();
+    while (box.children.length > 50) box.firstChild.remove();
     box.scrollTop = box.scrollHeight;
-    $('hud-chat').classList.add('novo');
-    if (!msg.meu && getComputedStyle($('hud-chat')).display === 'none') $('btn-chat').classList.add('novo');
-    setTimeout(() => $('hud-chat').classList.remove('novo'), 1500);
+    const chatEl = $('hud-chat');
+    chatEl.classList.add('novo');
+    const escondido = getComputedStyle(chatEl).display === 'none' || chatEl.classList.contains('minimizado');
+    if (!msg.meu && !msg.sistema && escondido) {
+      naoLidas = Math.min(99, naoLidas + 1);
+      const b = $('chat-nao-lidas');
+      if (b) { b.hidden = false; b.textContent = String(naoLidas); }
+      if (getComputedStyle(chatEl).display === 'none') $('btn-chat').classList.add('novo');
+    }
+    setTimeout(() => chatEl.classList.remove('novo'), 1400);
   }
-  function enviarChat() {
+  function sistema(texto) {
+    if (!texto) return;
+    chat({ sistema: true, texto });
+  }
+  function enviarChat(textoPronto) {
     const campo = $('hud-chat-texto');
-    const texto = campo.value.trim().slice(0, 120);
+    const texto = String(textoPronto !== undefined ? textoPronto : campo.value).trim().slice(0, 120);
     if (!texto) { campo.blur(); return; }
-    if (Date.now() - ultimoChat < 1500) { aviso('Calma: espere um instante para mandar outra mensagem.'); return; }
+    if (Date.now() - ultimoChat < 1200) { aviso('Calma: espere um instante para mandar outra mensagem.'); return; }
     ultimoChat = Date.now();
-    campo.value = '';
+    if (textoPronto === undefined) campo.value = '';
     const c = cena();
+    const cor = (typeof VISUAL !== 'undefined' && personagem) ? VISUAL.corPrincipal(personagem) : 'neutro';
     c?.rede?.enviarChat(texto);
-    chat({ nome: personagem ? personagem.nome : 'Você', texto, meu: true });
+    c?.mostrarBalaoFala?.('eu', texto, cor);
+    chat({ nome: personagem ? personagem.nome : 'Você', texto, cor, meu: true });
+    $('hud-chat')?.classList.remove('minimizado');
+    if ($('btn-chat-min')) $('btn-chat-min').textContent = '▾';
+    limparNaoLidas();
   }
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
@@ -250,5 +322,5 @@ const HUD = (() => {
   }
   function fecharMapa() { $('mapa-grande')?.remove(); clearInterval(timerMapa); $('btn-mapa')?.classList.remove('ativo'); }
 
-  return { ligar, aviso, chat, alternarMapa, fecharMapa };
+  return { ligar, aviso, chat, sistema, alternarMapa, fecharMapa };
 })();

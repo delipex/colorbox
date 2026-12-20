@@ -43,7 +43,7 @@ function criarRede(sb, userId, personagem) {
 
   canal.on('broadcast', { event: 'chat' }, ({ payload }) => {
     if (!payload || payload.id === userId || typeof payload.texto !== 'string') return;
-    ouvintes.chat?.({ nome: String(payload.nome || '?').slice(0, 16), texto: payload.texto.slice(0, 120) });
+    ouvintes.chat?.({ id: payload.id, nome: String(payload.nome || '?').slice(0, 16), texto: payload.texto.slice(0, 120), cor: String(payload.cor || 'neutro') });
   });
 
   canal.subscribe(async (status) => {
@@ -59,7 +59,7 @@ function criarRede(sb, userId, personagem) {
       if (evento === 'entrou') for (const [id, d] of jogadores) fn(id, d);
     },
     enviarChat(texto) {
-      canal.send({ type: 'broadcast', event: 'chat', payload: { id: userId, nome: meusDados.nome, texto: String(texto).slice(0, 120) } });
+      canal.send({ type: 'broadcast', event: 'chat', payload: { id: userId, nome: meusDados.nome, cor: meusDados.cor || 'neutro', texto: String(texto).slice(0, 120) } });
     },
     enviarDestino(x, y) {
       meusDados = { ...meusDados, x, y };

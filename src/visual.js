@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b17');
+      worker = new Worker('src/boneco-worker.js?v=b29');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b11';
+  const VERSAO_ARTE = 'b12';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;

@@ -158,6 +158,7 @@ class CenaMundo extends Phaser.Scene {
     this.proximoAlvo = null;
     this.pararPendente = false;
     this.zoomManual = false;
+    this.baloes = new Map();
     this.pincaEm = -9999;
     this.criarTexturas();
     this.desenharMapa();
@@ -450,9 +451,16 @@ class CenaMundo extends Phaser.Scene {
       else this.espadaAlvo.setVisible(true).setPosition(m.sprite.x, m.sprite.y - alturaMonstro(m.tipo) - 22);
     }
     this.andarPeloTeclado();
-    // Nomes acompanham os personagens
+    // Nomes e balões de fala acompanham os personagens
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
     for (const o of this.outros.values()) o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
+    if (this.baloes && this.baloes.size) {
+      for (const [id, b] of this.baloes.entries()) {
+        const sp = id === 'eu' ? this.jogador : this.outros.get(id)?.sprite;
+        if (!sp || !sp.scene || !b.cont || !b.cont.scene) { b.cont?.destroy(); this.baloes.delete(id); continue; }
+        b.cont.setPosition(sp.x, sp.y - 116);
+      }
+    }
 
     const jx = this.jogador.x, jy = this.jogador.y, jd = this.jogador.depth;
     for (const a of this.arvores) {
@@ -764,7 +772,7 @@ class CenaMundo extends Phaser.Scene {
     this.rede.on('entrou', (id, d) => this.adicionarOutro(id, d));
     this.rede.on('saiu', (id) => this.removerOutro(id));
     this.rede.on('passo', (id, x, y, zona) => { if (zona === this.zona) this.passoDoOutro(id, x, y); });
-    this.rede.on('chat', (msg) => HUD.chat(msg));
+    this.rede.on('chat', (msg) => { HUD.chat(msg); if (msg.id) this.mostrarBalaoFala(msg.id, msg.texto, msg.cor); });
     this.rede.on('atualizou', (id, d) => {
       if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(id); return; }
       if (!this.outros.has(id)) { this.adicionarOutro(id, d); return; }
@@ -792,9 +800,56 @@ class CenaMundo extends Phaser.Scene {
     this.atualizarOnline();
   }
 
+  mostrarBalaoFala(alvoId, texto, corNome = 'neutro') {
+    const sp = alvoId === 'eu' ? this.jogador : this.outros.get(alvoId)?.sprite;
+    if (!sp || !sp.scene || !texto) return;
+    const ant = this.baloes?.get(alvoId);
+    if (ant) { ant.timer?.remove(false); ant.cont?.destroy(); this.baloes.delete(alvoId); }
+    const cores = { rubro: 0xe0503c, aureo: 0xf2dc96, anil: 0x7da6d8, violeta: 0xbe96e6, neutro: 0xc8a35a };
+    const corBorda = cores[corNome] || 0xc8a35a;
+    const msg = String(texto).trim().slice(0, 96);
+    const txt = this.add.text(0, 0, msg, {
+      fontFamily: 'system-ui, -apple-system, sans-serif', fontSize: '12px', color: '#f6ecd8',
+      align: 'center', wordWrap: { width: 170, useAdvancedWrap: true },
+    }).setOrigin(0.5, 1).setResolution(2);
+    const padX = 9, padY = 6;
+    const w = Math.max(44, Math.ceil(txt.width) + padX * 2);
+    const h = Math.ceil(txt.height) + padY * 2;
+    txt.setPosition(0, -padY - 6);
+    const g = this.add.graphics();
+    // sombra sutil
+    g.fillStyle(0x000000, 0.42);
+    g.fillRoundedRect(-w / 2 + 2, -h - 4, w, h, 6);
+    // corpo pergaminho escuro + borda dourada + acento da matiz no topo
+    g.fillStyle(0x1a140f, 0.94);
+    g.fillRoundedRect(-w / 2, -h - 6, w, h, 6);
+    g.fillStyle(corBorda, 0.9);
+    g.fillRect(-w / 2 + 6, -h - 6, w - 12, 2);
+    g.lineStyle(1.5, 0xc8a35a, 0.95);
+    g.strokeRoundedRect(-w / 2, -h - 6, w, h, 6);
+    // pontinha apontando para o personagem
+    g.fillStyle(0x1a140f, 0.94);
+    g.fillTriangle(-5, -6, 5, -6, 0, 0);
+    g.lineStyle(1.5, 0xc8a35a, 0.95);
+    g.lineBetween(-5, -6, 0, 0);
+    g.lineBetween(5, -6, 0, 0);
+    const cont = this.add.container(sp.x, sp.y - 116, [g, txt]).setDepth(52000).setScale(0.84).setAlpha(0);
+    this.tweens.add({ targets: cont, scale: 1, alpha: 1, duration: 160, ease: 'Back.easeOut' });
+    const timer = this.time.delayedCall(4600, () => {
+      if (!cont.scene) return;
+      this.tweens.add({
+        targets: cont, alpha: 0, y: cont.y - 8, duration: 360,
+        onComplete: () => { cont.destroy(); if (this.baloes.get(alvoId)?.cont === cont) this.baloes.delete(alvoId); },
+      });
+    });
+    this.baloes.set(alvoId, { cont, timer });
+  }
+
   removerOutro(id) {
     const o = this.outros.get(id);
     if (!o) return;
+    const b = this.baloes?.get(id);
+    if (b) { b.timer?.remove(false); b.cont?.destroy(); this.baloes.delete(id); }
     o.sprite.destroy();
     o.nome.destroy();
     this.outros.delete(id);

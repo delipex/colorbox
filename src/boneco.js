@@ -124,6 +124,18 @@ const BONECO = (() => {
     adagas: { ombro: v(4.8, 29.2, 0), cotovelo: v(6.1, 24.3, 1.3), pulso: v(5.6, 20.6, 3.3), mao: v(5.4, 19.6, 3.9) },
   };
 
+  function bracoParaSexo(B, F) {
+    if (!F) return B;
+    const s = Math.sign(B.ombro[0]) || 1;
+    return {
+      ombro: v(s * 4.25, B.ombro[1] - 0.15, B.ombro[2]),
+      cotovelo: v(B.cotovelo[0] * 0.91, B.cotovelo[1], B.cotovelo[2]),
+      pulso: v(B.pulso[0] * 0.96, B.pulso[1], B.pulso[2]),
+      mao: v(B.mao[0] * 0.97, B.mao[1], B.mao[2]),
+    };
+  }
+  const pernaX = (F) => F ? 2.12 : 2.38;
+
   // ---------- corpo-base (y para cima, z para a frente, x = lado esquerdo do personagem) ----------
   let CABECA = false; // peças da cabeça (diminuem no refino, para proporção mais adulta)
   function cena() {
@@ -132,42 +144,51 @@ const BONECO = (() => {
     return { S, add_ };
   }
   function corpo(M, o, { add_ }) {
+    const F = !!o.feminino;
     CABECA = true;
-    add_('pele', M.pele, p => sdEllipsoid(p, v(0, 37, 0.2), v(5.1, 5.3, 4.9)));
-    add_('pele', M.pele, p => sdEllipsoid(p, v(0, 34.2, 1.1), v(3.3, 2.8, 3.4)));
+    add_('pele', M.pele, p => sdEllipsoid(p, v(0, 37, 0.2), F ? v(4.95, 5.2, 4.75) : v(5.15, 5.3, 4.95)));
+    add_('pele', M.pele, p => sdEllipsoid(p, v(0, 34.15, 1.1), F ? v(2.95, 2.55, 3.25) : v(3.4, 2.8, 3.45)));
     CABECA = false;
-    add_('pele', M.pele, p => sdRoundCone(p, v(0, 30, -0.2), v(0, 33, 0), 1.25, 1.15));
+    add_('pele', M.pele, p => sdRoundCone(p, v(0, 30, -0.2), v(0, 33, 0), F ? 1.08 : 1.32, F ? 1.0 : 1.2));
     CABECA = true;
-    if (!o.semOrelhas) for (const s of [-1, 1]) add_('pele', M.pele, p => sdRoundCone(p, v(s * 4.7, 36.4, -0.2), v(s * 6.8, 38.9, -1.6), 0.95, 0.2));
-    for (const s of [-1, 1]) add_('olho', M.olho, p => sdEllipsoid(p, v(s * 1.95, 36.5, 4.75), o.feminino ? v(0.66, 1.15, 0.45) : v(0.62, 1.05, 0.45)));
-    const F = o.feminino;
+    if (!o.semOrelhas) for (const s of [-1, 1]) add_('pele', M.pele, p => sdRoundCone(p, v(s * (F ? 4.55 : 4.7), 36.4, -0.2), v(s * (F ? 6.55 : 6.8), 38.9, -1.6), F ? 0.88 : 0.95, 0.2));
+    for (const s of [-1, 1]) add_('olho', M.olho, p => sdEllipsoid(p, v(s * (F ? 1.9 : 1.98), 36.5, F ? 4.62 : 4.78), F ? v(0.7, 1.2, 0.45) : v(0.62, 1.04, 0.45)));
     if (o.rosto) for (const s of [-1, 1]) {
-      add_('olho', M.brilhoOlho, p => sdEllipsoid(p, v(s * 1.7, 36.95, 5.05), v(0.24, 0.26, 0.2)));
-      add_('x', M.sobrancelha, caixa(v(s * 1.15, 38.15 + (F ? 0.15 : 0), 4.75), v(s * 2.75, 38.45 + (F ? 0.25 : 0), 4.35), 0.2, 0.22, 0.08, [0, 1, 0]));
+      add_('olho', M.brilhoOlho, p => sdEllipsoid(p, v(s * (F ? 1.66 : 1.72), 36.98, F ? 4.92 : 5.08), v(0.24, 0.27, 0.2)));
+      add_('x', M.sobrancelha, caixa(v(s * 1.12, 38.12 + (F ? 0.22 : 0), F ? 4.62 : 4.78), v(s * 2.72, 38.4 + (F ? 0.34 : 0), F ? 4.22 : 4.38), F ? 0.17 : 0.22, 0.22, 0.08, [0, 1, 0]));
     }
     CABECA = false;
-    add_('x', M.pano, p => sdEllipsoid(p, v(0, 27, 0.15), F ? v(3.8, 4.0, 2.8) : v(4.4, 4.0, 3.0)));
-    if (F) add_('x', M.pano, p => sdEllipsoid(p, v(0, 27.2, 1.5), v(3.4, 1.9, 2.2)));
-    add_('x', M.panoEsc, p => sdEllipsoid(p, v(0, 23.2, 0), F ? v(2.6, 2.6, 2.0) : v(3.3, 2.6, 2.35)));
-    add_('x', M.couro, p => sdEllipsoid(p, v(0, 22.1, 0), v(3.7, 0.72, 2.7)));
-    add_('x', M.metalEsc, p => sdRoundBox(p, v(0, 22.1, 2.66), v(0.65, 0.5, 0.18), 0.12));
-    add_('x', M.calca, p => sdEllipsoid(p, v(0, 19.6, 0), F ? v(4.3, 3.0, 2.75) : v(3.5, 2.7, 2.45)));
+    // tronco: quando há peitoral equipado, ele molda o torso e busto no próprio material da armadura (sem vazamento cinza)
+    if (!o.temPeitoral) {
+      add_('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 0.12), F ? v(3.65, 3.9, 2.55) : v(4.55, 4.1, 3.05)));
+      if (F) add_('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 1.15), v(3.15, 1.8, 1.95)));
+      add_('x', M.panoEsc, p => sdEllipsoid(p, v(0, 23.25, 0), F ? v(2.55, 2.5, 1.95) : v(3.35, 2.55, 2.35)));
+      add_('x', M.couro, p => sdEllipsoid(p, v(0, 22.1, 0), F ? v(2.9, 0.66, 2.2) : v(3.6, 0.72, 2.58)));
+      add_('x', M.metalEsc, p => sdRoundBox(p, v(0, 22.1, F ? 2.18 : 2.56), v(0.58, 0.46, 0.16), 0.1));
+    } else {
+      // núcleo interno compacto de segurança (menor que qualquer peitoral, evita frestas sem jamais vazar)
+      add_('x', o.matManga || M.panoEsc, p => sdEllipsoid(p, v(0, 26.8, 0.05), F ? v(3.2, 3.7, 2.25) : v(4.0, 3.9, 2.65)));
+      add_('x', o.matManga || M.panoEsc, p => sdEllipsoid(p, v(0, 23.2, 0), F ? v(2.3, 2.4, 1.8) : v(3.05, 2.45, 2.15)));
+    }
+    add_('x', M.calca, p => sdEllipsoid(p, v(0, 19.55, 0), F ? v(3.95, 2.95, 2.62) : v(3.6, 2.7, 2.45)));
+    const px = pernaX(F), kx = F ? 2.02 : 2.25, hx = F ? 1.82 : 2.0;
     for (const s of [-1, 1]) {
       const { frente: f, ergue: e } = perna(s);
-      const joelho = v(s * 2.2, 11 + e * 0.6, 0.3 + f * 0.5 + e * 0.8), tornozelo = v(s * 2.35, 4.5 + e, f);
+      const joelho = v(s * kx, 11 + e * 0.6, 0.3 + f * 0.5 + e * 0.8), tornozelo = v(s * px, 4.5 + e, f);
       if (!o.semPernas) {
-        add_('x', M.calca, p => sdRoundCone(p, v(s * 1.9, 19, 0), joelho, 1.8, 1.28), true);
-        add_('x', M.calca, p => sdRoundCone(p, joelho, tornozelo, 1.28, 1.02), true);
+        add_('x', M.calca, p => sdRoundCone(p, v(s * hx, 19, 0), joelho, F ? 1.72 : 1.88, F ? 1.18 : 1.32), true);
+        add_('x', M.calca, p => sdRoundCone(p, joelho, tornozelo, F ? 1.18 : 1.32, F ? 0.92 : 1.04), true);
       }
       if (REFINO.ligado) {
-        add_('x', M.couro, p => sdRoundCone(p, v(s * 2.35, 1.6 + e, 0.2 + f), v(s * 2.35, 4.6 + e, f), 1.25, 1.15), true);
-        add_('x', M.couro, p => sdEllipsoid(p, v(s * 2.35, 1.05 + e, 1.35 + f), v(1.2, 1.0, 1.95)), true);
-      } else add_('x', M.couro, p => sdRoundBox(p, v(s * 2.4, 2.3 + e, 0.9 + f), v(1.35, 1.95, 2.35), 0.85), true);
+        add_('x', M.couro, p => sdRoundCone(p, v(s * px, 1.6 + e, 0.2 + f), v(s * px, 4.6 + e, f), F ? 1.12 : 1.28, F ? 1.02 : 1.16), true);
+        add_('x', M.couro, p => sdEllipsoid(p, v(s * px, 1.05 + e, 1.3 + f), F ? v(1.08, 0.95, 1.82) : v(1.22, 1.02, 1.98)), true);
+      } else add_('x', M.couro, p => sdRoundBox(p, v(s * px, 2.3 + e, 0.9 + f), v(1.35, 1.95, 2.35), 0.85), true);
     }
+    const manga = o.matManga || M.pano;
     for (const B of [o.bracoD || POSES_D.baixo, o.bracoE || POSES_E.livre]) {
-      add_('x', M.pano, p => sdRoundCone(p, B.ombro, B.cotovelo, 1.22, 0.98));
-      add_('x', M.pele, p => sdRoundCone(p, B.cotovelo, B.pulso, 1.0, 0.9));
-      add_('x', M.pele, p => sdEllipsoid(p, B.mao, v(1.3, 1.4, 1.3)));
+      add_('x', manga, p => sdRoundCone(p, B.ombro, B.cotovelo, F ? 1.04 : 1.28, F ? 0.86 : 1.04));
+      add_('x', M.pele, p => sdRoundCone(p, B.cotovelo, B.pulso, F ? 0.86 : 1.02, F ? 0.76 : 0.92));
+      add_('x', M.pele, p => sdEllipsoid(p, B.mao, F ? v(1.12, 1.22, 1.12) : v(1.32, 1.4, 1.32)));
     }
   }
   const CABELOS = {
@@ -213,11 +234,13 @@ const BONECO = (() => {
         a('x', M.couro, p => sdRoundCone(p, v(-5.9, 17.5, 1.6), v(-5.8, 20.4, 1.1), 0.42, 0.42));
         a('x', M.brilho, p => sdEllipsoid(p, v(-5.8, 20.9, 1.05), v(0.6, 0.6, 0.6)));
       } },
-      adagas: { nome: 'Par de adagas', nivel: 'comum', pose: 'adagas', poseE: 'adagas', f: (a, M) => {
+      adagas: { nome: 'Par de adagas', nivel: 'comum', pose: 'adagas', poseE: 'adagas', f: (a, M, ctx = {}) => {
+        const kx = ctx.F ? 0.97 : 1;
         for (const s of [-1, 1]) {
-          a('x', M.lamina, gume(v(s * 5.5, 18.6, 3.6), v(s * 6, 12.6, 1.2), 0.62, 0.32, [1, 0, 0]));
-          a('x', M.metalEsc, caixa(v(s * 4.2, 18.8, 3.8), v(s * 6.7, 18.8, 3.8), 0.32, 0.32, 0.12, [0, 1, 0]));
-          a('x', M.brilho, p => sdEllipsoid(p, v(s * 5.35, 20.9, 4.1), v(0.5, 0.5, 0.5)));
+          a('x', M.lamina, gume(v(s * 5.4 * kx, 18.4, 4.1), v(s * 6.3 * kx, 11.2, 6.4), 0.68, 0.3, [1, 0, 0]));
+          a('x', M.metalEsc, caixa(v(s * 4.1 * kx, 18.7, 3.95), v(s * 6.7 * kx, 18.7, 3.95), 0.34, 0.32, 0.12, [0, 1, 0]));
+          a('x', M.couro, p => sdRoundCone(p, v(s * 5.4 * kx, 18.7, 3.95), v(s * 5.35 * kx, 20.8, 3.8), 0.36, 0.36));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * 5.35 * kx, 21.1, 3.8), v(0.5, 0.5, 0.5)));
         }
       } },
       arco: { nome: 'Arco longo', nivel: 'comum', pose: 'baixo', poseE: 'arco', f: (a, M) => {
@@ -261,162 +284,192 @@ const BONECO = (() => {
       } },
     },
     secundaria: {
-      escudo: { nome: 'Escudo', nivel: 'comum', pose: 'escudo', f: (a, M) => {
-        a('x', M.metal, p => sdEllipsoid(p, v(6.2, 21.2, 4.55), v(3.75, 5.15, 0.5)));
-        a('x', M.pano, p => sdEllipsoid(p, v(6.2, 21.2, 4.85), v(3.25, 4.65, 0.45)));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(6.2, 21.2, 5.2), v(0.3, 3.6, 0.14), 0.1));
-        a('x', M.brilho, p => sdEllipsoid(p, v(6.2, 22.6, 5.3), v(0.8, 0.8, 0.3)));
+      escudo: { nome: 'Escudo', nivel: 'comum', pose: 'escudo', f: (a, M, ctx = {}) => {
+        const sx = ctx.F ? 5.65 : 6.1;
+        a('x', M.metal, p => sdEllipsoid(p, v(sx, 21.2, 4.45), v(3.65, 5.05, 0.48)));
+        a('x', M.pano, p => sdEllipsoid(p, v(sx, 21.2, 4.75), v(3.15, 4.55, 0.42)));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(sx, 21.2, 5.1), v(0.3, 3.5, 0.14), 0.1));
+        a('x', M.brilho, p => sdEllipsoid(p, v(sx, 22.6, 5.2), v(0.78, 0.78, 0.28)));
       } },
-      escudoTorre: { nome: 'Escudo torre colossal', nivel: 'colossal', pose: 'escudo', f: (a, M) => {
-        a('x', M.metal, p => sdRoundBox(p, v(6.6, 20.5, 5), v(3.9, 8.2, 0.45), 0.6));
-        a('x', M.pano, p => sdRoundBox(p, v(6.6, 20.5, 5.35), v(3.1, 7.4, 0.3), 0.5));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(6.6, 20.5, 5.75), v(3.3, 0.45, 0.15), 0.1));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(6.6, 20.5, 5.75), v(0.45, 7.2, 0.15), 0.1));
-        a('x', M.brilho, p => sdEllipsoid(p, v(6.6, 20.5, 6), v(1.2, 1.2, 0.35)));
-        for (const y of [13.5, 27.5]) for (const s of [-1, 1]) a('x', M.metalEsc, p => sdEllipsoid(p, v(6.6 + s * 3.1, y, 5.6), v(0.5, 0.5, 0.3)));
+      escudoTorre: { nome: 'Escudo torre colossal', nivel: 'colossal', pose: 'escudo', f: (a, M, ctx = {}) => {
+        const sx = ctx.F ? 5.8 : 6.25;
+        a('x', M.metal, p => sdRoundBox(p, v(sx, 20.6, 4.65), v(3.6, 7.6, 0.45), 0.55));
+        a('x', M.pano, p => sdRoundBox(p, v(sx, 20.6, 5.0), v(2.85, 6.85, 0.28), 0.45));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(sx, 20.6, 5.38), v(3.0, 0.42, 0.15), 0.1));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(sx, 20.6, 5.38), v(0.42, 6.7, 0.15), 0.1));
+        a('x', M.brilho, p => sdEllipsoid(p, v(sx, 20.6, 5.62), v(1.1, 1.1, 0.32)));
+        for (const y of [14.0, 27.2]) for (const s of [-1, 1]) a('x', M.metalEsc, p => sdEllipsoid(p, v(sx + s * 2.8, y, 5.2), v(0.45, 0.45, 0.28)));
       } },
-      orbe: { nome: 'Orbe errante', nivel: 'épico', pose: 'frente', f: (a, M) => {
-        a('x', M.brilho, p => sdEllipsoid(p, v(5.8, 25.4, 5.6), v(1.3, 1.3, 1.3)));
-        for (const [x, y, z] of [[3.6, 27.6, 6.6], [8.2, 26.6, 4.4], [6.4, 29, 3.2]]) a('x', M.brilho, p => sdEllipsoid(p, v(x, y, z), v(0.45, 0.45, 0.45)));
+      orbe: { nome: 'Orbe errante', nivel: 'épico', pose: 'frente', f: (a, M, ctx = {}) => {
+        const sx = ctx.F ? 5.55 : 5.8;
+        a('x', M.brilho, p => sdEllipsoid(p, v(sx, 25.4, 5.5), v(1.3, 1.3, 1.3)));
+        for (const [x, y, z] of [[sx - 2.1, 27.6, 6.5], [sx + 2.3, 26.6, 4.4], [sx + 0.6, 29, 3.2]]) a('x', M.brilho, p => sdEllipsoid(p, v(x, y, z), v(0.45, 0.45, 0.45)));
       } },
-      grimorio: { nome: 'Grimório', nivel: 'comum', pose: 'frente', f: (a, M) => {
-        a('x', M.couro, caixa(v(5.8, 21, 5.4), v(5.8, 24.6, 5.8), 1.7, 0.55, 0.2, [1, 0, 0]));
-        a('x', M.osso, caixa(v(5.8, 21.2, 5.95), v(5.8, 24.4, 6.3), 1.45, 0.3, 0.1, [1, 0, 0]));
-        a('x', M.brilho, p => sdEllipsoid(p, v(5.8, 22.8, 6.5), v(0.6, 0.8, 0.25)));
+      grimorio: { nome: 'Grimório', nivel: 'comum', pose: 'frente', f: (a, M, ctx = {}) => {
+        const sx = ctx.F ? 5.55 : 5.8;
+        a('x', M.couro, caixa(v(sx, 21, 5.2), v(sx, 24.6, 5.6), 1.65, 0.55, 0.2, [1, 0, 0]));
+        a('x', M.osso, caixa(v(sx, 21.2, 5.75), v(sx, 24.4, 6.1), 1.4, 0.3, 0.1, [1, 0, 0]));
+        a('x', M.brilho, p => sdEllipsoid(p, v(sx, 22.8, 6.3), v(0.58, 0.78, 0.24)));
       } },
-      aljava: { nome: 'Aljava', nivel: 'comum', f: (a, M) => {
-        a('x', M.couro, p => sdRoundCone(p, v(2.6, 30.5, -3.8), v(-1.4, 19.5, -3.8), 1.35, 1.1));
-        for (const [x, y] of [[2.6, 32.6], [3.7, 32.1], [1.6, 32.3]]) a('x', M.brilho, p => sdEllipsoid(p, v(x, y, -3.8), v(0.5, 1.0, 0.5)));
+      aljava: { nome: 'Aljava', nivel: 'comum', f: (a, M, ctx = {}) => {
+        const z0 = ctx.temCapa ? -4.75 : -3.65, z1 = ctx.temCapa ? -5.65 : -3.85;
+        a('x', M.couro, p => sdRoundCone(p, v(2.5, 30.2, z0), v(-1.5, 19.2, z1), 1.25, 1.0));
+        for (const [x, y] of [[2.5, 32.3], [3.55, 31.8], [1.55, 32.0]]) a('x', M.brilho, p => sdEllipsoid(p, v(x, y, z0 + 0.1), v(0.46, 0.95, 0.46)));
       } },
     },
     elmo: {
-      elmoFerro: { nome: 'Elmo de ferro', nivel: 'comum', esconde: ['cabelo'], f: (a, M) => {
-        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 38.7, -0.3), v(5.75, 5.45, 5.55)), -sdEllipsoid(p, v(0, 35.6, 4.9), v(3.7, 3.6, 3.1))));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.6, 5.15), v(0.3, 1.6, 0.28), 0.12));
-        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 43.3, -0.5), v(0.6, 1.0, 4.4)));
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.6, 4.4), v(0.6, 0.6, 0.3)));
+      elmoFerro: { nome: 'Elmo de ferro', nivel: 'comum', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
+        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 38.6, -0.3), v(5.7, 5.4, 5.5)), -sdEllipsoid(p, v(0, 35.5, 4.95), v(3.65, 3.55, 3.15))));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.5, 5.15), v(0.28, 1.55, 0.26), 0.12));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 43.2, -0.5), v(0.58, 0.95, 4.35)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.5, 4.35), v(0.58, 0.58, 0.28)));
       } },
       capuz: { nome: 'Capuz', nivel: 'comum', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.pano, p => Math.max(sdEllipsoid(p, v(0, 38.1, -0.5), v(5.95, 5.9, 5.75)), -sdEllipsoid(p, v(0, 36.6, 4.6), v(4.0, 4.4, 3.6))));
-        a('x', M.pano, p => sdRoundCone(p, v(0, 41, -3.6), v(0, 36.5, -7.4), 1.6, 0.4));
-        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 34.1, 1.5), v(3.65, 2.5, 3.6)));
+        a('x', M.pano, p => Math.max(sdEllipsoid(p, v(0, 38.2, -0.55), v(5.9, 5.85, 5.75)), -sdEllipsoid(p, v(0, 36.2, 4.8), v(3.9, 4.3, 3.7))));
+        a('x', M.pano, p => sdRoundCone(p, v(0, 40.9, -3.5), v(0, 36.3, -7.3), 1.55, 0.38));
+        // gola envolvente no pescoço (sem cobrir o queixo como barba falsa)
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 32.1, 0.05), v(4.0, 1.35, 3.65)));
       } },
-      elmoChifres: { nome: 'Elmo de chifres', nivel: 'épico', esconde: ['cabelo'], f: (a, M) => {
-        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 38.7, -0.3), v(5.85, 5.55, 5.65)), -sdEllipsoid(p, v(0, 35.4, 5), v(3.5, 3.3, 3))));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.4, 5.25), v(0.35, 1.9, 0.3), 0.12));
+      elmoChifres: { nome: 'Elmo de chifres', nivel: 'épico', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
+        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 38.7, -0.3), v(5.8, 5.5, 5.6)), -sdEllipsoid(p, v(0, 35.2, 5.05), v(3.55, 3.25, 3.1))));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.6, 5.2), v(0.32, 1.65, 0.26), 0.12));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.4, 4.6), v(0.65, 0.65, 0.28)));
         for (const s of [-1, 1]) {
-          a('x', M.osso, p => sdRoundCone(p, v(s * 4.8, 40.6, -0.2), v(s * 8, 43.6, -1.4), 1.2, 0.7));
-          a('x', M.osso, p => sdRoundCone(p, v(s * 8, 43.6, -1.4), v(s * 8.6, 48.4, -3), 0.7, 0.2));
-          a('x', M.brilho, p => sdEllipsoid(p, v(s * 2.4, 36.9, 5.0), v(0.7, 0.35, 0.3)));
+          a('x', M.osso, p => sdRoundCone(p, v(s * 4.8, 40.5, -0.2), v(s * 8, 43.5, -1.4), 1.15, 0.68));
+          a('x', M.osso, p => sdRoundCone(p, v(s * 8, 43.5, -1.4), v(s * 8.6, 48.2, -3), 0.68, 0.2));
         }
       } },
-      elmoColosso: { nome: 'Grande elmo do Colosso', nivel: 'colossal', esconde: ['cabelo'], f: (a, M) => {
-        a('x', M.metal, p => sdRoundBox(p, v(0, 38.2, 0.2), v(3.75, 4.3, 3.8), 1.4));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.2, 5.45), v(3.0, 0.38, 0.25), 0.1));
-        a('x', M.brilho, p => sdRoundBox(p, v(0, 37.2, 5.6), v(2.3, 0.2, 0.18), 0.05));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 35.8, 5.5), v(0.35, 2.0, 0.22), 0.1));
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 45, -1.4), v(0.85, 2.8, 4.2)));
-        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 32.6, 0.2), v(4.6, 1.1, 4.4)));
+      elmoColosso: { nome: 'Grande elmo do Colosso', nivel: 'colossal', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
+        a('x', M.metal, p => sdRoundBox(p, v(0, 38.1, 0.15), v(3.85, 4.2, 3.85), 1.55));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 36.9, 5.45), v(2.95, 0.36, 0.24), 0.1));
+        a('x', M.brilho, p => sdRoundBox(p, v(0, 36.9, 5.58), v(2.2, 0.19, 0.16), 0.05));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 35.5, 5.48), v(0.34, 1.9, 0.22), 0.1));
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 44.8, -1.3), v(0.82, 2.6, 4.1)));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 32.5, 0.15), v(4.5, 1.15, 4.3)));
       } },
       coroaAlada: { nome: 'Coroa alada', nivel: 'épico', f: (a, M) => {
-        a('x', M.metal, casca(v(0, 40.4, -0.4), v(5.55, 1.3, 5.35), 0.7));
+        a('x', M.metal, casca(v(0, 40.7, -0.5), v(5.75, 1.2, 5.55), 0.68));
         for (const s of [-1, 1]) {
-          a('x', M.metal, p => sdEllipsoid(p, v(s * 6.1, 42.4, -1.2), v(0.45, 2.8, 1.7)));
-          a('x', M.metal, p => sdEllipsoid(p, v(s * 6.6, 45.2, -2.4), v(0.4, 2.2, 1.3)));
+          a('x', M.metal, p => sdEllipsoid(p, v(s * 5.95, 42.5, -1.1), v(0.42, 2.5, 1.55)));
+          a('x', M.metal, p => sdEllipsoid(p, v(s * 6.45, 45.0, -2.2), v(0.36, 1.95, 1.15)));
         }
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.4, 4.9), v(0.75, 0.95, 0.35)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.6, 4.95), v(0.72, 0.9, 0.34)));
       } },
     },
     peitoral: {
-      gibao: { nome: 'Gibão de couro', nivel: 'comum', f: (a, M) => {
-        a('x', M.couro, p => sdEllipsoid(p, v(0, 26.8, 0.15), v(4.55, 4.15, 3.1)));
-        a('x', M.couro, p => sdEllipsoid(p, v(0, 22.6, 0), v(3.7, 2.2, 2.7)));
-        a('x', M.metalEsc, caixa(v(-3.4, 30, 2.6), v(2.6, 22.6, 2.9), 0.35, 0.18, 0.1, [0, 0, 1]));
-        for (const s of [-1, 1]) a('x', M.couro, p => sdEllipsoid(p, v(s * 4.9, 29.8, 0), v(2.0, 1.45, 2.2)));
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 23, 0), v(3.8, 0.95, 2.8)));
+      gibao: { nome: 'Gibão de couro', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.couro, p => sdEllipsoid(p, v(0, 26.9, 0.15), F ? v(3.95, 4.0, 2.8) : v(4.75, 4.2, 3.2)));
+        if (F) a('x', M.couro, p => sdEllipsoid(p, v(0, 27.0, 1.25), v(3.25, 1.85, 2.0)));
+        a('x', M.couro, p => sdEllipsoid(p, v(0, 22.8, 0), F ? v(2.85, 2.25, 2.2) : v(3.65, 2.25, 2.65)));
+        a('x', M.metalEsc, caixa(v(F ? -2.9 : -3.4, 29.8, F ? 2.55 : 2.75), v(F ? 2.2 : 2.6, 22.6, F ? 2.5 : 2.9), 0.32, 0.18, 0.1, [0, 0, 1]));
+        for (const s of [-1, 1]) a('x', M.couro, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 29.7, 0), F ? v(1.6, 1.25, 1.85) : v(2.05, 1.48, 2.25)));
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 22.4, 0), F ? v(3.05, 0.85, 2.38) : v(3.85, 0.92, 2.8)));
       } },
-      couracaFerro: { nome: 'Couraça de ferro', nivel: 'comum', f: (a, M) => {
-        a('x', M.metal, p => sdEllipsoid(p, v(0, 27, 0.15), v(4.6, 4.2, 3.15)));
-        for (const s of [-1, 1]) a('x', M.metal, p => sdEllipsoid(p, v(s * 5.1, 30, 0), v(2.7, 1.9, 2.7)));
-        a('x', M.pano, p => sdRoundBox(p, v(0, 16.4, 2.45), v(2.1, 5, 0.18), 0.22));
-        a('x', M.pano, p => sdRoundBox(p, v(0, 16.8, -2.4), v(2.3, 4.6, 0.18), 0.22));
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.6, 3.12), v(0.72, 0.92, 0.3)));
+      couracaFerro: { nome: 'Couraça de ferro', nivel: 'comum', manga: 'metalEsc', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.metal, p => sdEllipsoid(p, v(0, 27.0, 0.15), F ? v(4.05, 4.05, 2.88) : v(4.8, 4.25, 3.25)));
+        if (F) a('x', M.metal, p => sdEllipsoid(p, v(0, 27.05, 1.25), v(3.3, 1.85, 2.05)));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 22.7, 0), F ? v(2.95, 2.2, 2.28) : v(3.7, 2.25, 2.7)));
+        a('x', M.couro, p => sdEllipsoid(p, v(0, 21.8, 0), F ? v(3.15, 0.72, 2.42) : v(3.9, 0.78, 2.82)));
+        for (const s of [-1, 1]) a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.5 : 5.2), 29.9, 0), F ? v(2.1, 1.55, 2.2) : v(2.75, 1.92, 2.75)));
+        a('x', M.pano, p => sdRoundBox(p, v(0, 16.4, F ? 2.78 : 2.6), v(F ? 1.95 : 2.15, 4.9, 0.18), 0.22));
+        a('x', M.pano, p => sdRoundBox(p, v(0, 16.8, F ? -2.72 : -2.55), v(F ? 2.1 : 2.3, 4.5, 0.18), 0.22));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.5, F ? 3.22 : 3.28), v(0.7, 0.9, 0.28)));
       } },
-      placasEpicas: { nome: 'Armadura de placas', nivel: 'épico', f: (a, M) => {
-        a('x', M.metal, p => sdEllipsoid(p, v(0, 27, 0.2), v(4.9, 4.5, 3.35)));
-        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 22.4, 0), v(4.1, 2.4, 3.0)));
-        a('x', M.metal, p => sdEllipsoid(p, v(0, 19.6, 0), v(4.0, 2.0, 2.95)));
+      placasEpicas: { nome: 'Armadura de placas', nivel: 'épico', manga: 'metal', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.metal, p => sdEllipsoid(p, v(0, 27.0, 0.2), F ? v(4.2, 4.2, 3.05) : v(5.05, 4.5, 3.45)));
+        if (F) a('x', M.metal, p => sdEllipsoid(p, v(0, 27.1, 1.35), v(3.35, 1.9, 2.1)));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 22.5, 0), F ? v(3.15, 2.25, 2.45) : v(4.1, 2.4, 3.0)));
+        a('x', M.metal, p => sdEllipsoid(p, v(0, 19.5, 0), F ? v(4.2, 2.15, 2.9) : v(4.05, 2.05, 2.95)));
         for (const s of [-1, 1]) {
-          a('x', M.metal, p => sdEllipsoid(p, v(s * 5.5, 30.5, 0), v(3.3, 2.3, 3.2)));
-          a('x', M.metalEsc, p => sdEllipsoid(p, v(s * 6.4, 28.6, 0), v(2.6, 1.5, 2.6)));
-          a('x', M.metalEsc, p => sdRoundCone(p, v(s * 6, 32, 0), v(s * 7.6, 35, -0.4), 0.7, 0.15));
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.8 : 5.6), 30.3, 0), F ? v(2.55, 1.85, 2.55) : v(3.35, 2.3, 3.25)));
+          a('x', M.metalEsc, p => sdEllipsoid(p, v(s * (F ? 5.45 : 6.45), 28.6, 0), F ? v(2.05, 1.25, 2.1) : v(2.6, 1.5, 2.6)));
+          a('x', M.metalEsc, p => sdRoundCone(p, v(s * (F ? 5.2 : 6.0), 31.8, 0), v(s * (F ? 6.6 : 7.6), 34.6, -0.4), F ? 0.58 : 0.7, 0.15));
         }
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.8, 3.45), v(0.9, 1.1, 0.35)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.7, F ? 3.45 : 3.58), v(0.85, 1.05, 0.34)));
       } },
-      armaduraColosso: { nome: 'Armadura do Colosso', nivel: 'colossal', f: (a, M) => {
-        a('x', M.metal, p => sdEllipsoid(p, v(0, 26.8, 0.3), v(5.3, 4.8, 3.7)));
-        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 31.6, 0), v(3.8, 1.7, 3.5)));
-        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 22.2, 0), v(4.4, 2.6, 3.3)));
-        a('x', M.metal, p => sdEllipsoid(p, v(0, 19.4, 0), v(4.4, 2.3, 3.2)));
+      armaduraColosso: { nome: 'Armadura do Colosso', nivel: 'colossal', manga: 'metalEsc', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.metal, p => sdEllipsoid(p, v(0, 26.8, 0.3), F ? v(4.5, 4.45, 3.3) : v(5.35, 4.8, 3.7)));
+        if (F) a('x', M.metal, p => sdEllipsoid(p, v(0, 27.0, 1.45), v(3.55, 2.0, 2.25)));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 31.5, 0), F ? v(3.45, 1.55, 3.2) : v(3.85, 1.7, 3.5)));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 22.3, 0), F ? v(3.45, 2.4, 2.75) : v(4.4, 2.6, 3.3)));
+        a('x', M.metal, p => sdEllipsoid(p, v(0, 19.4, 0), F ? v(4.35, 2.25, 3.05) : v(4.4, 2.3, 3.2)));
         for (const s of [-1, 1]) {
-          a('x', M.metal, p => sdEllipsoid(p, v(s * 6.4, 31, 0), v(4.1, 3.0, 3.9)));
-          a('x', M.metalEsc, p => sdEllipsoid(p, v(s * 7.4, 28.4, 0), v(3.2, 1.8, 3.2)));
-          a('x', M.metalEsc, p => sdRoundCone(p, v(s * 7, 33.4, 0.6), v(s * 9.2, 37.6, 0.2), 0.95, 0.15));
-          a('x', M.metalEsc, p => sdRoundCone(p, v(s * 7.6, 32.6, -1.8), v(s * 9.6, 35.8, -3.2), 0.8, 0.12));
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 5.4 : 6.4), 30.8, 0), F ? v(3.2, 2.45, 3.15) : v(4.1, 3.0, 3.9)));
+          a('x', M.metalEsc, p => sdEllipsoid(p, v(s * (F ? 6.2 : 7.4), 28.4, 0), F ? v(2.55, 1.5, 2.55) : v(3.2, 1.8, 3.2)));
+          a('x', M.metalEsc, p => sdRoundCone(p, v(s * (F ? 5.9 : 7.0), 33.0, 0.5), v(s * (F ? 7.8 : 9.1), 36.8, 0.2), F ? 0.78 : 0.95, 0.15));
+          a('x', M.metalEsc, p => sdRoundCone(p, v(s * (F ? 6.4 : 7.6), 32.3, -1.6), v(s * (F ? 8.1 : 9.5), 35.2, -3.0), F ? 0.65 : 0.8, 0.12));
         }
-        a('x', M.brilho, caixa(v(0, 23.6, 3.95), v(0, 30.4, 3.7), 0.28, 0.2, 0.05, [1, 0, 0]));
-        a('x', M.brilho, caixa(v(-2.4, 28.4, 3.7), v(2.4, 28.4, 3.7), 0.28, 0.2, 0.05, [0, 1, 0]));
+        const zCruz = F ? 3.7 : 3.92;
+        a('x', M.brilho, caixa(v(0, 23.8, zCruz), v(0, 30.2, zCruz - 0.2), 0.26, 0.2, 0.05, [1, 0, 0]));
+        a('x', M.brilho, caixa(v(F ? -2.0 : -2.4, 28.3, zCruz - 0.15), v(F ? 2.0 : 2.4, 28.3, zCruz - 0.15), 0.26, 0.2, 0.05, [0, 1, 0]));
       } },
-      mantoMago: { nome: 'Manto de mago', nivel: 'comum', semPernas: true, f: (a, M) => {
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 27, 0.15), v(4.45, 4.05, 3.05)));
-        a('x', M.pano, p => sdRoundCone(p, v(0, 22.5, 0), v(0, 3, 0.2), 3.6, 6.4));
-        a('x', M.panoEsc, p => sdRoundCone(p, v(0, 4.2, 0.2), v(0, 2.2, 0.2), 6.3, 6.7));
-        a('x', M.panoEsc, casca(v(0, 31.6, -0.4), v(4.2, 2.6, 3.9), 0.6));
-        a('x', M.brilho, caixa(v(0, 21.5, 3.9), v(0, 6, 6.2), 0.28, 0.2, 0.05, [1, 0, 0]));
+      mantoMago: { nome: 'Manto de mago', nivel: 'comum', semPernas: true, manga: 'pano', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.15), F ? v(3.9, 3.95, 2.78) : v(4.65, 4.1, 3.15)));
+        if (F) a('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 1.25), v(3.25, 1.85, 2.0)));
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.8, 0), F ? v(2.85, 1.4, 2.25) : v(3.55, 1.4, 2.65)));
+        a('x', M.pano, p => sdRoundCone(p, v(0, 22.5, 0), v(0, 3, 0.2), F ? 3.15 : 3.65, F ? 6.1 : 6.35));
+        a('x', M.panoEsc, p => sdRoundCone(p, v(0, 4.2, 0.2), v(0, 2.2, 0.2), F ? 6.0 : 6.25, F ? 6.4 : 6.65));
+        a('x', M.panoEsc, casca(v(0, 31.4, -0.4), F ? v(3.85, 2.4, 3.6) : v(4.25, 2.6, 3.9), 0.6));
+        a('x', M.brilho, caixa(v(0, 21.5, F ? 3.45 : 3.9), v(0, 6, F ? 5.95 : 6.18), 0.26, 0.2, 0.05, [1, 0, 0]));
       } },
     },
     capa: {
-      capaLonga: { nome: 'Capa longa', nivel: 'comum', f: (a, M) => {
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 30.7, -0.8), v(4.7, 1.7, 3.95)));
-        a('x', M.pano, p => sdRoundBox(p, v(0, 20.6, -3.5), v(4.2, 9.4, 0.25), 0.35));
-        a('x', M.panoEsc, p => sdRoundBox(p, v(0, 11.6, -3.5), v(4.25, 0.6, 0.28), 0.3));
+      capaLonga: { nome: 'Capa longa', nivel: 'comum', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 30.6, -0.75), F ? v(4.15, 1.55, 3.55) : v(4.8, 1.7, 3.95)));
+        // caimento largo e inclinado para trás (dica [0,0,1] → largura em X, espessura em Z)
+        a('x', M.pano, caixa(v(0, 30.0, -3.25), v(0, 11.4, -5.6), F ? 3.85 : 4.25, 0.28, 0.25, [0, 0, 1]));
+        a('x', M.panoEsc, caixa(v(0, 12.1, -5.5), v(0, 10.9, -5.7), F ? 3.9 : 4.3, 0.32, 0.22, [0, 0, 1]));
       } },
-      capaRasgada: { nome: 'Capa rasgada do Arauto', nivel: 'épico', f: (a, M) => {
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 30.8, -0.8), v(5.0, 1.9, 4.1)));
-        a('x', M.pano, p => sdRoundBox(p, v(0, 19.4, -3.7), v(4.8, 10.4, 0.25), 0.35));
-        for (const [x, y] of [[-3.6, 4.5], [-1.2, 2.6], [1.4, 5.2], [3.7, 3.4]]) a('x', M.pano, p => sdRoundCone(p, v(x, 9.5, -3.7), v(x * 1.05, y, -3.9), 1.25, 0.25));
-        a('x', M.brilho, caixa(v(-4.5, 27, -4.05), v(4.5, 27, -4.05), 0.2, 0.15, 0.05, [0, 1, 0]));
+      capaRasgada: { nome: 'Capa rasgada do Arauto', nivel: 'épico', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 30.7, -0.75), F ? v(4.45, 1.75, 3.75) : v(5.05, 1.9, 4.1)));
+        a('x', M.pano, caixa(v(0, 30.0, -3.45), v(0, 9.6, -6.1), F ? 4.3 : 4.8, 0.28, 0.28, [0, 0, 1]));
+        for (const [x, y] of [[-3.5, 4.5], [-1.1, 2.7], [1.3, 5.1], [3.6, 3.5]]) a('x', M.pano, p => sdRoundCone(p, v(x * (F ? 0.9 : 1), 9.6, -6.1), v(x * (F ? 0.95 : 1.05), y, -6.7), 1.15, 0.24));
+        a('x', M.brilho, caixa(v(F ? -3.9 : -4.4, 26.8, -4.1), v(F ? 3.9 : 4.4, 26.8, -4.1), 0.2, 0.16, 0.05, [0, 1, 0]));
       } },
-      mantoPele: { nome: 'Manto com gola de pele', nivel: 'épico', f: (a, M) => {
-        a('x', M.pelo, p => sdEllipsoid(p, v(0, 31.2, -0.6), v(5.6, 2.3, 4.5)));
-        for (const [x, z] of [[-4, 2], [4, 2], [-2.4, -3.6], [2.4, -3.6], [0, -4.2]]) a('x', M.pelo, p => sdEllipsoid(p, v(x, 32.2, z), v(1.4, 1.3, 1.4)));
-        a('x', M.pano, p => sdRoundBox(p, v(0, 18.6, -3.8), v(4.6, 11, 0.3), 0.4));
+      mantoPele: { nome: 'Manto com gola de pele', nivel: 'épico', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.pelo, p => sdEllipsoid(p, v(0, 31.0, -0.55), F ? v(4.95, 2.05, 4.1) : v(5.6, 2.3, 4.5)));
+        const k = F ? 0.88 : 1;
+        for (const [x, z] of [[-4, 2], [4, 2], [-2.4, -3.5], [2.4, -3.5], [0, -4.1]]) a('x', M.pelo, p => sdEllipsoid(p, v(x * k, 32.0, z * k), F ? v(1.22, 1.15, 1.22) : v(1.4, 1.3, 1.4)));
+        a('x', M.pano, caixa(v(0, 30.0, -3.5), v(0, 8.8, -6.2), F ? 4.15 : 4.6, 0.32, 0.3, [0, 0, 1]));
       } },
     },
     botas: {
-      botasCouro: { nome: 'Botas de couro', nivel: 'comum', f: (a, M) => {
+      botasCouro: { nome: 'Botas de couro', nivel: 'comum', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F, px = pernaX(F);
         for (const s of [-1, 1]) {
           if (REFINO.ligado) {
-            a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * 2.38, 1.6 + e, 0.2 + f), v(s * 2.38, 5.6 + e, f), 1.4, 1.3)), true);
-            a('x', M.couro, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.38, 1.1 + e, 1.4 + f), v(1.3, 1.05, 2.05))), true);
-          } else a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.42, 2.35 + e, 0.95 + f), v(1.45, 2.05, 2.45), 0.85)), true);
-          a('x', M.couro, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.38, 6.4 + e, f), v(1.85, 0.8, 1.8))), true);
+            a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * px, 1.6 + e, 0.2 + f), v(s * px, 5.6 + e, f), F ? 1.25 : 1.42, F ? 1.16 : 1.32)), true);
+            a('x', M.couro, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 1.1 + e, 1.35 + f), F ? v(1.18, 1.0, 1.92) : v(1.32, 1.06, 2.08))), true);
+          } else a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * px, 2.35 + e, 0.95 + f), v(1.45, 2.05, 2.45), 0.85)), true);
+          a('x', M.couro, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 6.4 + e, f), F ? v(1.58, 0.72, 1.56) : v(1.85, 0.8, 1.8))), true);
         }
       } },
-      botasFerro: { nome: 'Botas de ferro', nivel: 'comum', f: (a, M) => {
+      botasFerro: { nome: 'Botas de ferro', nivel: 'comum', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F, px = pernaX(F);
         for (const s of [-1, 1]) {
           if (REFINO.ligado) {
-            a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * 2.4, 1.6 + e, 0.2 + f), v(s * 2.4, 5.4 + e, f), 1.5, 1.4)), true);
-            a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.4, 1.1 + e, 1.45 + f), v(1.4, 1.1, 2.1))), true);
-          } else a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.45, 2.4 + e, 0.95 + f), v(1.55, 2.15, 2.5), 0.9)), true);
-          a('x', M.metal, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * 2.4, 5.9 + e, f), v(2.0, 0.85, 1.95))), true);
+            a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * px, 1.6 + e, 0.2 + f), v(s * px, 5.4 + e, f), F ? 1.34 : 1.52, F ? 1.24 : 1.42)), true);
+            a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 1.1 + e, 1.4 + f), F ? v(1.26, 1.04, 1.98) : v(1.42, 1.1, 2.12))), true);
+          } else a('x', M.couro, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * px, 2.4 + e, 0.95 + f), v(1.55, 2.15, 2.5), 0.9)), true);
+          a('x', M.metal, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 5.9 + e, f), F ? v(1.7, 0.78, 1.68) : v(2.0, 0.85, 1.95))), true);
         }
       } },
-      grevasColosso: { nome: 'Grevas do Colosso', nivel: 'colossal', f: (a, M) => {
+      grevasColosso: { nome: 'Grevas do Colosso', nivel: 'colossal', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F, px = pernaX(F), kx = F ? 2.05 : 2.3;
         for (const s of [-1, 1]) {
-          a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundBox(p, v(s * 2.55, 2.5 + e, 1.1 + f), v(1.85, 2.4, 2.9), 1.0)), true);
-          a('x', M.metal, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * 2.4, 5 + e, f + 0.2), v(s * 2.3, 10.6 + e * 0.6, 0.6 + f * 0.5 + e * 0.8), 1.9, 1.6)), true);
-          a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * 2.3, 11.4 + e * 0.6, 1.2 + f * 0.5 + e * 0.8), v(s * 2.4, 13.6 + e * 0.6, 3 + f * 0.5 + e * 0.8), 0.9, 0.15)), true);
+          // sabatons esculpidos separados (sem fundir os dois pés em um bloco quadrado)
+          a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * px, 1.6 + e, 0.25 + f), v(s * px, 5.2 + e, f), F ? 1.42 : 1.62, F ? 1.32 : 1.52)), true);
+          a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 1.15 + e, 1.55 + f), F ? v(1.36, 1.12, 2.15) : v(1.52, 1.2, 2.32))), true);
+          a('x', M.metal, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * px, 5 + e, f + 0.2), v(s * kx, 10.6 + e * 0.6, 0.6 + f * 0.5 + e * 0.8), F ? 1.55 : 1.78, F ? 1.32 : 1.52)), true);
+          a('x', M.metalEsc, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * kx, 11.4 + e * 0.6, 1.2 + f * 0.5 + e * 0.8), v(s * (kx + 0.1), 13.4 + e * 0.6, 2.8 + f * 0.5 + e * 0.8), F ? 0.72 : 0.85, 0.15)), true);
         }
       } },
     },
@@ -451,22 +504,27 @@ const BONECO = (() => {
 
   // monta o boneco: base + itens equipados { espaco: { id, cor } }
   function montar({ equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' }, sexo = 'm', pele } = {}) {
+    const F = sexo === 'f';
     const M = materiaisBase(cabelo.cor, pele);
     const c = cena(), { add_ } = c;
     const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor }));
     const escondidos = new Set(itens.flatMap(i => i.esconde || []));
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
-    const bracoD = POSES_D[arma?.pose || 'baixo'];
-    const bracoE = POSES_E[sec?.pose || arma?.poseE || 'livre'];
-    corpo(M, { rosto: REFINO.ligado, feminino: sexo === 'f', bracoD, bracoE, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
+    const peit = itens.find(i => i.espaco === 'peitoral');
+    const temCapa = itens.some(i => i.espaco === 'capa');
+    const bracoD = bracoParaSexo(POSES_D[arma?.pose || 'baixo'], F);
+    const bracoE = bracoParaSexo(POSES_E[sec?.pose || arma?.poseE || 'livre'], F);
+    const matManga = peit ? materiais(peit.cor, cabelo.cor, pele)[peit.manga || 'pano'] : null;
+    const ctx = { F, bracoD, bracoE, temCapa, temPeitoral: !!peit };
+    corpo(M, { rosto: REFINO.ligado, feminino: F, bracoD, bracoE, matManga, temPeitoral: !!peit, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
     CABECA = true;
     if (!escondidos.has('cabelo')) (CABELOS[cabelo.estilo] || CABELOS.curto)(add_, M);
     CABECA = false;
-    for (const it of itens) { CABECA = it.espaco === 'elmo'; it.f(add_, materiais(it.cor, cabelo.cor, pele)); }
+    for (const it of itens) { CABECA = it.espaco === 'elmo'; it.f(add_, materiais(it.cor, cabelo.cor, pele), ctx); }
     CABECA = false;
-    // refino: cabeça 16% menor e corpo 7% mais alto (proporção mais adulta)
+    // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
     if (REFINO.ligado) {
-      const kh = 0.84, sy = 1.07, pc = [0, 32.4, 0.3];
+      const kh = F ? 0.82 : 0.84, sy = F ? 1.04 : 1.08, pc = [0, 32.4, 0.3];
       for (const s of c.S) {
         const f0 = s.f;
         const f1 = s.cabeca ? (p) => f0([pc[0] + (p[0] - pc[0]) / kh, pc[1] + (p[1] - pc[1]) / kh, pc[2] + (p[2] - pc[2]) / kh]) * kh : f0;

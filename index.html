@@ -208,13 +208,46 @@
     .hud-menu button span { display: none; font: 400 17px/1 'Jersey 15', monospace; }
     #btn-chat.novo::after { content: ''; position: absolute; right: -4px; top: -4px; width: 8px; height: 8px; background: #f2c14e; box-shadow: 0 0 0 1px #120c06; }
 
-    /* chat: no celular abre pelo botão; no computador grande fica sempre aberto */
-    .hud-chat { position: absolute; left: var(--seguro-e); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); width: min(300px, calc(100vw - var(--btn) - 30px)); display: none; flex-direction: column; gap: 4px; box-sizing: border-box; }
+    /* chat RPG: cabeçalho dourado, gema da matiz, hora, emotes rápidos, minimizar e balão no mapa */
+    .hud-chat { position: absolute; left: var(--seguro-e); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); width: min(318px, calc(100vw - var(--btn) - 30px)); display: none; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 2px 3px 3px; transition: box-shadow .25s; }
     .hud-chat.aberto { display: flex; }
-    .hud-chat .mensagens { max-height: 110px; overflow-y: auto; font-size: 12.5px; line-height: 1.35; display: flex; flex-direction: column; gap: 2px; }
-    .hud-chat .msg b { color: var(--ouro-claro); }
-    .hud-chat .msg.minha b { color: #a8d0a0; }
-    .hud-chat input { width: 100%; box-sizing: border-box; background: #0e0b09; border: 0; box-shadow: inset 0 0 0 1px #4a3e2e; color: var(--texto); padding: 7px 8px; font-size: 16px; outline: none; }
+    .hud-chat.novo { filter: drop-shadow(0 0 8px #f2c14e66); }
+    .hud-chat .chat-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px 4px; border-bottom: 1px solid #4a3a24; }
+    .hud-chat .chat-titulo { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .hud-chat .chat-titulo b { font: 400 16px/1 'Jersey 15', monospace; color: var(--ouro-claro); letter-spacing: .04em; text-shadow: 0 1px 0 #120c06; }
+    .hud-chat .chat-online { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: #a7dba8; background: #141d15; padding: 1px 6px; border: 1px solid #355438; }
+    .hud-chat .chat-online::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #5de078; box-shadow: 0 0 5px #5de078; }
+    .hud-chat .chat-badge { background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; padding: 0 5px; box-shadow: 0 0 0 1px #120c06; }
+    .hud-chat .chat-acoes { display: flex; align-items: center; gap: 3px; }
+    .hud-chat .chat-btn { width: 22px; height: 20px; padding: 0; border: 1px solid #5c482b; background: linear-gradient(180deg, #32281d, #1f1912); color: var(--ouro-claro); font-size: 12px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .hud-chat .chat-btn:hover { background: #3f3223; border-color: #c8a35a; color: #fff3c4; }
+    .hud-chat .mensagens { max-height: 112px; overflow-y: auto; font-size: 12px; line-height: 1.38; display: flex; flex-direction: column; gap: 3px; padding: 4px 5px; background: linear-gradient(180deg, #120e0be0, #17120ee8); box-shadow: inset 0 0 0 1px #362a1c; scrollbar-width: thin; scrollbar-color: #7a5f2e #14100c; }
+    .hud-chat .mensagens::-webkit-scrollbar { width: 5px; }
+    .hud-chat .mensagens::-webkit-scrollbar-track { background: #14100c; }
+    .hud-chat .mensagens::-webkit-scrollbar-thumb { background: #7a5f2e; }
+    .hud-chat .msg { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; padding: 2px 5px; background: #1f191399; border-left: 2px solid #4a3a24; animation: msgEntrar .18s ease-out; word-break: break-word; }
+    .hud-chat .msg time { font-size: 10px; color: #8c7d66; font-variant-numeric: tabular-nums; flex: none; }
+    .hud-chat .msg .gem { width: 7px; height: 7px; transform: rotate(45deg); background: var(--c, #c4b89e); box-shadow: 0 0 4px var(--c, transparent), 0 0 0 1px #120c06; flex: none; align-self: center; margin: 0 1px; }
+    .hud-chat .msg b { color: var(--ouro-claro); font-weight: 600; text-shadow: 0 1px 0 #000; }
+    .hud-chat .msg b::after { content: ':'; color: #8f7e64; margin-left: 1px; }
+    .hud-chat .msg span { color: #ede2cc; }
+    .hud-chat .msg.minha { background: #262116b8; border-left-color: #82c47a; }
+    .hud-chat .msg.minha b { color: #a7e0a0; }
+    .hud-chat .msg.sistema { background: #221b11c4; border-left-color: #c8a35a; font-style: italic; }
+    .hud-chat .msg.sistema span { color: #e2c98c; font-size: 11.5px; }
+    @keyframes msgEntrar { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .hud-chat .chat-emotes { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; background: #15110d; box-shadow: inset 0 0 0 1px #4e3d24; }
+    .hud-chat .chat-emotes[hidden] { display: none; }
+    .hud-chat .chat-emotes button { flex: 1 1 auto; padding: 3px 6px; font-size: 11px; background: #251e16; border: 1px solid #4e3d24; color: #ebd9b0; cursor: pointer; white-space: nowrap; }
+    .hud-chat .chat-emotes button:hover { background: #362b1e; border-color: #c8a35a; color: #fff5d6; }
+    .hud-chat #hud-form-chat { display: flex; gap: 4px; align-items: stretch; }
+    .hud-chat input { flex: 1; min-width: 0; box-sizing: border-box; background: #0e0b09; border: 0; box-shadow: inset 0 0 0 1px #4e3d26; color: var(--texto); padding: 6px 8px; font-size: 16px; outline: none; transition: box-shadow .15s; }
+    .hud-chat input:focus { box-shadow: inset 0 0 0 1px #d4ab53, 0 0 6px #c8a35a40; }
+    .hud-chat input::placeholder { color: #7e705c; }
+    .hud-chat .chat-enviar { flex: none; padding: 0 10px; border: 1px solid #8a6b35; background: linear-gradient(180deg, #b89143, #7e5f25); color: #161008; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; text-shadow: 0 1px 0 #f2dc9666; }
+    .hud-chat .chat-enviar:hover { filter: brightness(1.12); }
+    .hud-chat.minimizado .mensagens, .hud-chat.minimizado #hud-form-chat, .hud-chat.minimizado .chat-emotes { display: none !important; }
+    .hud-chat.minimizado .chat-topo { border-bottom: 0; padding-bottom: 2px; }
     .hud-aviso { position: absolute; left: 50%; bottom: calc(var(--seguro-b) + var(--barra-h) + 10px); transform: translateX(-50%); max-width: min(460px, calc(100vw - 2 * var(--btn) - 40px)); padding: 6px 12px;
       background: #1d1814f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #7a5f2e; font-size: 12.5px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
     .hud-aviso.visivel { opacity: 1; }
@@ -248,9 +281,9 @@
     }
     /* computador largo: chat sempre aberto à esquerda e menu compacto à direita (sem colidir com a barra central) */
     @media (min-width: 1220px) and (min-height: 501px) {
-      .hud-chat { display: flex; bottom: var(--seguro-b); width: min(310px, calc(50vw - 220px)); }
-      .hud-chat .mensagens { max-height: 135px; }
-      .hud-chat input { font-size: 13px; }
+      .hud-chat { display: flex; bottom: var(--seguro-b); width: min(322px, calc(50vw - 216px)); }
+      .hud-chat .mensagens { max-height: 124px; }
+      .hud-chat input { font-size: 12.5px; padding: 5px 8px; }
       #btn-chat.so-celular { display: none; }
     }
     /* entre tablet e computador largo: menu em coluna à direita para nunca encostar na barra central */
@@ -769,8 +802,29 @@
       <div class="zona"><b id="hud-zona">Clareira Cinzenta</b><small><span id="hud-online">1 online</span> · <span id="hud-coord"></span></small></div>
     </div>
     <div class="hud-chat moldura" id="hud-chat">
+      <div class="chat-topo">
+        <div class="chat-titulo">
+          <b>Chat Global</b>
+          <span class="chat-online" id="hud-chat-online">1 online</span>
+          <span class="chat-badge" id="chat-nao-lidas" hidden></span>
+        </div>
+        <div class="chat-acoes">
+          <button type="button" class="chat-btn" id="btn-chat-emotes" title="Reações rápidas">☺</button>
+          <button type="button" class="chat-btn" id="btn-chat-min" title="Recolher chat">▾</button>
+        </div>
+      </div>
       <div class="mensagens" id="hud-mensagens"></div>
-      <form id="hud-form-chat"><input id="hud-chat-texto" maxlength="120" placeholder="Falar com todos..." autocomplete="off" enterkeyhint="send"></form>
+      <div class="chat-emotes" id="hud-chat-emotes" hidden>
+        <button type="button" data-msg="👋 Olá, aventureiros!">👋 Olá</button>
+        <button type="button" data-msg="⚔️ Bora caçar juntos?">⚔️ Grupo?</button>
+        <button type="button" data-msg="🛡️ Preciso de ajuda aqui!">🛡️ Ajuda</button>
+        <button type="button" data-msg="🎉 Boa luta!">🎉 Boa!</button>
+        <button type="button" data-msg="💎 Valeu demais!">💎 Valeu</button>
+      </div>
+      <form id="hud-form-chat">
+        <input id="hud-chat-texto" maxlength="120" placeholder="Falar com todos... (Enter)" autocomplete="off" enterkeyhint="send">
+        <button type="submit" class="chat-enviar" id="btn-chat-enviar" title="Enviar mensagem" aria-label="Enviar">➤</button>
+      </form>
     </div>
     <div class="hud-barra moldura"><div class="slots" id="hud-slots"></div></div>
     <div class="hud-menu">
@@ -790,19 +844,19 @@
   <script src="config.js"></script>
   <script src="src/mapa.js?v=b27"></script>
   <script src="src/regras.js?v=b25"></script>
-  <script src="src/boneco.js?v=b25"></script>
-  <script src="src/visual.js?v=b25"></script>
+  <script src="src/boneco.js?v=b29"></script>
+  <script src="src/visual.js?v=b29"></script>
   <script src="src/acoes.js?v=b25"></script>
   <script src="src/servidor.js?v=b25"></script>
   <script src="src/historia.js?v=b25"></script>
-  <script src="src/hud.js?v=b27"></script>
+  <script src="src/hud.js?v=b29"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b28"></script>
+  <script src="src/main.js?v=b29"></script>
   <script src="src/combate.js?v=b25"></script>
   <script src="src/personagem.js?v=b26"></script>
   <script src="src/oficios.js?v=b27"></script>
-  <script src="src/rede.js?v=b25"></script>
+  <script src="src/rede.js?v=b29"></script>
   <script src="src/conta.js?v=b25"></script>
 </body>
 </html>
