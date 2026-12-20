@@ -103,8 +103,49 @@ const HISTORIA = (() => {
           <p class="nota">Rota completa de evolução do Nv 1 ao Nv 50 — e onde caçar Relíquias exclusivas (não craftáveis).</p>
           <div class="lista-cidades">${etapasUp}</div>
           <h3>Relíquias Exclusivas de Drop</h3>
-          <p class="nota">Caem com baixa chance (3,5% a 16%) em monstros fortes, mini-chefes e chefes. Não podem ser forjadas — apenas aprimoradas (+1 a +3).</p>
+          <p class="nota">Caem com baixa chance (3,5% a 16%) em monstros fortes, mini-chefes e chefes. Não podem ser forjadas — apenas aprimoradas (+1 a +5).</p>
           <div class="lista-rels">${rels}</div>`;
+      } else if (aba === 'notas') {
+        const dropRelLinhas = Object.entries(REGRAS.DROP_RELIQUIAS || {}).map(([mid, arr]) => {
+          const m = REGRAS.MONSTROS[mid];
+          if (!m) return '';
+          const lista = arr.map((d) => {
+            const rel = REGRAS.RELIQUIAS[d.id];
+            const rar = rel && REGRAS.RARIDADES[rel.raridade];
+            const pct = (d.chance * 100).toFixed(1).replace('.0', '');
+            return `<span class="drop-pill" style="--rc:${rar?.cor || '#ffd166'}">★ ${rel ? rel.nome : d.id} (${pct}%)</span>`;
+          }).join(' ');
+          return `<div class="drop-row"><b>${m.chefe ? '☠ ' : m.minichefe ? '★ ' : ''}${m.nome} <small>Nv ${m.nivel}</small></b><div class="drop-pills">${lista}</div></div>`;
+        }).join('');
+        const dropMatLinhas = Object.entries(REGRAS.DROPS || {}).map(([mid, arr]) => {
+          const m = REGRAS.MONSTROS[mid];
+          if (!m) return '';
+          const lista = arr.map((d) => {
+            const mat = REGRAS.MATERIAIS[d.material];
+            const pct = Math.round(d.chance * 100);
+            const qTxt = d.qtd[0] === d.qtd[1] ? `${d.qtd[0]}x` : `${d.qtd[0]}–${d.qtd[1]}x`;
+            return `${qTxt} ${mat ? mat.nome : d.material} (${pct}%)`;
+          }).join(' · ');
+          return `<div class="drop-row compacto"><b>${m.nome} <small>Nv ${m.nivel}</small></b><small>${lista}</small></div>`;
+        }).join('');
+        corpo = `
+          <div class="historia-texto">
+            <h4>📋 Notas de Atualização · PRIZMAX</h4>
+            <div class="card-cidade" style="--c:#62b2ff">
+              <div class="cid-topo"><b>Atualização v23 · Balanceamento, Drops &amp; Qualidade de Vida</b></div>
+              <p>• <b>Drops no chão:</b> materiais e Relíquias agora caem fisicamente no mapa com brilho e feixe de raridade ao vencer a luta.</p>
+              <p>• <b>Alcance no Hover &amp; Mobile:</b> passe o mouse sobre qualquer monstro (ou card de grupo) para ver o alcance de ataque sem clicar; no mobile use o botão <b>Alcance dele (R)</b> para evitar missclicks.</p>
+              <p>• <b>Vender e Desmontar itens:</b> venda equipamentos livres na Mercadora Ilsa ou desmonte nas Oficinas (Ferreiro/Escultor/Artesã) para recuperar 50% dos materiais.</p>
+              <p>• <b>Distribuição de pontos em lote:</b> botões <b>+1</b>, <b>+5</b> e <b>Máx</b> na aba Pontos (P), além dos bônus de equipamentos entre parênteses.</p>
+              <p>• <b>Identidade dos equipamentos:</b> Pesada (Tanque: Vida e Defesa), Couro (Ágil: Crítico e Dano) e Tecido (Arcano: Matiz, Poder e Energia).</p>
+              <p>• <b>Balanceamento do Arqueiro &amp; Turnos:</b> turnos mais ágeis (20s), limite de <b>2 armadilhas/minas ativas</b> (duração 4t, recarga 2t), recarga de 1t em Recuar/Tiro de Impacto e <b>Proteção de Nível</b> em monstros 6+ níveis acima (imunes a enraizar/congelar com 8+ níveis acima).</p>
+              <p>• <b>Combate na tela 1v3 &amp; Teleporte:</b> enfrente até 3 monstros juntos (bônus +20%/+40% XP), barra de Escudo dedicada, barra de XP azul, botas animadas e Pedra de Teleporte entre cidades (tecla T).</p>
+            </div>
+            <h4>★ Drop Rate · Relíquias Exclusivas</h4>
+            <div class="tabela-drops">${dropRelLinhas}</div>
+            <h4>💎 Drop Rate · Materiais por Monstro</h4>
+            <div class="tabela-drops">${dropMatLinhas}</div>
+          </div>`;
       } else if (aba === 'caixa') {
         corpo = `
           <div class="historia-texto">
@@ -196,9 +237,10 @@ const HISTORIA = (() => {
           <div><h2>Crônicas de Prisma</h2><small>A história de PRIZMAX</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
-        <div class="abas-historia abas-hist6">
+        <div class="abas-historia abas-hist7">
           <button data-aba="missoes" class="${aba === 'missoes' ? 'ativa' : ''}">Missões${prontas ? ` (${prontas})` : ''}</button>
           <button data-aba="plano" class="${aba === 'plano' ? 'ativa' : ''}">Plano Up</button>
+          <button data-aba="notas" class="${aba === 'notas' ? 'ativa' : ''}">Notas/Drops</button>
           <button data-aba="caixa" class="${aba === 'caixa' ? 'ativa' : ''}">A Caixa</button>
           <button data-aba="cidades" class="${aba === 'cidades' ? 'ativa' : ''}">Cidades</button>
           <button data-aba="cinza" class="${aba === 'cinza' ? 'ativa' : ''}">O Cinza</button>

@@ -49,8 +49,10 @@ const ACOES = (() => {
     est.veios = est.veios || {};
 
     switch (acao) {
-      case 'investir':
-        return REGRAS.investir(p, dados.matiz) ? { resposta: {} } : { erro: 'Não dá para investir nessa matiz.' };
+      case 'investir': {
+        const n = REGRAS.investir(p, dados.matiz, dados.qtd || 1);
+        return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz.' };
+      }
 
       case 'ativas':
         // trocar habilidades cancela qualquer luta inacabada (ex.: após recarregar a página)
@@ -102,6 +104,18 @@ const ACOES = (() => {
       case 'descartar':
         REGRAS.descartar(p, dados.item);
         return { resposta: {} };
+
+      case 'venderItem': {
+        delete est.combate;
+        const r = REGRAS.venderItem(p, dados.item);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      case 'desmontarItem': {
+        delete est.combate;
+        const r = REGRAS.desmontarItem(p, dados.item);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
 
       case 'forjar': {
         const r = REGRAS.forjar(p, dados.receita, ctx.rnd);

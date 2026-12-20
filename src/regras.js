@@ -4,7 +4,8 @@
 
 const REGRAS = (() => {
   const ARENA = 11;           // arena de 11 x 11 casas
-  const TEMPO_TURNO = 30;     // segundos
+  const TEMPO_TURNO = 20;     // segundos (turnos mais ágeis)
+  const MAX_ARMADILHAS = 2;   // limite de armadilhas/minas ativas por lado na arena
   const NIVEL_MAX = 50;
   const PONTOS_POR_NIVEL = 3;
 
@@ -77,10 +78,10 @@ const REGRAS = (() => {
     redemoinho:  { nome: 'Redemoinho',      custo: 5, alvo: 'area', dano: [9, 13], desc: 'Acerta todos ao redor, diagonais incluídas.' },
     sangrar:     { nome: 'Sangrar',         custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [5, 7], sangramento: { dano: 5, turnos: 2 }, desc: 'Ferida que causa 5 de dano por 2 turnos.' },
     // Atirador
-    flecha:      { nome: 'Flecha',          custo: 3, alvo: 'inimigo', alcance: [1, 6], visao: true, dano: [7, 10], desc: 'Tiro de média distância.' },
-    tiroPreciso: { nome: 'Tiro preciso',    custo: 5, alvo: 'inimigo', alcance: [3, 7], visao: true, dano: [12, 16], desc: 'Tiro forte, só de longe.' },
-    recuar:      { nome: 'Recuar',          custo: 2, alvo: 'casa', alcance: [1, 3], caminhoMax: 3, desc: 'Anda até 3 casas por 2 de energia.' },
-    tiroImpacto: { nome: 'Tiro de impacto', custo: 4, alvo: 'inimigo', alcance: [2, 5], visao: true, dano: [5, 7], empurrar: 2, desc: 'Empurra o alvo 2 casas.' },
+    flecha:      { nome: 'Flecha',          custo: 3, alvo: 'inimigo', alcance: [1, 5], visao: true, dano: [7, 10], desc: 'Tiro de média distância.' },
+    tiroPreciso: { nome: 'Tiro preciso',    custo: 5, alvo: 'inimigo', alcance: [3, 6], visao: true, dano: [11, 15], desc: 'Tiro forte, só de longe.' },
+    recuar:      { nome: 'Recuar',          custo: 2, alvo: 'casa', alcance: [1, 3], caminhoMax: 3, recarga: 1, desc: 'Anda até 3 casas por 2 de energia. Recarga de 1 turno.' },
+    tiroImpacto: { nome: 'Tiro de impacto', custo: 4, alvo: 'inimigo', alcance: [2, 5], visao: true, dano: [5, 7], empurrar: 2, recarga: 1, desc: 'Empurra o alvo 2 casas. Recarga de 1 turno.' },
     // Tecelão
     fio:         { nome: 'Fio de cor',      custo: 3, alvo: 'inimigo', alcance: [1, 4], visao: true, dano: [7, 10], desc: 'Fio colorido que corta à distância.' },
     restaurar:   { nome: 'Restaurar',       custo: 3, alvo: 'si', cura: [11, 15], desc: 'Recupera vida.' },
@@ -91,7 +92,7 @@ const REGRAS = (() => {
   const CLASSES = {
     guardiao: { nome: 'Guardião', vida: 60, habilidades: ['golpeEscudo', 'muralha', 'desafio', 'investida'] },
     lamina:   { nome: 'Lâmina',   vida: 50, habilidades: ['corte', 'avanco', 'redemoinho', 'sangrar'] },
-    atirador: { nome: 'Atirador', vida: 52, habilidades: ['flecha', 'tiroPreciso', 'recuar', 'tiroImpacto'] },
+    atirador: { nome: 'Atirador', vida: 48, habilidades: ['flecha', 'tiroPreciso', 'recuar', 'tiroImpacto'] },
     tecelao:  { nome: 'Tecelão',  vida: 50, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
   };
 
@@ -217,7 +218,7 @@ const REGRAS = (() => {
       ambar: [
         { nome: 'Flecha incendiária', dano: [6, 9], chamasAlvo: { turnos: 2, raio: 0 }, desc: '6 a 9 de dano e a casa do alvo fica em chamas por 2 turnos.' },
         { nome: 'Projétil explosivo', dano: [10, 14], respingo: [5, 7], desc: '10 a 14 de dano no alvo e 5 a 7 em quem estiver em volta dele.' },
-        { nome: 'Recuo com mina', mina: { dano: 10 }, desc: 'Anda até 2 casas e deixa uma mina onde estava (10 de dano e chamas).' },
+        { nome: 'Recuo com mina', recarga: 2, mina: { dano: 10, turnos: 4 }, desc: 'Anda até 3 casas e deixa uma mina onde estava (10 de dano e chamas, dura 4t, máx. 2 ativas). Recarga 2t.' },
         { nome: 'Tiro de canhão', dano: [6, 9], bonusBatida: 6, desc: '6 a 9 de dano e empurra 2. Se bater em algo, explode (+6).' },
         { nome: 'Chuva de fogo', custo: 6, alvo: 'zona', alcance: [3, 7], visao: true, dano: [8, 11], chamasZona: 2, desc: '8 a 11 de dano em todos na casa e nas 6 em volta e chamas por 2 turnos.' },
       ],
@@ -231,8 +232,8 @@ const REGRAS = (() => {
       verdete: [
         { nome: 'Flecha de espinho', dano: [6, 9], veneno: 2, desc: '6 a 9 de dano e 2 doses de veneno.' },
         { nome: 'Tiro envenenado', dano: [10, 14], veneno: 3, desc: '10 a 14 de dano e 3 doses de veneno.' },
-        { nome: 'Recuo armado', armadilha: { dano: 8, enraizar: 1 }, desc: 'Anda até 2 casas e deixa uma armadilha onde estava (8 de dano e enraíza).' },
-        { nome: 'Flecha de cipó', empurrar: 0, enraizar: 1, desc: '5 a 7 de dano e, em vez de empurrar, enraíza o alvo por 1 turno.' },
+        { nome: 'Recuo armado', recarga: 2, armadilha: { dano: 8, enraizar: 1, turnos: 4 }, desc: 'Anda até 3 casas e deixa uma armadilha onde estava (8 de dano e enraíza, dura 4t, máx. 2 ativas). Recarga 2t.' },
+        { nome: 'Flecha de cipó', empurrar: 0, enraizar: 1, recarga: 2, desc: '5 a 7 de dano e, em vez de empurrar, enraíza o alvo por 1 turno. Recarga 2t.' },
         { nome: 'Campo de espinhos', custo: 5, alvo: 'zona', alcance: [2, 5], visao: true, dano: [3, 5], espinheiro: 3, desc: '3 a 5 de dano na casa e nas 6 em volta, que vira espinheiro por 3 turnos: 5 de dano e -2 de energia para quem começar o turno nele.' },
       ],
       anil: [
@@ -245,9 +246,9 @@ const REGRAS = (() => {
       violeta: [
         { nome: 'Flecha fantasma', tiroDuploCopia: true, desc: '7 a 10 de dano. Se você tiver cópia, ela atira junto (+50%).' },
         { nome: 'Tiro do além', visao: false, desc: '12 a 16 de dano, sem precisar de linha de visão.' },
-        { nome: 'Troca', alcance: [1, 3], caminhoMax: 0, teleporte: true, copias: 1, desc: 'Teleporta até 3 casas e deixa 1 cópia ilusória.' },
+        { nome: 'Troca', alcance: [1, 3], caminhoMax: 0, teleporte: true, copias: 1, recarga: 2, desc: 'Teleporta até 3 casas e deixa 1 cópia ilusória. Recarga 2t.' },
         { nome: 'Flecha da maldição', corrosao: 1, desc: '5 a 7 de dano, empurra 2 e amaldiçoa: +10% de dano recebido por 2 turnos.' },
-        { nome: 'Legião', custo: 5, alvo: 'si', copias: 2, tiroDuplo: 2, desc: 'Cria 2 cópias. Por 2 turnos, seus tiros acertam duas vezes (o segundo com 50%).' },
+        { nome: 'Legião', custo: 5, alvo: 'si', copias: 2, tiroDuplo: 2, recarga: 3, desc: 'Cria 2 cópias. Por 2 turnos, seus tiros acertam duas vezes (o segundo com 50%). Recarga 3t.' },
       ],
     },
     tecelao: {
@@ -583,11 +584,12 @@ const REGRAS = (() => {
     return usadas.includes(matiz) || usadas.length < 2; // limite de 2 matizes
   }
 
-  function investir(p, matiz) {
-    if (!podeInvestir(p, matiz)) return false;
-    p.matizes = { ...p.matizes, [matiz]: (p.matizes[matiz] || 0) + 1 };
-    p.pontos_livres -= 1;
-    return true;
+  function investir(p, matiz, qtd = 1) {
+    if (!podeInvestir(p, matiz)) return 0;
+    const n = Math.max(1, Math.min(p.pontos_livres, Math.floor(Number(qtd) || 1)));
+    p.matizes = { ...p.matizes, [matiz]: (p.matizes[matiz] || 0) + n };
+    p.pontos_livres -= n;
+    return n;
   }
 
   function custoResetPontos(p) {
@@ -734,18 +736,18 @@ const REGRAS = (() => {
 
   // ---------- Tipos de equipamento e limites de uso por classe ----------
   const TIPOS_EQUIP = {
-    arma_pesada: { nome: 'Espadas e Pesadas', curto: 'Espada/Pesada', slot: 'arma' },
-    adagas:      { nome: 'Adagas',            curto: 'Adagas',        slot: 'arma' },
-    arco:        { nome: 'Arcos',             curto: 'Arco',          slot: 'arma' },
-    cajado:      { nome: 'Cajados',           curto: 'Cajado',        slot: 'arma' },
-    pesada:      { nome: 'Armadura Pesada',   curto: 'Metal pesado',  slot: 'roupa' },
-    couro:       { nome: 'Roupa de Couro',    curto: 'Couro',         slot: 'roupa' },
-    tecido:      { nome: 'Veste de Tecido',   curto: 'Tecido',        slot: 'roupa' },
-    escudo:      { nome: 'Escudo',            curto: 'Escudo',        slot: 'secundaria' },
-    aljava:      { nome: 'Aljava',            curto: 'Aljava',        slot: 'secundaria' },
-    grimorio:    { nome: 'Grimório',          curto: 'Grimório',      slot: 'secundaria' },
-    orbe:        { nome: 'Orbe',              curto: 'Orbe',          slot: 'secundaria' },
-    livre:       { nome: 'Todas as classes',  curto: 'Livre',         slot: 'livre' },
+    arma_pesada: { nome: 'Espadas e Pesadas', curto: 'Metal · Dano/Vida', slot: 'arma' },
+    adagas:      { nome: 'Adagas',            curto: 'Adagas · Crítico',  slot: 'arma' },
+    arco:        { nome: 'Arcos',             curto: 'Arco · Precisão',   slot: 'arma' },
+    cajado:      { nome: 'Cajados',           curto: 'Cajado · Arcano',   slot: 'arma' },
+    pesada:      { nome: 'Armadura Pesada',   curto: 'Pesada · Tanque',   slot: 'roupa' },
+    couro:       { nome: 'Roupa de Couro',    curto: 'Couro · Crítico',   slot: 'roupa' },
+    tecido:      { nome: 'Veste de Tecido',   curto: 'Tecido · Matiz',    slot: 'roupa' },
+    escudo:      { nome: 'Escudo',            curto: 'Escudo · Defesa',   slot: 'secundaria' },
+    aljava:      { nome: 'Aljava',            curto: 'Aljava · Crítico',  slot: 'secundaria' },
+    grimorio:    { nome: 'Grimório',          curto: 'Grimório · Matiz',  slot: 'secundaria' },
+    orbe:        { nome: 'Orbe',              curto: 'Orbe · Poder',      slot: 'secundaria' },
+    livre:       { nome: 'Todas as classes',  curto: 'Livre',             slot: 'livre' },
   };
   const PROFICIENCIA_CLASSE = {
     guardiao: {
@@ -1007,17 +1009,17 @@ const REGRAS = (() => {
     marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' }, conjunto: 'mare' },
     adagasEclipse:   { oficina: 'ferreiro', nome: 'Adagas do Eclipse',      slot: 'arma',       tipoEquip: 'adagas',      classe: 'lamina',   nivel: 7, custo: { ametista: 7, essencia: 3, nucleo: 2 }, atributos: { dano: [0.18, 0.25], critico: [0.05, 0.08] }, xp: 95, base: 'ametista', visual: { id: 'adagas', cor: 'violeta' }, conjunto: 'sombra' },
 
-    couracaFerro:    { oficina: 'ferreiro', nome: 'Couraça de ferro',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [6, 12] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' }, conjunto: 'ferro' },
-    couracaCobre:    { oficina: 'ferreiro', nome: 'Couraça de cobre',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 4, custo: { cobre: 8, nucleo: 1 },                atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'cobre', visual: { id: 'couracaFerro', cor: 'rubro' }, conjunto: 'brasa' },
-    placasSolaria:   { oficina: 'ferreiro', nome: 'Armadura de placas',     slot: 'armadura',   tipoEquip: 'pesada', nivel: 6, custo: { ambar: 6, lasca: 4, cobre: 4 },       atributos: { vida: [20, 30], reducao: [0.03, 0.05] }, xp: 80, base: 'ambar', visual: { id: 'placasEpicas', cor: 'aureo' }, conjunto: 'solaria' },
-    armaduraColosso: { oficina: 'ferreiro', nome: 'Armadura do Colosso',    slot: 'armadura',   tipoEquip: 'pesada', nivel: 9, custo: { rubro: 8, escama: 4, nucleo: 2 },     atributos: { vida: [30, 42], reducao: [0.05, 0.07] }, xp: 110, base: 'rubro', visual: { id: 'armaduraColosso', cor: 'rubro' }, conjunto: 'colosso' },
+    couracaFerro:    { oficina: 'ferreiro', nome: 'Couraça de ferro',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [12, 18], reducao: [0.02, 0.03] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    couracaCobre:    { oficina: 'ferreiro', nome: 'Couraça de cobre',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 4, custo: { cobre: 8, nucleo: 1 },                atributos: { vida: [22, 32], reducao: [0.04, 0.06] }, xp: 60, base: 'cobre', visual: { id: 'couracaFerro', cor: 'rubro' }, conjunto: 'brasa' },
+    placasSolaria:   { oficina: 'ferreiro', nome: 'Armadura de placas',     slot: 'armadura',   tipoEquip: 'pesada', nivel: 6, custo: { ambar: 6, lasca: 4, cobre: 4 },       atributos: { vida: [32, 46], reducao: [0.05, 0.07] }, xp: 80, base: 'ambar', visual: { id: 'placasEpicas', cor: 'aureo' }, conjunto: 'solaria' },
+    armaduraColosso: { oficina: 'ferreiro', nome: 'Armadura do Colosso',    slot: 'armadura',   tipoEquip: 'pesada', nivel: 9, custo: { rubro: 8, escama: 4, nucleo: 2 },     atributos: { vida: [48, 64], reducao: [0.07, 0.09] }, xp: 110, base: 'rubro', visual: { id: 'armaduraColosso', cor: 'rubro' }, conjunto: 'colosso' },
 
-    elmoFerro:       { oficina: 'ferreiro', nome: 'Elmo de ferro',          slot: 'elmo',       tipoEquip: 'pesada', nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [5, 10], reducao: [0.01, 0.02] }, xp: 25, base: 'ferro', visual: { id: 'elmoFerro', cor: 'neutro' }, conjunto: 'ferro' },
-    elmoChifres:     { oficina: 'ferreiro', nome: 'Elmo de chifres',        slot: 'elmo',       tipoEquip: 'pesada', nivel: 4, custo: { rubro: 5, escama: 3, ferro: 2 },      atributos: { vida: [10, 16], dano: [0.03, 0.06] }, xp: 55, base: 'rubro', visual: { id: 'elmoChifres', cor: 'rubro' }, conjunto: 'brasa' },
-    elmoColosso:     { oficina: 'ferreiro', nome: 'Grande elmo do Colosso', slot: 'elmo',       tipoEquip: 'pesada', nivel: 8, custo: { sal: 6, quitina: 4, nucleo: 2 },      atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'colosso' },
+    elmoFerro:       { oficina: 'ferreiro', nome: 'Elmo de ferro',          slot: 'elmo',       tipoEquip: 'pesada', nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [9, 14], reducao: [0.02, 0.03] }, xp: 25, base: 'ferro', visual: { id: 'elmoFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    elmoChifres:     { oficina: 'ferreiro', nome: 'Elmo de chifres',        slot: 'elmo',       tipoEquip: 'pesada', nivel: 4, custo: { rubro: 5, escama: 3, ferro: 2 },      atributos: { vida: [18, 26], reducao: [0.03, 0.05] }, xp: 55, base: 'rubro', visual: { id: 'elmoChifres', cor: 'rubro' }, conjunto: 'brasa' },
+    elmoColosso:     { oficina: 'ferreiro', nome: 'Grande elmo do Colosso', slot: 'elmo',       tipoEquip: 'pesada', nivel: 8, custo: { sal: 6, quitina: 4, nucleo: 2 },      atributos: { vida: [28, 40], reducao: [0.05, 0.07] }, xp: 95, base: 'sal', visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'colosso' },
 
-    botasFerro:      { oficina: 'ferreiro', nome: 'Botas de ferro',         slot: 'botas',      tipoEquip: 'pesada', nivel: 2, custo: { ferro: 5, po: 2 },                    atributos: { vida: [6, 12], reducao: [0.01, 0.03] }, xp: 30, base: 'ferro', visual: { id: 'botasFerro', cor: 'neutro' }, conjunto: 'ferro' },
-    grevasColosso:   { oficina: 'ferreiro', nome: 'Grevas do Colosso',      slot: 'botas',      tipoEquip: 'pesada', nivel: 7, custo: { rubro: 6, carvao: 3, nucleo: 1 },     atributos: { vida: [16, 24], reducao: [0.03, 0.05] }, xp: 85, base: 'rubro', visual: { id: 'grevasColosso', cor: 'rubro' }, conjunto: 'colosso' },
+    botasFerro:      { oficina: 'ferreiro', nome: 'Botas de ferro',         slot: 'botas',      tipoEquip: 'pesada', nivel: 2, custo: { ferro: 5, po: 2 },                    atributos: { vida: [10, 16], reducao: [0.02, 0.04] }, xp: 30, base: 'ferro', visual: { id: 'botasFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    grevasColosso:   { oficina: 'ferreiro', nome: 'Grevas do Colosso',      slot: 'botas',      tipoEquip: 'pesada', nivel: 7, custo: { rubro: 6, carvao: 3, nucleo: 1 },     atributos: { vida: [24, 36], reducao: [0.04, 0.06] }, xp: 85, base: 'rubro', visual: { id: 'grevasColosso', cor: 'rubro' }, conjunto: 'colosso' },
 
     escudoFerro:     { oficina: 'ferreiro', nome: 'Escudo de ferro',        slot: 'secundaria', tipoEquip: 'escudo', nivel: 2, custo: { ferro: 5, po: 3 },                    atributos: { vida: [8, 14], reducao: [0.02, 0.04] }, xp: 35, base: 'ferro', visual: { id: 'escudo', cor: 'neutro' }, conjunto: 'ferro' },
     escudoTorre:     { oficina: 'ferreiro', nome: 'Escudo torre',           slot: 'secundaria', tipoEquip: 'escudo', nivel: 6, custo: { ambar: 6, lasca: 4, ferro: 4 },       atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 80, base: 'ambar', visual: { id: 'escudoTorre', cor: 'aureo' }, conjunto: 'solaria' },
@@ -1039,24 +1041,24 @@ const REGRAS = (() => {
     pingenteCristal: { oficina: 'escultor', nome: 'Pingente de cristal',    slot: 'amuleto',    tipoEquip: 'livre', nivel: 6, custo: { cristal: 3, nucleo: 2 },              atributos: { matiz: [3, 5], critico: [0.02, 0.04] }, xp: 90, base: 'cristal', cor: 'anil', conjunto: 'mare' },
 
     // --- ALFAIATE (COURO, TECIDO, ALJAVAS E CAPAS) ---
-    // Roupas de Couro (Lâmina e Atirador)
-    gibaoCouro:      { oficina: 'alfaiate', nome: 'Gibão de couro',         slot: 'armadura',   tipoEquip: 'couro',  nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], critico: [0.01, 0.03] }, xp: 25, base: 'po', visual: { id: 'gibao', cor: 'neutro' }, conjunto: 'leve' },
-    gibaoBrasa:      { oficina: 'alfaiate', nome: 'Gibão de escama',        slot: 'armadura',   tipoEquip: 'couro',  nivel: 4, custo: { escama: 5, carvao: 2, po: 2 },        atributos: { vida: [14, 22], dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 60, base: 'escama', visual: { id: 'gibao', cor: 'rubro' }, conjunto: 'brasa' },
-    gibaoSombra:     { oficina: 'alfaiate', nome: 'Gibão das sombras',      slot: 'armadura',   tipoEquip: 'couro',  nivel: 7, custo: { seda: 6, essencia: 2, nucleo: 2 },    atributos: { vida: [24, 34], dano: [0.06, 0.10], critico: [0.04, 0.06] }, xp: 95, base: 'seda', visual: { id: 'gibao', cor: 'violeta' }, conjunto: 'sombra' },
-    capuzSeda:       { oficina: 'alfaiate', nome: 'Capuz de couro e seda',  slot: 'elmo',       tipoEquip: 'couro',  nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { critico: [0.02, 0.04], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'neutro' }, conjunto: 'leve' },
-    capuzCaca:       { oficina: 'alfaiate', nome: 'Capuz do caçador',       slot: 'elmo',       tipoEquip: 'couro',  nivel: 5, custo: { ambar: 4, po_luz: 3, tinta: 2 },      atributos: { vida: [12, 18], dano: [0.04, 0.07], critico: [0.03, 0.05] }, xp: 70, base: 'ambar', visual: { id: 'capuz', cor: 'aureo' }, conjunto: 'solaria' },
-    botasCouro:      { oficina: 'alfaiate', nome: 'Botas de couro',         slot: 'botas',      tipoEquip: 'couro',  nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], critico: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
-    botasSombra:     { oficina: 'alfaiate', nome: 'Botas de sombra',        slot: 'botas',      tipoEquip: 'couro',  nivel: 4, custo: { seda: 4, essencia: 1, ametista: 2 },  atributos: { critico: [0.03, 0.05], dano: [0.03, 0.06] }, xp: 60, base: 'seda', visual: { id: 'botasCouro', cor: 'violeta' }, conjunto: 'sombra' },
-    botasMare:       { oficina: 'alfaiate', nome: 'Botas da maré',          slot: 'botas',      tipoEquip: 'couro',  nivel: 7, custo: { sal: 5, quitina: 3, perola: 2 },      atributos: { vida: [16, 24], critico: [0.04, 0.06], reducao: [0.02, 0.04] }, xp: 90, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
+    // Roupas de Couro (Lâmina e Atirador — identidade Ágil: alto Crítico + Dano, vida média, sem defesa pesada)
+    gibaoCouro:      { oficina: 'alfaiate', nome: 'Gibão de couro',         slot: 'armadura',   tipoEquip: 'couro',  nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [5, 9], critico: [0.03, 0.05], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'gibao', cor: 'neutro' }, conjunto: 'leve' },
+    gibaoBrasa:      { oficina: 'alfaiate', nome: 'Gibão de escama',        slot: 'armadura',   tipoEquip: 'couro',  nivel: 4, custo: { escama: 5, carvao: 2, po: 2 },        atributos: { vida: [12, 18], dano: [0.06, 0.10], critico: [0.04, 0.06] }, xp: 60, base: 'escama', visual: { id: 'gibao', cor: 'rubro' }, conjunto: 'brasa' },
+    gibaoSombra:     { oficina: 'alfaiate', nome: 'Gibão das sombras',      slot: 'armadura',   tipoEquip: 'couro',  nivel: 7, custo: { seda: 6, essencia: 2, nucleo: 2 },    atributos: { vida: [18, 26], dano: [0.09, 0.14], critico: [0.06, 0.09] }, xp: 95, base: 'seda', visual: { id: 'gibao', cor: 'violeta' }, conjunto: 'sombra' },
+    capuzSeda:       { oficina: 'alfaiate', nome: 'Capuz de couro e seda',  slot: 'elmo',       tipoEquip: 'couro',  nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { critico: [0.03, 0.05], dano: [0.03, 0.05] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'neutro' }, conjunto: 'leve' },
+    capuzCaca:       { oficina: 'alfaiate', nome: 'Capuz do caçador',       slot: 'elmo',       tipoEquip: 'couro',  nivel: 5, custo: { ambar: 4, po_luz: 3, tinta: 2 },      atributos: { vida: [8, 14], dano: [0.06, 0.09], critico: [0.05, 0.07] }, xp: 70, base: 'ambar', visual: { id: 'capuz', cor: 'aureo' }, conjunto: 'solaria' },
+    botasCouro:      { oficina: 'alfaiate', nome: 'Botas de couro',         slot: 'botas',      tipoEquip: 'couro',  nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { critico: [0.03, 0.05], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
+    botasSombra:     { oficina: 'alfaiate', nome: 'Botas de sombra',        slot: 'botas',      tipoEquip: 'couro',  nivel: 4, custo: { seda: 4, essencia: 1, ametista: 2 },  atributos: { critico: [0.05, 0.07], dano: [0.05, 0.08] }, xp: 60, base: 'seda', visual: { id: 'botasCouro', cor: 'violeta' }, conjunto: 'sombra' },
+    botasMare:       { oficina: 'alfaiate', nome: 'Botas da maré',          slot: 'botas',      tipoEquip: 'couro',  nivel: 7, custo: { sal: 5, quitina: 3, perola: 2 },      atributos: { vida: [10, 16], critico: [0.06, 0.09], dano: [0.06, 0.10] }, xp: 90, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
 
-    // Vestes de Tecido (Tecelão)
-    tunicaTecido:    { oficina: 'alfaiate', nome: 'Túnica de tecelão',      slot: 'armadura',   tipoEquip: 'tecido', nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], matiz: [1, 2] }, xp: 25, base: 'po', visual: { id: 'mantoMago', cor: 'neutro' }, conjunto: 'leve' },
-    mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   tipoEquip: 'tecido', nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [12, 18], matiz: [2, 4] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' }, conjunto: 'sombra' },
-    mantoSolaria:    { oficina: 'alfaiate', nome: 'Manto de Solária',       slot: 'armadura',   tipoEquip: 'tecido', nivel: 6, custo: { ambar: 5, po_luz: 4, cristal: 1 },    atributos: { vida: [20, 30], dano: [0.06, 0.10], matiz: [3, 5] }, xp: 85, base: 'ambar', visual: { id: 'mantoMago', cor: 'aureo' }, conjunto: 'solaria' },
-    capuzArcano:     { oficina: 'alfaiate', nome: 'Capuz arcano',           slot: 'elmo',       tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], matiz: [1, 2] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'anil' }, conjunto: 'leve' },
-    coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       tipoEquip: 'tecido', nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { vida: [14, 22], matiz: [3, 5], critico: [0.02, 0.04] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
-    botasTecido:     { oficina: 'alfaiate', nome: 'Sapatos de tecelão',     slot: 'botas',      tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], matiz: [1, 2] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
-    botasArcanas:    { oficina: 'alfaiate', nome: 'Botas arcanas',          slot: 'botas',      tipoEquip: 'tecido', nivel: 5, custo: { sal: 4, perola: 2, seda: 3 },         atributos: { vida: [12, 20], dano: [0.04, 0.07], matiz: [2, 4] }, xp: 70, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
+    // Vestes de Tecido (Tecelão — identidade Arcana: alto Poder de Matiz + Dano mágico + Energia, baixa vida)
+    tunicaTecido:    { oficina: 'alfaiate', nome: 'Túnica de tecelão',      slot: 'armadura',   tipoEquip: 'tecido', nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { matiz: [2, 3], dano: [0.02, 0.05] }, xp: 25, base: 'po', visual: { id: 'mantoMago', cor: 'neutro' }, conjunto: 'leve' },
+    mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   tipoEquip: 'tecido', nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [6, 10], matiz: [4, 6], dano: [0.04, 0.08] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' }, conjunto: 'sombra' },
+    mantoSolaria:    { oficina: 'alfaiate', nome: 'Manto de Solária',       slot: 'armadura',   tipoEquip: 'tecido', nivel: 6, custo: { ambar: 5, po_luz: 4, cristal: 1 },    atributos: { vida: [10, 16], dano: [0.08, 0.12], matiz: [5, 8], energia: [1, 1] }, xp: 85, base: 'ambar', visual: { id: 'mantoMago', cor: 'aureo' }, conjunto: 'solaria' },
+    capuzArcano:     { oficina: 'alfaiate', nome: 'Capuz arcano',           slot: 'elmo',       tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'anil' }, conjunto: 'leve' },
+    coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       tipoEquip: 'tecido', nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { matiz: [5, 7], dano: [0.06, 0.10] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
+    botasTecido:     { oficina: 'alfaiate', nome: 'Sapatos de tecelão',     slot: 'botas',      tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
+    botasArcanas:    { oficina: 'alfaiate', nome: 'Botas arcanas',          slot: 'botas',      tipoEquip: 'tecido', nivel: 5, custo: { sal: 4, perola: 2, seda: 3 },         atributos: { dano: [0.06, 0.10], matiz: [4, 6] }, xp: 70, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
 
     // Aljavas (Atirador)
     aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', tipoEquip: 'aljava', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria' },
@@ -1237,6 +1239,61 @@ const REGRAS = (() => {
   function descartar(p, itemId) {
     p.inventario.itens = p.inventario.itens.filter((i) => i.id !== itemId);
     for (const [slot, id] of Object.entries(p.equipados)) if (id === itemId) desequipar(p, slot);
+  }
+
+  function valorVendaItem(item) {
+    if (!item) return 0;
+    const rarMult = item.raridade === 'lendario' ? 240 : item.raridade === 'epico' ? 115 : item.raridade === 'raro' ? 58 : 0;
+    const req = nivelRequeridoEquip(item);
+    const base = rarMult || Math.max(10, req * 6 + 6);
+    const apr = (item.aprimoramento || 0) * Math.round(base * 0.25);
+    return base + apr;
+  }
+
+  function materiaisDesmonte(item) {
+    if (!item) return {};
+    const res = {};
+    const rec = item.receita && RECEITAS[item.receita];
+    if (rec && rec.custo) {
+      for (const [m, q] of Object.entries(rec.custo)) {
+        const recup = Math.max(1, Math.floor(q * 0.5));
+        res[m] = (res[m] || 0) + recup;
+      }
+    } else {
+      // Relíquia ou item legado: devolve cristal, núcleo e pó conforme raridade
+      const nRar = item.raridade === 'lendario' ? 3 : item.raridade === 'epico' ? 2 : 1;
+      res.cristal = nRar;
+      res.nucleo = nRar;
+      res.po = nRar * 2;
+    }
+    const apr = item.aprimoramento || 0;
+    if (apr > 0) {
+      res.po = (res.po || 0) + apr * 2;
+      if (apr >= 3) res.cristal = (res.cristal || 0) + (apr - 2);
+    }
+    return res;
+  }
+
+  function venderItem(p, itemId) {
+    const inv = p.inventario;
+    const item = (inv && inv.itens || []).find((i) => i.id === itemId);
+    if (!item) return { erro: 'Item não encontrado.' };
+    if (Object.values(p.equipados || {}).includes(itemId)) return { erro: 'Desequipe o item na Bolsa antes de vender.' };
+    const ganho = valorVendaItem(item);
+    inv.itens = inv.itens.filter((i) => i.id !== itemId);
+    inv.moedas = (inv.moedas || 0) + ganho;
+    return { nome: item.nome, ganho };
+  }
+
+  function desmontarItem(p, itemId) {
+    const inv = p.inventario;
+    const item = (inv && inv.itens || []).find((i) => i.id === itemId);
+    if (!item) return { erro: 'Item não encontrado.' };
+    if (Object.values(p.equipados || {}).includes(itemId)) return { erro: 'Desequipe o item na Bolsa antes de desmontar.' };
+    const mats = materiaisDesmonte(item);
+    inv.itens = inv.itens.filter((i) => i.id !== itemId);
+    for (const [m, q] of Object.entries(mats)) adicionarMaterial(p, m, q);
+    return { nome: item.nome, materiais: mats };
   }
 
   function conjuntosAtivos(p) {
@@ -1748,6 +1805,14 @@ const REGRAS = (() => {
     const critico = !!(h && (h.critico || (h.critSeTeleportou && atacante.teleportou))) || sorte < chance;
     const elem = fatorElemental(atacante, alvo, h);
     let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * (critico ? 1.5 : 1) * (opc.mult || 1);
+    // Proteção de diferença de nível: impede que personagens de nível muito baixo derrotem monstros 10+ níveis acima via kiting
+    if (atacante.lado === 'jogador' && alvo.lado === 'monstro' && alvo.nivel - atacante.nivel >= 6) {
+      const diff = alvo.nivel - atacante.nivel;
+      dano *= 1 - Math.min(0.55, (diff - 5) * 0.06);
+    } else if (atacante.lado === 'monstro' && alvo.lado === 'jogador' && atacante.nivel - alvo.nivel >= 6) {
+      const diff = atacante.nivel - alvo.nivel;
+      dano *= 1 + Math.min(0.60, (diff - 5) * 0.05);
+    }
     let red = alvo.atrib.reducao || 0;
     const jur = pas(alvo, 'guardiao_aureo');
     if (jur) red = Math.min(0.6, red + 0.1 * jur);
@@ -1873,7 +1938,14 @@ const REGRAS = (() => {
       delete c[tipo];
       eventos.push({ tipo: 'explosao', alvo: ator.id });
       aplicarDano(estado, ator, t.dano, eventos, { armadilha: true });
-      if (t.enraizar) { ator.enraizado = Math.max(ator.enraizado, t.enraizar); ator.preso = true; eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Enraizado' }); }
+      if (t.enraizar) {
+        const jNv = (estado.atores.jogador && estado.atores.jogador.nivel) || 1;
+        if (ator.lado === 'monstro' && ator.nivel - jNv >= 8) {
+          eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Imune a enraizar (Nv alto)' });
+        } else {
+          ator.enraizado = Math.max(ator.enraizado, t.enraizar); ator.preso = true; eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Enraizado' });
+        }
+      }
       if (tipo === 'mina') c.chamas = { turnos: 2 };
       eventos.push({ tipo: 'chao' });
       return true;
@@ -1947,8 +2019,15 @@ const REGRAS = (() => {
     if (h.veneno) addVeneno(alvo, h.veneno, eventos);
     if (h.dobrarVeneno) { alvo.venenoMax = 10; alvo.veneno = Math.min(10, alvo.veneno * 2); eventos.push({ tipo: 'status', alvo: alvo.id, texto: `Veneno ${alvo.veneno}` }); }
     if (h.corrosao) { const p = alvo.corrosao ? Math.min(3, alvo.corrosao.pilhas + 1) : 1; alvo.corrosao = { pilhas: p, turnos: 2 }; eventos.push({ tipo: 'status', alvo: alvo.id, texto: `Corroído x${p}` }); }
-    if (h.enraizar) { alvo.enraizado = Math.max(alvo.enraizado, h.enraizar); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Enraizado' }); }
-    if (h.congelar) { alvo.congelado = true; eventos.push({ tipo: 'status', alvo: alvo.id, texto: h.danoAtrasado ? 'Sumiu no vazio' : 'Congelado' }); }
+    const imuneControle = alvo.lado === 'monstro' && alvo.nivel - ((estado.atores.jogador && estado.atores.jogador.nivel) || 1) >= 8;
+    if (h.enraizar) {
+      if (imuneControle) eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a enraizar (Nv alto)' });
+      else { alvo.enraizado = Math.max(alvo.enraizado, h.enraizar); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Enraizado' }); }
+    }
+    if (h.congelar) {
+      if (imuneControle) eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a congelar (Nv alto)' });
+      else { alvo.congelado = true; eventos.push({ tipo: 'status', alvo: alvo.id, texto: h.danoAtrasado ? 'Sumiu no vazio' : 'Congelado' }); }
+    }
     if (h.danoAtrasado) alvo.danoAtrasado += h.danoAtrasado;
     if (h.selo) { alvo.selado = h.selo; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Selado' }); }
     if (h.confundir) { alvo.confuso = 1; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sem rumo' }); }
@@ -2043,8 +2122,25 @@ const REGRAS = (() => {
         if (h.teleporte) ator.teleportou = true;
         if (h.chamasPartida) porNoChao(estado, origem.x, origem.y, 'chamas', { turnos: h.chamasPartida });
         if (h.geloPartida) porNoChao(estado, origem.x, origem.y, 'gelo', { turnos: h.geloPartida, lado: ator.lado });
-        if (h.mina) porNoChao(estado, origem.x, origem.y, 'mina', { dano: h.mina.dano, lado: ator.lado });
-        if (h.armadilha) porNoChao(estado, origem.x, origem.y, 'armadilha', { ...h.armadilha, lado: ator.lado });
+        if (h.mina || h.armadilha) {
+          // Limite de armadilhas/minas ativas na arena por lado (substitui a mais antiga se passar de MAX_ARMADILHAS)
+          const ativas = [];
+          for (const [ck, cv] of Object.entries(estado.chao)) {
+            if (cv.armadilha && cv.armadilha.lado === ator.lado) ativas.push({ k: ck, t: 'armadilha', ord: cv.armadilha.ord || 0 });
+            if (cv.mina && cv.mina.lado === ator.lado) ativas.push({ k: ck, t: 'mina', ord: cv.mina.ord || 0 });
+          }
+          ativas.sort((a, b) => a.ord - b.ord);
+          while (ativas.length >= MAX_ARMADILHAS) {
+            const velha = ativas.shift();
+            if (estado.chao[velha.k]) {
+              delete estado.chao[velha.k][velha.t];
+              if (!Object.keys(estado.chao[velha.k]).length) delete estado.chao[velha.k];
+            }
+          }
+          estado._ordTrap = (estado._ordTrap || 0) + 1;
+          if (h.mina) porNoChao(estado, origem.x, origem.y, 'mina', { dano: h.mina.dano, turnos: h.mina.turnos || 4, lado: ator.lado, ord: estado._ordTrap });
+          if (h.armadilha) porNoChao(estado, origem.x, origem.y, 'armadilha', { ...h.armadilha, turnos: h.armadilha.turnos || 4, lado: ator.lado, ord: estado._ordTrap });
+        }
         if (h.chamasPartida || h.geloPartida || h.mina || h.armadilha) eventos.push({ tipo: 'chao' });
         pisar(estado, ator, eventos);
       }
@@ -2201,8 +2297,8 @@ const REGRAS = (() => {
       estado.turno += 1;
       // efeitos de chão contam por rodada
       for (const [k, c] of Object.entries(estado.chao)) {
-        for (const tipo of ['chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte']) {
-          if (c[tipo] && --c[tipo].turnos <= 0) delete c[tipo];
+        for (const tipo of ['chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte', 'armadilha', 'mina']) {
+          if (c[tipo] && typeof c[tipo].turnos === 'number' && --c[tipo].turnos <= 0) delete c[tipo];
         }
         if (!Object.keys(c).length) delete estado.chao[k];
       }
@@ -2449,8 +2545,8 @@ const REGRAS = (() => {
   }
 
   return {
-    ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
-    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
+    ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
+    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
     MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,

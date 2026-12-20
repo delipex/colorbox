@@ -46,7 +46,11 @@ function alternarPainelPontos(cena) {
         <span class="cor" style="background:${corCss(info.cor)}"></span>
         <div class="txt"><b>${info.nome}${bonusPct ? ` <em class="bonus-matiz">+${bonusPct}%</em>` : ''}</b><small>${info.bonus}</small></div>
         <span class="pts" title="${ptsEq ? `${pts} base + ${ptsEq} de equipamentos` : ''}">${pts}${ptsEq ? ` <em class="eq-bonus">(+${ptsEq})</em>` : ''}</span>
-        <button data-matiz="${m}" ${pode ? '' : 'disabled'} aria-label="Investir em ${info.nome}">+</button>
+        <div class="btns-lote">
+          <button data-matiz="${m}" data-qtd="1" ${pode ? '' : 'disabled'} aria-label="Investir +1 em ${info.nome}">+1</button>
+          ${p.pontos_livres >= 5 ? `<button data-matiz="${m}" data-qtd="5" ${pode ? '' : 'disabled'} title="Investir 5 pontos de uma vez">+5</button>` : ''}
+          ${p.pontos_livres >= 2 ? `<button data-matiz="${m}" data-qtd="${p.pontos_livres}" ${pode ? '' : 'disabled'} title="Investir todos os ${p.pontos_livres} pontos livres">Máx</button>` : ''}
+        </div>
       </div>`;
     }).join('');
 
@@ -97,7 +101,7 @@ function alternarPainelPontos(cena) {
       cena.salvarProgresso(); cena.atualizarHud();
       if (document.body.contains(painel)) desenhar();
     };
-    painel.querySelectorAll('[data-matiz]').forEach((b) => b.onclick = () => pedir('investir', { matiz: b.dataset.matiz }));
+    painel.querySelectorAll('[data-matiz]').forEach((b) => b.onclick = () => pedir('investir', { matiz: b.dataset.matiz, qtd: Number(b.dataset.qtd || 1) }));
   };
 
   desenhar();

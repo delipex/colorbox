@@ -22,6 +22,7 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = false; // true enquanto anima
     this.perigo = null;
     this.verPerigo = false;
+    this.hoverPerigoId = null;
     this.espada = null;
     this.arrastouEm = -9999;
     this.relogio = null;
@@ -295,7 +296,10 @@ class CenaCombate extends Phaser.Scene {
     bPocao.addEventListener('mouseenter', () => { this.hoverHab = '__pocao'; this.atualizarPreview(); });
     bPocao.addEventListener('mouseleave', () => { if (this.hoverHab === '__pocao') { this.hoverHab = null; this.atualizarPreview(); } });
     ui.querySelector('[data-fim]').addEventListener('click', () => this.encerrarTurno());
-    ui.querySelector('[data-perigo]').addEventListener('click', () => this.alternarPerigo());
+    const btnPerigo = ui.querySelector('[data-perigo]');
+    btnPerigo.addEventListener('click', () => this.alternarPerigo());
+    btnPerigo.addEventListener('mouseenter', () => { this.hoverPerigoId = '__todos'; this.desenharPerigo(); });
+    btnPerigo.addEventListener('mouseleave', () => { if (this.hoverPerigoId === '__todos') { this.hoverPerigoId = null; this.desenharPerigo(); } });
     ui.querySelector('[data-btn-log]').addEventListener('click', () => this.alternarLog());
     ui.querySelector('[data-log-fechar]').addEventListener('click', () => this.alternarLog(false));
     const btnFugir = ui.querySelector('[data-fugir]');
@@ -416,13 +420,27 @@ class CenaCombate extends Phaser.Scene {
 
   hoverCasa(c) {
     if (!this.estado || this.estado.fim || this.ocupado || this.estado.vez !== 'jogador') return;
-    if (this.habSelecionada) return;
     const e = this.estado, j = e.atores.jogador;
-    if (!c || c.x < 0 || c.y < 0 || c.x >= e.tamanho || c.y >= e.tamanho) return;
+    if (!c || c.x < 0 || c.y < 0 || c.x >= e.tamanho || c.y >= e.tamanho) {
+      if (this.hoverPerigoId && this.hoverPerigoId !== '__todos') { this.hoverPerigoId = null; this.desenharPerigo(); }
+      return;
+    }
+    const monHover = REGRAS.monstrosVivos(e).find((m) => m.x === c.x && m.y === c.y);
+    const novoHover = monHover ? monHover.id : null;
+    if (this.hoverPerigoId !== novoHover && this.hoverPerigoId !== '__todos') {
+      this.hoverPerigoId = novoHover;
+      this.desenharPerigo();
+    }
+    if (this.habSelecionada) return;
     const k = REGRAS.chave(c.x, c.y);
     const chao = e.chao && e.chao[k];
     const custo = REGRAS.alcancaveis(e, j).get(k);
     const partes = [];
+    if (monHover) {
+      const cfgM = REGRAS.MONSTROS[monHover.tipo] || {};
+      const atq = cfgM.ataque;
+      partes.push(`🎯 ${monHover.nome} (Nv ${monHover.nivel}) · Alc ${atq ? `${atq.alcance[0]}–${atq.alcance[1]}` : '?'} · área vermelha = alcance dele`);
+    }
     if (chao && chao.runa && REGRAS.RUNAS_INFO[chao.runa]) {
       const ri = REGRAS.RUNAS_INFO[chao.runa];
       partes.push(`✦ ${ri.nome}: ${ri.desc}`);
@@ -460,6 +478,8 @@ class CenaCombate extends Phaser.Scene {
         }).join('');
         boxGrupo.querySelectorAll('[data-focar]').forEach((b) => {
           b.onclick = () => { this.alvoFoco = b.dataset.focar; this.atualizarUi(); };
+          b.onmouseenter = () => { this.hoverPerigoId = b.dataset.focar; this.desenharPerigo(); };
+          b.onmouseleave = () => { if (this.hoverPerigoId === b.dataset.focar) { this.hoverPerigoId = null; this.desenharPerigo(); } };
         });
       } else boxGrupo.hidden = true;
     }
@@ -697,8 +717,11 @@ class CenaCombate extends Phaser.Scene {
   desenharPerigo() {
     if (!this.perigo || !this.perigo.scene) this.perigo = this.add.group();
     if (this.perigo.children) this.perigo.clear(true, true);
-    if (!this.verPerigo || this.estado.fim) return;
-    for (const k of REGRAS.zonaPerigo(this.estado)) {
+    if (this.estado.fim) return;
+    const ativo = this.verPerigo || !!this.hoverPerigoId;
+    if (!ativo) return;
+    const alvoId = (!this.verPerigo && this.hoverPerigoId && this.hoverPerigoId !== '__todos') ? this.hoverPerigoId : null;
+    for (const k of REGRAS.zonaPerigo(this.estado, alvoId)) {
       const [x, y] = k.split(',').map(Number), p = this.tela(x, y);
       this.perigo.add(this.add.image(p.x, p.y, 'realce_perigo').setDepth(-8950)); // por cima de onde dá para andar
     }
@@ -779,7 +802,7 @@ class CenaCombate extends Phaser.Scene {
       if (!r.erro) this.jogadas.push({ a: 'h', id: this.habSelecionada, x: c.x, y: c.y });
     } else {
       const monHit = REGRAS.monstrosVivos(e).find((m) => m.x === c.x && m.y === c.y);
-      if (monHit) { this.alvoFoco = monHit.id; this.alternarPerigo(); return; }
+      if (monHit) { this.alvoFoco = monHit.id; this.atualizarUi(); this.mensagem(`${monHit.nome} focado. Use o botão "Alcance dele (R)" para fixar o alcance.`); return; }
       r = REGRAS.mover(e, 'jogador', c);
       if (!r.erro) this.jogadas.push({ a: 'm', x: c.x, y: c.y });
     }

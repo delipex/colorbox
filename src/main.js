@@ -159,6 +159,7 @@ class CenaMundo extends Phaser.Scene {
     this.pararPendente = false;
     this.zoomManual = false;
     this.baloes = new Map();
+    this.lootChao = [];
     this.pincaEm = -9999;
     this.criarTexturas();
     this.desenharMapa();
@@ -454,6 +455,13 @@ class CenaMundo extends Phaser.Scene {
     }
     this.andarPeloTeclado();
     // Nomes e balões de fala acompanham os personagens
+    // Coleta automática de loot dropado no chão quando o jogador se aproxima (<= 2 casas)
+    if (this.lootChao && this.lootChao.length) {
+      for (let i = this.lootChao.length - 1; i >= 0; i--) {
+        const lt = this.lootChao[i];
+        if (hexDist(this.pos, lt) <= 2) this.coletarLootChao(lt);
+      }
+    }
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
     for (const o of this.outros.values()) {
       o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
@@ -770,6 +778,10 @@ class CenaMundo extends Phaser.Scene {
       const itens = Object.entries(res.drops || {}).map(([mat, q]) => `${q}x ${REGRAS.MATERIAIS[mat].nome}`).join(', ');
       const relTxt = res.reliquia ? ` · ★ RELÍQUIA: ${res.reliquia.nome}!` : '';
       const grpTxt = lista.length > 1 ? ` (${lista.length} monstros)` : '';
+      if (itens || res.reliquia) {
+        const m0 = lista[0];
+        this.droparLootNoChao(m0.pos.x, m0.pos.y, itens, res.reliquia);
+      }
       this.mostrarAviso((res.subiu
         ? `Vitória${grpTxt}! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra Pontos (P) e distribua.`
         : `Vitória${grpTxt}! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);
@@ -786,6 +798,56 @@ class CenaMundo extends Phaser.Scene {
       if (resultado.fim === 'abandono') this.mostrarAviso('Você recuou da luta e voltou ao começo da região.');
       else if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao começo da região.');
     }
+  }
+
+  // ---------- Loot dropado no chão após vitória ----------
+  droparLootNoChao(x, y, textoDrops, reliquia) {
+    const p = isoParaTela(x, y);
+    const ehRel = !!reliquia;
+    const corHex = ehRel ? (reliquia.raridade === 'lendario' ? 0xffa83c : reliquia.raridade === 'epico' ? 0xc878ff : 0x62b2ff) : 0xf2c14e;
+    const halo = this.add.ellipse(p.x, p.y + 4, ehRel ? 40 : 30, ehRel ? 18 : 14, corHex, 0.28)
+      .setStrokeStyle(1.5, corHex, 0.9).setDepth(prof(x, y) + 0.05);
+    const g = this.add.graphics();
+    if (ehRel) {
+      g.fillStyle(corHex, 0.22); g.fillRect(-5, -48, 10, 48);
+      g.fillStyle(corHex, 0.98);
+      g.fillPoints([new Phaser.Geom.Point(0, -18), new Phaser.Geom.Point(8, -8), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-8, -8)], true);
+      g.lineStyle(1.5, 0xffffff, 0.95);
+      g.strokePoints([new Phaser.Geom.Point(0, -18), new Phaser.Geom.Point(8, -8), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-8, -8)], true);
+    } else {
+      g.fillStyle(0x7a5430, 1); g.fillRoundedRect(-7, -11, 14, 12, 4);
+      g.fillStyle(0xf2c14e, 1); g.fillRect(-5, -13, 10, 3);
+      g.lineStyle(1.2, 0xffe8a0, 0.95); g.strokeRoundedRect(-7, -11, 14, 12, 4);
+    }
+    const cont = this.add.container(p.x, p.y + 2, [g]).setDepth(prof(x, y) + 0.25);
+    this.tweens.add({ targets: cont, y: p.y - 4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: halo, scaleX: 1.18, scaleY: 1.18, alpha: 0.5, duration: 750, yoyo: true, repeat: -1 });
+    const labelTxt = ehRel ? `★ ${reliquia.nome}` : `💎 ${textoDrops}`;
+    const rotulo = this.add.text(p.x, p.y - (ehRel ? 26 : 18), labelTxt, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: ehRel ? '#ffe28a' : '#f2e6c8',
+      stroke: '#111114', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(49200).setResolution(2);
+    const lt = { x, y, halo, cont, rotulo, labelTxt, coletado: false };
+    this.lootChao.push(lt);
+    // Desaparece suavemente após 45s se o jogador não passar por cima (itens já foram salvos na bolsa)
+    this.time.delayedCall(45000, () => this.coletarLootChao(lt, true));
+  }
+
+  coletarLootChao(lt, silencioso = false) {
+    if (!lt || lt.coletado) return;
+    lt.coletado = true;
+    const idx = this.lootChao.indexOf(lt);
+    if (idx >= 0) this.lootChao.splice(idx, 1);
+    if (lt.halo && lt.halo.scene) lt.halo.destroy();
+    if (lt.rotulo && lt.rotulo.scene) lt.rotulo.destroy();
+    if (!lt.cont || !lt.cont.scene) return;
+    if (silencioso || !this.jogador) { lt.cont.destroy(); return; }
+    this.tweens.killTweensOf(lt.cont);
+    this.tweens.add({
+      targets: lt.cont, x: this.jogador.x, y: this.jogador.y - 24, alpha: 0, scale: 0.4, duration: 280,
+      onComplete: () => { if (lt.cont && lt.cont.scene) lt.cont.destroy(); },
+    });
+    this.mostrarAviso(`Coletado: ${lt.labelTxt}`, 2000);
   }
 
   // O progresso agora é gravado pelo servidor. Aqui só avisamos os outros jogadores do nível.

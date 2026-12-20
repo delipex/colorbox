@@ -297,6 +297,23 @@ function abrirLoja(cena) {
       <h4>Vender materiais</h4>
       ${mats.length ? mats.map(([m, q]) => `<div class="receita"><div><b>${REGRAS.MATERIAIS[m].nome}</b> <small>você tem ${q} · ${REGRAS.VENDA[m]} cada</small></div>
         <div class="botoes-loja"><button data-vender="${m}" data-qtd="1">Vender 1</button><button data-vender="${m}" data-qtd="${q}">Vender todos (${REGRAS.VENDA[m] * q})</button></div></div>`).join('') : '<p class="vazio">Você não tem materiais para vender. Monstros e veios dão materiais.</p>'}
+      <h4>Vender equipamentos (Bolsa)</h4>
+      ${(() => {
+        const eqSet = new Set(Object.values(p.equipados || {}));
+        const vend = (inv.itens || []).filter((it) => !eqSet.has(it.id));
+        if (!vend.length) return '<p class="vazio">Nenhum equipamento livre na bolsa para vender.</p>';
+        return vend.map((it) => {
+          const val = REGRAS.valorVendaItem(it);
+          return `<div class="receita com-icone ${it.raridade || ''}">
+            ${iconeEquipamentoHtml(it)}
+            <div class="receita-corpo">
+              <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b> <small>${REGRAS.SLOTS[it.slot] || it.slot}</small></div>
+              <small>${REGRAS.descreverItem(it)}</small>
+              <button type="button" data-vender-item="${it.id}">Vender (${val} 🪙)</button>
+            </div>
+          </div>`;
+        }).join('');
+      })()}
       <h4>Treinamento (Base da Cidade)</h4>
       ${blocoResetPontosHtml(p)}
       <p class="aviso-painel">${msg}</p>`;
@@ -306,6 +323,9 @@ function abrirLoja(cena) {
     if (fTut) fTut.onclick = () => { verTut = false; try { localStorage.setItem(chaveTut, '1'); } catch (_) {} desenhar(); };
     painel.querySelectorAll('[data-comprar]').forEach((b) => b.onclick = () => agir('comprar', { item: 'pocao', qtd: Number(b.dataset.comprar) }));
     painel.querySelectorAll('[data-vender]').forEach((b) => b.onclick = () => agir('vender', { material: b.dataset.vender, qtd: Number(b.dataset.qtd) }));
+    painel.querySelectorAll('[data-vender-item]').forEach((b) => b.onclick = () => {
+      if (confirm('Vender este equipamento por moedas?')) agir('venderItem', { item: b.dataset.venderItem });
+    });
     painel.querySelector('[data-reset-pontos]')?.addEventListener('click', () => {
       const custo = REGRAS.custoResetPontos(p);
       if (confirm(`Resetar todos os seus pontos de matiz por ${custo} moedas?`)) agir('redistribuir', { npc: true });
@@ -314,7 +334,7 @@ function abrirLoja(cena) {
   const agir = async (acao, dados) => {
     painel.querySelectorAll('button').forEach((b) => b.disabled = true);
     const r = await SERVIDOR.acao(cena, acao, dados);
-    msg = r.erro ? r.erro : acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : acao === 'redistribuir' ? `Pontos resetados! ${r.resposta.devolvidos} ponto(s) devolvidos por ${r.resposta.custo} moedas.` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
+    msg = r.erro ? r.erro : acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : acao === 'venderItem' ? `Vendeu ${r.resposta.nome} por ${r.resposta.ganho} moedas.` : acao === 'redistribuir' ? `Pontos resetados! ${r.resposta.devolvidos} ponto(s) devolvidos por ${r.resposta.custo} moedas.` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
     cena.salvarProgresso();
     cena.atualizarHud();
     desenhar();
@@ -445,8 +465,39 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       <h3>Aprimorar</h3>
       <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +${REGRAS.APRIMORAMENTO_MAX} (funciona em itens produzidos e Relíquias).</p>
       <div class="receitas">${itens}</div>
+      <h3>🔨 Desmontar / Reciclar Itens</h3>
+      <p class="nota">Destrua equipamentos não equipados para recuperar parte dos materiais de forja.</p>
+      <div class="receitas">${(() => {
+        const eqSet = new Set(Object.values(p.equipados || {}));
+        const livres = (p.inventario.itens || []).filter((it) => !eqSet.has(it.id));
+        if (!livres.length) return '<p class="nota">Nenhum item livre na bolsa para desmontar.</p>';
+        return livres.map((it) => {
+          const recup = REGRAS.materiaisDesmonte(it);
+          const recTxt = Object.entries(recup).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m]?.nome || m}`).join(', ');
+          return `<div class="receita com-icone ${it.raridade || ''}">
+            ${iconeEquipamentoHtml(it)}
+            <div class="receita-corpo">
+              <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b> <small>${REGRAS.SLOTS[it.slot] || it.slot}</small></div>
+              <small>Recupera: <b>${recTxt}</b></small>
+              <button type="button" data-desmontar="${it.id}">Desmontar</button>
+            </div>
+          </div>`;
+        }).join('');
+      })()}</div>
       ${oficina === 'ferreiro' ? `<h3>Treinamento (Base da Cidade)</h3>${blocoResetPontosHtml(p)}` : ''}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelectorAll('[data-desmontar]').forEach((b) => b.onclick = async () => {
+      if (!confirm('Destruir este equipamento e recuperar os materiais?')) return;
+      travar();
+      const resp = await SERVIDOR.acao(cena, 'desmontarItem', { item: b.dataset.desmontar });
+      if (resp.erro) msg = resp.erro;
+      else {
+        const matsTxt = Object.entries(resp.resposta.materiais || {}).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m]?.nome || m}`).join(', ');
+        msg = `Desmontou ${resp.resposta.nome} e recuperou: ${matsTxt}.`;
+        cena.salvarProgresso(); cena.atualizarHud();
+      }
+      desenhar();
+    });
     painel.querySelector('[data-reset-pontos]')?.addEventListener('click', async () => {
       const custo = REGRAS.custoResetPontos(p);
       if (!confirm(`Resetar todos os seus pontos de matiz por ${custo} moedas?`)) return;
