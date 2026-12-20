@@ -5,8 +5,8 @@
 const MAP_SIZE = 84;        // mapa de 84 x 84 casas
 
 // Tipos de casa
-const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7, CASA: 8, ESCULTOR: 9, ARTESA: 10 };
-const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR, T.CASA, T.ESCULTOR, T.ARTESA]);
+const T = { CHAO: 0, PEDRA: 1, ARVORE: 2, AGUA: 3, VEIO: 4, BIGORNA: 5, SAIDA: 6, VENDEDOR: 7, CASA: 8, ESCULTOR: 9, ARTESA: 10, ARMOREIRO: 11, JOALHEIRO: 12 };
+const BLOQUEIA = new Set([T.PEDRA, T.ARVORE, T.AGUA, T.VEIO, T.BIGORNA, T.VENDEDOR, T.CASA, T.ESCULTOR, T.ARTESA, T.ARMOREIRO, T.JOALHEIRO]);
 
 // Gerador aleatório com semente: o mapa sai sempre igual.
 function mulberry32(seed) {
@@ -169,7 +169,7 @@ function abrirCaminho(mapa, de, para) {
   for (let i = 0; i < 800 && (x !== para.x || y !== para.y); i++) {
     for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) {
       const cx = x + dx, cy = y + dy;
-      if (dentroDoMapa(cx, cy) && ![T.SAIDA, T.BIGORNA, T.VENDEDOR, T.ESCULTOR, T.ARTESA].includes(mapa[cy][cx])) mapa[cy][cx] = T.CHAO;
+      if (dentroDoMapa(cx, cy) && ![T.SAIDA, T.BIGORNA, T.VENDEDOR, T.ESCULTOR, T.ARTESA, T.ARMOREIRO, T.JOALHEIRO].includes(mapa[cy][cx])) mapa[cy][cx] = T.CHAO;
     }
     if (x !== para.x && (y === para.y || i % 2)) x += Math.sign(para.x - x); else y += Math.sign(para.y - y);
   }
@@ -229,6 +229,8 @@ function gerarCampo(cfg) {
     mapa[centro - 3][centro - 3] = T.ESCULTOR;
     mapa[centro + 3][centro + 3] = T.ARTESA;
     mapa[centro + 3][centro - 3] = T.VENDEDOR;
+    mapa[centro][centro + 4] = T.ARMOREIRO;
+    mapa[centro][centro - 4] = T.JOALHEIRO;
   }
   return mapa;
 }
@@ -303,6 +305,8 @@ function gerarCidade(cfg) {
     mapa[c - 2][c + 2] = T.BIGORNA;
     mapa[c - 2][c - 2] = T.ESCULTOR;
     mapa[c + 2][c + 2] = T.ARTESA;
+    mapa[c + 2][c - 2] = T.ARMOREIRO;
+    mapa[c + 3][c] = T.JOALHEIRO;
   }
   // templo no fim da avenida, ao norte da praça (com margem livre para casas vizinhas não sobreporem o templo)
   if (cfg.templo) {

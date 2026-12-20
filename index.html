@@ -971,6 +971,17 @@
       align-self: flex-start; padding: 3px 9px !important; font-size: 13px !important;
       border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important;
     }
+    .comp-item {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      margin-top: 3px; padding: 3px 6px; background: #14100c; border-left: 2px solid #5a4628;
+      font-size: 11px; color: #cfc2a4;
+    }
+    .comp-item.vazio { border-left-color: #6ed888; color: #a7e4b4; }
+    .comp-item.mesmo { border-left-color: #7da6d8; color: #b8dcff; }
+    .comp-up { color: #7ae692; font-weight: 700; }
+    .comp-down { color: #ff8686; font-weight: 700; }
+    .comp-eq { color: #c8bfa8; }
+    .mochila-slot.incomum, .receita.incomum { box-shadow: inset 0 0 0 1px #6ed888; }
   </style>
 </head>
 <body>
@@ -1039,20 +1050,20 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b38"></script>
-  <script src="src/regras.js?v=b38"></script>
+  <script src="src/mapa.js?v=b39"></script>
+  <script src="src/regras.js?v=b39"></script>
   <script src="src/boneco.js?v=b38"></script>
   <script src="src/visual.js?v=b38"></script>
   <script src="src/acoes.js?v=b38"></script>
   <script src="src/servidor.js?v=b33"></script>
   <script src="src/historia.js?v=b36"></script>
-  <script src="src/hud.js?v=b38"></script>
+  <script src="src/hud.js?v=b39"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b38"></script>
+  <script src="src/main.js?v=b39"></script>
   <script src="src/combate.js?v=b38"></script>
-  <script src="src/personagem.js?v=b38"></script>
-  <script src="src/oficios.js?v=b38"></script>
+  <script src="src/personagem.js?v=b39"></script>
+  <script src="src/oficios.js?v=b39"></script>
   <script src="src/rede.js?v=b38"></script>
   <script src="src/conta.js?v=b38"></script>
 </body>

@@ -10,8 +10,10 @@ Object.assign(CenaMundo.prototype, {
   criarObjetos() {
     this.criarTexturasOficios();
     this.bigorna = null;
+    this.armoreiro = null;
     this.escultor = null;
     this.artesa = null;
+    this.joalheiro = null;
     this.vendedor = null;
     this.teleporte = null;
     // Veios vêm de mapa.js, na mesma ordem que o servidor usa
@@ -26,15 +28,23 @@ Object.assign(CenaMundo.prototype, {
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
         this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
-        this.add.text(p.x, p.y - 46, 'Ferreiro · Metal e Lâminas', {
+        this.add.text(p.x, p.y - 46, 'Ferreiro · Armas de Metal', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
+      }
+      if (t === T.ARMOREIRO) {
+        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'guardiao', 'rubro', 'SW', { sexo: 'm', pele: '#b88462', cabelo: { estilo: 'curto', cor: '#4a3222' } })
+          .setDepth(prof(x, y) + 0.5);
+        this.armoreiro = { x, y, sprite };
+        this.add.text(p.x, p.y - 108, 'Armoreiro Torin · Placas e Escudos', {
+          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffb088', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ESCULTOR) {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'escultor', 'anil', 'SE', { sexo: 'm', pele: '#c79772', cabelo: { estilo: 'curto', cor: '#6b4a32' } })
           .setDepth(prof(x, y) + 0.5);
         this.escultor = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Escultor Gael · Madeira e Joias', {
+        this.add.text(p.x, p.y - 108, 'Escultor Gael · Arcos e Focos', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
@@ -42,8 +52,16 @@ Object.assign(CenaMundo.prototype, {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'artesa', 'violeta', 'SW', { sexo: 'f', pele: '#d9b08c', cabelo: { estilo: 'longo', cor: '#7d3a58' } })
           .setDepth(prof(x, y) + 0.5);
         this.artesa = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Artesã Lira · Couro e Tecido', {
+        this.add.text(p.x, p.y - 108, 'Artesã Lira · Couro, Tecido e Capas', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
+      }
+      if (t === T.JOALHEIRO) {
+        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'tecelao', 'aureo', 'SE', { sexo: 'f', pele: '#e0b892', cabelo: { estilo: 'coque', cor: '#3c2848' } })
+          .setDepth(prof(x, y) + 0.5);
+        this.joalheiro = { x, y, sprite };
+        this.add.text(p.x, p.y - 108, 'Joalheira Vera · Anéis e Amuletos', {
+          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffe494', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.VENDEDOR) {
@@ -87,8 +105,10 @@ Object.assign(CenaMundo.prototype, {
 
   objetoEm(x, y) {
     if (this.bigorna && this.bigorna.x === x && this.bigorna.y === y) return { tipo: 'bigorna', x, y };
+    if (this.armoreiro && this.armoreiro.x === x && this.armoreiro.y === y) return { tipo: 'armoreiro', x, y };
     if (this.escultor && this.escultor.x === x && this.escultor.y === y) return { tipo: 'escultor', x, y };
     if (this.artesa && this.artesa.x === x && this.artesa.y === y) return { tipo: 'artesa', x, y };
+    if (this.joalheiro && this.joalheiro.x === x && this.joalheiro.y === y) return { tipo: 'joalheiro', x, y };
     if (this.vendedor && this.vendedor.x === x && this.vendedor.y === y) return { tipo: 'vendedor', x, y };
     if (this.teleporte && this.teleporte.x === x && this.teleporte.y === y) return { tipo: 'teleporte', x, y };
     const v = this.veios?.find((o) => o.x === x && o.y === y);
@@ -118,8 +138,10 @@ Object.assign(CenaMundo.prototype, {
     this.alvoInteracao = null;
     if (!obj || hexDist(obj, this.pos) !== 1 || this.emCombate || this.iniciandoCombate) return;
     if (obj.tipo === 'bigorna') abrirOficina(this, 'ferreiro');
+    else if (obj.tipo === 'armoreiro') abrirOficina(this, 'armoreiro');
     else if (obj.tipo === 'escultor') abrirOficina(this, 'escultor');
     else if (obj.tipo === 'artesa') abrirOficina(this, 'alfaiate');
+    else if (obj.tipo === 'joalheiro') abrirOficina(this, 'joalheiro');
     else if (obj.tipo === 'vendedor') abrirLoja(this);
     else if (obj.tipo === 'teleporte') alternarTeleporte(this);
     else if (obj.tipo === 'veio') this.minerarVeio(obj.veio);
@@ -268,22 +290,103 @@ function iconeSlotVazioHtml(slot, titulo = '') {
   return `<span class="icone-equip vazio" title="${titulo}"><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></span>`;
 }
 
+// Ícones SVG isolados por tipo de equipamento (mostra APENAS a peça: capa, elmo, botas, arma, etc. — nunca o boneco todo!)
+const SVG_EQUIP_ISOLADO = {
+  // Capas
+  capaLonga:       (c) => `<path d="M8 4h8l4 16-5-2-3 2-3-2-5 2L8 4z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M9 4h6l1 13-4 2-4-2 1-13z" fill="#fff" opacity="0.16"/><rect x="8" y="3.5" width="8" height="2.6" rx="1" fill="#d8b56a" stroke="#17120c" stroke-width="0.9"/>`,
+  mantoPele:       (c) => `<path d="M7 5h10l4 15-6-2-3 2-3-2-6 2L7 5z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M6 5.5c2-2 10-2 12 0l1 3.2c-3 1.3-11 1.3-14 0l1-3.2z" fill="#e6dcc8" stroke="#17120c" stroke-width="1.1"/><circle cx="12" cy="7.5" r="1.4" fill="#d8b56a"/>`,
+  capaRasgada:     (c) => `<path d="M8 4h8l4 15-3-1-2 3-3-3-3 3-2-3-3 1L8 4z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M9 4h6l2 12-5-2-5 2 2-12z" fill="#fff" opacity="0.18"/><polygon points="12,5 15,8 12,10 9,8" fill="#ffe08a" stroke="#17120c" stroke-width="0.9"/>`,
+  // Elmos
+  elmoFerro:       (c) => `<path d="M6 14v-3a6 6 0 0 1 12 0v3l-1.5 5H7.5L6 14z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M8.5 11.5h7v2.4h-2.5v3.5h-2v-3.5H8.5v-2.4z" fill="#17120c"/><path d="M9 6.5a5 5 0 0 1 6 0" stroke="#fff" stroke-width="1.2" opacity="0.45" fill="none"/>`,
+  elmoChifres:     (c) => `<path d="M4 5c-1 4 1 6 3 7M20 5c1 4-1 6-3 7" stroke="#e8dcc4" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M6.5 14v-2.5a5.5 5.5 0 0 1 11 0V14l-1.5 5H8l-1.5-5z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><rect x="8.5" y="12" width="7" height="2.4" rx="0.8" fill="#17120c"/>`,
+  elmoColosso:     (c) => `<path d="M12 2l2 4h-4l2-4z" fill="#ffd166" stroke="#17120c" stroke-width="0.9"/><path d="M5.5 13v-2a6.5 6.5 0 0 1 13 0v2l-1.8 7H7.3L5.5 13z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M8 12h8v2h-3v4h-2v-4H8v-2z" fill="#17120c"/><path d="M7 9h10" stroke="#ffe08a" stroke-width="1.2"/>`,
+  capuz:           (c) => `<path d="M12 3c5 0 7.5 4.5 7.5 10l-2 6H6.5l-2-6C4.5 7.5 7 3 12 3z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M8.5 11.5c1-2 6-2 7 0l-1 5.5h-5l-1-5.5z" fill="#1b1512"/><path d="M12 3c2 2 3 5 3.5 8" stroke="#fff" stroke-width="1" opacity="0.3" fill="none"/>`,
+  coroaAlada:      (c) => `<path d="M4 16l1.5-9 4 4L12 5l2.5 6 4-4L20 16H4z" fill="#e6c064" stroke="#17120c" stroke-width="1.2"/><rect x="4.5" y="15.5" width="15" height="3.2" rx="1" fill="#c89a38" stroke="#17120c" stroke-width="1.1"/><polygon points="12,9 14,12 12,15 10,12" fill="${c}" stroke="#17120c" stroke-width="0.8"/>`,
+  // Armaduras
+  couracaFerro:    (c) => `<path d="M7 4l3-1h4l3 1 3 3-2.5 3.5L16 9.5V20H8V9.5l-1.5 1L4 7l3-3z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M9 8h6v5l-3 2.5L9 13V8z" fill="#fff" opacity="0.22"/><path d="M8 16h8" stroke="#17120c" stroke-width="1.4"/>`,
+  placasEpicas:    (c) => `<path d="M6 4l4-1h4l4 1 3 3.5-3 3.5-1.5-1V20H7.5V10L6 11 3 7.5 6 4z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M9 7h6v6l-3 3-3-3V7z" fill="#ffe08a" opacity="0.32"/><path d="M7.5 15h9M12 7v9" stroke="#ffe08a" stroke-width="1.2"/>`,
+  armaduraColosso: (c) => `<path d="M4 6l4-2h8l4 2 1.5 4-3.5 2-1-1v9H7v-9l-1 1-3.5-2L4 6z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><polygon points="12,7 15,11 12,15 9,11" fill="#ffd166" stroke="#17120c" stroke-width="1"/><path d="M7 16.5h10" stroke="#ffd166" stroke-width="1.5"/>`,
+  gibao:           (c) => `<path d="M7 4h10l2.5 4-2 2.5-1.5-.5V20H8V10l-1.5.5-2-2.5L7 4z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M12 5v15" stroke="#17120c" stroke-width="1.3"/><path d="M9.5 8.5h5M9.5 12h5M8 15.5h8" stroke="#d8b56a" stroke-width="1.2"/>`,
+  mantoMago:       (c) => `<path d="M8 4h8l3 4-2 3-1-.5L18 20H6l2-9.5-1 .5-2-3 3-4z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M10.5 4h3l1.5 16h-6L10.5 4z" fill="#ffe08a" opacity="0.28"/><polygon points="12,8 14,11 12,14 10,11" fill="#fff" opacity="0.65"/>`,
+  // Botas
+  botasFerro:      (c) => `<path d="M5 4h5v10l2 2v4H4v-4l1-2V4zm9 0h5v10l1 2v4h-8v-4l2-2V4z" fill="${c}" stroke="#17120c" stroke-width="1.2"/><path d="M5 9h5M14 9h5" stroke="#ffe08a" stroke-width="1.3"/>`,
+  grevasColosso:   (c) => `<path d="M4.5 3h5.5v11l2 2v4.5H3.5V16l1-2V3zm9.5 0h5.5v11l1 2v4.5H12V16l2-2V3z" fill="${c}" stroke="#17120c" stroke-width="1.2"/><path d="M5 7h5M14 7h5M5 12h5M14 12h5" stroke="#ffd166" stroke-width="1.4"/>`,
+  botasCouro:      (c) => `<path d="M5.5 5h4.5v9l2 2.5V20H4.5v-3.5l1-2V5zm8.5 0h4.5v9.5l1 2V20H12v-3.5l2-2.5V5z" fill="${c}" stroke="#17120c" stroke-width="1.2"/><path d="M5.5 6.5h4.5M14 6.5h4.5" stroke="#e6d2b0" stroke-width="1.5"/>`,
+  botasTecido:     (c) => `<path d="M5 7h5v7.5l2 2V20H4v-3.5l1-2V7zm9 0h5v7.5l1 2V20h-8v-3.5l2-2V7z" fill="${c}" stroke="#17120c" stroke-width="1.2"/><circle cx="7.5" cy="11" r="1.2" fill="#ffe08a"/><circle cx="16.5" cy="11" r="1.2" fill="#ffe08a"/>`,
+  // Armas
+  espada:          (c) => `<polygon points="19,3 21,5 10,16 8,14" fill="${c}" stroke="#17120c" stroke-width="1.2"/><polygon points="19,3 21,5 11,15 10,14" fill="#fff" opacity="0.45"/><path d="M6 12l6 6M4.5 19.5l3.5-3.5" stroke="#d8b56a" stroke-width="2.4" stroke-linecap="round"/><circle cx="4.2" cy="19.8" r="1.5" fill="#ffe08a"/>`,
+  montante:        (c) => `<polygon points="19.5,2 22,4.5 10.5,16 8,13.5" fill="${c}" stroke="#17120c" stroke-width="1.2"/><path d="M19.5 2L9.5 14" stroke="#fff" stroke-width="1.2" opacity="0.5"/><path d="M5 11l8 8M3.5 20.5l4.5-4.5" stroke="#ffd166" stroke-width="2.6" stroke-linecap="round"/>`,
+  machado:         (c) => `<path d="M5 19L17 7" stroke="#8a5a34" stroke-width="2.6" stroke-linecap="round"/><path d="M13 5c4-2 7 0 8 4-2 2-5 3-7 2l-1-6z" fill="${c}" stroke="#17120c" stroke-width="1.2"/><path d="M19 6c1 2 1 3 .5 4.5" stroke="#fff" stroke-width="1.2" opacity="0.55" fill="none"/>`,
+  alabarda:        (c) => `<path d="M5 20L18 4" stroke="#8a5a34" stroke-width="2.2" stroke-linecap="round"/><polygon points="18,2 21,6 16,8" fill="${c}" stroke="#17120c" stroke-width="1.1"/><path d="M14 8c3 0 5 2 5 5-2 1-4 1-5-1V8z" fill="${c}" stroke="#17120c" stroke-width="1.1"/>`,
+  martelo:         (c) => `<path d="M5 19L15 9" stroke="#8a5a34" stroke-width="2.6" stroke-linecap="round"/><polygon points="11,6 15,2 22,9 18,13" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M13 5l6 6" stroke="#ffe08a" stroke-width="1.4" opacity="0.7"/>`,
+  adagas:          (c) => `<polygon points="14,3 16,5 8,13 6,11" fill="${c}" stroke="#17120c" stroke-width="1.1"/><path d="M5 10l4 4M4 15l2.5-2.5" stroke="#d8b56a" stroke-width="1.8" stroke-linecap="round"/><polygon points="20,9 22,11 14,19 12,17" fill="${c}" stroke="#17120c" stroke-width="1.1"/><path d="M11 16l4 4M10 21l2.5-2.5" stroke="#d8b56a" stroke-width="1.8" stroke-linecap="round"/>`,
+  arco:            (c) => `<path d="M7 4c9 2 12 6 10 16" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round"/><line x1="7" y1="4" x2="17" y2="20" stroke="#e6dcc4" stroke-width="1.2"/><line x1="5" y1="18" x2="19" y2="6" stroke="#d8b56a" stroke-width="1.8"/><polygon points="20,5 16.5,5.5 18.5,8.5" fill="#fff"/>`,
+  cajado:          (c) => `<path d="M5 20L16 8" stroke="#8a5a34" stroke-width="2.4" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="4" fill="${c}" stroke="#ffe08a" stroke-width="1.4"/><circle cx="16.5" cy="5.5" r="1.4" fill="#fff" opacity="0.8"/>`,
+  // Secundárias
+  escudo:          (c) => `<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 10-4.3-2-7.5-5.5-7.5-10V6L12 3z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><path d="M12 5.5l5 2v4c0 3-2 5.6-5 7.2-3-1.6-5-4.2-5-7.2v-4l5-2z" fill="#fff" opacity="0.18"/><path d="M12 6v13M7.5 11h9" stroke="#ffe08a" stroke-width="1.5"/>`,
+  escudoTorre:     (c) => `<rect x="5" y="3" width="14" height="18" rx="3" fill="${c}" stroke="#17120c" stroke-width="1.3"/><rect x="7.5" y="5.5" width="9" height="13" rx="1.5" fill="none" stroke="#ffd166" stroke-width="1.4"/><polygon points="12,8 14.5,12 12,16 9.5,12" fill="#ffe08a"/>`,
+  aljava:          (c) => `<path d="M8 7l8 2-3 12-7-2 2-12z" fill="${c}" stroke="#17120c" stroke-width="1.3"/><line x1="10" y1="3" x2="10" y2="8" stroke="#e6dcc4" stroke-width="1.5"/><line x1="13" y1="3.5" x2="12.5" y2="8.5" stroke="#e6dcc4" stroke-width="1.5"/><line x1="16" y1="4.5" x2="14.8" y2="9" stroke="#e6dcc4" stroke-width="1.5"/><path d="M7.5 13l7.5 2" stroke="#d8b56a" stroke-width="1.6"/>`,
+  grimorio:        (c) => `<rect x="5" y="3.5" width="14" height="17" rx="2" fill="${c}" stroke="#17120c" stroke-width="1.3"/><line x1="8" y1="3.5" x2="8" y2="20.5" stroke="#17120c" stroke-width="1.4"/><polygon points="13.5,8.5 16,12 13.5,15.5 11,12" fill="#ffe08a" stroke="#17120c" stroke-width="0.9"/>`,
+  orbe:            (c) => `<circle cx="12" cy="12" r="7.5" fill="${c}" stroke="#17120c" stroke-width="1.3"/><circle cx="9.5" cy="9.5" r="2.6" fill="#fff" opacity="0.65"/><ellipse cx="12" cy="12" rx="9" ry="3.2" fill="none" stroke="#ffe08a" stroke-width="1.2" transform="rotate(-25 12 12)"/>`,
+  // Joias
+  anel:            (c) => `<circle cx="12" cy="14" r="6.2" fill="none" stroke="#e0c278" stroke-width="2.6"/><circle cx="12" cy="14" r="6.2" fill="none" stroke="#17120c" stroke-width="0.7"/><polygon points="12,3 16,7.5 12,11 8,7.5" fill="${c}" stroke="#17120c" stroke-width="1"/><polygon points="12,3 16,7.5 12,8 10,6" fill="#fff" opacity="0.45"/>`,
+  amuleto:         (c) => `<path d="M6.5 3.5 Q12 11 17.5 3.5" fill="none" stroke="#e0c278" stroke-width="2"/><polygon points="12,8.5 17.5,14.5 12,21 6.5,14.5" fill="${c}" stroke="#e0c278" stroke-width="1.6"/><polygon points="12,8.5 17.5,14.5 12,15 9.5,12" fill="#fff" opacity="0.45"/>`,
+};
+
 function iconeEquipamentoHtml(obj) {
   const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
   const vis = (obj && obj.visual) || (rec && rec.visual);
-  const cor = corItemHex(obj);
-  if (vis && vis.id) {
-    const icoId = vis.id === 'botasTecido' ? 'botasCouro' : vis.id;
-    return `<span class="icone-equip" style="--c:${cor}"><img src="arte/equip/item-${icoId}.png" alt=""></span>`;
-  }
   const slot = (obj && obj.slot) || (rec && rec.slot);
-  if (slot === 'anel') {
-    return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6.5" fill="none" stroke="#d8c39a" stroke-width="2.6"/><polygon points="12,3 15.5,7.5 12,10.5 8.5,7.5" fill="${cor}" stroke="#1c1610" stroke-width="1"/></svg></span>`;
-  }
-  if (slot === 'amuleto') {
-    return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 Q12 11 17 4" fill="none" stroke="#d8c39a" stroke-width="2"/><polygon points="12,9 17,15 12,21 7,15" fill="${cor}" stroke="#d8c39a" stroke-width="1.6"/></svg></span>`;
+  const cor = corItemHex(obj);
+  const chaveVis = vis && vis.id;
+  const fn = (chaveVis && SVG_EQUIP_ISOLADO[chaveVis])
+    || (slot === 'anel' && SVG_EQUIP_ISOLADO.anel)
+    || (slot === 'amuleto' && SVG_EQUIP_ISOLADO.amuleto)
+    || (slot === 'capa' && SVG_EQUIP_ISOLADO.capaLonga)
+    || (slot === 'elmo' && SVG_EQUIP_ISOLADO.elmoFerro)
+    || (slot === 'armadura' && SVG_EQUIP_ISOLADO.couracaFerro)
+    || (slot === 'botas' && SVG_EQUIP_ISOLADO.botasCouro)
+    || (slot === 'arma' && SVG_EQUIP_ISOLADO.espada)
+    || (slot === 'secundaria' && SVG_EQUIP_ISOLADO.escudo);
+  if (fn) {
+    return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true">${fn(cor)}</svg></span>`;
   }
   return iconeSlotVazioHtml(slot);
+}
+
+// Comparador de atributos: item selecionado (ou média de receita) vs item atualmente equipado no mesmo slot
+function compararItensHtml(novo, equipado) {
+  if (!novo) return '';
+  if (!equipado) return '<div class="comp-item vazio">✦ Slot vazio — equipa direto sem substituir nada.</div>';
+  if (novo.id && equipado.id && novo.id === equipado.id) return '<div class="comp-item mesmo">✓ Este item já está equipado.</div>';
+  const extrair = (obj) => {
+    const out = {};
+    for (const [k, v] of Object.entries(obj.atributos || {})) {
+      if (Array.isArray(v)) out[k] = (v[0] + v[1]) / 2;
+      else out[k] = REGRAS.valorItem ? REGRAS.valorItem(obj, k) : v;
+    }
+    return out;
+  };
+  const aNovo = extrair(novo), aEq = extrair(equipado);
+  const chaves = [...new Set([...Object.keys(aNovo), ...Object.keys(aEq)])];
+  const fmt = (k, d) => {
+    const s = d > 0 ? '+' : '';
+    if (k === 'dano') return `${s}${Math.round(d * 100)}% dano`;
+    if (k === 'critico') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% crit`;
+    if (k === 'reducao') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% def`;
+    if (k === 'vida') return `${s}${Math.round(d)} vida`;
+    if (k === 'energia') return `${s}${Math.round(d)} EN`;
+    if (k === 'matiz') return `${s}${Math.round(d)} matiz`;
+    return `${s}${Math.round(d)} ${k}`;
+  };
+  const chips = [];
+  for (const k of chaves) {
+    const d = (aNovo[k] || 0) - (aEq[k] || 0);
+    if (Math.abs(d) < 0.004) continue;
+    chips.push(`<span class="${d > 0 ? 'comp-up' : 'comp-down'}">${d > 0 ? '▲' : '▼'} ${fmt(k, d)}</span>`);
+  }
+  const eqNome = `${equipado.nome}${equipado.aprimoramento ? ' +' + equipado.aprimoramento : ''}`;
+  return `<div class="comp-item"><small>vs <b>${eqNome}</b>:</small> ${chips.length ? chips.join(' ') : '<span class="comp-eq">≈ equivalente</span>'}</div>`;
 }
 
 // ---------- Oficinas (Ferreiro, Escultor, Alfaiate) ----------
@@ -453,20 +556,22 @@ function abrirOficina(cena, oficina = 'ferreiro') {
 
     const todasOficina = Object.entries(REGRAS.RECEITAS)
       .filter(([, r]) => !r.oculta && (r.oficina || 'ferreiro') === oficina)
-      .sort((a, b) => a[1].nivel - b[1].nivel || a[1].slot.localeCompare(b[1].slot));
+      .sort((a, b) => REGRAS.nivelRequeridoEquip(a[1]) - REGRAS.nivelRequeridoEquip(b[1]) || a[1].slot.localeCompare(b[1].slot) || a[1].nome.localeCompare(b[1].nome));
     const compativeis = todasOficina.filter(([, r]) => !REGRAS.motivoBloqueioEquip || !REGRAS.motivoBloqueioEquip(p, r, true));
     const listaExibir = filtro === 'todas' ? todasOficina : compativeis;
 
     const receitas = listaExibir.map(([id, r]) => {
       const bloqClasse = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, r, true) : null;
       const erro = REGRAS.podeForjar(p, id);
-      const bloqueada = !!bloqClasse || pr.nivel < r.nivel;
+      const bloqueada = !!bloqClasse;
       const cj = r.conjunto && REGRAS.CONJUNTOS[r.conjunto];
+      const eqAtual = p.equipados?.[r.slot] ? p.inventario.itens.find((i) => i.id === p.equipados[r.slot]) : null;
       return `<div class="receita com-icone ${bloqueada ? 'bloqueada' : ''} ${bloqClasse ? 'incompativel' : ''}">
         ${iconeEquipamentoHtml(r)}
         <div class="receita-corpo">
-          <div><b>${r.nome}</b> ${etiquetaNivelEquipHtml(r, p.nivel)} ${etiquetaTipoEquipHtml(r, p.classe)} <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
+          <div><b>${r.nome}</b> ${etiquetaNivelEquipHtml(r, p.nivel)} ${etiquetaTipoEquipHtml(r, p.classe)} <small>${REGRAS.SLOTS[r.slot]}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
           <small>${textoFaixa(r)}</small>
+          ${!bloqClasse ? compararItensHtml(r, eqAtual) : ''}
           <small class="custo">${textoCusto(p, r.custo)}</small>
           ${bloqClasse
             ? `<small class="aviso-classe">⛔ ${bloqClasse}</small>`
@@ -525,7 +630,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
 
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2>${info.npc}</h2><small>${info.nome} nível ${pr.nivel} · ${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div>
+        <div><h2>${info.npc}</h2><small>${info.nome} · Ordenado por nível · Sem nível de craft (use Minerador para coletar)</small></div>
         <div class="cabeca-acoes">
           <button type="button" class="btn-tut ${verTut ? 'ativa' : ''}" data-toggle-tut title="Abrir ou ocultar tutorial de construção">📖 Tutorial</button>
           <button class="fechar" aria-label="Fechar">×</button>

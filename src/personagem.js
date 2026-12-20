@@ -299,9 +299,9 @@ function alternarBolsa(cena) {
   const ANGULOS = [0, 0.78, Math.PI, -0.78];
   const dicaSlotClasse = (classe, slot) => {
     if (slot === 'capa') return 'Capas · Artesã Lira (todas as classes)';
-    if (slot === 'anel' || slot === 'amuleto') return 'Joias · Escultor Gael (todas as classes)';
+    if (slot === 'anel' || slot === 'amuleto') return 'Joias · Joalheira Vera (todas as classes)';
     const porClasse = {
-      guardiao: { arma: 'Espadas e Pesadas · Ferreiro', secundaria: 'Escudos · Ferreiro', elmo: 'Armadura Pesada (Metal) · Ferreiro', armadura: 'Armadura Pesada (Metal) · Ferreiro', botas: 'Armadura Pesada (Metal) · Ferreiro' },
+      guardiao: { arma: 'Armas Pesadas · Ferreiro', secundaria: 'Escudos · Armoreiro Torin', elmo: 'Armadura Pesada · Armoreiro Torin', armadura: 'Armadura Pesada · Armoreiro Torin', botas: 'Botas Pesadas · Armoreiro Torin' },
       lamina:   { arma: 'Adagas · Ferreiro', secundaria: 'Orbes · Escultor Gael', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
       atirador: { arma: 'Arcos · Escultor Gael', secundaria: 'Aljavas · Artesã Lira', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
       tecelao:  { arma: 'Cajados · Escultor Gael', secundaria: 'Grimórios e Orbes · Escultor Gael', elmo: 'Tecido · Artesã Lira', armadura: 'Tecido · Artesã Lira', botas: 'Tecido · Artesã Lira' },
@@ -381,6 +381,7 @@ function alternarBolsa(cena) {
     }).join('');
 
     const itemSel = livresMochila.find((i) => i.id === itemMochilaFoco);
+    const eqSlotSel = itemSel ? itemNoSlot(itemSel.slot) : null;
     const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
     const inspetorMochila = itemSel
       ? `<div class="doll-inspetor mochila-inspetor ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
@@ -388,6 +389,7 @@ function alternarBolsa(cena) {
           <div class="insp-txt">
             <b>${itemSel.nome}${itemSel.aprimoramento ? ' +' + itemSel.aprimoramento : ''}${badgeRaridade(itemSel)} ${etiquetaNivelEquipHtml(itemSel, p.nivel)} ${etiquetaTipoEquipHtml(itemSel, p.classe)}</b>
             <small>${REGRAS.SLOTS[itemSel.slot] || itemSel.slot} · ${REGRAS.descreverItem(itemSel)}${itemSel.origem ? ` · ${itemSel.origem}` : ''}</small>
+            ${typeof compararItensHtml === 'function' ? compararItensHtml(itemSel, eqSlotSel) : ''}
             ${bloqSel ? `<small class="aviso-classe">⛔ ${bloqSel}</small>` : ''}
           </div>
           <div class="acoes-item"><button type="button" data-equipar="${itemSel.id}" ${bloqSel ? `disabled title="${bloqSel}"` : ''}>Equipar</button><button type="button" data-descartar="${itemSel.id}" title="Jogar fora">×</button></div>

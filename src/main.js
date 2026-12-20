@@ -758,7 +758,7 @@ class CenaMundo extends Phaser.Scene {
       if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) return { tipo, x: o.x, y: o.y, veio: tipo === 'veio' ? o : undefined };
       return null;
     };
-    for (const [o, t] of [[this.vendedor, 'vendedor'], [this.escultor, 'escultor'], [this.artesa, 'artesa'], [this.bigorna, 'bigorna'], [this.teleporte, 'teleporte']]) {
+    for (const [o, t] of [[this.vendedor, 'vendedor'], [this.armoreiro, 'armoreiro'], [this.escultor, 'escultor'], [this.artesa, 'artesa'], [this.joalheiro, 'joalheiro'], [this.bigorna, 'bigorna'], [this.teleporte, 'teleporte']]) {
       const r = checar(o, t); if (r) return r;
     }
     for (const v of this.veios || []) { const r = checar(v, 'veio'); if (r) return r; }

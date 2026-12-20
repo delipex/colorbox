@@ -5,7 +5,7 @@ const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
   // cores do mapa por tipo de casa (alto contraste entre terra e água/mar/lava/pântano)
-  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#1e4b72', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8' };
+  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#1e4b72', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8', 11: '#ff9a76', 12: '#ffe494' };
   const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#e2e8ee', vesp: '#423d4e', prisma: '#5a5e78' };
   const corCasa = (c, t, x, y) => {
     if (t === 0 && typeof estradaDoCampo === 'function' && estradaDoCampo(x, y, ZONAS[c.zona])) return '#8b8374';
