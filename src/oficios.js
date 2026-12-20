@@ -163,12 +163,41 @@ Object.assign(CenaMundo.prototype, {
   },
 });
 
-// ---------- Ícones de equipamentos (compartilhado entre oficinas e bolsa) ----------
+// ---------- Ícones de equipamentos, classes e subclasses ----------
 const COR_ICONE = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#b892e8', neutro: '#c9c4bc' };
 
+const SVG_CLASSE_SUB = {
+  // Classes base
+  guardiao:   { cor: '#7da6d8', svg: '<path d="M12 2l8 3.5v6c0 5-3.4 9-8 10.5C7.4 20.5 4 16.5 4 11.5v-6L12 2z" fill="currentColor" opacity=".28"/><path d="M12 2l8 3.5v6c0 5-3.4 9-8 10.5C7.4 20.5 4 16.5 4 11.5v-6L12 2zm0 4v12" fill="none" stroke="currentColor" stroke-width="1.8"/>' },
+  lamina:     { cor: '#e0503c', svg: '<path d="M5 19L19 5m0 0h-5m5 0v5M19 19L5 5m0 0h5M5 5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  atirador:   { cor: '#f2dc96', svg: '<path d="M6 18C6 10 10 6 18 6M6 18l12-12m-4 0h4v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor"/>' },
+  tecelao:    { cor: '#b892e8', svg: '<polygon points="12,2 15.5,8.5 22,12 15.5,15.5 12,22 8.5,15.5 2,12 8.5,8.5" fill="currentColor" opacity=".32" stroke="currentColor" stroke-width="1.6"/>' },
+  // Subclasses (Nv 20 e Nv 40)
+  vanguarda:  { cor: '#7ec8ff', svg: '<path d="M12 2l7 4v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7l3 5-3 5-3-5z" fill="currentColor"/>' },
+  colosso:    { cor: '#ffd166', svg: '<path d="M4 17l3-9 5 3 5-3 3 9z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.8"/><path d="M6 20h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
+  duelista:   { cor: '#ffe08a', svg: '<path d="M4 20L20 4m-9 4l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="5" r="2" fill="currentColor"/>' },
+  ceifadora:  { cor: '#ff5e7a', svg: '<path d="M18 4C11 4 6 8 5 14c4-3 8-3 11-1l-9 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  batedor:    { cor: '#9fd8a8', svg: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2" fill="currentColor"/>' },
+  olhoFalcao: { cor: '#ffd166', svg: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>' },
+  arcanista:  { cor: '#88c8ff', svg: '<polygon points="12,3 20,17 4,17" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="12,21 20,7 4,7" fill="none" stroke="currentColor" stroke-width="1.6"/>' },
+  arquimago:  { cor: '#ff88e8', svg: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8l3 3M19 5l-3 3m-8 8l-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+};
+
+function iconeClasseHtml(id, tamanho = 16) {
+  const info = SVG_CLASSE_SUB[id] || SVG_CLASSE_SUB.guardiao;
+  return `<span class="ico-classe" style="color:${info.cor};width:${tamanho}px;height:${tamanho}px"><svg viewBox="0 0 24 24" width="${tamanho}" height="${tamanho}" aria-hidden="true">${info.svg}</svg></span>`;
+}
+
 function corItemHex(obj) {
-  const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
-  const cor = (obj && obj.visual && obj.visual.cor) || (obj && obj.cor) || (rec && rec.visual && rec.visual.cor) || (rec && rec.cor) || 'neutro';
+  if (!obj) return '#c9c4bc';
+  if (obj.matiz && COR_ICONE[obj.matiz]) return COR_ICONE[obj.matiz];
+  const at = obj.atributos || {};
+  if (at.reducao > 0 || (Array.isArray(at.reducao) && at.reducao[1] > 0)) return COR_ICONE.anil;
+  if (at.critico >= 0.04 || (Array.isArray(at.critico) && at.critico[1] >= 0.04)) return COR_ICONE.violeta;
+  if (at.dano > 0 || (Array.isArray(at.dano) && at.dano[1] > 0)) return COR_ICONE.rubro;
+  if (at.vida > 0 || (Array.isArray(at.vida) && at.vida[1] > 0)) return COR_ICONE.aureo;
+  const rec = obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
+  const cor = (obj.visual && obj.visual.cor) || obj.cor || (rec && rec.visual && rec.visual.cor) || (rec && rec.cor) || 'neutro';
   return COR_ICONE[cor] || '#c9c4bc';
 }
 
@@ -588,6 +617,65 @@ function alternarTeleporte(cena) {
         cena.atravessar({ para: r.resposta.zona, chega: { x: r.resposta.x, y: r.resposta.y } });
       };
     });
+  };
+  desenhar();
+}
+
+// ---------- Seletor de Dungeons por Faixa de Nível (Nv 1–10 até 40–50) ----------
+function alternarSeletorDungeon(cena, dungeonInicial = null) {
+  const antigo = document.getElementById('painel-dungeon');
+  if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
+  else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  if (antigo || cena.emCombate) return;
+  const painel = document.createElement('div');
+  painel.id = 'painel-dungeon';
+  painel.className = 'painel-lateral';
+  document.body.appendChild(painel);
+
+  const dungeons = Object.entries(ZONAS).filter(([, z]) => z.dungeon);
+  const nv = (cena.personagem && cena.personagem.nivel) || 1;
+  let dungSel = (dungeonInicial && ZONAS[dungeonInicial]?.dungeon) ? dungeonInicial : dungeons[0][0];
+  let faixaSel = nv >= 40 ? 5 : nv >= 30 ? 4 : nv >= 20 ? 3 : nv >= 10 ? 2 : 1;
+
+  const desenhar = () => {
+    const fx = FAIXAS_DUNGEON[faixaSel] || FAIXAS_DUNGEON[1];
+    const partyN = cena.rede?.partyTamanho ? cena.rede.partyTamanho() : 1;
+    const botoesFaixa = Object.values(FAIXAS_DUNGEON).map((f) => `
+      <button type="button" data-faixa="${f.id}" class="btn-faixa ${f.id === faixaSel ? 'ativa' : ''}" style="--fc:${f.cor}">
+        <b>${f.nome}</b><small>${f.titulo}</small>
+      </button>`).join('');
+    const nomesMons = [...new Set(fx.monstros)].map((id) => REGRAS.MONSTROS[id]?.nome || id).join(', ');
+    const nomeMini = REGRAS.MONSTROS[fx.minichefe]?.nome || fx.minichefe;
+    const nomeChefe = REGRAS.MONSTROS[fx.chefe]?.nome || fx.chefe;
+    const listaDungs = dungeons.map(([id, z]) => `
+      <button type="button" data-dung="${id}" class="btn-dung ${id === dungSel ? 'ativa' : ''}">
+        <b>☠ ${z.nome}</b><small>Tema: ${z.tema}</small>
+      </button>`).join('');
+
+    painel.innerHTML = `
+      <div class="cabeca">
+        <div><h2>☠ Dungeons &amp; Faixas</h2><small>Layout sempre aleatorizado · ${partyN > 1 ? `🤝 Party (${partyN} jogadores)` : 'Solo'}</small></div>
+        <button class="fechar" aria-label="Fechar">×</button>
+      </div>
+      <h3>1. Escolha a Faixa de Nível</h3>
+      <div class="faixa-pills">${botoesFaixa}</div>
+      <div class="box-faixa-info" style="border-left:3px solid ${fx.cor}">
+        <b>${fx.nome} · ${fx.titulo}</b>
+        <small><b>Monstros:</b> ${nomesMons}</small>
+        <small><b>Mini-chefe ★:</b> ${nomeMini} · <b>Chefe ☠:</b> ${nomeChefe}</small>
+        ${partyN > 1 ? `<small class="party-bonus">🤝 Party (${partyN}): monstros mais fortes · +${(partyN - 1) * 20}% XP e +${(partyN - 1) * 10}% sorte de drop!</small>` : ''}
+      </div>
+      <h3>2. Escolha o Cenário da Dungeon</h3>
+      <div class="lista-dungs">${listaDungs}</div>
+      <button type="button" class="btn-entrar-dung" data-entrar-dung>Entrar na Dungeon (${fx.nome})</button>`;
+
+    painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelectorAll('[data-faixa]').forEach((b) => b.onclick = () => { faixaSel = Number(b.dataset.faixa); desenhar(); });
+    painel.querySelectorAll('[data-dung]').forEach((b) => b.onclick = () => { dungSel = b.dataset.dung; desenhar(); });
+    painel.querySelector('[data-entrar-dung]').onclick = () => {
+      painel.remove();
+      cena.atravessar({ para: dungSel, faixaTier: faixaSel });
+    };
   };
   desenhar();
 }

@@ -15,7 +15,7 @@ class CenaCombate extends Phaser.Scene {
     this.rnd = mulberry32(dados.semente);
     this.jogadas = [];
     const tipos = Array.isArray(dados.tipos) && dados.tipos.length ? dados.tipos : [dados.tipo];
-    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio, !!dados.emDupla);
+    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio, dados.partyTam || (dados.emDupla ? 2 : 1));
     this.monstrosIds = REGRAS.monstrosDe(this.estado).map((m) => m.id);
     this.alvoFoco = this.monstrosIds[0] || 'monstro';
     this.habSelecionada = null;
@@ -461,7 +461,8 @@ class CenaCombate extends Phaser.Scene {
     const cfgFoco = REGRAS.MONSTROS[mo.tipo] || {};
     const prefChefe = cfgFoco.chefe ? '☠ ' : cfgFoco.minichefe ? '★ ' : '';
     const nVivos = REGRAS.monstrosVivos(e).length;
-    ui.querySelector('[data-n="monstro"]').textContent = `${this.dados.emDupla ? '🤝 ' : ''}${prefChefe}${mo.nome} · Nv ${mo.nivel}${this.monstrosIds.length > 1 ? ` (${nVivos}/${this.monstrosIds.length})` : ''}`;
+    const pTam = this.dados.partyTam || 1;
+    ui.querySelector('[data-n="monstro"]').textContent = `${pTam > 1 ? `🤝x${pTam} ` : ''}${prefChefe}${mo.nome} · Nv ${mo.nivel}${this.monstrosIds.length > 1 ? ` (${nVivos}/${this.monstrosIds.length})` : ''}`;
 
     const boxGrupo = ui.querySelector('[data-grupo-monstros]');
     if (boxGrupo) {

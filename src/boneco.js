@@ -513,11 +513,11 @@ const BONECO = (() => {
       }
     }
     if (equip.arma && ITENS.arma[equip.arma.id]?.duasMaos) delete equip.secundaria;
-    return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip };
+    return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip, subclasse: ap.subclasse || null, corSub: cor || 'neutro', raridadeTopo: ap.raridadeTopo || null };
   }
 
-  // monta o boneco: base + itens equipados { espaco: { id, cor } }
-  function montar({ equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' }, sexo = 'm', pele } = {}) {
+  // monta o boneco: base + itens equipados { espaco: { id, cor } } + ornamento 3D da subclasse e aura de raridade
+  function montar({ equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' }, sexo = 'm', pele, subclasse = null, corSub = 'neutro', raridadeTopo = null } = {}) {
     const F = sexo === 'f';
     const M = materiaisBase(cabelo.cor, pele);
     const c = cena(), { add_ } = c;
@@ -536,6 +536,37 @@ const BONECO = (() => {
     CABECA = false;
     for (const it of itens) { CABECA = it.espaco === 'elmo'; it.f(add_, materiais(it.cor, cabelo.cor, pele), ctx); }
     CABECA = false;
+    // Ornamentos 3D exclusivos de Subclasse (Nv 20 e Nv 40): mudança visual clara no personagem!
+    if (subclasse) {
+      const MS = materiais(corSub, cabelo.cor, pele);
+      const bSub = MS.brilho;
+      if (subclasse === 'vanguarda' || subclasse === 'colosso') {
+        for (const s of [-1, 1]) {
+          add_('x', bSub, p => sdRoundCone(p, v(s * 5.2, 31.8, -1.6), v(s * (subclasse === 'colosso' ? 8.2 : 6.8), subclasse === 'colosso' ? 37.5 : 35.0, -3.2), 0.72, 0.22));
+        }
+        if (subclasse === 'colosso') add_('x', bSub, p => sdEllipsoid(p, v(0, 35.2, -3.8), v(2.2, 1.4, 0.55)));
+      } else if (subclasse === 'duelista' || subclasse === 'ceifadora') {
+        add_('x', bSub, p => sdRoundCone(p, v(-3.8, 25.0, -3.6), v(4.5, 34.5, -5.2), 0.52, 0.16));
+        if (subclasse === 'ceifadora') add_('x', bSub, p => sdRoundCone(p, v(3.8, 25.0, -3.6), v(-4.5, 34.5, -5.2), 0.52, 0.16));
+      } else if (subclasse === 'batedor' || subclasse === 'olhoFalcao') {
+        CABECA = true;
+        add_('x', bSub, p => sdRoundCone(p, v(4.8, 40.2, -0.8), v(7.4, 45.2, -2.6), 0.65, 0.18));
+        if (subclasse === 'olhoFalcao') add_('x', bSub, p => sdRoundCone(p, v(-4.8, 40.2, -0.8), v(-7.4, 45.2, -2.6), 0.65, 0.18));
+        CABECA = false;
+      } else if (subclasse === 'arcanista' || subclasse === 'arquimago') {
+        const ptsOrb = subclasse === 'arquimago'
+          ? [[-7.2, 34.5, -3.8], [0, 44.5, -4.4], [7.2, 34.5, -3.8]]
+          : [[6.6, 35.0, -3.6]];
+        for (const [ox, oy, oz] of ptsOrb) add_('x', bSub, p => sdEllipsoid(p, v(ox, oy, oz), v(1.15, 1.55, 1.15)));
+      }
+    }
+    // Aura sutil de equipamentos Lendários (#ffd166) e Míticos (#ff5ea8)
+    if (raridadeTopo === 'lendario' || raridadeTopo === 'mitico') {
+      const mAura = emissivo(raridadeTopo === 'mitico' ? '#ff5ea8' : '#ffd166');
+      add_('x', mAura, p => sdEllipsoid(p, v(-6.8, 24.5, -2.5), v(0.65, 0.65, 0.65)));
+      add_('x', mAura, p => sdEllipsoid(p, v(6.8, 28.5, -2.5), v(0.65, 0.65, 0.65)));
+      if (raridadeTopo === 'mitico') add_('x', mAura, p => sdEllipsoid(p, v(0, 46.2, -1.8), v(0.85, 1.15, 0.85)));
+    }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
     if (REFINO.ligado) {
       const kh = F ? 0.82 : 0.84, sy = F ? 1.04 : 1.08, pc = [0, 32.4, 0.3];

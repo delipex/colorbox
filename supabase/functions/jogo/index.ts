@@ -478,19 +478,34 @@ function casasAlcancaveis(mapa, inicio) {
   return vis;
 }
 
-// Monstros da região: posição e tipo. Nas dungeons, por sala, com o chefe na última.
-function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0) {
+// Faixas selecionáveis de nível para Dungeons (reaproveita mapas/sprites com variações de monstros e clima!)
+const FAIXAS_DUNGEON = {
+  1: { id: 1, nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tint: 0xf4f0ea, monstros: ['desbotado', 'corvo_cinza', 'borrao', 'lobo_desbotado', 'grande', 'salamandra', 'cao_brasa'], minichefe: 'guardiao_cinza', chefe: 'senhor_brasa' },
+  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
+  3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
+  4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
+  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'inquisidor_cinza'], minichefe: 'inquisidor_cinza', chefe: 'cinzento_devorador' },
+};
+
+// Monstros da região: posição e tipo. Nas dungeons, por sala (ou pela faixa de nível escolhida), com chefe na última.
+function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
-  const seedM = ((cfg.monstros.semente ^ (Math.imul(Number(sementeRun) || 0, 2246822519))) >>> 0) || cfg.monstros.semente;
+  const seedM = ((cfg.monstros.semente ^ (Math.imul(Number(sementeRun) || 0, 2246822519)) ^ (Math.imul(Number(faixaTier) || 0, 3266489917))) >>> 0) || cfg.monstros.semente;
   const rnd = mulberry32(seedM);
   const lista = [];
   if (cfg.dungeon) {
     const salas = gerarDungeon(cfg, sementeRun).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
     const alc = casasAlcancaveis(mapa, meio(salas[0]));
+    const fx = FAIXAS_DUNGEON[Number(faixaTier) || 0] || null;
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
-      for (const tipo of porSala[i] || []) {
+      const listaSala = fx
+        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length]]
+          : i === 5 ? []
+            : Array.from({ length: 4 }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
+        : (porSala[i] || []);
+      for (const tipo of listaSala) {
         for (let t = 0; t < 250; t++) {
           const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
           if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
@@ -499,7 +514,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0) {
       }
     });
     const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: cfg.monstros.chefe || 'arauto' });
+    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && fx.chefe) || cfg.monstros.chefe || 'arauto' });
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);
@@ -2107,7 +2122,7 @@ const REGRAS = (() => {
     return monstrosDe(estado).filter((a) => a.vida > 0);
   }
 
-  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, emDupla = false) {
+  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, partyTam = 1) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
     const meio = Math.floor(ARENA / 2);
@@ -2151,15 +2166,17 @@ const REGRAS = (() => {
         pocoes: Math.min(POCAO.maxPorLuta, Math.max(0, Math.floor((p.inventario && p.inventario.pocoes) || 0))), pocoesUsadas: 0,
       }),
     };
+    const tamP = typeof partyTam === 'number' ? Math.max(1, Math.min(4, Math.floor(partyTam))) : (partyTam ? 2 : 1);
+    const extrasP = tamP - 1;
     listaTipos.forEach((tp, idx) => {
       const m = MONSTROS[tp];
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
-      const vidaM = emDupla ? Math.round(m.vida * 1.45) : m.vida;
-      const atribM = emDupla ? { ...ATRIB_MONSTRO, multDano: 1.2 } : ATRIB_MONSTRO;
+      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + 0.35 * extrasP)) : m.vida;
+      const atribM = extrasP > 0 ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
-        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, emDupla: !!emDupla,
+        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, partyTam: tamP,
         x: pm.x, y: pm.y, vida: vidaM, vidaMax: vidaM, energia: m.energia, energiaMax: m.energia,
         recargas: m.especial ? { especial: 2 + idx } : {},
       });
@@ -3165,7 +3182,8 @@ const ACOES = (() => {
   // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
   function refazerLuta(p, c, jogadas, mapa) {
     const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
-    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio, !!c.emDupla);
+    const tamP = Number(c.partyTam) || (c.emDupla ? 2 : 1);
+    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio, tamP);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -3185,12 +3203,12 @@ const ACOES = (() => {
     return { estado: e, rnd };
   }
 
-  // dados de uma região: no servidor vêm de ctx.zonas; para dungeons aleatorizadas usa sementeRun
-  function daZona(ctx, zona, sementeRun = 0) {
+  // dados de uma região: no servidor vêm de ctx.zonas; para dungeons aleatorizadas/faixas usa sementeRun e faixaTier
+  function daZona(ctx, zona, sementeRun = 0, faixaTier = 0) {
     const id = ZONAS[zona] ? zona : ZONA_INICIAL;
-    if (ZONAS[id]?.dungeon && sementeRun) {
+    if (ZONAS[id]?.dungeon && (sementeRun || faixaTier)) {
       const gz = gerarZona(id, sementeRun);
-      return { id, mapa: gz.mapa, monstros: listaMonstros(gz.mapa, id, sementeRun), veios: listaVeios(gz.mapa, id), chave: (i) => `${id}:${i}` };
+      return { id, mapa: gz.mapa, monstros: listaMonstros(gz.mapa, id, sementeRun, faixaTier), veios: listaVeios(gz.mapa, id), chave: (i) => `${id}:${i}` };
     }
     const z = (ctx.zonas && ctx.zonas[id]) || { mapa: ctx.mapa, monstros: ctx.monstros, veios: ctx.veios };
     return { id, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
@@ -3304,8 +3322,9 @@ const ACOES = (() => {
 
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) || 0;
-        const emDupla = !!(dados.emDupla && ZONAS[dados.zona]?.dungeon);
-        const Z = daZona(ctx, dados.zona, sementeRun);
+        const faixaTier = Math.max(0, Math.min(5, Math.floor(Number(dados.faixaTier) || 0)));
+        const partyTam = Math.max(1, Math.min(4, Math.floor(Number(dados.partyTam) || (dados.emDupla ? 2 : 1))));
+        const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
           ? dados.monstros
           : [dados.monstro];
@@ -3332,8 +3351,8 @@ const ACOES = (() => {
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
         const tipos = selecionados.map((s) => s.tipo);
         const chaves = selecionados.map((s) => s.chave);
-        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, emDupla, vidaInicio, inicio: ctx.agora };
-        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, emDupla } };
+        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, partyTam } };
       }
 
       case 'finalizarCombate': {
@@ -3341,7 +3360,7 @@ const ACOES = (() => {
         if (!c) return { erro: 'Nenhuma luta em andamento.' };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
-        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0).mapa);
+        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
@@ -3355,7 +3374,9 @@ const ACOES = (() => {
         const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
         const chaves = Array.isArray(c.monstros) && c.monstros.length ? c.monstros : [c.monstro];
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
-        const multDupla = c.emDupla ? 1.25 : 1;
+        const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
+        const multParty = 1 + 0.2 * extrasParty;
+        const bonusSorte = 1 + 0.1 * extrasParty;
         const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
         const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
         let xpBase = 0, moedas = 0, reliquia = null;
@@ -3366,10 +3387,10 @@ const ACOES = (() => {
           for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
           const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
           moedas += mn + Math.floor(rnd() * (mx - mn + 1));
-          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd, false, c.emDupla ? 1.15 : 1);
+          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
           REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
         }
-        const xp = Math.round(xpBase * multGrupo * multDesafio * multDupla);
+        const xp = Math.round(xpBase * multGrupo * multDesafio * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;

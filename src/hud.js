@@ -33,13 +33,16 @@ const HUD = (() => {
       const box = $('hud-online-lista');
       if (!box) return;
       const c = cena();
-      const dup = c?.rede?.duplaAtual?.();
-      const cabDupla = dup ? `<div class="on-dupla"><span>🤝 Dupla: <b>${escapar(dup.nome)}</b></span><button type="button" data-sair-dupla>Sair</button></div>` : '';
+      const listaParty = c?.rede?.partyLista ? c.rede.partyLista() : [];
+      const idsParty = new Set(listaParty.map((m) => m.id));
+      const cabDupla = listaParty.length
+        ? `<div class="on-dupla"><span>🤝 Party (${listaParty.length + 1}/4): <b>${listaParty.map((m) => escapar(m.nome)).join(', ')}</b></span><button type="button" data-sair-dupla>Sair</button></div>`
+        : '';
       const itens = (lista || []).map((o) => {
         const nomeZ = (ZONAS[o.zona] && ZONAS[o.zona].nome) || o.zona || '';
         const corG = COR_MATIZ[o.cor] || COR_MATIZ.neutro;
-        const btnDup = (!o.eu && (!dup || dup.id !== o.id))
-          ? `<button type="button" class="btn-dupla" data-conv-dupla="${escapar(o.id)}" title="Convidar para Dupla de Dungeon">🤝</button>`
+        const btnDup = (!o.eu && !idsParty.has(o.id) && listaParty.length < 3)
+          ? `<button type="button" class="btn-dupla" data-conv-dupla="${escapar(o.id)}" title="Convidar para Party (até 4 jogadores)">🤝</button>`
           : '';
         return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnDup}</div>`;
       }).join('');
@@ -49,9 +52,19 @@ const HUD = (() => {
         b.onclick = (ev) => {
           ev.stopPropagation();
           c?.rede?.convidarDupla?.(b.dataset.convDupla);
-          aviso('Convite de Dupla enviado!', 2200);
+          aviso('Convite de Party enviado!', 2200);
         };
       });
+      // Atualiza também o mini-card de Party na HUD principal
+      const hudP = $('hud-party');
+      if (hudP) {
+        hudP.hidden = !listaParty.length;
+        if (listaParty.length) {
+          hudP.innerHTML = `<div class="hp-topo"><b>🤝 Party (${listaParty.length + 1}/4)</b><button type="button" id="btn-sair-party-hud">×</button></div>`
+            + listaParty.map((m) => `<div class="hp-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 13) : ''}<span>${escapar(m.nome)}</span><small>Nv ${m.nivel}</small></div>`).join('');
+          $('btn-sair-party-hud')?.addEventListener('click', () => { c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
+        }
+      }
     });
     game.events.on('hud:dupla', () => cena()?.atualizarOnline?.());
     const toggleOnline = (ev) => {
@@ -77,11 +90,14 @@ const HUD = (() => {
     game.events.on('hud:aviso', aviso);
     // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
     game.events.on('hud:zona', (nome) => {
-      if ($('hud-zona').textContent === nome && zonaMostrada) return;
+      const c = cena();
+      const fx = c?.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && ZONAS[c.zona]?.dungeon ? FAIXAS_DUNGEON[c.faixaDungeon] : null;
+      const rotulo = fx ? `${nome} · ${fx.nome}` : nome;
+      if ($('hud-zona').textContent === rotulo && zonaMostrada) return;
       zonaMostrada = true;
-      $('hud-zona').textContent = nome;
-      aviso(nome, 1800);
-      sistema(`Você chegou em ${nome}.`);
+      $('hud-zona').textContent = rotulo;
+      aviso(rotulo, 1800);
+      sistema(`Você chegou em ${rotulo}.`);
     });
     $('btn-habilidades').onclick = () => { const c = cena(); if (c) alternarPainelSkills(c); };
     $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPontos(c); };
@@ -118,6 +134,7 @@ const HUD = (() => {
     });
     $('btn-mapa').onclick = alternarMapa;
     $('btn-teleporte')?.addEventListener('click', () => { const c = cena(); if (c && typeof alternarTeleporte === 'function') alternarTeleporte(c); });
+    $('btn-dungeons')?.addEventListener('click', () => { const c = cena(); if (c && typeof alternarSeletorDungeon === 'function') alternarSeletorDungeon(c); });
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
     $('btn-historia').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c); } };
     $('btn-ranking').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrirRanking(c); } };
@@ -145,7 +162,9 @@ const HUD = (() => {
     const rosto = apHud ? `url(${VISUAL.imagemURL(p.classe, cor, apHud, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b16)`;
     if (rosto !== ultimoRosto) { ultimoRosto = rosto; $('hud-rosto').style.backgroundImage = rosto; }
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
-    $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;
+    const subAt = subs.length ? subs[subs.length - 1] : null;
+    const icoClHud = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAt ? subAt.id : p.classe, 13) : '';
+    $('hud-classe').innerHTML = `${icoClHud} ${escapar(subAt ? subAt.nome : REGRAS.CLASSES[p.classe].nome)}`;
     const vidaAtual = REGRAS.vidaAtual ? REGRAS.vidaAtual(p) : a.vidaMax;
     $('hud-vida').style.width = Math.max(0, Math.min(100, 100 * vidaAtual / Math.max(1, a.vidaMax))) + '%';
     $('hud-vida-txt').textContent = `${vidaAtual} / ${a.vidaMax}`;

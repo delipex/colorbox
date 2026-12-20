@@ -1569,7 +1569,7 @@ const REGRAS = (() => {
     return monstrosDe(estado).filter((a) => a.vida > 0);
   }
 
-  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, emDupla = false) {
+  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, partyTam = 1) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
     const meio = Math.floor(ARENA / 2);
@@ -1613,15 +1613,17 @@ const REGRAS = (() => {
         pocoes: Math.min(POCAO.maxPorLuta, Math.max(0, Math.floor((p.inventario && p.inventario.pocoes) || 0))), pocoesUsadas: 0,
       }),
     };
+    const tamP = typeof partyTam === 'number' ? Math.max(1, Math.min(4, Math.floor(partyTam))) : (partyTam ? 2 : 1);
+    const extrasP = tamP - 1;
     listaTipos.forEach((tp, idx) => {
       const m = MONSTROS[tp];
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
-      const vidaM = emDupla ? Math.round(m.vida * 1.45) : m.vida;
-      const atribM = emDupla ? { ...ATRIB_MONSTRO, multDano: 1.2 } : ATRIB_MONSTRO;
+      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + 0.35 * extrasP)) : m.vida;
+      const atribM = extrasP > 0 ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
-        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, emDupla: !!emDupla,
+        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, partyTam: tamP,
         x: pm.x, y: pm.y, vida: vidaM, vidaMax: vidaM, energia: m.energia, energiaMax: m.energia,
         recargas: m.especial ? { especial: 2 + idx } : {},
       });

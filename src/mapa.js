@@ -473,19 +473,34 @@ function casasAlcancaveis(mapa, inicio) {
   return vis;
 }
 
-// Monstros da região: posição e tipo. Nas dungeons, por sala, com o chefe na última.
-function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0) {
+// Faixas selecionáveis de nível para Dungeons (reaproveita mapas/sprites com variações de monstros e clima!)
+const FAIXAS_DUNGEON = {
+  1: { id: 1, nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tint: 0xf4f0ea, monstros: ['desbotado', 'corvo_cinza', 'borrao', 'lobo_desbotado', 'grande', 'salamandra', 'cao_brasa'], minichefe: 'guardiao_cinza', chefe: 'senhor_brasa' },
+  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
+  3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
+  4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
+  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'inquisidor_cinza'], minichefe: 'inquisidor_cinza', chefe: 'cinzento_devorador' },
+};
+
+// Monstros da região: posição e tipo. Nas dungeons, por sala (ou pela faixa de nível escolhida), com chefe na última.
+function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
-  const seedM = ((cfg.monstros.semente ^ (Math.imul(Number(sementeRun) || 0, 2246822519))) >>> 0) || cfg.monstros.semente;
+  const seedM = ((cfg.monstros.semente ^ (Math.imul(Number(sementeRun) || 0, 2246822519)) ^ (Math.imul(Number(faixaTier) || 0, 3266489917))) >>> 0) || cfg.monstros.semente;
   const rnd = mulberry32(seedM);
   const lista = [];
   if (cfg.dungeon) {
     const salas = gerarDungeon(cfg, sementeRun).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
     const alc = casasAlcancaveis(mapa, meio(salas[0]));
+    const fx = FAIXAS_DUNGEON[Number(faixaTier) || 0] || null;
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
-      for (const tipo of porSala[i] || []) {
+      const listaSala = fx
+        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length]]
+          : i === 5 ? []
+            : Array.from({ length: 4 }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
+        : (porSala[i] || []);
+      for (const tipo of listaSala) {
         for (let t = 0; t < 250; t++) {
           const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
           if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
@@ -494,7 +509,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0) {
       }
     });
     const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: cfg.monstros.chefe || 'arauto' });
+    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && fx.chefe) || cfg.monstros.chefe || 'arauto' });
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);

@@ -70,9 +70,12 @@ function alternarPainelPontos(cena) {
       a.reducao > 0 ? `Defesa: -${Math.round(a.reducao * 100)}%${eq.reducao ? ` (+${Math.round(eq.reducao * 100)}% eq)` : ''}` : '',
     ].filter(Boolean).join(' · ');
 
+    const subsP = REGRAS.subclassesDe(p.classe, p.nivel);
+    const subAtualP = subsP.length ? subsP[subsP.length - 1] : null;
+    const icoCl = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAtualP ? subAtualP.id : p.classe, 16) : '';
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2></h2><small>Atributos e Pontos · ${classe.nome} · Nível ${p.nivel}</small></div>
+        <div><h2></h2><small class="linha-ico-cl">${icoCl} ${subAtualP ? `${subAtualP.nome} (${classe.nome})` : classe.nome} · Nível ${p.nivel}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
       <div class="xp"><i style="width:${p.nivel >= REGRAS.NIVEL_MAX ? 100 : (100 * p.xp / prox)}%"></i></div>
@@ -188,7 +191,8 @@ function alternarPainelSkills(cena) {
 
     const subclasses = (REGRAS.SUBCLASSES[p.classe] || []).map((sc) => {
       const tem = p.nivel >= sc.nivel;
-      return `<li class="${tem ? '' : 'trancada'}"><b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? ' · ativa' : ' · bloqueada'}</small><br><span>Passiva ${sc.passiva}: ${sc.desc}</span></li>`;
+      const icoSc = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(sc.id, 18) : '';
+      return `<li class="${tem ? '' : 'trancada'}"><div class="sub-linha-ico">${icoSc}<b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? ' · ativa' : ' · bloqueada'}</small></div><span>Passiva ${sc.passiva}: ${sc.desc}</span></li>`;
     }).join('');
 
     const mudou = ordemAtivas.length > 0 && ordemAtivas.join() !== ativasSalvas.join();
@@ -284,6 +288,7 @@ function alternarBolsa(cena) {
   };
   let idxAng = 0;
   let slotFoco = 'arma';
+  let itemMochilaFoco = null;
 
   const desenhar = () => {
     const p = cena.personagem, inv = p.inventario;
@@ -291,6 +296,9 @@ function alternarBolsa(cena) {
     const cor = VISUAL.corPrincipal(p);
     const ap = VISUAL.aparenciaDe(p);
     const imgBoneco = VISUAL.imagemURL(p.classe, cor, ap, ANGULOS[idxAng]);
+    const subsB = REGRAS.subclassesDe(p.classe, p.nivel);
+    const subAtualB = subsB.length ? subsB[subsB.length - 1] : null;
+    const icoClB = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAtualB ? subAtualB.id : p.classe, 15) : '';
 
     const itemNoSlot = (slot) => inv.itens.find((i) => i.id === p.equipados[slot]);
     const badgeRaridade = (it) => {
@@ -330,15 +338,39 @@ function alternarBolsa(cena) {
           </div>
         </div>`;
 
-    const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => {
+    const livresMochila = inv.itens.filter((i) => !equipados.has(i.id));
+    if (itemMochilaFoco && !livresMochila.some((i) => i.id === itemMochilaFoco)) itemMochilaFoco = null;
+    if (!itemMochilaFoco && livresMochila.length) itemMochilaFoco = livresMochila[0].id;
+
+    const totalSlots = Math.max(15, Math.ceil(livresMochila.length / 5) * 5);
+    const slotsMochilaHtml = Array.from({ length: totalSlots }, (_, idx) => {
+      const it = livresMochila[idx];
+      if (!it) return '<div class="mochila-slot vazia"></div>';
       const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : (it.classe && it.classe !== p.classe ? 'De outra classe.' : null);
-      return `<div class="linha com-icone ${it.raridade || ''} ${bloq ? 'incompativel' : ''}" style="${it.raridade ? `--rc:${corBordaItem(it)}` : ''}">
+      const ativo = itemMochilaFoco === it.id ? 'ativo' : '';
+      const corB = corBordaItem(it);
+      const req = REGRAS.nivelRequeridoEquip ? REGRAS.nivelRequeridoEquip(it) : 1;
+      return `<button type="button" class="mochila-slot ${it.raridade || ''} ${bloq ? 'incompativel' : ''} ${ativo}" data-mslot="${it.id}" style="--c:${corB}" title="${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''} (${REGRAS.descreverItem(it)})">
         ${iconeEquipamentoHtml(it)}
-        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)} ${etiquetaNivelEquipHtml(it, p.nivel)} ${etiquetaTipoEquipHtml(it, p.classe)}</b>
-        <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${it.origem ? ' · Relíquia' : ''}</small>
-        ${bloq ? `<small class="aviso-classe">⛔ ${bloq}</small>` : ''}</div>
-        <div class="acoes-item"><button data-equipar="${it.id}" ${bloq ? `disabled title="${bloq}"` : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
-    }).join('') || '<p class="nota">Nada guardado. Produza equipamentos nas oficinas ou consiga Relíquias raras em chefes e mapas fortes.</p>';
+        ${it.aprimoramento ? `<em class="aprim">+${it.aprimoramento}</em>` : ''}
+        <span class="mini-nv ${p.nivel < req ? 'bloq' : ''}">${req}</span>
+        ${bloq ? '<span class="mini-lock" title="Bloqueado">🔒</span>' : ''}
+      </button>`;
+    }).join('');
+
+    const itemSel = livresMochila.find((i) => i.id === itemMochilaFoco);
+    const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
+    const inspetorMochila = itemSel
+      ? `<div class="doll-inspetor mochila-inspetor ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
+          ${iconeEquipamentoHtml(itemSel)}
+          <div class="insp-txt">
+            <b>${itemSel.nome}${itemSel.aprimoramento ? ' +' + itemSel.aprimoramento : ''}${badgeRaridade(itemSel)} ${etiquetaNivelEquipHtml(itemSel, p.nivel)} ${etiquetaTipoEquipHtml(itemSel, p.classe)}</b>
+            <small>${REGRAS.SLOTS[itemSel.slot] || itemSel.slot} · ${REGRAS.descreverItem(itemSel)}${itemSel.origem ? ` · ${itemSel.origem}` : ''}</small>
+            ${bloqSel ? `<small class="aviso-classe">⛔ ${bloqSel}</small>` : ''}
+          </div>
+          <div class="acoes-item"><button type="button" data-equipar="${itemSel.id}" ${bloqSel ? `disabled title="${bloqSel}"` : ''}>Equipar</button><button type="button" data-descartar="${itemSel.id}" title="Jogar fora">×</button></div>
+        </div>`
+      : '<p class="nota">Passe o mouse ou toque num slot da mochila para ver atributos e equipar.</p>';
     const profClasse = REGRAS.PROFICIENCIA_CLASSE?.[p.classe];
     const faixaProf = profClasse ? `<div class="faixa-prof"><b>Uso (${REGRAS.CLASSES[p.classe]?.nome}):</b> ${profClasse.resumo}</div>` : '';
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
@@ -364,7 +396,7 @@ function alternarBolsa(cena) {
     const podeBeberBolsa = vidaAtual < vidaMax && (inv.pocoes || 0) > 0;
 
     painel.innerHTML = `
-      <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe} · Nv ${p.nivel}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca"><div><h2>Bolsa</h2><small class="linha-ico-cl">${icoClB} ${p.nome} · ${subAtualB ? subAtualB.nome : (REGRAS.CLASSES[p.classe]?.nome || p.classe)} · Nv ${p.nivel}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções (${vidaAtual}/${vidaMax})</small>${podeBeberBolsa ? '<button type="button" class="btn-beber-bolsa" data-beber-pocao>Beber</button>' : ''}</div></div>
       <h3>Equipamento</h3>
       ${faixaProf}
@@ -385,8 +417,9 @@ function alternarBolsa(cena) {
       </div>
       ${inspetor}
       ${blocoConjuntos}
-      <h3>Mochila</h3>
-      <div class="lista">${mochila}</div>
+      <h3>Mochila <small>(${livresMochila.length} itens · passe o mouse ou toque)</small></h3>
+      <div class="mochila-grid">${slotsMochilaHtml}</div>
+      ${inspetorMochila}
       <h3>Materiais</h3>
       <div class="grade-mats">${mats}</div>`;
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
@@ -403,7 +436,16 @@ function alternarBolsa(cena) {
     };
     painel.querySelectorAll('.doll-slot').forEach((b) => {
       b.onclick = () => { slotFoco = b.dataset.slot; desenhar(); };
+      b.onmouseenter = () => { if (slotFoco !== b.dataset.slot) { slotFoco = b.dataset.slot; desenhar(); } };
       b.ondblclick = () => { if (itemNoSlot(b.dataset.slot)) pedir('desequipar', { slot: b.dataset.slot }); };
+    });
+    painel.querySelectorAll('[data-mslot]').forEach((b) => {
+      b.onclick = () => { itemMochilaFoco = b.dataset.mslot; desenhar(); };
+      b.onmouseenter = () => { if (itemMochilaFoco !== b.dataset.mslot) { itemMochilaFoco = b.dataset.mslot; desenhar(); } };
+      b.ondblclick = () => {
+        const it = livresMochila.find((i) => i.id === b.dataset.mslot);
+        if (it && !(REGRAS.motivoBloqueioEquip && REGRAS.motivoBloqueioEquip(p, it))) { slotFoco = it.slot; pedir('equipar', { item: it.id }); }
+      };
     });
     painel.querySelectorAll('[data-equipar]').forEach((b) => b.onclick = () => {
       const it = inv.itens.find((i) => i.id === b.dataset.equipar);

@@ -15,7 +15,8 @@ const ACOES = (() => {
   // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
   function refazerLuta(p, c, jogadas, mapa) {
     const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
-    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio, !!c.emDupla);
+    const tamP = Number(c.partyTam) || (c.emDupla ? 2 : 1);
+    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio, tamP);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -35,12 +36,12 @@ const ACOES = (() => {
     return { estado: e, rnd };
   }
 
-  // dados de uma região: no servidor vêm de ctx.zonas; para dungeons aleatorizadas usa sementeRun
-  function daZona(ctx, zona, sementeRun = 0) {
+  // dados de uma região: no servidor vêm de ctx.zonas; para dungeons aleatorizadas/faixas usa sementeRun e faixaTier
+  function daZona(ctx, zona, sementeRun = 0, faixaTier = 0) {
     const id = ZONAS[zona] ? zona : ZONA_INICIAL;
-    if (ZONAS[id]?.dungeon && sementeRun) {
+    if (ZONAS[id]?.dungeon && (sementeRun || faixaTier)) {
       const gz = gerarZona(id, sementeRun);
-      return { id, mapa: gz.mapa, monstros: listaMonstros(gz.mapa, id, sementeRun), veios: listaVeios(gz.mapa, id), chave: (i) => `${id}:${i}` };
+      return { id, mapa: gz.mapa, monstros: listaMonstros(gz.mapa, id, sementeRun, faixaTier), veios: listaVeios(gz.mapa, id), chave: (i) => `${id}:${i}` };
     }
     const z = (ctx.zonas && ctx.zonas[id]) || { mapa: ctx.mapa, monstros: ctx.monstros, veios: ctx.veios };
     return { id, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
@@ -154,8 +155,9 @@ const ACOES = (() => {
 
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) || 0;
-        const emDupla = !!(dados.emDupla && ZONAS[dados.zona]?.dungeon);
-        const Z = daZona(ctx, dados.zona, sementeRun);
+        const faixaTier = Math.max(0, Math.min(5, Math.floor(Number(dados.faixaTier) || 0)));
+        const partyTam = Math.max(1, Math.min(4, Math.floor(Number(dados.partyTam) || (dados.emDupla ? 2 : 1))));
+        const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
           ? dados.monstros
           : [dados.monstro];
@@ -182,8 +184,8 @@ const ACOES = (() => {
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
         const tipos = selecionados.map((s) => s.tipo);
         const chaves = selecionados.map((s) => s.chave);
-        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, emDupla, vidaInicio, inicio: ctx.agora };
-        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, emDupla } };
+        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, partyTam } };
       }
 
       case 'finalizarCombate': {
@@ -191,7 +193,7 @@ const ACOES = (() => {
         if (!c) return { erro: 'Nenhuma luta em andamento.' };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
-        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0).mapa);
+        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
@@ -205,7 +207,9 @@ const ACOES = (() => {
         const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
         const chaves = Array.isArray(c.monstros) && c.monstros.length ? c.monstros : [c.monstro];
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
-        const multDupla = c.emDupla ? 1.25 : 1;
+        const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
+        const multParty = 1 + 0.2 * extrasParty;
+        const bonusSorte = 1 + 0.1 * extrasParty;
         const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
         const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
         let xpBase = 0, moedas = 0, reliquia = null;
@@ -216,10 +220,10 @@ const ACOES = (() => {
           for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
           const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
           moedas += mn + Math.floor(rnd() * (mx - mn + 1));
-          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd, false, c.emDupla ? 1.15 : 1);
+          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
           REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
         }
-        const xp = Math.round(xpBase * multGrupo * multDesafio * multDupla);
+        const xp = Math.round(xpBase * multGrupo * multDesafio * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;

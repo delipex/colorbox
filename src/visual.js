@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b36');
+      worker = new Worker('src/boneco-worker.js?v=b37');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b15';
+  const VERSAO_ARTE = 'b16';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -74,7 +74,7 @@ const VISUAL = (() => {
   const textoAp = (ap) => {
     if (!ap) return '';
     const eq = ap.equip ? SLOTS_VISUAIS.map((s) => (ap.equip[s] ? `${s}${ap.equip[s].id}${ap.equip[s].cor || ''}` : '')).filter(Boolean).join('-') : '';
-    return [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : '', eq].join('_').replace(/[^a-z0-9_-]/gi, '');
+    return [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : '', eq, ap.subclasse || '', ap.raridadeTopo || ''].join('_').replace(/[^a-z0-9_-]/gi, '');
   };
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
@@ -157,21 +157,42 @@ const VISUAL = (() => {
       aplicar(s);
     });
   }
-  // aparência completa de um personagem: corpo, pele, cabelo e todos os equipamentos visíveis
+  // aparência completa de um personagem: corpo, pele, cabelo, subclasse, raridade e cores dos atributos dos equipamentos
   const MAPA_SLOT_BONECO = { elmo: 'elmo', armadura: 'peitoral', capa: 'capa', botas: 'botas', arma: 'arma', secundaria: 'secundaria' };
+  const ORDEM_RAR = { mitico: 4, lendario: 3, epico: 2, raro: 1 };
+  function corPorAtributos(item, fallback = 'neutro') {
+    if (!item) return fallback;
+    if (item.matiz && BONECO.CORES[item.matiz]) return item.matiz;
+    const at = item.atributos || {};
+    if (at.reducao > 0) return 'anil';
+    if (at.critico >= 0.04) return 'violeta';
+    if (at.dano > 0) return 'rubro';
+    if (at.vida > 0) return 'aureo';
+    return fallback;
+  }
   function aparenciaDe(p) {
     const ap = { ...(p.aparencia || {}) };
     const equip = {};
     const itens = (p.inventario && p.inventario.itens) || [];
+    let rarTopo = null;
+    for (const idEq of Object.values(p.equipados || {})) {
+      const it = itens.find((i) => i.id === idEq);
+      if (it && it.raridade && (!rarTopo || (ORDEM_RAR[it.raridade] || 0) > (ORDEM_RAR[rarTopo] || 0))) rarTopo = it.raridade;
+    }
     for (const [slotJogo, slotBoneco] of Object.entries(MAPA_SLOT_BONECO)) {
       const id = p.equipados && p.equipados[slotJogo];
       if (!id) continue;
       const item = itens.find((i) => i.id === id);
       const vis = item && (item.visual || (typeof REGRAS !== 'undefined' && REGRAS.RECEITAS[item.receita]?.visual));
-      if (vis) equip[slotBoneco] = { id: vis.id, cor: vis.cor };
+      if (vis) equip[slotBoneco] = { id: vis.id, cor: corPorAtributos(item, vis.cor || 'neutro') };
     }
     if (Object.keys(equip).length) ap.equip = equip;
     if (equip.arma) ap.arma = equip.arma;
+    if (typeof REGRAS !== 'undefined' && p.classe) {
+      const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1);
+      if (subs.length) ap.subclasse = subs[subs.length - 1].id;
+    }
+    if (rarTopo === 'lendario' || rarTopo === 'mitico') ap.raridadeTopo = rarTopo;
     return Object.keys(ap).length ? ap : null;
   }
 

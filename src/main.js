@@ -143,8 +143,9 @@ class CenaMundo extends Phaser.Scene {
     this.zona = ZONAS[this.personagem.zona] ? this.personagem.zona : ZONA_INICIAL;
     const ehDung = !!ZONAS[this.zona]?.dungeon;
     this.sementeDungeon = ehDung ? (this.registry.get('sementeDungeon') || ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1) : 0;
-    if (ehDung) this.registry.set('sementeDungeon', this.sementeDungeon);
-    else this.registry.set('sementeDungeon', 0);
+    this.faixaDungeon = ehDung ? (Number(this.registry.get('faixaDungeon')) || 0) : 0;
+    if (ehDung) { this.registry.set('sementeDungeon', this.sementeDungeon); this.registry.set('faixaDungeon', this.faixaDungeon); }
+    else { this.registry.set('sementeDungeon', 0); this.registry.set('faixaDungeon', 0); }
     const zona = gerarZona(this.zona, this.sementeDungeon);
     this.mapa = zona.mapa;
     this.portais = zona.portais;
@@ -331,7 +332,9 @@ class CenaMundo extends Phaser.Scene {
           if (paredeVisivel && !paredeVisivel[y][x]) continue;
           const texP = { brasa: 'parede_brasa', mar: 'parede_mar', sol: 'parede_sol', vesp: 'parede_vesp' }[this.tema] || 'parede';
           // base do bloco 3D encaixada exatamente na ponta inferior do hexágono (sobe 34px sem invadir a casa de baixo)
-          this.add.image(p.x, p.y + TILE_H / 2, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
+          const imgP = this.add.image(p.x, p.y + TILE_H / 2, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
+          const tintaFx = this.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && FAIXAS_DUNGEON[this.faixaDungeon]?.tinta;
+          if (tintaFx && tintaFx !== 0xffffff) imgP.setTint(tintaFx);
         } else if (tipo === T.SAIDA) {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
           const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
@@ -385,6 +388,8 @@ class CenaMundo extends Phaser.Scene {
         rt.batchDraw(texTufo, g.wx - bx, g.wy - by);
       }
       rt.endDraw();
+      const tintaChao = cfgZona.dungeon && this.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && FAIXAS_DUNGEON[this.faixaDungeon]?.tinta;
+      if (tintaChao && tintaChao !== 0xffffff) rt.setTint(tintaChao);
     }
 
     // Margens bem definidas entre terra e água/mar/lava/pântano (para nunca confundir mar com chão)
@@ -538,11 +543,14 @@ class CenaMundo extends Phaser.Scene {
     let chegada = portal.chega;
     if (ZONAS[portal.para]?.dungeon) {
       const seed = portal.sementeDungeon || (((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1);
+      const faixa = Number(portal.faixaTier) || 0;
       this.registry.set('sementeDungeon', seed);
+      this.registry.set('faixaDungeon', faixa);
       chegada = gerarZona(portal.para, seed).inicio;
-      if (!portal.sementeDungeon) this.rede?.enviarDuplaDungeon?.(portal.para, seed);
+      if (!portal.sementeDungeon) this.rede?.enviarDuplaDungeon?.(portal.para, seed, faixa);
     } else {
       this.registry.set('sementeDungeon', 0);
+      this.registry.set('faixaDungeon', 0);
     }
     const p = { ...this.personagem, zona: portal.para, x: chegada.x, y: chegada.y };
     this.registry.set('personagem', p);
@@ -573,8 +581,8 @@ class CenaMundo extends Phaser.Scene {
   // Por enquanto cada jogador vê os próprios monstros. Na versão com servidor eles serão compartilhados.
 
   criarMonstros() {
-    // A lista vem de mapa.js: nas dungeons usa a mesma semente aleatorizada da run
-    this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
+    // A lista vem de mapa.js: nas dungeons usa a mesma semente aleatorizada e faixa de nível da run
+    this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon, this.faixaDungeon).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
     // Passeiam devagar perto de casa
     this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
   }
@@ -753,12 +761,12 @@ class CenaMundo extends Phaser.Scene {
       .sort((a, b) => hexDist(a.pos, m.pos) - hexDist(b.pos, m.pos))
       .slice(0, 2);
     const grupo = [m, ...extras];
-    const emDupla = !!(this.rede?.duplaAtual?.() && ZONAS[this.zona]?.dungeon);
-    this.mostrarAviso((emDupla ? '🤝 Dungeon em Dupla · ' : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
+    const partyTam = this.rede?.partyTamanho ? this.rede.partyTamanho(this.zona) : 1;
+    this.mostrarAviso((partyTam > 1 ? `🤝 Party (${partyTam}) · ` : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
     const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     let r;
     try {
-      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona, sementeDungeon: this.sementeDungeon || 0, emDupla });
+      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona, sementeDungeon: this.sementeDungeon || 0, faixaTier: this.faixaDungeon || 0, partyTam });
     } finally {
       this.iniciandoCombate = false;
     }
@@ -786,7 +794,7 @@ class CenaMundo extends Phaser.Scene {
       personagem: this.personagem,
       tipo: m.tipo,
       tipos: r.resposta.tipos || grupo.map((x) => x.tipo),
-      emDupla: !!r.resposta.emDupla,
+      partyTam: r.resposta.partyTam || 1,
       aoTerminar: (resultado) => this.terminarCombate(grupo, resultado),
     });
   }
@@ -935,21 +943,22 @@ class CenaMundo extends Phaser.Scene {
     });
     this.rede.on('dupla', (ev) => {
       if (ev.tipo === 'convite') {
-        if (confirm(`${ev.nome} (Nv ${ev.nivel || 1}) convidou você para formar uma Dupla de Dungeon! Aceitar?`)) {
-          this.rede.aceitarDupla(ev.de, ev.nome);
-          this.mostrarAviso(`🤝 Você agora está em Dupla com ${ev.nome}! Dungeons em dupla têm monstros mais fortes (+25% XP e +15% sorte de drop).`, 4200);
+        if (confirm(`${ev.nome} (Nv ${ev.nivel || 1}) convidou você para a Party! Aceitar?`)) {
+          this.rede.aceitarDupla(ev.de, ev.nome, ev.nivel, ev.classe);
+          this.mostrarAviso(`🤝 Você entrou na Party com ${ev.nome}! Batalhas em grupo no mundo e dungeons dão +20% XP e +10% sorte por parceiro.`, 4200);
         }
       } else if (ev.tipo === 'aceite') {
-        this.mostrarAviso(`🤝 ${ev.nome} aceitou sua Dupla! Entrem juntos numa dungeon.`, 3500);
+        this.mostrarAviso(`🤝 ${ev.nome} entrou na sua Party!`, 3500);
       } else if (ev.tipo === 'sair') {
-        this.mostrarAviso('Sua Dupla foi encerrada.', 2400);
+        this.mostrarAviso('Um membro saiu da Party.', 2400);
       } else if (ev.tipo === 'dungeon' && ev.zona && ZONAS[ev.zona]?.dungeon && !this.emCombate) {
         const nomeD = ZONAS[ev.zona].nome;
-        if (confirm(`🤝 ${ev.nome} entrou na dungeon ${nomeD} (layout aleatorizado). Ir junto para a mesma dungeon?`)) {
-          this.atravessar({ para: ev.zona, sementeDungeon: ev.sementeDungeon });
+        const fxNome = ev.faixaTier && FAIXAS_DUNGEON[ev.faixaTier] ? ` (${FAIXAS_DUNGEON[ev.faixaTier].nome})` : '';
+        if (confirm(`🤝 ${ev.nome} entrou na dungeon ${nomeD}${fxNome}. Ir junto com a Party?`)) {
+          this.atravessar({ para: ev.zona, sementeDungeon: ev.sementeDungeon, faixaTier: ev.faixaTier || 0 });
         }
       }
-      this.game.events.emit('hud:dupla', this.rede.duplaAtual());
+      this.game.events.emit('hud:dupla', this.rede.partyLista ? this.rede.partyLista() : []);
     });
     this.rede.on('atualizou', (id, d) => {
       if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(id); return; }
@@ -1178,6 +1187,7 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 'k') alternarPainelSkills(this);
       else if (k === 'm') HUD.alternarMapa();
       else if (k === 't' && typeof alternarTeleporte === 'function') alternarTeleporte(this);
+      else if (k === 'u' && typeof alternarSeletorDungeon === 'function') alternarSeletorDungeon(this);
       else if (k === 'b') alternarBolsa(this);
       else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
       else if (k === 'escape') { HUD.fecharMapa(); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
