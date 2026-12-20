@@ -272,16 +272,18 @@ function abrirOficina(cena, oficina = 'ferreiro') {
     const itens = itensDaOficina.map((it) => {
       const max = (it.aprimoramento || 0) >= REGRAS.APRIMORAMENTO_MAX;
       const custo = max ? null : REGRAS.custoAprimorar(it);
-      return `<div class="receita com-icone">
+      const rar = it.raridade && REGRAS.RARIDADES?.[it.raridade];
+      const tagRar = rar ? ` <span class="tag-raridade ${it.raridade}" style="--rc:${rar.cor}">★ ${rar.nome}</span>` : '';
+      return `<div class="receita com-icone ${it.raridade || ''}">
         ${iconeEquipamentoHtml(it)}
         <div class="receita-corpo">
-          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b> <small>${REGRAS.SLOTS[it.slot]}</small></div>
+          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>${tagRar} <small>${REGRAS.SLOTS[it.slot]}</small></div>
           <small>${REGRAS.descreverItem(it)}</small>
           ${max ? '<small>Aprimoramento máximo.</small>' : `<small class="custo">${textoCusto(p, custo)}</small>`}
           <button data-aprimorar="${it.id}" ${max || !REGRAS.temMateriais(p, custo || {}) ? 'disabled' : ''}>Aprimorar</button>
         </div>
       </div>`;
-    }).join('') || `<p class="nota">Nenhum item desta oficina ainda. Produza o primeiro acima.</p>`;
+    }).join('') || `<p class="nota">Nenhum item desta oficina ainda. Produza o primeiro acima ou traga Relíquias dropadas.</p>`;
 
     painel.innerHTML = `
       <div class="cabeca">

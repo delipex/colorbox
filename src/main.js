@@ -101,12 +101,13 @@ function acharCaminho(mapa, inicio, fim) {
   return null;
 }
 
-// peças de cada cidade (o resto do mundo usa as normais, em cinza)
+// peças de cada cidade e terras altas (o resto do mundo usa as normais, em cinza)
 const ARTE_TEMAS = {
   brasa: { chao: 'brasa', agua: 'lava', rua: 'rua', pedra: ['rocha_brasa'], arvore: ['arvore_queimada'], casa: ['casa_a', 'casa_b'], tufo: null },
   sol: { chao: 'trigo', agua: 'agua', rua: 'calcario', pedra: ['pedra_sol'], arvore: ['arvore_ouro'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'trigo', templo: 'templo' },
   vesp: { chao: 'musgo', agua: 'pantano', rua: 'ardosia', pedra: ['pedra_ametista'], arvore: ['cogumelo'], casa: ['casa_vesp_a', 'casa_vesp_b'], tufo: 'cogumelinhos', templo: 'torre_vesp' },
   mar: { chao: 'neve', agua: 'gelo', rua: 'tabuas', pedra: ['pedra_gelo'], arvore: ['pinho_neve'], casa: ['casa_mar_a', 'casa_mar_b'], tufo: null, templo: 'farol' },
+  prisma: { chao: 'prisma', agua: 'abismo', rua: 'ardosia', pedra: ['pedra_ametista'], arvore: ['arvore_ouro'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'cogumelinhos' },
 };
 
 // ---------- Cena principal ----------
@@ -125,7 +126,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b23';
+    const V = '?v=b24';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
@@ -194,6 +195,8 @@ class CenaMundo extends Phaser.Scene {
       blocoParede('parede',       0x2a2830, 0x34323b, 0x4a4854, 0x1c1a20, 0x26242c);
       blocoParede('parede_brasa', 0x2e1e1a, 0x3d2822, 0x52372f, 0x1a0f0c, 0xd85a24);
       blocoParede('parede_mar',   0x294664, 0x385e82, 0x7ab2d8, 0x182b3e, 0xd0eeff);
+      blocoParede('parede_sol',   0x8e7238, 0xa88a46, 0xdfc278, 0x4a3818, 0xfff0a8);
+      blocoParede('parede_vesp',  0x241a34, 0x32244a, 0x563c7a, 0x120c1c, 0xc28cff);
     }
     // portal: arco de pedra com luz dourada
     {
@@ -235,11 +238,20 @@ class CenaMundo extends Phaser.Scene {
       g.generateTexture('espada_alvo', 13, 25);
     }
 
-    // Marcadores
+    // Marcadores (chão livre e bloqueado com X)
     g.clear();
     g.lineStyle(2, 0xffffff, 0.9);
     g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 1.5), true, true);
     g.generateTexture('cursor', TILE_W, TILE_H);
+
+    g.clear();
+    g.fillStyle(0xff4030, 0.22);
+    g.fillPoints(pontosHex(TILE_W / 2, TILE_H / 2, 2), true);
+    g.lineStyle(2, 0xff6655, 0.95);
+    g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 2), true, true);
+    g.lineBetween(TILE_W / 2 - 7, TILE_H / 2 - 5, TILE_W / 2 + 7, TILE_H / 2 + 5);
+    g.lineBetween(TILE_W / 2 + 7, TILE_H / 2 - 5, TILE_W / 2 - 7, TILE_H / 2 + 5);
+    g.generateTexture('cursor_bloq', TILE_W, TILE_H);
 
     g.clear();
     g.fillStyle(0xffffff, 0.8);
@@ -270,7 +282,7 @@ class CenaMundo extends Phaser.Scene {
     const totalW = MAP_SIZE * TILE_W + TILE_W / 2, totalH = (MAP_SIZE - 1) * LINHA_H + TILE_H;
     const colsRT = totalW > 3800 ? 2 : 1, linsRT = totalH > 3800 ? 2 : 1;
     const cw = Math.ceil(totalW / colsRT), ch = Math.ceil(totalH / linsRT);
-    const corFundo = { campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd8dfe6, vesp: 0x3e3a48 }[this.tema] || 0x6f7468;
+    const corFundo = { campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0x1e5078, vesp: 0x3e3a48, prisma: 0x454860 }[this.tema] || 0x6f7468;
     const blocosChao = [];
     for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
       const bx = minX + cx * cw, by = minY + ly * ch;
@@ -307,7 +319,7 @@ class CenaMundo extends Phaser.Scene {
         desenharNoChao(textura, p.x - TILE_W / 2, p.y - TILE_H / 2, TILE_W, TILE_H);
         const sorte = rnd();
         if (tipo === T.PEDRA && cfgZona.dungeon) {
-          const texP = this.tema === 'brasa' ? 'parede_brasa' : this.tema === 'mar' ? 'parede_mar' : 'parede';
+          const texP = { brasa: 'parede_brasa', mar: 'parede_mar', sol: 'parede_sol', vesp: 'parede_vesp' }[this.tema] || 'parede';
           this.add.image(p.x, p.y + TILE_H / 2 + 34, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
         } else if (tipo === T.SAIDA) {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
@@ -345,6 +357,29 @@ class CenaMundo extends Phaser.Scene {
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
     for (const [gx, gy] of gramas) desenharNoChao('c_' + tufo + this.sufixo, Math.round(gx - og.w * og.ox), Math.round(gy - og.h * og.oy), og.w, og.h);
     for (const b of blocosChao) b.rt.endDraw();
+
+    // Margens bem definidas entre terra e água/mar/lava/pântano (para nunca confundir mar com chão)
+    const gMargem = this.add.graphics().setDepth(-9900);
+    const corBordaEsc = { brasa: 0x2a0c06, mar: 0x0d2842, vesp: 0x120a24, prisma: 0x0d1228 }[this.tema] || 0x162430;
+    const corEspuma   = { brasa: 0xffaa44, mar: 0xd8f4ff, vesp: 0x9a70e0, prisma: 0x8cc8ff }[this.tema] || (this.sufixo ? 0xaabac6 : 0xb8e4ff);
+    // Índice da aresta do hexágono correspondente a cada direção em HEX_DIRS: [E, NE, NW, W, SW, SE]
+    const ARESTA_DIR = [[1, 2], [0, 1], [5, 0], [4, 5], [3, 4], [2, 3]];
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+      if (this.mapa[y][x] !== T.AGUA) continue;
+      const p = isoParaTela(x, y);
+      const pts = pontosHex(p.x, p.y, 0.5);
+      const ptsIn = pontosHex(p.x, p.y, 3.2);
+      const viz = hexVizinhos({ x, y });
+      for (let d = 0; d < 6; d++) {
+        const nb = viz[d];
+        if (!dentroDoMapa(nb.x, nb.y) || this.mapa[nb.y][nb.x] === T.AGUA) continue;
+        const [i0, i1] = ARESTA_DIR[d];
+        gMargem.lineStyle(3.5, corBordaEsc, 0.92);
+        gMargem.lineBetween(pts[i0].x, pts[i0].y, pts[i1].x, pts[i1].y);
+        gMargem.lineStyle(1.6, corEspuma, 0.78);
+        gMargem.lineBetween(ptsIn[i0].x, ptsIn[i0].y, ptsIn[i1].x, ptsIn[i1].y);
+      }
+    }
 
     // Placas de direção perto da praça central indicando as regiões vizinhas
     const dPlaca = cfgZona.cidade ? 14 : 6;
@@ -412,7 +447,7 @@ class CenaMundo extends Phaser.Scene {
   prenderCamera() {
     const cam = this.cameras.main;
     cam.setBounds(-TILE_W / 2, -TILE_H / 2 - 110, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H + 110);
-    cam.setBackgroundColor({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x2a2830, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd8dfe6, vesp: 0x3e3a48 }[this.tema] || 0x1c1c1f);
+    cam.setBackgroundColor({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x2a2830, brasa: 0x3d3532, sol: 0xb49a52, mar: 0x1e5078, vesp: 0x3e3a48, prisma: 0x454860 }[this.tema] || 0x1c1c1f);
   }
 
   // passa para a região vizinha (ou entra/sai da dungeon)
@@ -458,24 +493,31 @@ class CenaMundo extends Phaser.Scene {
 
   novoMonstro(x, y, tipo) {
     const p = isoParaTela(x, y);
-    const grande = tipo === 'grande' || tipo === 'arauto';
+    const info = REGRAS.MONSTROS[tipo];
+    let aura = null;
+    if (info.chefe || info.minichefe) {
+      aura = this.add.ellipse(p.x, p.y + 4, info.chefe ? 52 : 42, info.chefe ? 24 : 20, info.chefe ? 0xf2c14e : 0x88c8ff, 0.22)
+        .setStrokeStyle(2, info.chefe ? 0xffd166 : 0x9fd8ff, 0.85).setDepth(prof(x, y) - 0.1);
+      this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
+    }
     const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
       .setFlipX(Math.random() < 0.5);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
-    const info = REGRAS.MONSTROS[tipo];
     const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`;
+    const corRotulo = info.chefe ? '#ffd166' : info.minichefe ? '#9fd8ff' : info.nivel > this.personagem.nivel + 2 ? '#ff9a9a' : '#d0d0d6';
     const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, rotuloTxt, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: info.chefe ? '#ffd166' : info.nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6',
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: corRotulo,
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
-    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, tipo, vivo: true };
+    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, aura, tipo, vivo: true };
   }
 
-  // Monstro bem acima do seu nível fica com o número em vermelho
+  // Monstro bem acima do seu nível fica com o número em vermelho (mantém cor de chefes e mini-chefes)
   atualizarRotulosMonstros() {
     for (const m of this.monstros) {
-      m.rotulo.setColor(REGRAS.MONSTROS[m.tipo].nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6');
+      const info = REGRAS.MONSTROS[m.tipo];
+      m.rotulo.setColor(info.chefe ? '#ffd166' : info.minichefe ? '#9fd8ff' : info.nivel > this.personagem.nivel + 2 ? '#ff9a9a' : '#d0d0d6');
     }
   }
 
@@ -489,14 +531,44 @@ class CenaMundo extends Phaser.Scene {
       if (n.x === this.pos.x && n.y === this.pos.y) continue;
       m.pos = n;
       const p = isoParaTela(n.x, n.y);
+      // vira o monstro para o lado em que está andando (sprites olham para a esquerda por padrão)
+      if (Math.abs(p.x - m.sprite.x) > 1) m.sprite.setFlipX(p.x > m.sprite.x);
       m.sprite.setDepth(prof(n.x, n.y) + 0.3);
       this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 500 });
       this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 500 });
+      if (m.aura) { m.aura.setDepth(prof(n.x, n.y) - 0.1); this.tweens.add({ targets: m.aura, x: p.x, y: p.y + 4, duration: 500 }); }
     }
   }
 
   monstroEm(x, y) {
     return this.monstros.find((m) => m.vivo && m.pos.x === x && m.pos.y === y);
+  }
+
+  // Clique preciso no corpo do monstro (evita errar o clique quando o monstro é alto)
+  monstroNoPonto(wx, wy) {
+    let achado = null;
+    for (const m of this.monstros || []) {
+      if (!m.vivo || !m.sprite || !m.sprite.visible) continue;
+      const b = m.sprite.getBounds();
+      if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) {
+        if (!achado || m.sprite.depth > achado.sprite.depth) achado = m;
+      }
+    }
+    return achado;
+  }
+
+  objetoNoPonto(wx, wy) {
+    const checar = (o, tipo) => {
+      if (!o || !o.sprite || !o.sprite.visible) return null;
+      const b = o.sprite.getBounds();
+      if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) return { tipo, x: o.x, y: o.y, veio: tipo === 'veio' ? o : undefined };
+      return null;
+    };
+    for (const [o, t] of [[this.vendedor, 'vendedor'], [this.escultor, 'escultor'], [this.artesa, 'artesa'], [this.bigorna, 'bigorna']]) {
+      const r = checar(o, t); if (r) return r;
+    }
+    for (const v of this.veios || []) { const r = checar(v, 'veio'); if (r) return r; }
+    return null;
   }
 
   // espadinha sobre o monstro escolhido (segue o monstro até a luta começar)
@@ -512,6 +584,7 @@ class CenaMundo extends Phaser.Scene {
   atacarMonstro(m) {
     if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.alvoCombate = m;
+    if (m.sprite && this.jogador) m.sprite.setFlipX(this.jogador.x > m.sprite.x);
     this.marcarAlvo(m);
     if (hexDist(m.pos, this.pos) <= 1) {
       if (!this.andando) this.iniciarCombate(m);
@@ -553,7 +626,7 @@ class CenaMundo extends Phaser.Scene {
     this.zoomMundo = this.cameras.main.zoom;
     this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();
-    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(false);
+    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo, m.aura]) if (o) o.setVisible(false);
     this.scene.pause();
     this.scene.launch('combate', {
       mapa: this.mapa,
@@ -572,7 +645,7 @@ class CenaMundo extends Phaser.Scene {
     this.scene.stop('combate');
     this.scene.resume();
     this.scene.wake('hud');
-    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(true);
+    for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo, m.aura]) if (o) o.setVisible(true);
     this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
     this.prenderCamera();
@@ -584,15 +657,17 @@ class CenaMundo extends Phaser.Scene {
       m.vivo = false;
       m.sprite.setVisible(false);
       m.rotulo.setVisible(false);
+      if (m.aura) m.aura.setVisible(false);
       this.salvarProgresso();
       this.meuNome.setText(`${this.personagem.nome} · Nv ${this.personagem.nivel}`);
       this.atualizarRotulosMonstros();
       this.atualizarHud();
       const itens = Object.entries(res.drops || {}).map(([mat, q]) => `${q}x ${REGRAS.MATERIAIS[mat].nome}`).join(', ');
+      const relTxt = res.reliquia ? ` · ★ RELÍQUIA: ${res.reliquia.nome}!` : '';
       this.mostrarAviso((res.subiu
         ? `Vitória! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra o personagem (P) e distribua os pontos.`
-        : `Vitória! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : ''));
-      if (res.subiu) this.cameras.main.flash(400, 255, 230, 160);
+        : `Vitória! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);
+      if (res.subiu || res.reliquia) this.cameras.main.flash(450, 255, 225, 140);
       // Renasce em casa depois do tempo de recarga (chefe leva 4x mais, igual ao servidor)
       const recarga = REGRAS.MONSTROS[m.tipo]?.chefe ? ACOES.RECARGA_MONSTRO_MS * 4 : ACOES.RECARGA_MONSTRO_MS;
       this.time.delayedCall(recarga, () => {
@@ -601,6 +676,7 @@ class CenaMundo extends Phaser.Scene {
         m.pos = { ...m.casa };
         m.sprite.setPosition(p.x, p.y + 4).setDepth(prof(m.casa.x, m.casa.y) + 0.3).setVisible(true);
         m.rotulo.setPosition(p.x, p.y - alturaMonstro(m.tipo) - 4).setVisible(true);
+        if (m.aura && m.aura.scene) m.aura.setPosition(p.x, p.y + 4).setDepth(prof(m.casa.x, m.casa.y) - 0.1).setVisible(true);
         m.vivo = true;
       });
     } else {
@@ -741,13 +817,13 @@ class CenaMundo extends Phaser.Scene {
   }
 
   configurarControles() {
-    // Mouse e toque
+    // Mouse e toque: mostra hex livre ou bloqueado (com X vermelho sobre água/mar/obstáculos)
     this.input.on('pointermove', (ptr) => {
       const t = telaParaIso(ptr.worldX, ptr.worldY);
       if (!dentroDoMapa(t.x, t.y)) { this.cursor.setVisible(false); return; }
       const p = isoParaTela(t.x, t.y);
       const bloqueado = BLOQUEIA.has(this.mapa[t.y][t.x]);
-      this.cursor.setPosition(p.x, p.y).setVisible(true).setTint(bloqueado ? 0xff6666 : 0xffffff);
+      this.cursor.setTexture(bloqueado ? 'cursor_bloq' : 'cursor').setPosition(p.x, p.y).setVisible(true).clearTint();
     });
 
     // pinça com dois dedos: afasta e aproxima o mapa
@@ -771,12 +847,15 @@ class CenaMundo extends Phaser.Scene {
       const alvo = telaParaIso(ptr.worldX, ptr.worldY);
       const outro = this.outroEm(alvo.x, alvo.y);
       if (outro && typeof abrirInspecaoJogador === 'function') { abrirInspecaoJogador(outro.dados); return; }
-      const objeto = this.objetoEm(alvo.x, alvo.y);
-      if (objeto) { this.alvoCombate = null; this.interagir(objeto); return; }
+      // Primeiro testa clique direto no corpo de monstros ou objetos/NPCs (mais preciso para sprites altos)
+      const monstroHit = this.monstroNoPonto(ptr.worldX, ptr.worldY);
+      if (monstroHit) { this.alvoInteracao = null; this.atacarMonstro(monstroHit); return; }
+      const objetoHit = this.objetoNoPonto(ptr.worldX, ptr.worldY) || this.objetoEm(alvo.x, alvo.y);
+      if (objetoHit) { this.alvoCombate = null; this.marcarAlvo(null); this.interagir(objetoHit); return; }
       this.alvoInteracao = null;
       const monstro = this.monstroEm(alvo.x, alvo.y);
       if (monstro) this.atacarMonstro(monstro);
-      else { this.alvoCombate = null; this.irPara(alvo); }
+      else { this.alvoCombate = null; this.marcarAlvo(null); this.irPara(alvo); }
     });
 
     // Zoom com a rodinha
@@ -799,7 +878,14 @@ class CenaMundo extends Phaser.Scene {
       if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === 'Enter') { document.getElementById('hud-chat')?.classList.add('aberto'); document.getElementById('hud-chat-texto')?.focus(); return; }
       const k = e.key.toLowerCase();
-      if (DIRECOES[k]) { this.teclas.add(k); this.alvoCombate = null; this.alvoInteracao = null; }
+      if (DIRECOES[k]) {
+        this.teclas.add(k);
+        this.alvoCombate = null; this.marcarAlvo(null);
+        this.alvoInteracao = null;
+        this.proximoAlvo = null;
+        this.fila = [];
+        this.marcasCaminho?.clear(true, true);
+      }
       else if (k === 'p') alternarPainelPersonagem(this);
       else if (k === 'm') HUD.alternarMapa();
       else if (k === 'b') alternarBolsa(this);
@@ -827,23 +913,39 @@ class CenaMundo extends Phaser.Scene {
     if (!this.teclas || !this.teclas.size || this.andando || this.emCombate || this.iniciandoCombate || this.atravessando) return;
     const { dx, dy } = this.direcaoTeclado();
     if (!dx && !dy) return;
-    // só cima/baixo: zigue-zague pela mesma coluna; senão, o vizinho mais alinhado na tela
-    let alvo;
-    if (!dx) alvo = { x: this.pos.x, y: this.pos.y + dy };
-    else {
-      const o = isoParaTela(this.pos.x, this.pos.y);
-      alvo = hexVizinhos(this.pos).map((v) => { const p = isoParaTela(v.x, v.y); return { v, s: (p.x - o.x) / TILE_W * dx + (p.y - o.y) / LINHA_H * dy * 0.9 }; })
-        .sort((a, b) => b.s - a.s)[0].v;
-    }
-    if (!dentroDoMapa(alvo.x, alvo.y) || BLOQUEIA.has(this.mapa[alvo.y][alvo.x])) return;
-    this.fila = [alvo];
+    // Escolhe o vizinho hexagonal mais alinhado com a direção; se estiver bloqueado, desliza para o 2º melhor
+    const o = isoParaTela(this.pos.x, this.pos.y);
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const candidatos = hexVizinhos(this.pos)
+      .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]))
+      .map((v) => {
+        const p = isoParaTela(v.x, v.y);
+        const vx = p.x - o.x, vy = (p.y - o.y) * (TILE_W / TILE_H);
+        const vl = Math.hypot(vx, vy) || 1;
+        return { v, s: (vx / vl) * ux + (vy / vl) * uy };
+      })
+      .filter((c) => c.s > 0.2)
+      .sort((a, b) => b.s - a.s);
+    if (!candidatos.length) return;
+    this.fila = [candidatos[0].v];
     this.darPasso();
   }
 
   irPara(alvo) {
-    if (alvo.x === this.pos.x && alvo.y === this.pos.y) return;
     if (!dentroDoMapa(alvo.x, alvo.y)) return;
-    if (BLOQUEIA.has(this.mapa[alvo.y][alvo.x])) { this.mostrarAviso('Não dá para andar aí.'); return; }
+    if (alvo.x === this.pos.x && alvo.y === this.pos.y) {
+      this.fila = []; this.proximoAlvo = null; this.marcasCaminho?.clear(true, true);
+      return;
+    }
+    const tipoAlvo = this.mapa[alvo.y][alvo.x];
+    if (BLOQUEIA.has(tipoAlvo)) {
+      const msgBloq = tipoAlvo === T.AGUA
+        ? ({ brasa: 'Lava — não dá para atravessar.', mar: 'Mar congelado — não dá para atravessar.', vesp: 'Pântano fundo — não dá para atravessar.' }[this.tema] || 'Água — não dá para atravessar.')
+        : 'Obstáculo no caminho.';
+      this.mostrarAviso(msgBloq, 1400);
+      return;
+    }
     if (this.andando) { this.proximoAlvo = alvo; return; } // troca o destino no meio do caminho
     const caminho = acharCaminho(this.mapa, this.pos, alvo);
     if (!caminho) { this.mostrarAviso('Sem caminho até lá.'); return; }

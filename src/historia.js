@@ -10,9 +10,13 @@ const HISTORIA = (() => {
     solaria: 'Refúgio do Áureo: cidade de templos claros, campos de trigo dourado, sinos e pó de luz.',
     marefunda: 'Refúgio do Anil: porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
     vesperia: 'Refúgio do Violeta: cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e seda de sombra.',
-    cripta: 'O refúgio selado do Arauto Desbotado (Nv 6–9). Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
-    fornalha: 'Fornalha Profunda sob Brasaforte (Nv 5–8): túneis de basalto, magma vivo e o trono do Senhor da Fornalha.',
-    santuario: 'Santuário Submerso sob Maré Funda (Nv 7–10): galerias de gelo eterno guardadas pela Senhora da Maré.',
+    cripta: 'O refúgio selado do Arauto Desbotado (Nv 9–14). Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
+    fornalha: 'Fornalha Profunda sob Brasaforte (Nv 8–12): túneis de basalto, magma vivo e o trono do Senhor da Fornalha.',
+    santuario: 'Santuário Submerso sob Maré Funda (Nv 11–16): galerias de gelo eterno guardadas pela Senhora da Maré.',
+    cidadela_sol: 'Cidadela do Zênite sob Solária (Nv 16–22): salões dourados de mármore guardados pelo Grifo Dourado e pelo Arconte Solar.',
+    abismo_vesp: 'Fenda de Vespéria sob a cidade (Nv 21–28): cavernas venenosas do crepúsculo sob o domínio do Lorde do Crepúsculo.',
+    serra_prisma: 'Serra do Prisma ao norte de Solária (Nv 28–39): planalto cristalino onde as quatro cores colidem e Relíquias raras são guardadas.',
+    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma (Nv 38–50): o abismo final onde habita O Cinzento Devorador.',
   };
 
   const CIDADES = [
@@ -74,6 +78,29 @@ const HISTORIA = (() => {
           ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
           <p class="nota">Complete as Provas de Prisma para ganhar XP, moedas e poções.</p>
           <div class="lista-missoes">${lista}</div>`;
+      } else if (aba === 'plano') {
+        const nvAtual = (p && p.nivel) || 1;
+        const etapasUp = (REGRAS.PLANO_UP || []).map((u) => {
+          const [a, b] = u.faixa.replace('Nv ', '').split('–').map(Number);
+          const atual = nvAtual >= a && nvAtual <= b;
+          const feita = nvAtual > b;
+          return `<div class="card-cidade ${atual ? 'atual' : ''}" style="--c:${atual ? '#f2c14e' : feita ? '#64a86e' : '#7a5f2e'}">
+            <div class="cid-topo"><b>${u.faixa} · ${u.titulo}</b><small>${atual ? '★ Sua faixa' : feita ? 'Concluída ✓' : ''}</small></div>
+            <small><b>Onde upar:</b> ${u.zonas}</small>
+            <p>${u.foco}</p>
+            <small><b>Dica:</b> ${u.dica}</small>
+          </div>`;
+        }).join('');
+        const rels = Object.values(REGRAS.RELIQUIAS || {}).map((r) => {
+          const rar = REGRAS.RARIDADES?.[r.raridade];
+          return `<div class="rel-linha"><span class="tag-raridade ${r.raridade}" style="--rc:${rar?.cor || '#ffd166'}">★ ${rar?.nome || ''}</span> <b>${r.nome}</b> <small>(${REGRAS.SLOTS[r.slot]}) · ${r.origem}</small></div>`;
+        }).join('');
+        corpo = `
+          <p class="nota">Rota completa de evolução do Nv 1 ao Nv 50 — e onde caçar Relíquias exclusivas (não craftáveis).</p>
+          <div class="lista-cidades">${etapasUp}</div>
+          <h3>Relíquias Exclusivas de Drop</h3>
+          <p class="nota">Caem com baixa chance (3,5% a 16%) em monstros fortes, mini-chefes e chefes. Não podem ser forjadas — apenas aprimoradas (+1 a +3).</p>
+          <div class="lista-rels">${rels}</div>`;
       } else if (aba === 'caixa') {
         corpo = `
           <div class="historia-texto">
@@ -165,8 +192,9 @@ const HISTORIA = (() => {
           <div><h2>Crônicas de Prisma</h2><small>A história de PRIZMAX</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
-        <div class="abas-historia">
+        <div class="abas-historia abas-hist6">
           <button data-aba="missoes" class="${aba === 'missoes' ? 'ativa' : ''}">Missões${prontas ? ` (${prontas})` : ''}</button>
+          <button data-aba="plano" class="${aba === 'plano' ? 'ativa' : ''}">Plano Up</button>
           <button data-aba="caixa" class="${aba === 'caixa' ? 'ativa' : ''}">A Caixa</button>
           <button data-aba="cidades" class="${aba === 'cidades' ? 'ativa' : ''}">Cidades</button>
           <button data-aba="cinza" class="${aba === 'cinza' ? 'ativa' : ''}">O Cinza</button>

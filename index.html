@@ -448,10 +448,27 @@
     #ui-combate .btn-fugir.confirmar { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #ff9a8a; }
     #ui-combate .btn-fugir:disabled { opacity: .35; cursor: default; }
     #ui-combate .meta-monstro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 2px; }
-    #ui-combate .tag-elem, #ui-combate .tag-intent { font: 400 13px/1 'Jersey 15', monospace; padding: 2px 6px; background: #1a1410e6; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628; color: #dfd4be; letter-spacing: .02em; }
+    #ui-combate .tag-elem, #ui-combate .tag-intent, #ui-combate .tag-alc { font: 400 13px/1 'Jersey 15', monospace; padding: 2px 6px; background: #1a1410e6; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628; color: #dfd4be; letter-spacing: .02em; }
+    #ui-combate .tag-alc { color: #e8d8b8; }
+    #ui-combate .tag-elem i { font-style: normal; margin-right: 2px; }
     #ui-combate .tag-elem.forte { color: #8fe89a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #4f9e5a; }
     #ui-combate .tag-elem.fraco { color: #ff9a8a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #9a3a30; }
+    #ui-combate .tag-elem.furia { color: #ffd166; background: #4a1a10f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #ff7a3c; animation: pulsar 1.2s infinite; }
     #ui-combate .tag-intent.pronto { color: #ffe08a; background: #3b2410f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; animation: pulsar 1.4s infinite; }
+    .drop-reliquia { margin: 8px 0 10px; padding: 8px 10px; background: #1c1510; border-left: 3px solid var(--rc, #ffd166); box-shadow: inset 0 0 0 1px var(--rc, #ffd166); color: var(--rc, #ffd166); font-size: 13px; text-align: left; }
+    .drop-reliquia b { color: #fff5d6; }
+    .drop-reliquia small { color: #dfd4be; }
+    .forca-strip { display: block; margin-top: 6px; text-align: center; color: #d8c8a4 !important; font-size: 11.5px; }
+    .bonus-matiz { font-style: normal; color: #8fe89a; font-size: 11px; margin-left: 4px; }
+    .dano-live { color: #ffe08a !important; font-weight: 600; }
+    .tag-raridade { display: inline-block; font: 400 12px/1 'Jersey 15', monospace; padding: 1px 5px; margin-left: 4px; color: var(--rc, #ffd166); background: #16110d; box-shadow: inset 0 0 0 1px var(--rc, #ffd166); vertical-align: 1px; }
+    .linha.raro, .linha.epico, .linha.lendario { box-shadow: inset 0 0 0 1px var(--rc, #ffd166) !important; }
+    .doll-slot.raro .icone-equip, .doll-slot.epico .icone-equip, .doll-slot.lendario .icone-equip { box-shadow: 0 0 8px var(--c, #ffd166); }
+    .faixa-zona { font: 400 15px/1 'Jersey 15', monospace; color: #d8c39a; margin-left: 6px; }
+    .abas-hist6 { grid-template-columns: repeat(3, 1fr) !important; }
+    .lista-rels { display: flex; flex-direction: column; gap: 4px; }
+    .rel-linha { background: #1a1510; box-shadow: inset 0 0 0 1px #443522; padding: 5px 8px; font-size: 12px; line-height: 1.35; }
+    .rel-linha b { color: #ffe7a8; }
 
     /* ---------- Estética pixel-RPG unificada para painéis laterais (bolsa, oficinas, personagem, loja) ---------- */
     .painel-lateral { color: var(--texto); }
@@ -716,21 +733,21 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b23"></script>
-  <script src="src/regras.js?v=b23"></script>
-  <script src="src/boneco.js?v=b23"></script>
-  <script src="src/visual.js?v=b23"></script>
-  <script src="src/acoes.js?v=b23"></script>
-  <script src="src/servidor.js?v=b23"></script>
-  <script src="src/historia.js?v=b23"></script>
-  <script src="src/hud.js?v=b23"></script>
-  <script src="src/monstros-arte.js?v=b23"></script>
-  <script src="src/cenario-arte.js?v=b23"></script>
-  <script src="src/main.js?v=b23"></script>
-  <script src="src/combate.js?v=b23"></script>
-  <script src="src/personagem.js?v=b23"></script>
-  <script src="src/oficios.js?v=b23"></script>
-  <script src="src/rede.js?v=b23"></script>
-  <script src="src/conta.js?v=b23"></script>
+  <script src="src/mapa.js?v=b24"></script>
+  <script src="src/regras.js?v=b24"></script>
+  <script src="src/boneco.js?v=b24"></script>
+  <script src="src/visual.js?v=b24"></script>
+  <script src="src/acoes.js?v=b24"></script>
+  <script src="src/servidor.js?v=b24"></script>
+  <script src="src/historia.js?v=b24"></script>
+  <script src="src/hud.js?v=b24"></script>
+  <script src="src/monstros-arte.js?v=b24"></script>
+  <script src="src/cenario-arte.js?v=b24"></script>
+  <script src="src/main.js?v=b24"></script>
+  <script src="src/combate.js?v=b24"></script>
+  <script src="src/personagem.js?v=b24"></script>
+  <script src="src/oficios.js?v=b24"></script>
+  <script src="src/rede.js?v=b24"></script>
+  <script src="src/conta.js?v=b24"></script>
 </body>
 </html>

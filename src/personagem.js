@@ -23,11 +23,13 @@ function alternarPainelPersonagem(cena) {
     const matizes = REGRAS.MATIZES.map((m) => {
       const info = REGRAS.INFO_MATIZ[m];
       const pts = p.matizes[m] || 0;
+      const ptsEf = (a.matizesEfetivas && a.matizesEfetivas[m]) || pts;
+      const bonusPct = Math.round(((a.forcaCor[m] || 1) - 1) * 100);
       const pode = REGRAS.podeInvestir(p, m);
       return `<div class="matiz ${pts ? 'usada' : ''}">
         <span class="cor" style="background:${corCss(info.cor)}"></span>
-        <div class="txt"><b>${info.nome}</b><small>${info.bonus}</small></div>
-        <span class="pts">${pts}</span>
+        <div class="txt"><b>${info.nome}${bonusPct ? ` <em class="bonus-matiz">+${bonusPct}%</em>` : ''}</b><small>${info.bonus}</small></div>
+        <span class="pts" title="${ptsEf !== pts ? `${pts} base + ${ptsEf - pts} equip.` : ''}">${ptsEf}</span>
         <button data-matiz="${m}" ${pode ? '' : 'disabled'} aria-label="Investir em ${info.nome}">+</button>
       </div>`;
     }).join('');
@@ -41,21 +43,35 @@ function alternarPainelPersonagem(cena) {
     }).join('');
     const ativas = REGRAS.ativasDe(p);
     const kit = REGRAS.KITS[p.classe] || [];
+    const pasAtivas = REGRAS.passivasDe(p.classe, p.nivel);
     const habilidades = kit.map(([nv, id, cor]) => {
       const h = REGRAS.HABILIDADES[id], tem = p.nivel >= nv;
       const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
+      const fc = a.forcaCor[cor] || a.forcaCor.neutra || 1;
+      const mArq = (pasAtivas.arquimago && p.classe === 'tecelao') ? 1.15 : 1;
+      const prevs = [];
+      if (h.dano && h.dano[1] > 0) prevs.push(`Dano: ${Math.round(h.dano[0] * a.multDano * fc * mArq)}–${Math.round(h.dano[1] * a.multDano * fc * mArq)}`);
+      if (h.escudo) prevs.push(`Escudo: ${Math.round(h.escudo[0] * fc * (a.multEscudo || 1))}–${Math.round(h.escudo[1] * fc * (a.multEscudo || 1))}`);
+      if (h.cura) prevs.push(`Cura: ${Math.round(h.cura[0] * fc * (a.multCura || 1) * mArq)}–${Math.round(h.cura[1] * fc * (a.multCura || 1) * mArq)}`);
+      const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
       return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
         <input type="checkbox" data-ativa="${id}" ${ativas.includes(id) ? 'checked' : ''} ${tem ? '' : 'disabled'}>
-        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small><small>${tem ? `${h.custo} energia${h.recarga ? ` · recarga ${h.recarga}` : ''}` : `aprende no nível ${nv}`}</small><em>${h.desc}</em></span></label>`;
+        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small><small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : `aprende no nível ${nv}`}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
     }).join('');
     const prof = (id, nome) => { const pr = p.profissoes[id] || { nivel: 1, xp: 0 }; return `<div class="linha"><div class="txt"><b>${nome} · nível ${pr.nivel}</b><small>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div></div>`; };
 
-    let notaMatiz = 'Cada ponto deixa as habilidades dessa cor 2% mais fortes. Até 2 cores; vizinhas no círculo dão +5% a mais nas duas.';
+    let notaMatiz = 'Cada ponto dá +3% de força nas habilidades dessa cor e +1% nas neutras (via cor principal). Até 2 cores; vizinhas dão +8% nas duas.';
     if (usadas.length === 2) {
       notaMatiz = a.sinergia
-        ? `Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+5% de força nas duas).`
-        : 'Cores opostas: sem bônus de sinergia, mas com mais variedade.';
+        ? `Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+8% de força nas duas).`
+        : 'Cores opostas: sem bônus de sinergia, mas cobre mais fraquezas dos monstros.';
     }
+    const resumoForca = [
+      `Nível: +${Math.round(((a.multNivel || 1) - 1) * 100)}%`,
+      `Equip: +${Math.round((a.danoEquip || 0) * 100)}%`,
+      `Neutras: +${Math.round(((a.forcaCor.neutra || 1) - 1) * 100)}%`,
+      a.reducao > 0 ? `Defesa: -${Math.round(a.reducao * 100)}% dano` : '',
+    ].filter(Boolean).join(' · ');
 
     painel.innerHTML = `
       <div class="cabeca">
@@ -67,9 +83,10 @@ function alternarPainelPersonagem(cena) {
       <div class="numeros">
         <div><b>${a.vidaMax}</b><small>vida</small></div>
         <div><b>${a.energiaMax}</b><small>energia</small></div>
-        <div><b>${Math.round((a.multDano - 1) * 100)}%</b><small>dano extra</small></div>
+        <div><b>+${Math.round((a.multDano - 1) * 100)}%</b><small>poder geral</small></div>
         <div><b>${Math.round(a.critico * 100)}%</b><small>crítico</small></div>
       </div>
+      <small class="forca-strip">${resumoForca}</small>
       <h3>Habilidades ativas <span class="livres" data-cont>${ativas.length}/${REGRAS.MAX_ATIVAS}</span></h3>
       <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} para levar ao combate. Só dá para trocar fora da luta.</p>
       <div class="kit">${habilidades}</div>
@@ -163,13 +180,19 @@ function alternarBolsa(cena) {
     const imgBoneco = VISUAL.imagemURL(p.classe, cor, ap, ANGULOS[idxAng]);
 
     const itemNoSlot = (slot) => inv.itens.find((i) => i.id === p.equipados[slot]);
+    const badgeRaridade = (it) => {
+      if (!it || !it.raridade || !REGRAS.RARIDADES?.[it.raridade]) return '';
+      const r = REGRAS.RARIDADES[it.raridade];
+      return ` <span class="tag-raridade ${it.raridade}" style="--rc:${r.cor}">★ ${r.nome}</span>`;
+    };
+    const corBordaItem = (it) => (it && it.raridade && REGRAS.RARIDADES?.[it.raridade]?.cor) || corItemHex(it);
     const desenharSlot = (slot, area) => {
       const nomeSlot = REGRAS.SLOTS[slot];
       const item = itemNoSlot(slot);
-      const corBorda = item ? corItemHex(item) : '#4a3f31';
+      const corBorda = item ? corBordaItem(item) : '#4a3f31';
       const ativo = slotFoco === slot ? 'ativo' : '';
       const titulo = item ? `${item.nome}${item.aprimoramento ? ' +' + item.aprimoramento : ''} — ${REGRAS.descreverItem(item)}` : `${nomeSlot} (vazio)`;
-      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
+      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${item?.raridade || ''} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
         ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
         ${item && item.aprimoramento ? `<em class="aprim">+${item.aprimoramento}</em>` : ''}
         <span class="rotulo-slot">${nomeSlot === 'Mão secundária' ? 'Secund.' : nomeSlot}</span>
@@ -178,11 +201,11 @@ function alternarBolsa(cena) {
 
     const focoItem = itemNoSlot(slotFoco);
     const inspetor = focoItem
-      ? `<div class="doll-inspetor" style="--c:${corItemHex(focoItem)}">
+      ? `<div class="doll-inspetor ${focoItem.raridade || ''}" style="--c:${corBordaItem(focoItem)}">
           ${iconeEquipamentoHtml(focoItem)}
           <div class="insp-txt">
-            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}</b>
-            <small>${REGRAS.SLOTS[slotFoco]} · ${REGRAS.descreverItem(focoItem)}</small>
+            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}${badgeRaridade(focoItem)}</b>
+            <small>${REGRAS.SLOTS[slotFoco]} · ${REGRAS.descreverItem(focoItem)}${focoItem.origem ? ` · Drop: ${focoItem.origem}` : ''}</small>
           </div>
           <button type="button" data-tirar="${slotFoco}">Tirar</button>
         </div>`
@@ -190,18 +213,18 @@ function alternarBolsa(cena) {
           ${iconeSlotVazioHtml(slotFoco, REGRAS.SLOTS[slotFoco])}
           <div class="insp-txt">
             <b>${REGRAS.SLOTS[slotFoco]} · vazio</b>
-            <small>Produza em: ${DICA_SLOT[slotFoco] || 'Oficinas da praça'}</small>
+            <small>Produza em: ${DICA_SLOT[slotFoco] || 'Oficinas da praça'} ou consiga Relíquias em chefes</small>
           </div>
         </div>`;
 
     const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => {
       const outra = it.classe && it.classe !== p.classe;
-      return `<div class="linha com-icone">
+      return `<div class="linha com-icone ${it.raridade || ''}" style="${it.raridade ? `--rc:${corBordaItem(it)}` : ''}">
         ${iconeEquipamentoHtml(it)}
-        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>
-        <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${outra ? ' · de outra classe' : ''}</small></div>
+        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)}</b>
+        <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${it.origem ? ` · Relíquia` : ''}${outra ? ' · de outra classe' : ''}</small></div>
         <div class="acoes-item"><button data-equipar="${it.id}" ${outra ? 'disabled' : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
-    }).join('') || '<p class="nota">Nada guardado. Produza equipamentos no Ferreiro, Escultor ou Artesã Lira.</p>';
+    }).join('') || '<p class="nota">Nada guardado. Produza equipamentos nas oficinas ou consiga Relíquias raras em chefes e mapas fortes.</p>';
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
         <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';

@@ -135,9 +135,10 @@ const ACOES = (() => {
         const [mn, mx] = REGRAS.MOEDAS_MONSTRO[c.tipo] || [1, 2];
         const moedas = mn + Math.floor(rnd() * (mx - mn + 1));
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
+        const reliquia = REGRAS.sortearReliquia ? REGRAS.sortearReliquia(p, c.tipo, rnd) : null;
         est.monstros[c.monstro] = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'matar', { tipo: c.tipo });
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia } };
       }
 
       case 'comprar': {

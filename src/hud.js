@@ -4,13 +4,13 @@
 const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
-  // cores do mapa por tipo de casa (iguais às do cenário)
-  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#566a7a', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8' };
-  const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#d8dfe6', vesp: '#3e3a48' };
+  // cores do mapa por tipo de casa (alto contraste entre terra e água/mar/lava/pântano)
+  const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#1e4b72', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8' };
+  const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#e2e8ee', vesp: '#423d4e', prisma: '#5a5e78' };
   const corCasa = (c, t, x, y) => {
     if (t === 0 && typeof estradaDoCampo === 'function' && estradaDoCampo(x, y, ZONAS[c.zona])) return '#8b8374';
-    if (t === 1 && ZONAS[c.zona]?.dungeon) return c.tema === 'brasa' ? '#2a1a16' : c.tema === 'mar' ? '#223a54' : '#2a2830';
-    return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
+    if (t === 1 && ZONAS[c.zona]?.dungeon) return { brasa: '#2a1a16', mar: '#223a54', sol: '#6c5424', vesp: '#221632' }[c.tema] || '#2a2830';
+    return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d44c1c' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#1e5078' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#211938' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : t === 3 && c.tema === 'prisma' ? '#1a2038' : COR_MINI[t] || COR_MINI[0]);
   };
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false;
   let ultimoRosto = '', ultimasAtivas = '';
@@ -158,8 +158,20 @@ const HUD = (() => {
   }
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
-  const POS_MUNDO = { fornalha: [12, 16], brasaforte: [12, 44], solaria: [42, 10], clareira: [42, 44], bosque: [70, 44], vesperia: [88, 66], margem: [42, 70], marefunda: [42, 93], santuario: [78, 93], cripta: [78, 16] };
-  const LIGACOES = [['brasaforte', 'fornalha'], ['bosque', 'vesperia'], ['margem', 'marefunda'], ['marefunda', 'santuario'], ['brasaforte', 'clareira'], ['solaria', 'clareira'], ['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
+  const POS_MUNDO = {
+    serra_prisma: [40, 8], nucleo_cinzento: [78, 8],
+    solaria: [40, 26], cidadela_sol: [14, 24],
+    fornalha: [12, 42], brasaforte: [12, 58],
+    clareira: [40, 54], bosque: [66, 54], cripta: [78, 34],
+    vesperia: [86, 68], abismo_vesp: [86, 86],
+    margem: [40, 74], marefunda: [40, 92], santuario: [14, 92],
+  };
+  const LIGACOES = [
+    ['serra_prisma', 'nucleo_cinzento'], ['solaria', 'serra_prisma'], ['solaria', 'cidadela_sol'],
+    ['brasaforte', 'fornalha'], ['brasaforte', 'clareira'], ['solaria', 'clareira'],
+    ['clareira', 'bosque'], ['bosque', 'cripta'], ['bosque', 'vesperia'], ['vesperia', 'abismo_vesp'],
+    ['clareira', 'margem'], ['margem', 'marefunda'], ['marefunda', 'santuario'],
+  ];
   let timerMapa = null;
   function alternarMapa() {
     if ($('mapa-grande')) { fecharMapa(); return; }
@@ -170,7 +182,7 @@ const HUD = (() => {
     const zonas = Object.keys(ZONAS);
     const loreZona = (typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[c.zona]) || '';
     div.innerHTML = `<div class="janela moldura">
-      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}${ZONAS[c.zona].faixa ? ` <small class="faixa-zona">Nv ${ZONAS[c.zona].faixa[0]}–${ZONAS[c.zona].faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><button class="fechar" aria-label="Fechar">×</button></div>
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>

@@ -418,18 +418,20 @@ const TEMAS = {
   bosque: { base: '#566f3e', claro: '#66803f', escuro: '#465d33', borda: '#3d512d', flor: ['#a89a62'] },
   margem: { base: '#8c8a5c', claro: '#a09c68', escuro: '#77764e', borda: '#666442', flor: ['#d6cca0'] },
   cripta: { base: '#4a4752', claro: '#57535f', escuro: '#3c3a44', borda: '#2f2d36', flor: [] },
-  agua:   { base: '#3f6a8e', claro: '#5786ab', escuro: '#33597a', borda: '#2d4f6c', flor: [] },
+  agua:   { base: '#1e4b72', claro: '#5ea4d4', escuro: '#143656', borda: '#0d263e', flor: [] },
   brasa:  { base: '#3d3532', claro: '#4a403c', escuro: '#2e2826', borda: '#262020', flor: ['#e06a2a', '#c8502a'] },
-  lava:   { base: '#c84a1e', claro: '#f08a2a', escuro: '#7a2a14', borda: '#5a1e10', flor: [] },
+  lava:   { base: '#d44c1c', claro: '#ffba42', escuro: '#7a220e', borda: '#521508', flor: [] },
   trigo:  { base: '#b49a52', claro: '#c8b064', escuro: '#9a8244', borda: '#806a36', flor: ['#e8d48a', '#7a9a4a'] },
   calcario: { base: '#d6cbb2', claro: '#e4dac4', escuro: '#b8ac92', borda: '#a89c84', flor: [] },
-  neve:   { base: '#d8dfe6', claro: '#eef2f6', escuro: '#bcc6d0', borda: '#a8b4c0', flor: ['#9aa8b4'] },
-  gelo:   { base: '#8ab8d8', claro: '#b8dcf0', escuro: '#5a88b0', borda: '#4a789e', flor: [] },
+  neve:   { base: '#e2e8ee', claro: '#f4f8fc', escuro: '#c4ced8', borda: '#aebbc8', flor: ['#9aa8b4'] },
+  gelo:   { base: '#1e5078', claro: '#7ec4ee', escuro: '#143858', borda: '#0e2842', flor: [] },
   tabuas: { base: '#6a5440', claro: '#7c6450', escuro: '#4e3c2e', borda: '#40322a', flor: [] },
-  musgo:  { base: '#3e3a48', claro: '#4a4656', escuro: '#322e3a', borda: '#2a2632', flor: ['#8affd0', '#b48aff'] },
-  pantano: { base: '#3a3050', claro: '#5a4a78', escuro: '#2a2240', borda: '#221a34', flor: [] },
+  musgo:  { base: '#423d4e', claro: '#504b5e', escuro: '#353140', borda: '#2c2836', flor: ['#8affd0', '#b48aff'] },
+  pantano: { base: '#211938', claro: '#6a48a0', escuro: '#150f26', borda: '#0e0a1a', flor: [] },
   ardosia: { base: '#4e4a58', claro: '#5c5866', escuro: '#3a3644', borda: '#302c38', flor: [] },
   rua:    { base: '#6e625a', claro: '#7d7068', escuro: '#564c46', borda: '#463e3a', flor: [] },
+  prisma: { base: '#5a5e78', claro: '#747aa0', escuro: '#454860', borda: '#36384d', flor: ['#ff8878', '#ffe28a', '#8ad4ff', '#d4a4ff'] },
+  abismo: { base: '#1a2038', claro: '#5a7ad0', escuro: '#101428', borda: '#0a0d1c', flor: [] },
 };
 function ladrilho(tema, variante) {
   const T = TEMAS[tema], img = new Img(TW, TH);
@@ -440,16 +442,32 @@ function ladrilho(tema, variante) {
     if (!dentroHex(x, y)) continue;
     let c = base;
     const r = rnd();
-    if (tema === 'lava') { const crosta = ((x * 7 + y * 13 + variante * 5) % 17) < 3; c = crosta ? escuro : ((y + Math.floor(x / 7) + variante) % 6 === 0 && r < 0.6) ? claro : base; }
+    if (tema === 'lava') { const crosta = ((x * 7 + y * 13 + variante * 5) % 17) < 3; c = crosta ? escuro : ((y + Math.floor(x / 6) + variante) % 5 === 0 && r < 0.72) ? claro : base; }
     else if (tema === 'trigo') { const sulco = (x + y * 2 + variante) % 7 === 0; c = sulco ? escuro : r < 0.2 ? claro : r < 0.3 ? escuro : base; }
     else if (tema === 'calcario') { const gx = (x + (Math.floor(y / 6) % 2) * 6) % 12, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.12 ? claro : base; }
-    else if (tema === 'gelo') { const racha = ((x * 5 + y * 9 + variante * 3) % 23) === 0 || ((x - y * 2 + variante) % 31) === 0; c = racha ? escuro : r < 0.12 ? claro : base; }
+    else if (tema === 'gelo') {
+      // mar gelado: ondas azuis profundas com placas de gelo e brilho de espuma para diferenciar 100% da neve
+      const onda = ((y + Math.round(Math.sin((x + variante * 11) * 0.28) * 1.4)) % 7 === 0) && ((x + variante * 7) % 14 < 8);
+      const fundo = ((x * 5 + y * 9 + variante * 3) % 19) < 2;
+      c = onda ? claro : fundo ? escuro : r < 0.12 ? escuro : base;
+    }
     else if (tema === 'tabuas') { const junta = y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 9) % 18 === 0; c = junta ? escuro : r < 0.15 ? claro : base; }
-    else if (tema === 'pantano') { c = ((y * 3 + Math.floor(x / 6) + variante) % 9 === 0 && r < 0.6) ? claro : r < 0.1 ? escuro : base; }
+    else if (tema === 'pantano') {
+      const onda = ((y + Math.round(Math.sin((x + variante * 9) * 0.32))) % 6 === 0) && ((x + variante * 5) % 11 < 5);
+      c = onda ? claro : r < 0.18 ? escuro : base;
+    }
+    else if (tema === 'abismo') {
+      const onda = ((y + Math.round(Math.sin((x + variante * 13) * 0.26))) % 7 === 0) && ((x + variante * 5) % 13 < 6);
+      c = onda ? claro : r < 0.2 ? escuro : base;
+    }
     else if (tema === 'ardosia') { const gx = (x + (Math.floor(y / 6) % 2) * 4) % 8, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.1 ? claro : base; }
     else if (tema === 'rua') { const gx = (x + (Math.floor(y / 6) % 2) * 5) % 10, gy = y % 6; c = gx === 0 || gy === 0 ? escuro : r < 0.15 ? claro : base; }
-    else if (tema === 'agua') { if ((y + Math.floor(x / 9) + variante) % 7 === 0 && r < 0.5) c = claro; else if (r < 0.08) c = escuro; }
+    else if (tema === 'agua') {
+      const onda = ((y + Math.round(Math.sin((x + variante * 10) * 0.26) * 1.3)) % 6 === 0) && ((x + variante * 9) % 14 < 8);
+      c = onda ? claro : r < 0.16 ? escuro : base;
+    }
     else if (tema === 'cripta') { if ((x + y * 2) % 13 === 0) c = escuro; else if (r < 0.1) c = claro; else if (r < 0.18) c = escuro; }
+    else if (tema === 'prisma') { if ((x + y * 2) % 14 === 0) c = claro; else if (r < 0.12) c = claro; else if (r < 0.24) c = escuro; }
     else if (r < 0.14) c = claro; else if (r < 0.26) c = escuro;
     img.p[y * TW + x] = [...c, 255];
   }
@@ -490,7 +508,8 @@ if (require.main === module) {
   for (const tema of Object.keys(TEMAS)) for (let i = 0; i < 3; i++) {
     const t = ladrilho(tema, i);
     salvar(t, 1, `chao_${tema}_${i}`, PASTA);
-    salvar(cinza(t, 0.7), 1, `chao_${tema}_${i}_cinza`, PASTA);
+    const desat = (tema === 'agua' || tema === 'gelo' || tema === 'abismo') ? 0.42 : 0.7;
+    salvar(cinza(t, desat), 1, `chao_${tema}_${i}_cinza`, PASTA);
   }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'cenario-arte.js'),
     `// gerado por arte/cenario.js: ponto do chão de cada peça do cenário\nconst ARTE_CENARIO = ${JSON.stringify(origens)};\n`);
