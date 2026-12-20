@@ -82,30 +82,42 @@ class CenaCombate extends Phaser.Scene {
 
     // arrastar move a arena (no celular ela não cabe inteira)
     this.input.on('pointermove', (ptr) => {
-      if (!ptr.isDown) return;
-      const cam = this.cameras.main;
-      cam.scrollX -= (ptr.x - ptr.prevPosition.x) / cam.zoom;
-      cam.scrollY -= (ptr.y - ptr.prevPosition.y) / cam.zoom;
-      this.arrastouEm = this.time.now;
-      this.centrarEm({ x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 + this.desvioY }, true);
+      if (ptr.isDown) {
+        const cam = this.cameras.main;
+        cam.scrollX -= (ptr.x - ptr.prevPosition.x) / cam.zoom;
+        cam.scrollY -= (ptr.y - ptr.prevPosition.y) / cam.zoom;
+        this.arrastouEm = this.time.now;
+        this.centrarEm({ x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 + this.desvioY }, true);
+        return;
+      }
+      this.hoverCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.on('pointerup', (ptr) => {
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
       this.clicouCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.keyboard.on('keydown', (ev) => {
+      const k = ev.key.toLowerCase();
       const n = Number(ev.key);
       if (n >= 1 && n <= j.habilidades.length) this.selecionar(j.habilidades[n - 1]);
+      else if (k === 'g') this.usarDefesa();
+      else if (k === 'q') this.beberPocao();
+      else if (k === 'r') this.alternarPerigo();
+      else if (k === 'l') this.alternarLog();
       else if (ev.key === ' ' || ev.key === 'Enter') this.encerrarTurno();
       else if (ev.key === 'Escape') this.selecionar(null);
     });
 
+    this.logCombate = [];
+    this.logAberto = false;
+    this.hoverHab = null;
     this.criarUi();
     this.enquadrar();
     this.scale.on('resize', aoRedimensionar);
     const botoes = document.getElementById('botoes');
     if (botoes) botoes.style.visibility = 'hidden';
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+    this.registrarLog('sis', `Combate iniciado contra ${e.atores.monstro.nome} (Nv ${e.atores.monstro.nivel}).`);
     this.comecarTurnoJogador();
   }
 
@@ -192,19 +204,40 @@ class CenaCombate extends Phaser.Scene {
     }).join('');
     ui.innerHTML = `
       <div class="topo">
-        <div class="lado"><span class="nome" data-n="jogador"></span><div class="barra"><i data-v="jogador"></i></div><small data-t="jogador"></small></div>
-        <div class="centro"><strong data-vez></strong><span data-relogio></span><button class="btn-fugir" data-fugir title="Recuar da luta e voltar ao início da região">Fugir</button></div>
-        <div class="lado direita"><span class="nome" data-n="monstro"></span>
+        <div class="lado">
+          <span class="nome" data-n="jogador"></span>
+          <div class="barra"><i data-v="jogador"></i><span class="hp-txt" data-hp="jogador"></span></div>
+          <div class="ficha-combate" data-ficha-j></div>
+          <div class="pills-status" data-pills="jogador"></div>
+        </div>
+        <div class="centro">
+          <strong data-vez></strong>
+          <div class="centro-meta"><span class="tag-turno" data-turno>T1</span><span data-relogio></span><span class="tag-dist" data-dist>📏 —</span></div>
+          <div class="tag-combo" data-combo hidden></div>
+          <div class="centro-btns">
+            <button class="btn-log" data-btn-log title="Registro e dados da luta (L)">📜 Log</button>
+            <button class="btn-fugir" data-fugir title="Recuar da luta e voltar ao início da região">Fugir</button>
+          </div>
+        </div>
+        <div class="lado direita">
+          <span class="nome" data-n="monstro"></span>
           <div class="meta-monstro"><span class="tag-alc" data-alc></span><span class="tag-intent" data-intent hidden></span></div>
           <div class="meta-monstro res-monstro" data-res></div>
-          <div class="barra monstro"><i data-v="monstro"></i></div>
+          <div class="barra monstro"><i data-v="monstro"></i><span class="hp-txt" data-hp="monstro"></span></div>
           <div class="energia mini" data-energia-monstro></div>
-          <small data-t="monstro"></small>
-          <button class="ver-perigo" data-perigo title="Mostrar onde o monstro te alcança no próximo turno">Alcance dele</button></div>
+          <div class="pills-status dir" data-pills="monstro"></div>
+          <button class="ver-perigo" data-perigo title="Mostrar onde o monstro te alcança no próximo turno (R)">Alcance dele (R)</button>
+        </div>
+      </div>
+      <div class="log-combate moldura" data-log-painel hidden>
+        <div class="log-topo"><b>Registro &amp; Dados</b><button type="button" data-log-fechar>×</button></div>
+        <div class="log-stats" data-log-stats></div>
+        <div class="log-lista" data-log-lista></div>
       </div>
       <div class="base">
+        <div class="preview-hab" data-preview hidden></div>
         <div class="energia" data-energia></div>
-        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida: cura 35% da vida (2 de energia, até 3 por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (espaço)" aria-label="Passar turno">⏭</button></div>
+        <div class="acoes">${botoes}<button class="hab compacta guarda" data-guarda style="--c:#7da6d8" title="Postura de Guarda (G): +14% escudo, -15% dano recebido, +15% Crítico e +12% dano no próximo golpe (2 EN, 1x/turno)" aria-label="Postura de Guarda"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 3l7 3v5c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V6l7-3z" fill="#233750" stroke="#9fd3ff" stroke-width="1.6"/><path d="M12 6v12" stroke="#ffe7a8" stroke-width="1.4" opacity=".8"/></svg><kbd>G</kbd><span class="custo">2</span></button><button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura 35% da vida (2 de energia, até 3 por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
         <p class="msg" data-msg></p>
       </div>`;
     document.body.appendChild(ui);
@@ -213,10 +246,23 @@ class CenaCombate extends Phaser.Scene {
     const cfgM = REGRAS.MONSTROS[e.atores.monstro.tipo] || {};
     const prefChefe = cfgM.chefe ? '☠ ' : cfgM.minichefe ? '★ ' : '';
     ui.querySelector('[data-n="monstro"]').textContent = `${prefChefe}${e.atores.monstro.nome} · Nv ${e.atores.monstro.nivel}`;
-    ui.querySelectorAll('[data-hab]').forEach((b) => b.addEventListener('click', () => this.selecionar(b.dataset.hab)));
+    ui.querySelectorAll('[data-hab]').forEach((b) => {
+      b.addEventListener('click', () => this.selecionar(b.dataset.hab));
+      b.addEventListener('mouseenter', () => { this.hoverHab = b.dataset.hab; this.atualizarPreview(); });
+      b.addEventListener('mouseleave', () => { if (this.hoverHab === b.dataset.hab) { this.hoverHab = null; this.atualizarPreview(); } });
+    });
+    const bGuarda = ui.querySelector('[data-guarda]');
+    bGuarda.addEventListener('click', () => this.usarDefesa());
+    bGuarda.addEventListener('mouseenter', () => { this.hoverHab = '__guarda'; this.atualizarPreview(); });
+    bGuarda.addEventListener('mouseleave', () => { if (this.hoverHab === '__guarda') { this.hoverHab = null; this.atualizarPreview(); } });
+    const bPocao = ui.querySelector('[data-pocao]');
+    bPocao.addEventListener('click', () => this.beberPocao());
+    bPocao.addEventListener('mouseenter', () => { this.hoverHab = '__pocao'; this.atualizarPreview(); });
+    bPocao.addEventListener('mouseleave', () => { if (this.hoverHab === '__pocao') { this.hoverHab = null; this.atualizarPreview(); } });
     ui.querySelector('[data-fim]').addEventListener('click', () => this.encerrarTurno());
     ui.querySelector('[data-perigo]').addEventListener('click', () => this.alternarPerigo());
-    ui.querySelector('[data-pocao]').addEventListener('click', () => this.beberPocao());
+    ui.querySelector('[data-btn-log]').addEventListener('click', () => this.alternarLog());
+    ui.querySelector('[data-log-fechar]').addEventListener('click', () => this.alternarLog(false));
     const btnFugir = ui.querySelector('[data-fugir]');
     this.confirmarFugaEm = 0;
     btnFugir.addEventListener('click', () => {
@@ -238,62 +284,194 @@ class CenaCombate extends Phaser.Scene {
     this.atualizarUi();
   }
 
-  statusTexto(a) {
-    const s = [`${a.vida} / ${a.vidaMax} vida`];
-    if (a.escudo > 0) s.push(`escudo ${a.escudo}`);
-    if (a.lentidao > 0) s.push(`lento -${a.lentidao}`);
-    if (a.sangramento) s.push(`sangrando${a.sangramento.pilhas > 1 ? ' x' + a.sangramento.pilhas : ''} ${a.sangramento.turnos}t`);
-    if (a.queimadura) s.push(`queimando ${a.queimadura.turnos}t`);
-    if (a.veneno) s.push(`veneno ${a.veneno}`);
-    if (a.brasas) s.push(`${a.brasas} brasas`);
-    if (a.corrosao) s.push(`corroído x${a.corrosao.pilhas}`);
-    if (a.congelado) s.push(a.danoAtrasado ? 'no vazio' : 'congelado');
-    if (a.enraizado || a.preso) s.push('enraizado');
-    if (a.selado) s.push('selado');
-    if (a.confuso) s.push('sem rumo');
-    if (a.cego) s.push('cego');
-    if (a.marca) s.push('marcado');
-    if (a.copias) s.push(`${a.copias} cópia(s)`);
-    if (a.regen && a.regen.length) s.push('regenerando');
-    if (a.invisivel) s.push('nas sombras');
-    if (a.reerguer) s.push('reerguer pronto');
-    return s.join(' · ');
+  statusPillsHtml(a) {
+    const p = [];
+    const pill = (cls, txt) => p.push(`<span class="st-pill ${cls}">${txt}</span>`);
+    if (a.escudo > 0) pill('buff', `🛡 Escudo ${a.escudo}`);
+    if (a.guardaAtiva) pill('buff', '🛡 Guarda -15%');
+    if (a.focoCrit > 0) pill('buff', `🎯 Foco +${Math.round(a.focoCrit * 100)}% Crit`);
+    if (a.proximoBonus > 0) pill('buff', `🔥 +${Math.round(a.proximoBonus * 100)}% Dano`);
+    if (a.reflexo > 0) pill('buff', `✴ Reflexo ${Math.round(a.reflexo * 100)}%`);
+    if (a.copias > 0) pill('buff', `👥 ${a.copias} cópia(s)`);
+    if (a.regen && a.regen.length) pill('buff', '💚 Regen');
+    if (a.invisivel) pill('buff', '👁 Sombras');
+    if (a.reerguer) pill('buff', '✦ Reerguer');
+    if (a.lentidao > 0) pill('debuff', `❄ -${a.lentidao} EN`);
+    if (a.sangramento) pill('debuff', `🩸 Sangr.${a.sangramento.pilhas > 1 ? ' x' + a.sangramento.pilhas : ''} ${a.sangramento.turnos}t`);
+    if (a.queimadura) pill('debuff', `🔥 Queim. ${a.queimadura.turnos}t`);
+    if (a.veneno > 0) pill('debuff', `☠ Veneno ${a.veneno}`);
+    if (a.brasas > 0) pill('debuff', `💥 ${a.brasas}/5 Brasas`);
+    if (a.corrosao) pill('debuff', `🧪 Corroído x${a.corrosao.pilhas}`);
+    if (a.congelado) pill('debuff', a.danoAtrasado ? '🌀 Vazio' : '🧊 Congelado');
+    if (a.enraizado || a.preso) pill('debuff', '🌿 Enraizado');
+    if (a.selado) pill('debuff', '🔒 Selado');
+    if (a.confuso) pill('debuff', '💫 Sem rumo');
+    if (a.cego) pill('debuff', '👁‍🗨 Cego');
+    if (a.marca) pill('debuff', '🎯 Marcado');
+    return p.join('');
+  }
+
+  registrarLog(tipo, txt) {
+    if (!this.logCombate) this.logCombate = [];
+    const t = this.estado ? this.estado.turno : 1;
+    this.logCombate.push({ t, tipo, txt });
+    if (this.logCombate.length > 60) this.logCombate.shift();
+    this.atualizarLogUi();
+  }
+
+  alternarLog(forcar) {
+    this.logAberto = forcar !== undefined ? !!forcar : !this.logAberto;
+    const p = this.ui?.querySelector('[data-log-painel]');
+    if (p) p.hidden = !this.logAberto;
+    this.ui?.querySelector('[data-btn-log]')?.classList.toggle('ativo', this.logAberto);
+    if (this.logAberto) this.atualizarLogUi();
+  }
+
+  atualizarLogUi() {
+    if (!this.ui) return;
+    const s = this.estado?.stats || {};
+    const turnos = Math.max(1, this.estado?.turno || 1);
+    const dpt = Math.round((s.danoCausado || 0) / turnos);
+    const elStats = this.ui.querySelector('[data-log-stats]');
+    if (elStats) {
+      elStats.innerHTML = `<span>⚔ Dano: <b>${s.danoCausado || 0}</b> (${dpt}/t)</span><span>💥 Crits: <b>${s.criticos || 0}</b></span><span>🛡 Mitig: <b>${s.danoAbsorvido || 0}</b></span><span>💚 Cura: <b>${s.curaTotal || 0}</b></span><span>🔥 Combo Máx: <b>x${s.comboMax || 0}</b></span><span>✦ Runas: <b>${s.runas || 0}</b></span>`;
+    }
+    const lista = this.ui.querySelector('[data-log-lista]');
+    if (lista) {
+      lista.innerHTML = (this.logCombate || []).map((l) => `<div class="log-item ${l.tipo}"><small>T${l.t}</small> ${l.txt}</div>`).join('');
+      lista.scrollTop = lista.scrollHeight;
+    }
+  }
+
+  atualizarPreview() {
+    const el = this.ui?.querySelector('[data-preview]');
+    if (!el || !this.estado) return;
+    const alvoId = this.hoverHab || this.habSelecionada;
+    if (!alvoId || this.estado.fim) { el.hidden = true; return; }
+    const e = this.estado, j = e.atores.jogador;
+    if (alvoId === '__guarda') {
+      const esc = Math.max(5, Math.round(j.vidaMax * REGRAS.DEFESA.escudoPct * (j.atrib.multEscudo || 1)));
+      el.hidden = false;
+      el.innerHTML = `<div class="pv-topo"><b>🛡 Postura de Guarda</b><span>2 EN · 1x/turno</span></div><div class="pv-nums"><span class="pv-esc">+${esc} Escudo</span><span class="pv-buff">-15% dano recebido</span><span class="pv-crit">+15% Crit &amp; +12% dano no próx. ataque</span></div>`;
+      return;
+    }
+    if (alvoId === '__pocao') {
+      const cura = Math.round(j.vidaMax * REGRAS.POCAO.cura);
+      el.hidden = false;
+      el.innerHTML = `<div class="pv-topo"><b>🧪 Poção de Vida</b><span>2 EN · Restam ${j.pocoes || 0}</span></div><div class="pv-nums"><span class="pv-cura">+${cura} Vida (35% Máx)</span></div>`;
+      return;
+    }
+    const h = REGRAS.HABILIDADES[alvoId];
+    if (!h) { el.hidden = true; return; }
+    const est = REGRAS.estimarHabilidade(e, 'jogador', alvoId) || {};
+    const [a0, a1] = REGRAS.alcanceReal(j, h);
+    const alcTxt = h.alvo === 'si' ? 'Em si' : h.alvo === 'area' ? `Área r=${h.raioArea || 1}` : h.alvo === 'zona' ? `Zona 7 casas (${a0}–${a1})` : (a0 === a1 ? `Alc ${a1}` : `Alc ${a0}–${a1}`);
+    const tags = [`${h.custo} EN`, alcTxt];
+    if (h.recarga) tags.push(`Rec ${h.recarga}t`);
+    if (h.linha) tags.push('↔ Linha');
+    if (h.visao) tags.push('👁 Visão');
+    const nums = [];
+    if (est.dano) {
+      const tagEl = est.deltaElem > 0 ? ` <em class="pv-bom">▲+${est.deltaElem}%</em>` : est.deltaElem < 0 ? ` <em class="pv-ruim">▼${est.deltaElem}%</em>` : '';
+      nums.push(`<span class="pv-dano">⚔ ${est.dano[0]}–${est.dano[1]}${tagEl}</span>`);
+      if (est.danoCrit) nums.push(`<span class="pv-crit">💥 ${est.critPct}% Crit (${est.danoCrit[0]}–${est.danoCrit[1]})</span>`);
+    }
+    if (est.escudo) nums.push(`<span class="pv-esc">🛡 ${est.escudo[0]}–${est.escudo[1]}</span>`);
+    if (est.cura) nums.push(`<span class="pv-cura">💚 ${est.cura[0]}–${est.cura[1]}</span>`);
+    if (est.ressonancia) nums.push('<span class="pv-res">✦ Ressonância (+1 EN!)</span>');
+    if (est.flanco) nums.push('<span class="pv-buff">⚡ Flanco (+12% Crit)</span>');
+    if (est.comboBonus > 0) nums.push(`<span class="pv-buff">🔥 Combo +${est.comboBonus}%</span>`);
+    el.hidden = false;
+    el.innerHTML = `<div class="pv-topo"><b>${h.nome}</b><span>${tags.join(' · ')}</span></div><div class="pv-nums">${nums.join('')}</div><small>${h.desc}</small>`;
+  }
+
+  hoverCasa(c) {
+    if (!this.estado || this.estado.fim || this.ocupado || this.estado.vez !== 'jogador') return;
+    if (this.habSelecionada) return;
+    const e = this.estado, j = e.atores.jogador;
+    if (!c || c.x < 0 || c.y < 0 || c.x >= e.tamanho || c.y >= e.tamanho) return;
+    const k = REGRAS.chave(c.x, c.y);
+    const chao = e.chao && e.chao[k];
+    const custo = REGRAS.alcancaveis(e, j).get(k);
+    const partes = [];
+    if (chao && chao.runa && REGRAS.RUNAS_INFO[chao.runa]) {
+      const ri = REGRAS.RUNAS_INFO[chao.runa];
+      partes.push(`✦ ${ri.nome}: ${ri.desc}`);
+    }
+    if (chao && chao.chamas) partes.push('🔥 Chamas (-4 vida/t)');
+    if (chao && chao.gelo) partes.push('❄ Gelo (-2 EN)');
+    if (chao && chao.espinho) partes.push('🌿 Espinhos (-5 vida, -2 EN)');
+    if (chao && chao.estandarte) partes.push('🚩 Estandarte (+10% dano, +5 cura)');
+    if (custo !== undefined) {
+      partes.push(`🥾 Mover: ${custo} EN${(j.passosTurno || 0) + custo >= 2 ? ' (ativa Flanco +12% Crit!)' : ''}`);
+    }
+    if (partes.length) this.mensagem(partes.join(' · '));
   }
 
   atualizarUi() {
     const e = this.estado, ui = this.ui;
+    const j = e.atores.jogador, mo = e.atores.monstro;
     for (const id of ['jogador', 'monstro']) {
       const a = e.atores[id];
       ui.querySelector(`[data-v="${id}"]`).style.width = (100 * a.vida / a.vidaMax) + '%';
-      ui.querySelector(`[data-t="${id}"]`).textContent = this.statusTexto(a);
+      const pct = Math.round(100 * a.vida / Math.max(1, a.vidaMax));
+      const hpEl = ui.querySelector(`[data-hp="${id}"]`);
+      if (hpEl) hpEl.textContent = `${a.vida}/${a.vidaMax}${a.escudo > 0 ? ` (+${a.escudo})` : ''} · ${pct}%`;
+      const pillsEl = ui.querySelector(`[data-pills="${id}"]`);
+      if (pillsEl) pillsEl.innerHTML = this.statusPillsHtml(a);
       this.escudos[id].setVisible(a.escudo > 0 && a.vida > 0);
     }
-    const j = e.atores.jogador;
+    const fichaEl = ui.querySelector('[data-ficha-j]');
+    if (fichaEl && j.atrib) {
+      const a = j.atrib;
+      const itens = [
+        `⚔ x${a.multDano.toFixed(2)}`,
+        `💥 ${Math.round((a.critico + (j.focoCrit || 0)) * 100)}%`,
+        `🛡 ${Math.round(((a.reducao || 0) + (j.guardaAtiva ? REGRAS.DEFESA.reducaoProx : 0)) * 100)}%`,
+      ];
+      if (a.roubo > 0) itens.push(`🩸 ${Math.round(a.roubo * 100)}%`);
+      fichaEl.textContent = itens.join(' · ');
+    }
     const minhaVez = e.vez === 'jogador' && !e.fim;
     ui.querySelector('[data-vez]').textContent = e.fim ? '' : (minhaVez ? 'Seu turno' : 'Turno do monstro');
+    const tEl = ui.querySelector('[data-turno]');
+    if (tEl) tEl.textContent = `Turno ${e.turno || 1}`;
+    const dEl = ui.querySelector('[data-dist]');
+    if (dEl) dEl.textContent = `📏 ${hexDist(j, mo)} casa(s)`;
+    const cEl = ui.querySelector('[data-combo]');
+    if (cEl) {
+      if (j.combo >= 2 && !e.fim) {
+        const bonus = Math.min(4, j.combo - 1) * 6;
+        cEl.hidden = false;
+        cEl.textContent = `🔥 COMBO x${j.combo} (+${bonus}% dano)`;
+      } else cEl.hidden = true;
+    }
     ui.querySelector('[data-energia]').innerHTML =
-      Array.from({ length: j.energiaMax }, (_, i) => `<span class="${i < j.energia ? 'cheia' : ''}"></span>`).join('')
-      + `<em>${j.energia} energia</em>`;
+      Array.from({ length: Math.max(j.energiaMax, j.energia) }, (_, i) => `<span class="${i < j.energia ? 'cheia' : ''}"></span>`).join('')
+      + `<em>⚡ ${j.energia}/${j.energiaMax} energia</em>`;
     // energia do monstro: a de agora no turno dele; no seu turno, a que ele terá no próximo
-    const mo = e.atores.monstro, enM = e.vez === 'monstro' ? mo.energia : REGRAS.energiaProximoTurno(mo);
+    const enM = e.vez === 'monstro' ? mo.energia : REGRAS.energiaProximoTurno(mo);
     const cfgM = REGRAS.MONSTROS[mo.tipo] || {};
     ui.querySelector('[data-energia-monstro]').innerHTML =
-      Array.from({ length: mo.energiaMax }, (_, i) => `<span class="${i < enM ? 'cheia' : ''}"></span>`).join('') + `<em>⚡ ${enM}/${mo.energiaMax} EN</em>`;
-    // alcance e custo do ataque do monstro + especial
+      Array.from({ length: Math.max(mo.energiaMax, enM) }, (_, i) => `<span class="${i < enM ? 'cheia' : ''}"></span>`).join('') + `<em>⚡ ${enM}/${mo.energiaMax} EN</em>`;
+    // alcance, dano e custo do ataque do monstro + especial
     const elAlc = ui.querySelector('[data-alc]');
     if (elAlc && cfgM.ataque) {
       const a = cfgM.ataque;
+      const multM = mo.enfurecido && mo.furia ? (1 + mo.furia) : 1;
+      const d0 = Math.round(a.dano[0] * multM), d1 = Math.round(a.dano[1] * multM);
       const alcStr = a.alcance[0] === a.alcance[1] ? `${a.alcance[1]}` : `${a.alcance[0]}–${a.alcance[1]}`;
-      elAlc.textContent = `⚔ Alc ${alcStr} · ${a.custo} EN`;
+      elAlc.textContent = `⚔ ${d0}–${d1} · Alc ${alcStr} · ${a.custo} EN`;
     }
     const elIntent = ui.querySelector('[data-intent]');
     if (elIntent) {
       const esp = REGRAS.especialInfo && REGRAS.especialInfo(mo);
       if (esp && !e.fim) {
         const alcE = esp.alcance[0] === esp.alcance[1] ? `${esp.alcance[1]}` : `${esp.alcance[0]}–${esp.alcance[1]}`;
+        const espDano = cfgM.especial?.dano?.[1] ? ` (${cfgM.especial.dano[0]}–${cfgM.especial.dano[1]})` : '';
         elIntent.hidden = false;
         elIntent.classList.toggle('pronto', esp.pronto);
-        elIntent.textContent = esp.pronto ? `⚡ ${esp.nome} (Alc ${alcE}·${esp.custo}EN)` : `Esp ${esp.faltam}t (Alc ${alcE})`;
+        elIntent.textContent = esp.pronto ? `⚡ ${esp.nome}${espDano} · Alc ${alcE}` : `Esp ${esp.faltam}t · Alc ${alcE}`;
       } else elIntent.hidden = true;
     }
     // fraquezas e resistências do monstro + estado de fúria
@@ -320,15 +498,22 @@ class CenaCombate extends Phaser.Scene {
     ui.querySelectorAll('[data-hab]').forEach((b) => {
       const h = REGRAS.HABILIDADES[b.dataset.hab];
       b.classList.toggle('ativa', this.habSelecionada === b.dataset.hab);
+      const corHab = h.cor && h.cor !== 'neutra' ? h.cor : null;
+      const vaiRessoar = !!(corHab && j.ultimaCor && j.ultimaCor !== corHab && !j.ressonanciaTurno && h.dano && h.dano[1] > 0);
+      b.classList.toggle('ressoa', vaiRessoar);
       const rec = j.recargas[b.dataset.hab] || 0;
       b.disabled = !minhaVez || j.energia < h.custo || this.ocupado || rec > 0 || (h.custoVida && j.vida <= h.custoVida);
       const info = b.querySelector('[data-info]');
       if (info) info.textContent = rec > 0 ? rec : '';
     });
+    const bg = ui.querySelector('[data-guarda]');
+    if (bg) bg.disabled = !minhaVez || this.ocupado || !!j.defendeuTurno || j.energia < REGRAS.DEFESA.custo;
     ui.querySelector('[data-fim]').disabled = !minhaVez || this.ocupado;
     const bp = ui.querySelector('[data-pocao]');
     bp.querySelector('[data-qtd]').textContent = j.pocoes || 0;
     bp.disabled = !minhaVez || this.ocupado || !(j.pocoes > 0) || j.energia < REGRAS.POCAO.custo || j.vida >= j.vidaMax;
+    this.atualizarPreview();
+    if (this.logAberto) this.atualizarLogUi();
   }
 
   mensagem(txt) { this.ui.querySelector('[data-msg]').textContent = txt || ''; }
@@ -460,6 +645,28 @@ class CenaCombate extends Phaser.Scene {
     }
   }
 
+  async usarDefesa() {
+    const e = this.estado;
+    if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
+    const r = REGRAS.usarDefesa(e, 'jogador');
+    if (r.erro) { this.mensagem(r.erro); return; }
+    this.jogadas.push({ a: 'd' });
+    this.ocupado = true;
+    this.limparRealces();
+    this.habSelecionada = null;
+    this.atualizarUi();
+    try {
+      for (const ev of r.eventos) await this.animar(ev);
+    } catch (err) {
+      console.error('Erro ao animar defesa:', err);
+    }
+    if (!this.sys || !this.sys.isActive()) return;
+    this.ocupado = false;
+    this.mostrarRealces();
+    this.atualizarUi();
+    this.mensagem('Postura de Guarda ativa: -15% dano recebido e +15% Crítico no próximo ataque.');
+  }
+
   async beberPocao() {
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
@@ -469,6 +676,7 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = true;
     this.limparRealces();
     this.atualizarUi();
+    this.registrarLog('eu', 'Usou Poção de Vida.');
     try {
       for (const ev of r.eventos) await this.animar(ev);
     } catch (err) {
@@ -597,10 +805,16 @@ class CenaCombate extends Phaser.Scene {
         alvoAtor = Object.values(this.estado.atores).find((a) => a.id !== ev.ator);
       }
       if (alvoAtor) this.virarPara(ev.ator, alvoAtor.id);
-      if (h) this.texto(de, h.nome, '#e8e8ee', 13, -62);
-      else if (ev.nome) {
+      if (h) {
+        this.texto(de, h.nome, '#e8e8ee', 13, -62);
+        this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} usou <b>${h.nome}</b>.`);
+      } else if (ev.nome) {
         this.texto(de, ev.especial ? `⚡ ${ev.nome}` : ev.nome, ev.especial ? '#ffd166' : '#e8d6c0', ev.especial ? 16 : 13, -66);
-        if (ev.especial) {
+        this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} usou <b>${ev.nome}</b>${ev.especial ? ' ⚡' : ''}.`);
+        if (ev.hab === 'defender') {
+          const anel = this.add.circle(de.x, de.y - 16, 10, 0x7da6d8, 0.25).setStrokeStyle(3, 0x9fd3ff).setDepth(60000);
+          this.tweens.add({ targets: anel, radius: 46, alpha: 0, duration: 300, onComplete: () => anel.destroy() });
+        } else if (ev.especial) {
           this.cameras.main.shake(140, 0.004);
           const anel = this.add.circle(de.x, de.y - 18, 8, 0xffa040, 0.25).setStrokeStyle(2, 0xffd166).setDepth(60000);
           this.tweens.add({ targets: anel, radius: 52, alpha: 0, duration: 280, onComplete: () => anel.destroy() });
@@ -631,27 +845,54 @@ class CenaCombate extends Phaser.Scene {
       const s = this.sprites[ev.alvo];
       if (!s) return;
       const txt = (ev.critico ? 'CRÍTICO -' : '-') + ev.dano
+        + (ev.flanco ? ' ⚡FLANCO' : '')
         + (ev.elem === 'fraqueza' ? ' ▲FRAQ!' : ev.elem === 'resistido' ? ' ▼res' : '')
-        + (ev.absorvido ? ` (escudo ${ev.absorvido})` : '')
+        + (ev.absorvido ? ` (esc ${ev.absorvido})` : '')
         + (ev.sangue ? ' sangue' : '') + (ev.batida ? ' batida' : '');
       const corDano = ev.critico ? '#ffd166' : ev.elem === 'fraqueza' ? '#8ef09a' : ev.elem === 'resistido' ? '#b8bcc8' : '#ff6b6b';
       this.texto(s, txt, corDano, ev.critico ? 22 : 20, -48);
+      this.registrarLog(ev.alvo === 'monstro' ? 'dano-m' : 'dano-j', `${ev.alvo === 'monstro' ? this.estado.atores.monstro.nome : 'Você'} sofreu <b>${txt}</b>.`);
       if (ev.critico) this.cameras.main.shake(120, 0.005);
       this.tweens.add({ targets: s, alpha: 0.3, duration: 70, yoyo: true, repeat: 1 });
       this.atualizarUi();
-      await this.esperar(320);
+      await this.esperar(300);
     } else if (ev.tipo === 'cura') {
       this.texto(this.sprites[ev.alvo], '+' + ev.valor, '#7ee08a', 20, -48);
+      this.registrarLog('cura', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} curou <b>+${ev.valor}</b>.`);
       this.atualizarUi();
-      await this.esperar(300);
+      await this.esperar(280);
     } else if (ev.tipo === 'escudo') {
-      this.texto(this.sprites[ev.alvo], 'Escudo ' + ev.valor, '#9fd3ff', 16, -48);
+      this.texto(this.sprites[ev.alvo], '🛡 Escudo ' + ev.valor, '#9fd3ff', 16, -48);
       this.atualizarUi();
-      await this.esperar(300);
+      await this.esperar(260);
+    } else if (ev.tipo === 'runa') {
+      const s = this.sprites[ev.alvo];
+      if (s) {
+        const corR = ev.runa === 'poder' ? 0xff5a3c : ev.runa === 'energia' ? 0xffe070 : 0x6ec0ff;
+        const anel = this.add.circle(s.x, s.y - 16, 10, corR, 0.25).setStrokeStyle(3, corR).setDepth(60000);
+        this.tweens.add({ targets: anel, radius: 52, alpha: 0, duration: 360, onComplete: () => anel.destroy() });
+        this.texto(s, ev.texto, '#ffe89a', 15, -72);
+      }
+      this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} ativou <b>${ev.texto}</b>.`);
+      this.atualizarUi();
+      await this.esperar(260);
+    } else if (ev.tipo === 'ressonancia') {
+      const s = this.sprites[ev.alvo];
+      if (s) {
+        const a1 = this.add.circle(s.x, s.y - 18, 10, 0xf2dc96, 0.22).setStrokeStyle(3, 0xffe7a8).setDepth(60000);
+        const a2 = this.add.circle(s.x, s.y - 18, 16, 0xbe96e6, 0.14).setStrokeStyle(2, 0xbe96e6).setDepth(60000);
+        this.tweens.add({ targets: a1, radius: 58, alpha: 0, duration: 400, onComplete: () => a1.destroy() });
+        this.tweens.add({ targets: a2, radius: 70, alpha: 0, duration: 440, onComplete: () => a2.destroy() });
+        this.texto(s, ev.texto, '#ffe89a', 16, -80);
+      }
+      this.registrarLog('sis', `<b>${ev.texto}</b>`);
+      this.atualizarUi();
+      await this.esperar(260);
     } else if (ev.tipo === 'status') {
       this.texto(this.sprites[ev.alvo], ev.texto, '#c9a7ff', 15, -66);
+      this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome}: ${ev.texto}`);
       this.atualizarUi();
-      await this.esperar(250);
+      await this.esperar(240);
     }
   }
 
@@ -674,6 +915,20 @@ class CenaCombate extends Phaser.Scene {
       if (c.armadilha && c.armadilha.lado === 'jogador') { g.lineStyle(2, 0xc0e8a0, 0.95); g.strokeCircle(p.x, p.y, 7); g.lineBetween(p.x - 5, p.y - 5, p.x + 5, p.y + 5); g.lineBetween(p.x + 5, p.y - 5, p.x - 5, p.y + 5); }
       if (c.mina && c.mina.lado === 'jogador') { g.fillStyle(0x2a2420, 1); g.fillCircle(p.x, p.y, 6); g.fillStyle(0xffa040, 1); g.fillCircle(p.x, p.y - 2, 2); }
       if (c.estandarte) { g.lineStyle(3, 0x6a4a30, 1); g.lineBetween(p.x, p.y + 2, p.x, p.y - 44); g.fillStyle(0xf2dc96, 1); g.fillTriangle(p.x, p.y - 44, p.x + 18, p.y - 38, p.x, p.y - 30); }
+      if (c.runa) {
+        const corR = c.runa === 'poder' ? 0xe0503c : c.runa === 'energia' ? 0xf2dc96 : 0x7da6d8;
+        losango(p, corR, 0.24, corR);
+        g.fillStyle(corR, 0.95);
+        g.fillPoints([
+          new Phaser.Geom.Point(p.x, p.y - 10), new Phaser.Geom.Point(p.x + 8, p.y),
+          new Phaser.Geom.Point(p.x, p.y + 10), new Phaser.Geom.Point(p.x - 8, p.y),
+        ], true);
+        g.lineStyle(1.5, 0xfff5d6, 0.95);
+        g.strokePoints([
+          new Phaser.Geom.Point(p.x, p.y - 10), new Phaser.Geom.Point(p.x + 8, p.y),
+          new Phaser.Geom.Point(p.x, p.y + 10), new Phaser.Geom.Point(p.x - 8, p.y),
+        ], true);
+      }
     }
   }
 
@@ -709,10 +964,23 @@ class CenaCombate extends Phaser.Scene {
     const textoDrops = Object.entries(drops).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m].nome}`).join(', ');
     const rarInfo = reliquia && REGRAS.RARIDADES && REGRAS.RARIDADES[reliquia.raridade];
     const relHtml = reliquia ? `<div class="drop-reliquia" style="--rc:${rarInfo ? rarInfo.cor : '#ffd166'}">★ RELÍQUIA ${rarInfo ? rarInfo.nome.toUpperCase() : ''}: <b>${reliquia.nome}</b><br><small>${REGRAS.descreverItem(reliquia)}</small></div>` : '';
+    const resumo = REGRAS.notaCombate ? REGRAS.notaCombate(e) : null;
+    const rankHtml = resumo && vitoria ? `<div class="rank-luta rank-${resumo.nota}">Rank ${resumo.nota}</div>` : '';
+    const statsHtml = resumo ? `<div class="stats-fim">
+      <div><small>Turnos</small><b>${resumo.turnos}</b></div>
+      <div><small>Dano Total</small><b>${resumo.danoCausado}</b></div>
+      <div><small>Dano/Turno</small><b>${resumo.dpt}</b></div>
+      <div><small>Maior Golpe</small><b>${resumo.maiorGolpe}</b></div>
+      <div><small>Críticos</small><b>${resumo.criticos}</b></div>
+      <div><small>Mitigado</small><b>${resumo.danoAbsorvido}</b></div>
+      <div><small>Combo Máx</small><b>x${resumo.comboMax}</b></div>
+      <div><small>Runas / Ress.</small><b>${resumo.runas} / ${resumo.ressonancias}</b></div>
+    </div>` : '';
     const painel = document.createElement('div');
     painel.className = 'fim-combate';
-    painel.innerHTML = `<h2>${vitoria ? 'Vitória!' : 'Derrota'}</h2>
+    painel.innerHTML = `<div class="fim-topo"><h2>${vitoria ? 'Vitória!' : 'Derrota'}</h2>${rankHtml}</div>
       <p>${vitoria ? `+${xp} XP · +${moedas} moedas${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao começo da região, sem perder nada.'}</p>
+      ${statsHtml}
       ${relHtml}
       <button>Continuar</button>`;
     this.ui.appendChild(painel);

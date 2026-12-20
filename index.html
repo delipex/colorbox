@@ -488,6 +488,62 @@
     #ui-combate .tag-elem.fraco { color: #ff9a8a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #9a3a30; }
     #ui-combate .tag-elem.furia { color: #ffd166; background: #4a1a10f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #ff7a3c; animation: pulsar 1.2s infinite; }
     #ui-combate .tag-intent.pronto { color: #ffe08a; background: #3b2410f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; animation: pulsar 1.4s infinite; }
+    /* Novas dinâmicas e telemetria de combate */
+    #ui-combate .barra { height: 15px !important; }
+    #ui-combate .barra .hp-txt { position: absolute; inset: 0; z-index: 2; font: 400 13px/15px 'Jersey 15', monospace; color: #fff; text-align: center; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; pointer-events: none; }
+    #ui-combate .ficha-combate { font-size: 11px; color: #d8c8a4; background: #16110de0; padding: 2px 6px; box-shadow: inset 0 0 0 1px #443522; margin-top: 2px; align-self: flex-start; }
+    #ui-combate .pills-status { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+    #ui-combate .pills-status.dir { justify-content: flex-end; }
+    #ui-combate .st-pill { font-size: 10.5px; line-height: 1.2; padding: 1px 5px; background: #191410eb; border: 1px solid #52422b; color: #eadcc0; }
+    #ui-combate .st-pill.buff { border-color: #4f9e66; color: #a7f0b8; background: #142218eb; }
+    #ui-combate .st-pill.debuff { border-color: #a8423a; color: #ffb0a8; background: #261414eb; }
+    #ui-combate .centro-meta { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #d8ccb2; }
+    #ui-combate .tag-turno, #ui-combate .tag-dist { font: 400 14px/1 'Jersey 15', monospace; padding: 2px 6px; background: #1a1410e6; box-shadow: inset 0 0 0 1px #5a4628; color: #ead39a; }
+    #ui-combate .tag-combo { font: 400 15px/1 'Jersey 15', monospace; padding: 2px 8px; margin-top: 2px; background: linear-gradient(90deg, #4a1e10, #693610); color: #ffe79a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; animation: pulsar 1.3s infinite; }
+    #ui-combate .centro-btns { display: flex; gap: 5px; margin-top: 2px; }
+    #ui-combate .btn-log { pointer-events: auto; border: 5px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 5px stretch; image-rendering: pixelated; background: none; color: #ead39a; font: 400 14px/1 'Jersey 15', monospace; padding: 1px 7px; cursor: pointer; }
+    #ui-combate .btn-log.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #fff3c4; }
+    #ui-combate .acoes button.hab.compacta.guarda svg { position: absolute; inset: 0; margin: auto !important; width: 68%; height: 68%; }
+    #ui-combate .acoes button.hab.compacta.ressoa { box-shadow: 0 0 10px #f2dc96cc !important; outline: 1px solid #ffe7a8; }
+    #ui-combate .preview-hab { pointer-events: none; max-width: min(520px, calc(100vw - 20px)); background: #1a140ff2; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #7a5f2e, 0 4px 12px #000a; padding: 6px 10px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+    #ui-combate .preview-hab[hidden] { display: none; }
+    #ui-combate .preview-hab .pv-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    #ui-combate .preview-hab .pv-topo b { font: 400 17px/1 'Jersey 15', monospace; color: #ffe7a8; }
+    #ui-combate .preview-hab .pv-topo span { font-size: 11px; color: #c8b896; }
+    #ui-combate .preview-hab .pv-nums { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; font-weight: 600; }
+    #ui-combate .preview-hab .pv-dano { color: #ff9a8a; }
+    #ui-combate .preview-hab .pv-crit { color: #ffd166; }
+    #ui-combate .preview-hab .pv-esc { color: #9fd3ff; }
+    #ui-combate .preview-hab .pv-cura { color: #8ef09a; }
+    #ui-combate .preview-hab .pv-res { color: #ffe89a; background: #3b2610; padding: 0 5px; border: 1px solid #f2c14e; }
+    #ui-combate .preview-hab .pv-buff { color: #d8c8ff; }
+    #ui-combate .preview-hab em.pv-bom { font-style: normal; color: #8ef09a; }
+    #ui-combate .preview-hab em.pv-ruim { font-style: normal; color: #ff8e80; }
+    #ui-combate .preview-hab small { font-size: 11px; color: #cfc2a4; }
+    #ui-combate .log-combate { pointer-events: auto; position: fixed; left: var(--seguro-e); top: 138px; width: min(300px, calc(100vw - 20px)); max-height: min(300px, calc(100vh - 300px)); display: flex; flex-direction: column; gap: 5px; padding: 4px 6px; box-sizing: border-box; z-index: 26; }
+    #ui-combate .log-combate[hidden] { display: none; }
+    #ui-combate .log-topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #4a3a24; padding-bottom: 3px; }
+    #ui-combate .log-topo b { font: 400 17px/1 'Jersey 15', monospace; color: var(--ouro-claro); }
+    #ui-combate .log-topo button { background: none; border: 0; color: var(--ouro-claro); font: 400 22px/1 'Jersey 15', monospace; cursor: pointer; padding: 0 4px; }
+    #ui-combate .log-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; font-size: 11px; color: #d5c8aa; background: #14100c; padding: 5px 6px; box-shadow: inset 0 0 0 1px #3a2e1e; }
+    #ui-combate .log-stats b { color: #ffe7a8; }
+    #ui-combate .log-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; line-height: 1.3; padding: 3px; background: #120e0be6; box-shadow: inset 0 0 0 1px #362a1c; }
+    #ui-combate .log-item { padding: 2px 4px; border-left: 2px solid #52422b; color: #e2d6be; }
+    #ui-combate .log-item small { color: #8c7d66; margin-right: 3px; font-weight: 600; }
+    #ui-combate .log-item.dano-m { border-left-color: #8ef09a; }
+    #ui-combate .log-item.dano-j { border-left-color: #ff6b6b; }
+    #ui-combate .log-item.cura { border-left-color: #5de078; }
+    #ui-combate .log-item.sis { border-left-color: #f2c14e; color: #ebd69d; }
+    .fim-topo { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .rank-luta { font: 400 26px/1 'Jersey 15', monospace; padding: 3px 10px; background: #261d10; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; color: #ffe89a; }
+    .rank-luta.rank-S { background: linear-gradient(180deg, #5a3c10, #2c1b06); color: #fff2a6; box-shadow: 0 0 10px #f2c14e88, inset 0 0 0 1px #ffe79a; }
+    .rank-luta.rank-A { color: #9cf0a8; box-shadow: inset 0 0 0 1px #5ec870; }
+    .rank-luta.rank-B { color: #9fd3ff; box-shadow: inset 0 0 0 1px #6aa8e0; }
+    .stats-fim { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0 10px; }
+    .stats-fim div { background: #18130e; box-shadow: inset 0 0 0 1px #4a3922; padding: 5px 4px; display: flex; flex-direction: column; gap: 1px; }
+    .stats-fim small { font-size: 10px; color: #a8997c; }
+    .stats-fim b { font: 400 18px/1 'Jersey 15', monospace; color: #ffe7a8; }
+    @media (max-width: 520px) { .stats-fim { grid-template-columns: repeat(2, 1fr); } }
     .drop-reliquia { margin: 8px 0 10px; padding: 8px 10px; background: #1c1510; border-left: 3px solid var(--rc, #ffd166); box-shadow: inset 0 0 0 1px var(--rc, #ffd166); color: var(--rc, #ffd166); font-size: 13px; text-align: left; }
     .drop-reliquia b { color: #fff5d6; }
     .drop-reliquia small { color: #dfd4be; }
@@ -843,17 +899,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="src/mapa.js?v=b27"></script>
-  <script src="src/regras.js?v=b25"></script>
+  <script src="src/regras.js?v=b30"></script>
   <script src="src/boneco.js?v=b29"></script>
   <script src="src/visual.js?v=b29"></script>
-  <script src="src/acoes.js?v=b25"></script>
+  <script src="src/acoes.js?v=b30"></script>
   <script src="src/servidor.js?v=b25"></script>
   <script src="src/historia.js?v=b25"></script>
   <script src="src/hud.js?v=b29"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
   <script src="src/main.js?v=b29"></script>
-  <script src="src/combate.js?v=b25"></script>
+  <script src="src/combate.js?v=b30"></script>
   <script src="src/personagem.js?v=b26"></script>
   <script src="src/oficios.js?v=b27"></script>
   <script src="src/rede.js?v=b29"></script>

@@ -21,6 +21,7 @@ const ACOES = (() => {
       if (j.a === 'm') REGRAS.mover(e, 'jogador', { x: j.x, y: j.y });
       else if (j.a === 'h') REGRAS.usarHabilidade(e, 'jogador', j.id, { x: j.x, y: j.y }, rnd);
       else if (j.a === 'po') REGRAS.usarPocao(e, 'jogador');
+      else if (j.a === 'd') REGRAS.usarDefesa(e, 'jogador');
       else if (j.a === 'p') {
         if (e.vez !== 'jogador') continue;
         REGRAS.passarTurno(e);

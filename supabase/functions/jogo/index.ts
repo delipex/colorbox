@@ -1853,9 +1853,19 @@ const REGRAS = (() => {
       marca: null, reflexo: 0, gelarAtacante: 0, invisivel: false, copias: 0, regen: [], recargas: {}, tiroDuplo: 0,
       proximoBonus: 0, proximoVeneno: 0, rouboTemp: null, pacto: 0, pactoCura: 0, reerguer: null, vigiliaUsada: false,
       teleportou: false, primeiroGolpe: true, correntezaUsada: false, marcouSentenca: false, danoAtrasado: 0, atacou: false,
+      combo: 0, ultimaCor: null, ressonanciaTurno: false, atacouTurno: false, passosTurno: 0,
+      defendeuTurno: false, guardaAtiva: false, focoCrit: 0,
       passivas: {}, ...dados,
     };
   }
+
+  // Postura tática de Guarda / Foco (1x por turno, acessível a todas as classes)
+  const DEFESA = { custo: 2, escudoPct: 0.14, reducaoProx: 0.15, critProx: 0.15, danoProx: 0.12 };
+  const RUNAS_INFO = {
+    poder:   { nome: 'Runa de Poder',   desc: '+25% dano no próximo ataque', cor: '#e0503c' },
+    energia: { nome: 'Runa de Energia', desc: '+2 de energia imediata',      cor: '#f2dc96' },
+    escudo:  { nome: 'Runa de Escudo',  desc: '+15% vida máx em escudo',     cor: '#7da6d8' },
+  };
 
   function criarCombate(mapaMundo, centro, personagem, tipoMonstro) {
     const p = normalizar(personagem);
@@ -1880,6 +1890,7 @@ const REGRAS = (() => {
     const estado = {
       tamanho: ARENA, origem: { x: ox, y: oy }, casas, chao: {},
       vez: 'jogador', turno: 1, fim: null,
+      stats: { danoCausado: 0, maiorGolpe: 0, danoRecebido: 0, danoAbsorvido: 0, curaTotal: 0, criticos: 0, ataques: 0, habilidades: 0, comboMax: 0, ressonancias: 0, runas: 0, guardas: 0 },
       atores: {
         jogador: novoAtor({
           id: 'jogador', lado: 'jogador', nome: p.nome, classe: p.classe, nivel: p.nivel,
@@ -1901,6 +1912,22 @@ const REGRAS = (() => {
     if (pas(j, 'atirador_verdete')) {
       for (const dx of [2, 3, 1]) if (livre(estado, pj.x + dx, pj.y)) { estado.chao[chave(pj.x + dx, pj.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete')), enraizar: 1, lado: 'jogador' } }; break; }
     }
+    // 2 Runas Prismáticas táticas na arena (determinísticas a partir da posição e monstro, sem alterar a semente da luta)
+    const hashArena = (ox * 73 + oy * 137 + String(tipoMonstro).length * 31) >>> 0;
+    const tiposRuna = ['poder', 'energia', 'escudo'];
+    const rA = tiposRuna[hashArena % 3];
+    const rB = tiposRuna[(hashArena + 1 + (hashArena % 2)) % 3];
+    const colocarRuna = (candLista, tipoRuna) => {
+      for (const [rx, ry] of candLista) {
+        if (!dentro(estado, rx, ry) || !livre(estado, rx, ry)) continue;
+        const k = chave(rx, ry);
+        if (estado.chao[k]) continue;
+        estado.chao[k] = { runa: tipoRuna };
+        return;
+      }
+    };
+    colocarRuna([[meio, meio - 2], [meio - 1, meio - 2], [meio + 1, meio - 2], [meio, meio - 3], [meio - 1, meio - 1]], rA);
+    colocarRuna([[meio, meio + 2], [meio + 1, meio + 2], [meio - 1, meio + 2], [meio, meio + 3], [meio + 1, meio + 1]], rB);
     return estado;
   }
 
@@ -2028,6 +2055,15 @@ const REGRAS = (() => {
 
   function aplicarDano(estado, alvo, dano, eventos, extra = {}) {
     alvo.vida = Math.max(0, alvo.vida - dano);
+    if (estado.stats) {
+      if (alvo.lado === 'monstro') {
+        estado.stats.danoCausado += dano;
+        if (dano > estado.stats.maiorGolpe) estado.stats.maiorGolpe = dano;
+      } else if (!extra.custo) {
+        estado.stats.danoRecebido += dano;
+      }
+      if (extra.absorvido && alvo.lado === 'jogador') estado.stats.danoAbsorvido += extra.absorvido;
+    }
     eventos.push({ tipo: 'dano', alvo: alvo.id, dano, critico: false, absorvido: 0, ...extra });
     const vig = pas(alvo, 'guardiao_violeta');
     if (vig && !alvo.vigiliaUsada && alvo.vida > 0 && alvo.vida < alvo.vidaMax * 0.3) {
@@ -2040,9 +2076,10 @@ const REGRAS = (() => {
     }
   }
 
-  function multDano(estado, atacante, alvo, h) {
+  function multDano(estado, atacante, alvo, h, consumir = true) {
     let m = atacante.atrib.multDano;
     if (atacante.enfurecido && atacante.furia) m *= 1 + atacante.furia;
+    if (atacante.combo > 1) m *= 1 + Math.min(4, atacante.combo - 1) * 0.06;
     const sede = pas(atacante, 'guardiao_rubro');
     if (sede) m *= 1 + Math.min(0.2, Math.floor((1 - atacante.vida / atacante.vidaMax) * 25) / 100) * sede;
     if (alvo.marca && alvo.marca.por === atacante.id) m *= 1 + alvo.marca.bonus;
@@ -2054,7 +2091,7 @@ const REGRAS = (() => {
       if (h.bonusSeAtacou && alvo.atacou) m *= h.bonusSeAtacou;
       if (h.bonusVidaBaixa && alvo.vida < alvo.vidaMax * h.bonusVidaBaixa.limite) m *= h.bonusVidaBaixa.mult;
     }
-    if (atacante.proximoBonus) { m *= 1 + atacante.proximoBonus; atacante.proximoBonus = 0; }
+    if (atacante.proximoBonus) { m *= 1 + atacante.proximoBonus; if (consumir) atacante.proximoBonus = 0; }
     m *= forca(atacante, h);
     if (pas(atacante, 'duelista') && atacante.primeiroGolpe) m *= 1.2;
     if (pas(atacante, 'ceifadora') && alvo.vida < alvo.vidaMax * 0.3) m *= 1.3;
@@ -2075,21 +2112,29 @@ const REGRAS = (() => {
     const costas = pas(atacante, 'lamina_violeta');
     if (costas && atacante.primeiroGolpe) chance += 0.25 * costas;
     if (opc.distancia && pas(atacante, 'olhoFalcao')) chance += 0.15;
+    if (atacante.focoCrit) { chance += atacante.focoCrit; atacante.focoCrit = 0; }
+    const flanco = !!(atacante.lado === 'jogador' && opc.perto && (atacante.passosTurno >= 2 || atacante.teleportou));
+    if (flanco) chance += 0.12;
     const sorte = rnd();
     const critico = !!(h && (h.critico || (h.critSeTeleportou && atacante.teleportou))) || sorte < chance;
     const elem = fatorElemental(atacante, alvo, h);
-    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h) * (critico ? 1.5 : 1) * (opc.mult || 1);
+    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * (critico ? 1.5 : 1) * (opc.mult || 1);
     let red = alvo.atrib.reducao || 0;
     const jur = pas(alvo, 'guardiao_aureo');
     if (jur) red = Math.min(0.6, red + 0.1 * jur);
     if (pas(alvo, 'vanguarda') && vivos(estado).some((o) => o.lado !== alvo.lado && dist(o, alvo) === 1)) red = Math.min(0.6, red + 0.1);
+    if (alvo.guardaAtiva) red = Math.min(0.65, red + DEFESA.reducaoProx);
     dano = Math.round(dano * (1 - red));
     let absorvido = 0;
     const ignora = !!(h && h.ignoraEscudo) || !!opc.ignoraEscudo;
     if (alvo.escudo > 0 && !ignora) { absorvido = Math.min(alvo.escudo, dano); alvo.escudo -= absorvido; dano -= absorvido; }
     if (alvo.pacto && absorvido) alvo.pactoCura += Math.round(absorvido * alvo.pacto);
+    if (estado.stats && atacante.lado === 'jogador') {
+      estado.stats.ataques += 1;
+      if (critico) estado.stats.criticos += 1;
+    }
     const elemTag = elem.delta >= 0.15 ? 'fraqueza' : elem.delta <= -0.15 ? 'resistido' : null;
-    aplicarDano(estado, alvo, dano, eventos, { critico, absorvido, elem: elemTag });
+    aplicarDano(estado, alvo, dano, eventos, { critico, absorvido, elem: elemTag, flanco });
     atacante.primeiroGolpe = false;
     // roubo de vida
     let roubo = atacante.atrib.roubo || 0;
@@ -2121,17 +2166,21 @@ const REGRAS = (() => {
     return dano;
   }
 
-  function curar(ator, valor, eventos) {
+  function curar(ator, valor, eventos, estado) {
     const antes = ator.vida;
     ator.vida = Math.min(ator.vidaMax, ator.vida + valor);
-    if (ator.vida > antes) eventos.push({ tipo: 'cura', alvo: ator.id, valor: ator.vida - antes });
-    return ator.vida - antes;
+    const ganho = ator.vida - antes;
+    if (ganho > 0) {
+      if (estado && estado.stats && ator.lado === 'jogador') estado.stats.curaTotal += ganho;
+      eventos.push({ tipo: 'cura', alvo: ator.id, valor: ganho });
+    }
+    return ganho;
   }
   // curas de habilidade: passam pelas passivas de cura
   function curaHabilidade(estado, ator, valor, eventos) {
     const hemo = pas(ator, 'tecelao_rubro');
     if (hemo) { valor = Math.round(valor * (1 + 0.4 * hemo)); if (ator.vida > 3) aplicarDano(estado, ator, Math.round(3 * hemo), eventos, { custo: true }); }
-    const curado = curar(ator, Math.round(valor * ator.atrib.multCura), eventos);
+    const curado = curar(ator, Math.round(valor * ator.atrib.multCura), eventos, estado);
     const graca = pas(ator, 'tecelao_aureo');
     if (graca && curado > 0) { ator.escudo += Math.round(curado * 0.3 * graca); eventos.push({ tipo: 'escudo', alvo: ator.id, valor: ator.escudo }); }
   }
@@ -2164,10 +2213,31 @@ const REGRAS = (() => {
     }
     return false;
   }
-  // entrar numa casa pode disparar armadilha ou mina do outro lado
+  // entrar numa casa pode disparar armadilha/mina do outro lado ou coletar Runa Prismática
   function pisar(estado, ator, eventos) {
     const k = chave(ator.x, ator.y), c = estado.chao[k];
     if (!c) return false;
+    if (c.runa && ator.vida > 0) {
+      const tipo = c.runa;
+      delete c.runa;
+      if (!Object.keys(c).length) delete estado.chao[k];
+      if (estado.stats && ator.lado === 'jogador') estado.stats.runas += 1;
+      let txt = '';
+      if (tipo === 'poder') {
+        ator.proximoBonus = Math.max(ator.proximoBonus || 0, 0.25);
+        txt = '🔥 Runa de Poder (+25% dano)';
+      } else if (tipo === 'energia') {
+        ator.energia += 2;
+        txt = '⚡ Runa de Energia (+2 EN)';
+      } else if (tipo === 'escudo') {
+        const ganho = Math.max(5, Math.round(ator.vidaMax * 0.15 * (ator.atrib.multEscudo || 1)));
+        ator.escudo += ganho;
+        eventos.push({ tipo: 'escudo', alvo: ator.id, valor: ator.escudo });
+        txt = `🛡 Runa de Escudo (+${ganho})`;
+      }
+      eventos.push({ tipo: 'runa', alvo: ator.id, runa: tipo, texto: txt });
+      eventos.push({ tipo: 'chao' });
+    }
     for (const tipo of ['armadilha', 'mina']) {
       const t = c[tipo];
       if (!t || t.lado === ator.lado) continue;
@@ -2227,6 +2297,7 @@ const REGRAS = (() => {
     if (!passos || passos.length !== custo) return { erro: 'Sem caminho.' };
     ator.x = destino.x; ator.y = destino.y;
     ator.energia -= custo;
+    ator.passosTurno = (ator.passosTurno || 0) + passos.length;
     const eventos = [{ tipo: 'mover', ator: atorId, passos }];
     pisar(estado, ator, eventos);
     verificarFim(estado);
@@ -2272,7 +2343,29 @@ const REGRAS = (() => {
     ator.energia -= POCAO.custo;
     ator.pocoes--; ator.pocoesUsadas = (ator.pocoesUsadas || 0) + 1;
     const eventos = [];
-    curar(ator, Math.round(ator.vidaMax * POCAO.cura), eventos);
+    curar(ator, Math.round(ator.vidaMax * POCAO.cura), eventos, estado);
+    return { eventos };
+  }
+
+  // Postura de Guarda / Foco: 1x por turno, gera escudo tático, reduz dano recebido e carrega crítico/dano
+  function usarDefesa(estado, atorId) {
+    const ator = estado.atores[atorId];
+    if (estado.fim || estado.vez !== ator.lado) return { erro: 'Não é sua vez.' };
+    if (ator.defendeuTurno) return { erro: 'Você já entrou em guarda neste turno.' };
+    if (ator.energia < DEFESA.custo) return { erro: 'Energia insuficiente.' };
+    ator.energia -= DEFESA.custo;
+    ator.defendeuTurno = true;
+    ator.guardaAtiva = true;
+    ator.focoCrit = Math.max(ator.focoCrit || 0, DEFESA.critProx);
+    ator.proximoBonus = Math.max(ator.proximoBonus || 0, DEFESA.danoProx);
+    const ganho = Math.max(5, Math.round(ator.vidaMax * DEFESA.escudoPct * (ator.atrib.multEscudo || 1)));
+    ator.escudo += ganho;
+    if (estado.stats && ator.lado === 'jogador') estado.stats.guardas += 1;
+    const eventos = [
+      { tipo: 'uso', ator: atorId, hab: 'defender', nome: 'Postura de Guarda', x: ator.x, y: ator.y },
+      { tipo: 'escudo', alvo: atorId, valor: ator.escudo },
+      { tipo: 'status', alvo: atorId, texto: '🛡 Guarda -15% · Foco +15% Crit' },
+    ];
     return { eventos };
   }
 
@@ -2429,6 +2522,25 @@ const REGRAS = (() => {
       if (h.proximoBonus) ator.proximoBonus = h.proximoBonus;
     }
     if (h.autoDano) aplicarDano(estado, ator, h.autoDano, eventos, { custo: true });
+    // Combo Prismático & Ressonância Elemental (ao usar habilidades ofensivas do jogador)
+    if (ator.lado === 'jogador') {
+      if (estado.stats) estado.stats.habilidades += 1;
+      if (temDano) {
+        ator.atacouTurno = true;
+        const corHab = h.cor && h.cor !== 'neutra' ? h.cor : null;
+        if (corHab && ator.ultimaCor && ator.ultimaCor !== corHab && !ator.ressonanciaTurno) {
+          ator.ressonanciaTurno = true;
+          ator.combo = Math.min(5, (ator.combo || 0) + 2);
+          ator.energia += 1;
+          if (estado.stats) estado.stats.ressonancias += 1;
+          eventos.push({ tipo: 'ressonancia', alvo: atorId, cor: corHab, texto: '✦ Ressonância Prismática! +1 EN' });
+        } else {
+          ator.combo = Math.min(5, (ator.combo || 0) + 1);
+        }
+        if (corHab) ator.ultimaCor = corHab;
+        if (estado.stats && ator.combo > estado.stats.comboMax) estado.stats.comboMax = ator.combo;
+      }
+    }
     verificarFim(estado);
     return { eventos };
   }
@@ -2441,6 +2553,11 @@ const REGRAS = (() => {
   // Passa a vez. No começo do turno de cada um: efeitos acabam, venenos e fogo ferem, regeneração cura.
   function passarTurno(estado) {
     if (estado.fim) return { eventos: [] };
+    const anterior = estado.atores[estado.vez];
+    if (anterior && anterior.lado === 'jogador' && !anterior.atacouTurno && anterior.combo > 0) {
+      anterior.combo = Math.max(0, anterior.combo - 1);
+      if (anterior.combo === 0) anterior.ultimaCor = null;
+    }
     const proximo = estado.vez === 'jogador' ? 'monstro' : 'jogador';
     estado.vez = proximo;
     const eventos = [{ tipo: 'turno', vez: proximo }];
@@ -2458,6 +2575,7 @@ const REGRAS = (() => {
     const ator = estado.atores[proximo];
     ator.escudo = 0; ator.reflexo = 0; ator.gelarAtacante = 0; ator.invisivel = false; ator.pacto = 0;
     ator.teleportou = false; ator.primeiroGolpe = true; ator.correntezaUsada = false; ator.atacou = false;
+    ator.passosTurno = 0; ator.defendeuTurno = false; ator.guardaAtiva = false; ator.ressonanciaTurno = false; ator.atacouTurno = false;
     for (const k of Object.keys(ator.recargas)) if (--ator.recargas[k] <= 0) delete ator.recargas[k];
     ator.energia = Math.max(0, ator.energiaMax - ator.lentidao);
     ator.lentidao = 0;
@@ -2516,13 +2634,28 @@ const REGRAS = (() => {
     if (!ator || !h) return null;
     const res = {};
     const ef = ator.atrib.multEfeito || 1;
+    const perto = (h.alvo === 'inimigo' && h.alcance && h.alcance[1] <= 1) || (h.alvo === 'area' && !h.raioArea) || !!h.avancar || !!h.teleAdj;
     if (h.dano && h.dano[1] > 0 && alvo) {
-      const m = multDano(estado, { ...ator }, alvo, h);
-      const red = alvo.atrib.reducao || 0;
+      const m = multDano(estado, ator, alvo, h, false);
+      let red = alvo.atrib.reducao || 0;
+      if (alvo.guardaAtiva) red = Math.min(0.65, red + DEFESA.reducaoProx);
       res.dano = [Math.round(h.dano[0] * m * (1 - red)), Math.round(h.dano[1] * m * (1 - red))];
+      res.danoCrit = [Math.round(h.dano[0] * m * 1.5 * (1 - red)), Math.round(h.dano[1] * m * 1.5 * (1 - red))];
+      let chance = ator.atrib.critico || 0;
+      if (pas(ator, 'lamina_violeta') && ator.primeiroGolpe) chance += 0.25 * pas(ator, 'lamina_violeta');
+      if (!perto && pas(ator, 'olhoFalcao')) chance += 0.15;
+      if (ator.focoCrit) chance += ator.focoCrit;
+      const flanco = !!(ator.lado === 'jogador' && perto && (ator.passosTurno >= 2 || ator.teleportou));
+      if (flanco) chance += 0.12;
+      if (h.critico || (h.critSeTeleportou && ator.teleportou)) chance = 1;
+      res.critPct = Math.min(100, Math.round(chance * 100));
+      res.flanco = flanco;
       const el = fatorElemental(ator, alvo, h);
       res.deltaElem = Math.round(el.delta * 100);
       res.vantagem = el.delta >= 0.1 ? 'forte' : el.delta <= -0.1 ? 'fraco' : null;
+      const corHab = h.cor && h.cor !== 'neutra' ? h.cor : null;
+      res.ressonancia = !!(corHab && ator.ultimaCor && ator.ultimaCor !== corHab && !ator.ressonanciaTurno);
+      res.comboBonus = ator.combo > 1 ? Math.min(4, ator.combo - 1) * 6 : 0;
     }
     if (h.escudo) {
       const me = ef * forca(ator, h) * (ator.atrib.multEscudo || 1);
@@ -2533,6 +2666,18 @@ const REGRAS = (() => {
       res.cura = [Math.round(h.cura[0] * mc), Math.round(h.cura[1] * mc)];
     }
     return res;
+  }
+  function notaCombate(estado) {
+    const s = estado.stats || {};
+    const j = estado.atores.jogador;
+    const turnos = Math.max(1, estado.turno || 1);
+    const dpt = Math.round((s.danoCausado || 0) / turnos);
+    const vidaPct = j ? Math.round((j.vida / Math.max(1, j.vidaMax)) * 100) : 0;
+    let pontos = vidaPct * 0.6 + (s.comboMax || 0) * 6 + (s.ressonancias || 0) * 10 + (s.criticos || 0) * 4 + (s.runas || 0) * 6;
+    if (turnos <= 4) pontos += 18;
+    else if (turnos <= 7) pontos += 10;
+    const nota = estado.fim !== 'vitoria' ? 'D' : pontos >= 85 ? 'S' : pontos >= 62 ? 'A' : pontos >= 42 ? 'B' : 'C';
+    return { nota, turnos, dpt, vidaPct, ...s };
   }
   function zonaPerigo(estado) {
     const m = estado.atores.monstro, cfgM = MONSTROS[m.tipo], res = new Set();
@@ -2654,7 +2799,7 @@ const REGRAS = (() => {
 
   return {
     ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
-    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, comprar, vender, usarPocao,
+    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, usarPocao, usarDefesa,
     MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
@@ -2662,7 +2807,7 @@ const REGRAS = (() => {
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, redistribuir, atributos,
-    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade,
+    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
     OPOSTA, SUBCLASSES, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas,
     mover, usarHabilidade, passarTurno, turnoMonstro,
@@ -2694,6 +2839,7 @@ const ACOES = (() => {
       if (j.a === 'm') REGRAS.mover(e, 'jogador', { x: j.x, y: j.y });
       else if (j.a === 'h') REGRAS.usarHabilidade(e, 'jogador', j.id, { x: j.x, y: j.y }, rnd);
       else if (j.a === 'po') REGRAS.usarPocao(e, 'jogador');
+      else if (j.a === 'd') REGRAS.usarDefesa(e, 'jogador');
       else if (j.a === 'p') {
         if (e.vez !== 'jogador') continue;
         REGRAS.passarTurno(e);
