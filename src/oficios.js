@@ -25,34 +25,34 @@ Object.assign(CenaMundo.prototype, {
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
         this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
-        this.add.text(p.x, p.y - 44, 'Ferreiro · Metal e Lâminas', {
+        this.add.text(p.x, p.y - 46, 'Ferreiro · Metal e Lâminas', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
-        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+        }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ESCULTOR) {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'escultor', 'anil', 'SE', { sexo: 'm', pele: '#c79772', cabelo: { estilo: 'curto', cor: '#6b4a32' } })
           .setDepth(prof(x, y) + 0.5);
         this.escultor = { x, y, sprite };
-        this.add.text(p.x, p.y - 100, 'Escultor Gael · Madeira e Joias', {
+        this.add.text(p.x, p.y - 108, 'Escultor Gael · Madeira e Joias', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
-        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+        }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ARTESA) {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'artesa', 'violeta', 'SW', { sexo: 'f', pele: '#d9b08c', cabelo: { estilo: 'longo', cor: '#7d3a58' } })
           .setDepth(prof(x, y) + 0.5);
         this.artesa = { x, y, sprite };
-        this.add.text(p.x, p.y - 100, 'Artesã Lira · Couro e Tecido', {
+        this.add.text(p.x, p.y - 108, 'Artesã Lira · Couro e Tecido', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
-        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+        }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.VENDEDOR) {
         // Mercadora Ilsa: mesmo boneco dos personagens, olhando para quem chega do centro
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'vendedor', 'aureo', 'SE', { sexo: 'f', pele: '#cf9f78', cabelo: { estilo: 'coque', cor: '#bdb8b0' } })
           .setDepth(prof(x, y) + 0.5);
         this.vendedor = { x, y, sprite };
-        this.add.text(p.x, p.y - 100, 'Mercadora Ilsa · Poções', {
+        this.add.text(p.x, p.y - 108, 'Mercadora Ilsa · Poções', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
-        }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+        }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
     }
   },

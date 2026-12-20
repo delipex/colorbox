@@ -226,8 +226,8 @@ function gerarCampo(cfg) {
     mapa[y][x] = T.VEIO;
     veios++;
   }
-  // Área inicial livre (praça central mais ampla)
-  const raioPraca = cfg.bigorna ? 4.3 : 2.8;
+  // Área inicial livre (praça central ampla o bastante para nenhuma árvore cobrir NPCs)
+  const raioPraca = cfg.bigorna ? 5.8 : 3.2;
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (!longeDoInicio(x, y, raioPraca)) mapa[y][x] = T.CHAO;
   if (cfg.bigorna) {
     mapa[centro - 3][centro + 3] = T.BIGORNA;
@@ -303,14 +303,19 @@ function gerarCidade(cfg) {
     if (mapa[y][x] !== T.CHAO || dist(x, y) < 14) continue;
     mapa[y][x] = T.VEIO; veios++;
   }
-  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (dist(x, y) < 3.2) mapa[y][x] = T.CHAO;
+  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (dist(x, y) < 3.9) mapa[y][x] = T.CHAO;
   if (cfg.bigorna) {
     mapa[c - 2][c + 2] = T.BIGORNA;
     mapa[c - 2][c - 2] = T.ESCULTOR;
     mapa[c + 2][c + 2] = T.ARTESA;
   }
-  // templo no fim da avenida, ao norte da praça
-  if (cfg.templo) { mapa[c - 6][c] = T.CASA; mapa[c - 6][c - 1] = T.CASA; mapa[c - 6][c + 1] = T.CASA; }
+  // templo no fim da avenida, ao norte da praça (com margem livre para casas vizinhas não sobreporem o templo)
+  if (cfg.templo) {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (dentroDoMapa(c + dx, c - 6 + dy) && mapa[c - 6 + dy][c + dx] === T.CASA) mapa[c - 6 + dy][c + dx] = T.CHAO;
+    }
+    mapa[c - 6][c] = T.CASA; mapa[c - 6][c - 1] = T.CASA; mapa[c - 6][c + 1] = T.CASA;
+  }
   return mapa;
 }
 // posição do templo (o desenho usa a do meio)
@@ -463,11 +468,12 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);
+  const minLonge = cfg.bigorna ? Math.max(cfg.monstros.longe || 6, 8) : (cfg.monstros.longe || 6);
   let tentativas = 0;
   while (lista.length < cfg.monstros.qtd && tentativas++ < 6000) {
     const x = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     const y = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
-    if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < (cfg.monstros.longe || 6)) continue;
+    if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < minLonge) continue;
     if (lista.some((m) => hexDist(m, { x, y }) < 5)) continue;
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });

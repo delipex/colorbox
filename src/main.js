@@ -52,8 +52,8 @@ function telaParaIso(wx, wy) {
   return melhor;
 }
 
-// Ordem de desenho: quem está mais abaixo na tela fica na frente
-function prof(x, y) { return y; }
+// Ordem de desenho: quem está mais abaixo na tela fica na frente (com desempate estável por coluna)
+function prof(x, y) { return y * 10 + (x & 1) * 0.01; }
 
 // Pontos do hexágono com centro (cx, cy); "m" encolhe as bordas
 function pontosHex(cx, cy, m = 0) {
@@ -277,50 +277,53 @@ class CenaMundo extends Phaser.Scene {
   desenharMapa() {
     const rnd = mulberry32(777);
     this.arvores = [];
-    // O chão é dividido em blocos (2x2) para nunca passar de 4096 px por textura em nenhum celular/GPU.
+    // O chão é dividido em blocos de no máximo 2048x2048 px e desenhado UM bloco por vez
+    // (abrir beginDraw em vários RenderTextures ao mesmo tempo descarta o batch WebGL dos demais blocos).
     const minX = -TILE_W / 2, minY = -TILE_H / 2;
     const totalW = MAP_SIZE * TILE_W + TILE_W / 2, totalH = (MAP_SIZE - 1) * LINHA_H + TILE_H;
-    const colsRT = totalW > 3800 ? 2 : 1, linsRT = totalH > 3800 ? 2 : 1;
+    const MAX_RT = 2048;
+    const colsRT = Math.ceil(totalW / MAX_RT), linsRT = Math.ceil(totalH / MAX_RT);
     const cw = Math.ceil(totalW / colsRT), ch = Math.ceil(totalH / linsRT);
     const corFundo = { campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0x1e5078, vesp: 0x3e3a48, prisma: 0x454860 }[this.tema] || 0x6f7468;
-    const blocosChao = [];
-    for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
-      const bx = minX + cx * cw, by = minY + ly * ch;
-      const w = Math.min(cw, totalW - cx * cw), h = Math.min(ch, totalH - ly * ch);
-      const rt = this.add.renderTexture(bx, by, w, h).setOrigin(0, 0).setDepth(-10000);
-      rt.fill(corFundo);
-      rt.beginDraw();
-      blocosChao.push({ rt, bx, by, w, h });
-    }
-    const desenharNoChao = (tex, wx, wy, tw, th) => {
-      for (const b of blocosChao) {
-        if (wx + tw < b.bx || wy + th < b.by || wx > b.bx + b.w || wy > b.by + b.h) continue;
-        b.rt.batchDraw(tex, wx - b.bx, wy - b.by);
-      }
-    };
     // peças de cada cidade (o resto do mundo usa as normais)
     const ARTE_TEMA = ARTE_TEMAS[this.tema];
     const cfgZona = ZONAS[this.zona] || ZONAS[ZONA_INICIAL];
-    const templo = ARTE_TEMA && ARTE_TEMA.templo ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
+    const ehCidade = !!cfgZona.cidade;
+    const templo = ehCidade && ARTE_TEMA && ARTE_TEMA.templo ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
     const centroMapa = Math.floor(MAP_SIZE / 2);
-    const rua = (x, y) => ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
+    const rua = (x, y) => ehCidade && ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
     // manchas de terra no campo e na margem (ruído grosso, sempre igual)
     const terra = (x, y) => { const h = Math.sin(Math.floor(x / 3) * 12.9898 + Math.floor(y / 3) * 78.233) * 43758.5453; return h - Math.floor(h) < 0.13; };
+    // em dungeons, ignora paredes maciças muito distantes de qualquer sala (evita milhares de sprites fora da tela)
+    let paredeVisivel = null;
+    if (cfgZona.dungeon) {
+      paredeVisivel = Array.from({ length: MAP_SIZE }, () => new Uint8Array(MAP_SIZE));
+      const R = 10;
+      for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+        if (this.mapa[y][x] === T.PEDRA) continue;
+        const y0 = Math.max(0, y - R), y1 = Math.min(MAP_SIZE - 1, y + R);
+        const x0 = Math.max(0, x - R), x1 = Math.min(MAP_SIZE - 1, x + R);
+        for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) paredeVisivel[yy][xx] = 1;
+      }
+    }
+    const tilesChao = [];
     const gramas = [];
     for (let y = 0; y < MAP_SIZE; y++) {
       for (let x = 0; x < MAP_SIZE; x++) {
         const tipo = this.mapa[y][x];
         const p = isoParaTela(x, y);
         const variante = (x * 7 + y * 13) % 3;
-        const emEstrada = !ARTE_TEMA && estradaDoCampo(x, y, cfgZona);
+        const emEstrada = !ehCidade && !cfgZona.dungeon && estradaDoCampo(x, y, cfgZona);
         let tema = tipo === T.AGUA ? 'agua' : (emEstrada || (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y))) ? 'terra' : this.tema;
-        if (ARTE_TEMA) tema = tipo === T.AGUA ? ARTE_TEMA.agua : rua(x, y) ? ARTE_TEMA.rua : ARTE_TEMA.chao;
+        if (ARTE_TEMA) tema = tipo === T.AGUA ? ARTE_TEMA.agua : (rua(x, y) || emEstrada) ? ARTE_TEMA.rua : ARTE_TEMA.chao;
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
-        desenharNoChao(textura, p.x - TILE_W / 2, p.y - TILE_H / 2, TILE_W, TILE_H);
+        tilesChao.push({ tex: textura, wx: p.x - TILE_W / 2, wy: p.y - TILE_H / 2 });
         const sorte = rnd();
         if (tipo === T.PEDRA && cfgZona.dungeon) {
+          if (paredeVisivel && !paredeVisivel[y][x]) continue;
           const texP = { brasa: 'parede_brasa', mar: 'parede_mar', sol: 'parede_sol', vesp: 'parede_vesp' }[this.tema] || 'parede';
-          this.add.image(p.x, p.y + TILE_H / 2 + 34, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
+          // base do bloco 3D encaixada exatamente na ponta inferior do hexágono (sobe 34px sem invadir a casa de baixo)
+          this.add.image(p.x, p.y + TILE_H / 2, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
         } else if (tipo === T.SAIDA) {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
           const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
@@ -345,18 +348,36 @@ class CenaMundo extends Phaser.Scene {
           this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(sorte < 0.25);
         } else if (tipo === T.ARVORE) {
           const n = ARTE_TEMA ? ARTE_TEMA.arvore[0] : sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
-          const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 8), p.y + 4, 'c_' + n + this.sufixo)
+          const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + this.sufixo)
             .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && !emEstrada && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
-          gramas.push([p.x + (rnd() - 0.5) * 30, p.y + (rnd() - 0.5) * 12]);
+          gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10]);
         }
       }
     }
-    // Grama por cima do chão, na mesma imagem
+    // Renderiza cada bloco do chão isoladamente (beginDraw → tiles + tufos → endDraw) para nunca falhar em WebGL
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
-    for (const [gx, gy] of gramas) desenharNoChao('c_' + tufo + this.sufixo, Math.round(gx - og.w * og.ox), Math.round(gy - og.h * og.oy), og.w, og.h);
-    for (const b of blocosChao) b.rt.endDraw();
+    const texTufo = 'c_' + tufo + this.sufixo;
+    const tufosPos = gramas.map(([gx, gy]) => ({ wx: Math.round(gx - og.w * og.ox), wy: Math.round(gy - og.h * og.oy) }));
+    for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
+      const bx = minX + cx * cw, by = minY + ly * ch;
+      const w = Math.min(cw, totalW - cx * cw), h = Math.min(ch, totalH - ly * ch);
+      const rt = this.add.renderTexture(bx, by, w, h).setOrigin(0, 0).setDepth(-10000);
+      rt.fill(corFundo);
+      rt.beginDraw();
+      for (let i = 0; i < tilesChao.length; i++) {
+        const t = tilesChao[i];
+        if (t.wx + TILE_W <= bx || t.wy + TILE_H <= by || t.wx >= bx + w || t.wy >= by + h) continue;
+        rt.batchDraw(t.tex, t.wx - bx, t.wy - by);
+      }
+      for (let i = 0; i < tufosPos.length; i++) {
+        const g = tufosPos[i];
+        if (g.wx + og.w <= bx || g.wy + og.h <= by || g.wx >= bx + w || g.wy >= by + h) continue;
+        rt.batchDraw(texTufo, g.wx - bx, g.wy - by);
+      }
+      rt.endDraw();
+    }
 
     // Margens bem definidas entre terra e água/mar/lava/pântano (para nunca confundir mar com chão)
     const gMargem = this.add.graphics().setDepth(-9900);
@@ -381,7 +402,7 @@ class CenaMundo extends Phaser.Scene {
       }
     }
 
-    // Placas de direção perto da praça central indicando as regiões vizinhas
+    // Placas de direção perto da praça central: busca uma casa livre sem árvore/casa na frente ou atrás
     const dPlaca = cfgZona.cidade ? 14 : 6;
     const PLACAS = {
       norte: { dx: 2, dy: -dPlaca, seta: '↑' },
@@ -389,16 +410,32 @@ class CenaMundo extends Phaser.Scene {
       leste: { dx: dPlaca, dy: -2, seta: '→' },
       oeste: { dx: -dPlaca, dy: 2, seta: '←' },
     };
+    const usadasPlacas = new Set();
+    const temAlto = (x, y) => dentroDoMapa(x, y) && (this.mapa[y][x] === T.ARVORE || this.mapa[y][x] === T.CASA || this.mapa[y][x] === T.PEDRA);
+    const acharCasaPlaca = (bx, by) => {
+      let melhor = null, melhorNota = Infinity;
+      for (let r = 0; r <= 4; r++) {
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          const x = bx + dx, y = by + dy;
+          if (!dentroDoMapa(x, y) || this.mapa[y][x] !== T.CHAO || usadasPlacas.has(x + ',' + y)) continue;
+          const nota = Math.hypot(dx, dy) + (temAlto(x, y + 1) ? 12 : 0) + (temAlto(x, y - 1) ? 6 : 0) + (temAlto(x - 1, y) || temAlto(x + 1, y) ? 2 : 0);
+          if (nota < melhorNota) { melhorNota = nota; melhor = { x, y }; }
+        }
+        if (melhor && melhorNota < 3) break;
+      }
+      return melhor;
+    };
     for (const s of cfgZona.saidas || []) {
       const o = PLACAS[s.lado];
       if (!o) continue;
-      const sx = centroMapa + o.dx, sy = centroMapa + o.dy;
-      if (!dentroDoMapa(sx, sy)) continue;
-      const pp = isoParaTela(sx, sy);
+      const posPlaca = acharCasaPlaca(centroMapa + o.dx, centroMapa + o.dy);
+      if (!posPlaca) continue;
+      usadasPlacas.add(posPlaca.x + ',' + posPlaca.y);
+      const pp = isoParaTela(posPlaca.x, posPlaca.y);
       const dest = ZONAS[s.para] || {};
       const corTxt = dest.cidade ? { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff' }[dest.cidade] : '#efe4cc';
-      this.add.image(pp.x, pp.y + 4, 'placa').setOrigin(0.5, 0.92).setDepth(prof(sx, sy));
-      this.add.text(pp.x, pp.y - 32, `${o.seta} ${dest.nome || s.para}`, {
+      this.add.image(pp.x, pp.y + 4, 'placa').setOrigin(0.5, 0.92).setDepth(prof(posPlaca.x, posPlaca.y) + 0.1);
+      this.add.text(pp.x, pp.y - 34, `${o.seta} ${dest.nome || s.para}`, {
         fontFamily: '"Jersey 15", monospace', fontSize: '15px', color: corTxt, stroke: '#120c06', strokeThickness: 3,
       }).setOrigin(0.5, 1).setDepth(48500).setResolution(2);
     }

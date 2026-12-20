@@ -9,8 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Jersey+15&display=swap" rel="stylesheet">
   <style>
     html, body { margin: 0; height: 100%; background: #1c1c1f; overflow: hidden; font-family: system-ui, sans-serif; color: #e6e6e6; }
-    #jogo { width: 100%; height: 100%; touch-action: none; }
-    #tela { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1c1c1f; z-index: 10; padding: 16px; box-sizing: border-box; }
+    #jogo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; overflow: hidden; }
+    #tela { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1c1c1f; z-index: 50; padding: 16px; box-sizing: border-box; }
     .caixa { background: #26262a; border: 1px solid #3a3a40; border-radius: 12px; padding: 24px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
     .caixa h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
     .caixa label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #b0b0b6; }
@@ -31,7 +31,7 @@
     .classe-atirador .bolinha { background: #3f9a5a; }
     .classe-tecelao .bolinha { background: #8a4fb0; }
     /* Combate */
-    #ui-combate { position: fixed; inset: 0; pointer-events: none; z-index: 6; display: flex; flex-direction: column; justify-content: space-between; }
+    #ui-combate { position: fixed; inset: 0; pointer-events: none; z-index: 25; display: flex; flex-direction: column; justify-content: space-between; }
     #ui-combate .topo { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: linear-gradient(#111114ee, #11111400); }
     #ui-combate .lado { flex: 1; display: flex; flex-direction: column; gap: 4px; max-width: 260px; }
     #ui-combate .lado.direita { align-items: flex-end; margin-left: auto; }
@@ -64,11 +64,9 @@
     .fim-combate h2 { margin: 0 0 6px; }
     .fim-combate p { color: #b0b0b6; font-size: 14px; }
     .fim-combate button { border: 0; border-radius: 8px; padding: 10px 18px; background: #b8323a; color: #fff; font-size: 15px; cursor: pointer; }
-    #botoes { display: none; position: fixed; top: 10px; right: 10px; z-index: 5; gap: 6px; }
-    #botoes button { background: #26262a; color: #ddd; border: 1px solid #44444a; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
     #sair { display: none; }
     /* Tela de personagem */
-    .painel-lateral { position: fixed; top: 50px; right: 10px; z-index: 7; width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; background: #222226f5; border: 1px solid #44444a; border-radius: 12px; padding: 16px; box-sizing: border-box; font-size: 13px; }
+    .painel-lateral { position: fixed; top: 50px; right: 10px; z-index: 35; width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; background: #222226f5; border: 1px solid #44444a; border-radius: 12px; padding: 16px; box-sizing: border-box; font-size: 13px; }
     .painel-lateral .cabeca { display: flex; justify-content: space-between; align-items: flex-start; }
     .painel-lateral h2 { margin: 0; font-size: 18px; }
     .painel-lateral h3 { margin: 16px 0 6px; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; }
@@ -154,7 +152,7 @@
     :root { --ouro: #c8a35a; --ouro-claro: #ead39a; --ouro-esc: #7a5f2e; --painel: #221d18; --painel2: #2c251e; --texto: #efe4cc; --suave: #b3a68e;
       --seguro-e: max(6px, env(safe-area-inset-left)); --seguro-d: max(6px, env(safe-area-inset-right)); --seguro-c: max(6px, env(safe-area-inset-top)); --seguro-b: max(6px, env(safe-area-inset-bottom));
       --slot: clamp(38px, calc((100vw - 34px) / 8.3), 50px); --btn: 42px; --barra-h: calc(var(--slot) + 18px); }
-    #botoes.hud { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); }
+    #botoes.hud { display: none; position: fixed; inset: 0; z-index: 20; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); }
     .hud > * { pointer-events: auto; }
     /* moldura de 9 partes (arte/ui/moldura.png): borda de ouro, madeira escura por dentro */
     .moldura { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b16) 6 fill / 12px / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 4px 6px #000a); }
@@ -237,62 +235,64 @@
       :root { --slot: 52px; --btn: 46px; }
       .hud-retrato { width: 300px; }
       .hud-retrato .moldura-rosto { width: 68px; height: 68px; } .hud-retrato .rosto { width: 64px; height: 64px; background-size: 206px 312px; background-position: -71px -86px; }
+      .hud-missao { top: calc(var(--seguro-c) + 116px); }
       .linha-nome b { font-size: 24px; }
       .barra { height: 13px; } .barra span { font-size: 13px; line-height: 13px; }
       #hud-minimapa { width: 128px; height: 128px; }
       .hud-mapa .zona b { font-size: 17px; }
-      .hud-menu { flex-direction: row; bottom: var(--seguro-b); }
-      .hud-menu button { width: auto; min-width: var(--btn); padding: 0 6px; }
-      .hud-menu button span { display: none; }
+      .hud-menu { flex-direction: row; bottom: var(--seguro-b); gap: 4px; }
+      .hud-menu button { width: 48px; height: 48px; padding: 0; flex-direction: column; gap: 1px; }
+      .hud-menu button svg { width: 18px; height: 18px; }
+      .hud-menu button span { display: block; font-size: 11px; line-height: 1; letter-spacing: 0; }
       .hud-aviso { bottom: calc(var(--seguro-b) + var(--barra-h) + 12px); }
     }
-    /* computador largo: chat sempre aberto à esquerda */
-    @media (min-width: 1180px) and (min-height: 501px) {
-      .hud-chat { display: flex; bottom: var(--seguro-b); width: 320px; }
-      .hud-chat .mensagens { max-height: 140px; }
+    /* computador largo: chat sempre aberto à esquerda e menu compacto à direita (sem colidir com a barra central) */
+    @media (min-width: 1220px) and (min-height: 501px) {
+      .hud-chat { display: flex; bottom: var(--seguro-b); width: min(310px, calc(50vw - 220px)); }
+      .hud-chat .mensagens { max-height: 135px; }
       .hud-chat input { font-size: 13px; }
       #btn-chat.so-celular { display: none; }
     }
-    @media (min-width: 1400px) and (min-height: 501px) { .hud-menu button span { display: inline; } }
-    /* entre tablet e computador largo: menu só com ícones para caber ao lado da barra */
-    @media (min-width: 760px) and (max-width: 1179px) and (min-height: 501px) {
-      .hud-menu { flex-direction: column; bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); }
+    /* entre tablet e computador largo: menu em coluna à direita para nunca encostar na barra central */
+    @media (min-width: 760px) and (max-width: 1219px) and (min-height: 501px) {
+      .hud-menu { flex-direction: column; bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); gap: 5px; }
+      .hud-menu button { width: var(--btn); height: var(--btn); flex-direction: row; }
       .hud-menu button span { display: none; }
     }
 
     /* ---------- Mapa grande ---------- */
-    #mapa-grande { position: fixed; inset: 0; z-index: 8; background: #0a0806d0; display: flex; align-items: center; justify-content: center; padding: var(--seguro-c) var(--seguro-d) var(--seguro-b) var(--seguro-e); box-sizing: border-box; }
-    #mapa-grande .janela { max-width: min(980px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 10px; }
-    #mapa-grande .cabeca { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+    #mapa-grande { position: fixed; inset: 0; z-index: 30; background: #0a0806d0; display: flex; align-items: center; justify-content: center; padding: var(--seguro-c) var(--seguro-d) var(--seguro-b) var(--seguro-e); box-sizing: border-box; }
+    #mapa-grande .janela { width: min(1020px, 100%); max-height: 100%; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+    #mapa-grande .cabeca { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     #mapa-grande h2 { margin: 0; font: 400 26px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 2px 0 #000; }
     #mapa-grande .fechar { background: none; border: 0; color: var(--ouro-claro); font: 400 28px/1 'Jersey 15', monospace; cursor: pointer; padding: 0 6px; }
-    #mapa-grande canvas.regiao { width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; display: block; box-shadow: 0 0 0 2px #120c06, 0 0 0 4px #7a5f2e; }
-    #mapa-grande .lado { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
-    #mapa-grande .lado h3 { margin: 0 0 4px; font: 400 18px/1 'Jersey 15', monospace; color: var(--ouro-claro); }
-    #mapa-grande .mundo { position: relative; height: 150px; }
-    #mapa-grande .mundo .reg { position: absolute; transform: translate(-50%, -50%); padding: 4px 6px; font: 400 14px/1 'Jersey 15', monospace; background: #2a231c; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #4e3a1c; color: var(--suave); white-space: nowrap; }
-    #mapa-grande .mundo .reg.aqui { background: #c99a32; color: #1a1208; }
+    #mapa-grande canvas.regiao { width: 100%; max-height: calc(100vh - 150px); height: auto; object-fit: contain; image-rendering: pixelated; cursor: crosshair; display: block; box-shadow: 0 0 0 2px #120c06, 0 0 0 4px #7a5f2e; }
+    #mapa-grande .lado { display: flex; flex-direction: column; gap: 10px; font-size: 13px; min-width: 0; }
+    #mapa-grande .lado h3 { margin: 0 0 5px; font: 400 18px/1 'Jersey 15', monospace; color: var(--ouro-claro); }
+    #mapa-grande .mundo { position: relative; height: 268px; background: #16120d; box-shadow: inset 0 0 0 1px #4a3920; overflow: hidden; }
+    #mapa-grande .mundo .reg { position: absolute; transform: translate(-50%, -50%); padding: 2px 5px; font: 400 12px/1.1 'Jersey 15', monospace; background: #2a231c; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #4e3a1c; color: var(--suave); white-space: nowrap; cursor: default; }
+    #mapa-grande .mundo .reg.aqui { background: #c99a32; color: #1a1208; z-index: 2; }
     #mapa-grande .mundo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     #mapa-grande .legenda { display: grid; grid-template-columns: 14px 1fr; gap: 4px 6px; align-items: center; color: var(--suave); }
     #mapa-grande .legenda i { width: 10px; height: 10px; display: block; box-shadow: 0 0 0 1px #120c06; }
-    #mapa-grande .nota { color: var(--suave); font-size: 12px; margin: 0; }
-    @media (max-width: 700px), (max-height: 500px) {
+    #mapa-grande .nota { color: var(--suave); font-size: 12px; margin: 6px 0 0; }
+    @media (max-width: 780px), (max-height: 500px) {
       #mapa-grande .janela { grid-template-columns: 1fr; }
       #mapa-grande .lado { display: flex; }
-      #mapa-grande .mundo { height: 130px; }
-      #mapa-grande .mundo .reg { font-size: 12px; padding: 3px 4px; }
+      #mapa-grande .mundo { height: 220px; }
+      #mapa-grande .mundo .reg { font-size: 11px; padding: 2px 4px; }
       #mapa-grande .legenda { grid-template-columns: 14px 1fr 14px 1fr; }
     }
     @media (max-height: 500px) and (orientation: landscape) {
-      #mapa-grande .janela { grid-template-columns: minmax(0, 1fr) 190px; }
+      #mapa-grande .janela { grid-template-columns: minmax(0, 1fr) 230px; }
       #mapa-grande canvas.regiao { max-height: calc(100vh - 80px); width: auto; max-width: 100%; }
       #mapa-grande .lado { display: flex; }
-      #mapa-grande .mundo { height: 110px; }
+      #mapa-grande .mundo { height: 185px; }
     }
 
     /* painéis laterais (personagem, ferraria, loja): no celular viram folha que ocupa a tela */
     .painel-lateral { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b16) 6 fill / 12px stretch; image-rendering: pixelated; background: none !important; box-shadow: none !important; border-radius: 0 !important;
-      top: var(--seguro-c) !important; right: var(--seguro-d) !important; max-height: calc(100vh - var(--seguro-c) - var(--seguro-b)) !important; box-sizing: border-box; z-index: 9 !important; }
+      top: var(--seguro-c) !important; right: var(--seguro-d) !important; max-height: calc(100vh - var(--seguro-c) - var(--seguro-b)) !important; box-sizing: border-box; z-index: 35 !important; }
     @media (max-width: 600px) { .painel-lateral { left: var(--seguro-e) !important; right: var(--seguro-d) !important; width: auto !important; } }
 
     /* ---------- Logo, fundo e lobby ---------- */
@@ -648,10 +648,13 @@
     .mis-rec { color: #d8c39a !important; font-size: 11px; }
 
     .hud-missao {
-      position: absolute; left: var(--seguro-e); top: calc(var(--seguro-c) + 102px);
+      position: absolute; left: var(--seguro-e); top: calc(var(--seguro-c) + 96px);
       display: flex; flex-direction: column; gap: 1px; max-width: 220px; padding: 5px 9px;
       background: #1d1712e8; border: 0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628;
       color: var(--texto); text-align: left; cursor: pointer;
+    }
+    @media (min-width: 760px) and (min-height: 501px) {
+      .hud-missao { top: calc(var(--seguro-c) + 116px); }
     }
     .hud-missao b { font: 400 15px/1.05 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 1px 0 #000; }
     .hud-missao small { font-size: 11px; color: var(--suave); }
@@ -679,7 +682,7 @@
     .rank-info b { font-size: 13px; color: #efe4cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rank-val { font: 400 19px/1 'Jersey 15', monospace; color: #ffe7a8; }
 
-    #modal-prologo { position: fixed; inset: 0; z-index: 12; background: #0a0806d8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+    #modal-prologo { position: fixed; inset: 0; z-index: 40; background: #0a0806d8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
     .prologo-caixa { max-width: 460px; width: 100%; padding: 12px 16px; box-sizing: border-box; text-align: center; }
     .prologo-caixa h2 { margin: 2px 0 10px; font: 400 34px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 3px 0 #120c06; }
     .prologo-caixa p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: #e2d6bc; text-align: left; }
@@ -775,7 +778,7 @@
       <button id="btn-habilidades" title="Skills e Subclasses (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Skills</span></button>
       <button id="btn-bolsa" title="Bolsa e Equipamentos (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 3H8z" opacity=".7"/><path d="M5 8h14l-1.5 12h-11z"/><rect x="10" y="11" width="4" height="3" rx=".6" fill="#1b1814"/></svg><span>Bolsa</span></button>
       <button id="btn-historia" title="Missões e História (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>Missões</span></button>
-      <button id="btn-ranking" title="Ranking (Hall dos Portadores)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 7.3 14H7a4 4 0 0 1-4-4V7h3V4zm-1 5v1a2 2 0 0 0 2 2V9H5zm14 0h-2v3a2 2 0 0 0 2-2V9z"/></svg><span>Ranking</span></button>
+      <button id="btn-ranking" title="Ranking (Hall dos Portadores)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 7.3 14H7a4 4 0 0 1-4-4V7h3V4zm-1 5v1a2 2 0 0 0 2 2V9H5zm14 0h-2v3a2 2 0 0 0 2-2V9z"/></svg><span>Rank</span></button>
       <button id="btn-mapa" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" opacity=".55"/><path d="M9 3v16l6 2V5z"/></svg><span>Mapa</span></button>
       <button id="btn-chat" class="so-celular" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
       <button id="sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9v18H6z"/><circle cx="12.5" cy="12" r="1.2" fill="#1b1814"/><path d="M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Sair</span></button>
@@ -785,20 +788,20 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b25"></script>
+  <script src="src/mapa.js?v=b27"></script>
   <script src="src/regras.js?v=b25"></script>
   <script src="src/boneco.js?v=b25"></script>
   <script src="src/visual.js?v=b25"></script>
   <script src="src/acoes.js?v=b25"></script>
   <script src="src/servidor.js?v=b25"></script>
   <script src="src/historia.js?v=b25"></script>
-  <script src="src/hud.js?v=b26"></script>
+  <script src="src/hud.js?v=b27"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b26"></script>
+  <script src="src/main.js?v=b27"></script>
   <script src="src/combate.js?v=b25"></script>
   <script src="src/personagem.js?v=b26"></script>
-  <script src="src/oficios.js?v=b26"></script>
+  <script src="src/oficios.js?v=b27"></script>
   <script src="src/rede.js?v=b25"></script>
   <script src="src/conta.js?v=b25"></script>
 </body>

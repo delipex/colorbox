@@ -160,12 +160,20 @@ const HUD = (() => {
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
   const POS_MUNDO = {
-    serra_prisma: [40, 8], nucleo_cinzento: [78, 8],
-    solaria: [40, 26], cidadela_sol: [14, 24],
-    fornalha: [12, 42], brasaforte: [12, 58],
-    clareira: [40, 54], bosque: [66, 54], cripta: [78, 34],
-    vesperia: [86, 68], abismo_vesp: [86, 86],
-    margem: [40, 74], marefunda: [40, 92], santuario: [14, 92],
+    serra_prisma: [30, 8], nucleo_cinzento: [76, 8],
+    cidadela_sol: [22, 24], solaria: [58, 24],
+    fornalha: [20, 40], cripta: [80, 40],
+    brasaforte: [18, 56], clareira: [50, 56], bosque: [82, 56],
+    margem: [46, 73], vesperia: [82, 73],
+    santuario: [20, 90], marefunda: [52, 90], abismo_vesp: [82, 90],
+  };
+  const NOME_MUNDO = {
+    serra_prisma: 'Serra Prisma', nucleo_cinzento: 'Núcleo',
+    cidadela_sol: 'Cidadela', solaria: 'Solária',
+    fornalha: 'Fornalha', cripta: 'Cripta',
+    brasaforte: 'Brasaforte', clareira: 'Clareira', bosque: 'Bosque',
+    margem: 'Margem Anil', vesperia: 'Vespéria',
+    santuario: 'Santuário', marefunda: 'Maré Funda', abismo_vesp: 'Fenda',
   };
   const LIGACOES = [
     ['serra_prisma', 'nucleo_cinzento'], ['solaria', 'serra_prisma'], ['solaria', 'cidadela_sol'],
@@ -187,7 +195,7 @@ const HUD = (() => {
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
-          ${zonas.map((z) => { const corZ = ZONAS[z].cidade || ZONAS[z].corDungeon; return `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${corZ ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[corZ].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`; }).join('')}</div></div>
+          ${zonas.map((z) => { const Z = ZONAS[z]; const corZ = Z.cidade || Z.corDungeon; const dica = `${Z.nome}${Z.faixa ? ` (Nv ${Z.faixa[0]}–${Z.faixa[1]})` : ''}`; return `<span class="reg ${z === c.zona ? 'aqui' : ''}" title="${escapar(dica)}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${corZ ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[corZ].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(NOME_MUNDO[z] || Z.nome)}${Z.dungeon ? ' ☠' : ''}</span>`; }).join('')}</div></div>
         <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
           <p class="nota">Toque num lugar ou oficina do mapa para ir até lá.</p></div>
       </div></div>`;
