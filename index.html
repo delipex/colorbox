@@ -443,6 +443,15 @@
     #ui-combate .ver-perigo { pointer-events: auto; margin-top: 4px; border: 5px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 5px stretch; image-rendering: pixelated;
       background: none; color: #ffb0a0; font: 400 15px/1 'Jersey 15', monospace; padding: 2px 6px; cursor: pointer; }
     #ui-combate .ver-perigo.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #fff0e0; }
+    #ui-combate .btn-fugir { pointer-events: auto; margin-top: 2px; border: 5px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 5px stretch; image-rendering: pixelated;
+      background: none; color: #c8b896; font: 400 14px/1 'Jersey 15', monospace; padding: 1px 8px; cursor: pointer; }
+    #ui-combate .btn-fugir.confirmar { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #ff9a8a; }
+    #ui-combate .btn-fugir:disabled { opacity: .35; cursor: default; }
+    #ui-combate .meta-monstro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 2px; }
+    #ui-combate .tag-elem, #ui-combate .tag-intent { font: 400 13px/1 'Jersey 15', monospace; padding: 2px 6px; background: #1a1410e6; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628; color: #dfd4be; letter-spacing: .02em; }
+    #ui-combate .tag-elem.forte { color: #8fe89a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #4f9e5a; }
+    #ui-combate .tag-elem.fraco { color: #ff9a8a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #9a3a30; }
+    #ui-combate .tag-intent.pronto { color: #ffe08a; background: #3b2410f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; animation: pulsar 1.4s infinite; }
 
     /* ---------- Estética pixel-RPG unificada para painéis laterais (bolsa, oficinas, personagem, loja) ---------- */
     .painel-lateral { color: var(--texto); }
@@ -707,21 +716,21 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b22"></script>
-  <script src="src/regras.js?v=b22"></script>
-  <script src="src/boneco.js?v=b22"></script>
-  <script src="src/visual.js?v=b22"></script>
-  <script src="src/acoes.js?v=b22"></script>
-  <script src="src/servidor.js?v=b22"></script>
-  <script src="src/historia.js?v=b22"></script>
-  <script src="src/hud.js?v=b22"></script>
-  <script src="src/monstros-arte.js?v=b22"></script>
-  <script src="src/cenario-arte.js?v=b22"></script>
-  <script src="src/main.js?v=b22"></script>
-  <script src="src/combate.js?v=b22"></script>
-  <script src="src/personagem.js?v=b22"></script>
-  <script src="src/oficios.js?v=b22"></script>
-  <script src="src/rede.js?v=b22"></script>
-  <script src="src/conta.js?v=b22"></script>
+  <script src="src/mapa.js?v=b23"></script>
+  <script src="src/regras.js?v=b23"></script>
+  <script src="src/boneco.js?v=b23"></script>
+  <script src="src/visual.js?v=b23"></script>
+  <script src="src/acoes.js?v=b23"></script>
+  <script src="src/servidor.js?v=b23"></script>
+  <script src="src/historia.js?v=b23"></script>
+  <script src="src/hud.js?v=b23"></script>
+  <script src="src/monstros-arte.js?v=b23"></script>
+  <script src="src/cenario-arte.js?v=b23"></script>
+  <script src="src/main.js?v=b23"></script>
+  <script src="src/combate.js?v=b23"></script>
+  <script src="src/personagem.js?v=b23"></script>
+  <script src="src/oficios.js?v=b23"></script>
+  <script src="src/rede.js?v=b23"></script>
+  <script src="src/conta.js?v=b23"></script>
 </body>
 </html>

@@ -124,8 +124,8 @@ class CenaMundo extends Phaser.Scene {
   preload() {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
-    const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = cfg.cidade ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b16';
+    const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
+    const V = '?v=b23';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
@@ -145,8 +145,8 @@ class CenaMundo extends Phaser.Scene {
     this.portais = zona.portais;
     this.inicioZona = zona.inicio;
     this.tema = zona.cfg.tema;
-    // só as cidades das cores têm cor; o resto do mundo é desbotado
-    this.sufixo = zona.cfg.cidade ? '' : '_cinza';
+    // só as cidades das cores (e suas dungeons) têm cor; o resto do mundo é desbotado
+    this.sufixo = (zona.cfg.cidade || zona.cfg.colorida) ? '' : '_cinza';
     this.atravessando = false;
     this.emCombate = false;
     this.iniciandoCombate = false;
@@ -179,16 +179,21 @@ class CenaMundo extends Phaser.Scene {
   criarTexturas() {
     if (this.textures.exists('passo')) return; // já feitas (a cena reinicia a cada região)
     const g = this.add.graphics();
-    // parede da cripta: bloco de pedra com topo e duas faces
+    // paredes das dungeons: blocos 3D com topo e duas faces (cripta, fornalha vulcânica e santuário de gelo)
     {
       const PT = (x, y) => new Phaser.Geom.Point(x, y), H = 34;
-      g.clear();
-      g.fillStyle(0x2a2830, 1); g.fillPoints([PT(0, 27), PT(32, 36), PT(32, 36 + H), PT(0, 27 + H)], true);
-      g.fillStyle(0x34323b, 1); g.fillPoints([PT(32, 36), PT(64, 27), PT(64, 27 + H), PT(32, 36 + H)], true);
-      g.fillStyle(0x4a4854, 1); g.fillPoints(pontosHex(32, 18), true);
-      g.lineStyle(1, 0x1c1a20, 1); g.strokePoints([PT(32, 0), PT(64, 9), PT(64, 27 + H), PT(32, 36 + H), PT(0, 27 + H), PT(0, 9)], true);
-      g.lineStyle(1, 0x26242c, 0.8); g.lineBetween(4, 44, 28, 51); g.lineBetween(36, 52, 60, 45);
-      g.generateTexture('parede', 64, 36 + H + 1);
+      const blocoParede = (nome, esq, dir, topo, linha, rach) => {
+        g.clear();
+        g.fillStyle(esq, 1); g.fillPoints([PT(0, 27), PT(32, 36), PT(32, 36 + H), PT(0, 27 + H)], true);
+        g.fillStyle(dir, 1); g.fillPoints([PT(32, 36), PT(64, 27), PT(64, 27 + H), PT(32, 36 + H)], true);
+        g.fillStyle(topo, 1); g.fillPoints(pontosHex(32, 18), true);
+        g.lineStyle(1, linha, 1); g.strokePoints([PT(32, 0), PT(64, 9), PT(64, 27 + H), PT(32, 36 + H), PT(0, 27 + H), PT(0, 9)], true);
+        g.lineStyle(1, rach, 0.85); g.lineBetween(4, 44, 28, 51); g.lineBetween(36, 52, 60, 45);
+        g.generateTexture(nome, 64, 36 + H + 1);
+      };
+      blocoParede('parede',       0x2a2830, 0x34323b, 0x4a4854, 0x1c1a20, 0x26242c);
+      blocoParede('parede_brasa', 0x2e1e1a, 0x3d2822, 0x52372f, 0x1a0f0c, 0xd85a24);
+      blocoParede('parede_mar',   0x294664, 0x385e82, 0x7ab2d8, 0x182b3e, 0xd0eeff);
     }
     // portal: arco de pedra com luz dourada
     {
@@ -301,18 +306,19 @@ class CenaMundo extends Phaser.Scene {
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
         desenharNoChao(textura, p.x - TILE_W / 2, p.y - TILE_H / 2, TILE_W, TILE_H);
         const sorte = rnd();
-        if (tipo === T.PEDRA && this.tema === 'cripta') {
-          this.add.image(p.x, p.y + TILE_H / 2 + 34, 'parede').setOrigin(0.5, 1).setDepth(prof(x, y));
+        if (tipo === T.PEDRA && cfgZona.dungeon) {
+          const texP = this.tema === 'brasa' ? 'parede_brasa' : this.tema === 'mar' ? 'parede_mar' : 'parede';
+          this.add.image(p.x, p.y + TILE_H / 2 + 34, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
         } else if (tipo === T.SAIDA) {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
           const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
           if (meio) {
-            // portal na cor do destino: cidade da cor, cinza para o mundo desbotado, escuro para a Cripta
-            const dest = ZONAS[portal.para] || {}, tom = dest.cidade || (dest.dungeon ? 'cripta' : 'cinza');
+            // portal na cor do destino: cidade da cor, cinza para o mundo desbotado, escuro/colorido para dungeons
+            const dest = ZONAS[portal.para] || {}, tom = dest.cidade || dest.corDungeon || (dest.dungeon ? 'cripta' : 'cinza');
             const op = ARTE_CENARIO['portal_' + tom];
             this.add.image(p.x, p.y + 6, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setDepth(prof(x, y) + 0.2);
             const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#eee8dc';
-            this.add.text(p.x, p.y - 80, dest.nome || '', {
+            this.add.text(p.x, p.y - 80, (dest.dungeon ? '☠ ' : '') + (dest.nome || ''), {
               fontFamily: '"Jersey 15", monospace', fontSize: '18px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
           }
@@ -458,8 +464,9 @@ class CenaMundo extends Phaser.Scene {
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
     const info = REGRAS.MONSTROS[tipo];
-    const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, info.chefe ? `${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: info.nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6',
+    const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`;
+    const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, rotuloTxt, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: info.chefe ? '#ffd166' : info.nivel > this.personagem.nivel + 1 ? '#ff9a9a' : '#d0d0d6',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
     return { casa: { x, y }, pos: { x, y }, sprite, rotulo, tipo, vivo: true };
@@ -605,7 +612,8 @@ class CenaMundo extends Phaser.Scene {
       this.jogador.setPosition(p.x, p.y + 6).setDepth(prof(c.x, c.y) + 0.5);
       this.atualizarHud();
       this.rede?.parou(c.x, c.y);
-      if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao começo da região.');
+      if (resultado.fim === 'abandono') this.mostrarAviso('Você recuou da luta e voltou ao começo da região.');
+      else if (resultado.fim !== 'vitoria') this.mostrarAviso('Você foi derrotado e voltou ao começo da região.');
     }
   }
 

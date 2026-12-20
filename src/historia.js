@@ -10,22 +10,24 @@ const HISTORIA = (() => {
     solaria: 'Refúgio do Áureo: cidade de templos claros, campos de trigo dourado, sinos e pó de luz.',
     marefunda: 'Refúgio do Anil: porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
     vesperia: 'Refúgio do Violeta: cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e seda de sombra.',
-    cripta: 'O refúgio selado do Arauto Desbotado. Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
+    cripta: 'O refúgio selado do Arauto Desbotado (Nv 6–9). Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
+    fornalha: 'Fornalha Profunda sob Brasaforte (Nv 5–8): túneis de basalto, magma vivo e o trono do Senhor da Fornalha.',
+    santuario: 'Santuário Submerso sob Maré Funda (Nv 7–10): galerias de gelo eterno guardadas pela Senhora da Maré.',
   };
 
   const CIDADES = [
     { id: 'brasaforte', cor: '#d9573f', matiz: 'Rubro', nome: 'Brasaforte', tema: 'Fogo e sangue',
-      desc: 'Cidade de forjas numa encosta de rocha quente, com ruas de pedra escura e brasas vivas.',
-      farma: 'Minério rubro, carvão vivo, escama de brasa', monstros: 'Salamandras de cinza, Cães de brasa' },
+      desc: 'Cidade de forjas numa encosta de rocha quente, com ruas de pedra escura, brasas e acesso à Fornalha Profunda.',
+      farma: 'Minério rubro, carvão vivo, escama de brasa', monstros: 'Salamandras, Cães de brasa, Golens de Basalto' },
     { id: 'solaria', cor: '#e2c77e', matiz: 'Áureo', nome: 'Solária', tema: 'Luz e ordem',
       desc: 'Cidade de templos claros, muros dourados, sinos e campos de trigo ao sol.',
-      farma: 'Âmbar, pó de luz, lasca de arenito', monstros: 'Sentinelas de pedra, Mariposas de luz' },
+      farma: 'Âmbar, pó de luz, lasca de arenito', monstros: 'Mariposas de luz, Falcões Solares, Sentinelas de pedra' },
     { id: 'marefunda', cor: '#7da6d8', matiz: 'Anil', nome: 'Maré Funda', tema: 'Gelo e maré',
-      desc: 'Porto num mar meio congelado, cercado por faróis, barcos presos no gelo e névoa fria.',
-      farma: 'Sal de geada, pérolas, casca de geada', monstros: 'Caranguejos de geada, Espíritos da maré' },
+      desc: 'Porto num mar meio congelado, faróis antigos, névoa fria e a entrada do Santuário Submerso.',
+      farma: 'Sal de geada, pérolas, casca de geada', monstros: 'Espíritos da maré, Caranguejos de geada, Serpentes de Geada' },
     { id: 'vesperia', cor: '#a88ad0', matiz: 'Violeta', nome: 'Vespéria', tema: 'Vazio e veneno',
       desc: 'Cidade erguida no crepúsculo eterno de um pântano de cogumelos brilhantes.',
-      farma: 'Ametista, seda de sombra, essência do vazio', monstros: 'Sombras, Aranhas de veneno' },
+      farma: 'Ametista, seda de sombra, essência do vazio', monstros: 'Cogumelos Errantes, Sombras, Aranhas de veneno' },
   ];
 
   function abrir(cena, abaInicial) {
@@ -116,8 +118,16 @@ const HISTORIA = (() => {
               <p>${REGIOES.margem}</p>
             </div>
             <div class="card-cidade ${zona === 'cripta' ? 'atual' : ''}" style="--c:#a88ad0">
-              <div class="cid-topo"><b>Cripta Desbotada ☠</b><small>Sob o Bosque das Cinzas</small></div>
+              <div class="cid-topo"><b>Cripta Desbotada ☠</b><small>Sob o Bosque das Cinzas · Nv 6–9</small></div>
               <p>${REGIOES.cripta}</p>
+            </div>
+            <div class="card-cidade ${zona === 'fornalha' ? 'atual' : ''}" style="--c:#d9573f">
+              <div class="cid-topo"><b>Fornalha Profunda ☠</b><small>Sob Brasaforte · Nv 5–8</small></div>
+              <p>${REGIOES.fornalha}</p>
+            </div>
+            <div class="card-cidade ${zona === 'santuario' ? 'atual' : ''}" style="--c:#7da6d8">
+              <div class="cid-topo"><b>Santuário Submerso ☠</b><small>Sob Maré Funda · Nv 7–10</small></div>
+              <p>${REGIOES.santuario}</p>
             </div>
             <div class="historia-box">
               <b>Mercadora Ilsa</b>

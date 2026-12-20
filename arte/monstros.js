@@ -20,6 +20,12 @@ const M = {
   agua: mat('#4a8ac0', { brilho: '#e8f6ff' }), aguaClara: mat('#7ab8e0'), espuma: emissivo('#d8f2ff'),
   sombra: mat('#2a2234'), sombraEsc: mat('#1c1624'), olhoVioleta2: emissivo('#d0a0ff'), aranha: mat('#3a2a44'), aranhaEsc: mat('#261c2e'), veneno: emissivo('#8aff9a'),
   pelBasalto: mat('#5a4a44'), carvao: mat('#3a302c'), carvaoEsc: mat('#2a2220'), olhoAzul: emissivo('#a8c0e0'), olhoVioleta: emissivo('#be96e6'),
+  pena: mat('#5c5960'), penaEsc: mat('#3c3940'), bico: mat('#b8b0a0'),
+  ouro: mat('#e6be58', { brilho: '#fff4c4' }), ouroEsc: mat('#a88232'),
+  geloEsc: mat('#355a7e'), geloClaro: mat('#9ad4f5', { brilho: '#ffffff' }),
+  cogumelo: mat('#7a4ca0', { brilho: '#d8b4ff' }), cogumeloEsc: mat('#4a2c66'), caule: mat('#d8cfb8'),
+  magma: emissivo('#ff8a30'), magmaClaro: emissivo('#ffe070'),
+  ferroEsc: mat('#4f5058'), ferroClaro: mat('#888a94'),
 };
 
 // Desbotado: criatura pequena e curvada, corpo de cinza e uma máscara de louça rachada
@@ -260,6 +266,203 @@ function aranhaM() {
   return S;
 }
 
+// Corvo das Cinzas: ave cinzenta que paira com asas abertas e olhos pálidos
+function corvoCinza() {
+  const { S, add_ } = cena();
+  add_('pele', M.pena, p => elip(p, v(0, 15, 0), v(3.2, 4.2, 5.2)));
+  add_('pele', M.penaEsc, p => elip(p, v(0, 19.6, 3.6), v(2.4, 2.5, 2.8)));
+  add_('x', M.bico, p => cone(p, v(0, 19.2, 6), v(0, 18.2, 9.6), 1.1, 0.25));
+  add_('pele', M.penaEsc, p => cone(p, v(0, 13.5, -4.5), v(0, 11.5, -10.5), 2.4, 0.8));
+  for (const s of [-1, 1]) {
+    add_('pele', M.pena, p => caixaR(p, v(s * 8.2, 17.5, -0.5), v(5.8, 1.1, 3.2), 0.7));
+    add_('pele', M.penaEsc, p => cone(p, v(s * 12, 17.5, -0.8), v(s * 15.5, 19.5, -2), 1.4, 0.3));
+    add_('x', M.olhoPalido, p => elip(p, v(s * 1.4, 20.1, 5.6), v(0.45, 0.45, 0.35)));
+    add_('x', M.penaEsc, p => cone(p, v(s * 1.4, 11, 0.5), v(s * 1.8, 7.5, 1.6), 0.5, 0.3));
+  }
+  S.raio = 18; S.alto = 25;
+  return S;
+}
+
+// Lobo Desbotado: fera magra de cinza com máscara de osso e espinhos nas costas
+function loboDesbotado() {
+  const { S, add_ } = cena();
+  add_('pele', M.cinzaEsc, p => elip(p, v(0, 10.5, -1), v(3.6, 3.8, 8.2)));
+  add_('pele', M.cinza, p => elip(p, v(0, 12.2, 5.2), v(4.1, 4.2, 3.8)));
+  add_('x', M.osso, p => elip(p, v(0, 15.2, 9), v(2.8, 2.8, 3.4)));
+  add_('x', M.osso, p => cone(p, v(0, 14.2, 11.2), v(0, 13.4, 14.8), 1.6, 0.9));
+  for (const [x, z] of [[-1, 5.2], [1, 5.2], [-1, -5.5], [1, -5.5]]) add_('pele', M.cinzaEsc, p => cone(p, v(x * 2.4, 9, z), v(x * 2.5, 0.6, z + 0.5), 1.35, 0.85));
+  for (const s of [-1, 1]) {
+    add_('x', M.cinzaEsc, p => cone(p, v(s * 1.8, 17.4, 8.2), v(s * 2.4, 21.4, 7.4), 0.9, 0.2));
+    add_('x', M.vazio, p => elip(p, v(s * 1.4, 15.8, 11.5), v(0.75, 0.7, 0.55)));
+    add_('x', M.olhoAzul, p => elip(p, v(s * 1.4, 15.8, 11.9), v(0.35, 0.32, 0.3)));
+  }
+  add_('pele', M.cinza, p => cone(p, v(0, 11.5, -8.5), v(0, 15.5, -13.5), 1.3, 0.35));
+  for (let i = 0; i < 5; i++) add_('x', M.ossoEsc, p => cone(p, v(0, 14.4 - i * 0.4, 4 - i * 2.5), v(0, 17.2 - i * 0.4, 3 - i * 2.5), 0.7, 0.15));
+  S.raio = 18; S.alto = 24;
+  return S;
+}
+
+// Espectro de Tinta: vulto alto que escorre tinta e carrega uma coroa quebrada
+function espectroTinta() {
+  const { S, add_ } = cena();
+  add_('pele', M.tinta, p => cone(p, v(0, 5, 0), v(0, 26, 0), 6.2, 3.8));
+  add_('pele', M.tintaEsc, p => elip(p, v(0, 29, 0.4), v(4.2, 4.8, 4.2)));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    add_('x', M.osso, p => cone(p, v(Math.sin(a) * 3.4, 32.5, Math.cos(a) * 3.4 + 0.4), v(Math.sin(a) * 3.8, 36.2 + (i % 2) * 1.4, Math.cos(a) * 3.8 + 0.4), 0.65, 0.18));
+  }
+  for (const s of [-1, 1]) {
+    add_('pele', M.tinta, p => cone(p, v(s * 4.5, 22, 0.6), v(s * 9.5, 16, 4.2), 1.7, 0.7));
+    add_('x', M.olhoAzul, p => elip(p, v(s * 1.5, 29.4, 4.2), v(0.8, 0.45, 0.35)));
+  }
+  for (const [x, y, z] of [[-4.2, 4.2, 2], [3.6, 3.2, -1], [0.4, 2.2, 3.4]]) add_('x', M.tintaEsc, p => elip(p, v(x, y, z), v(1.1, 1.8, 1.1)));
+  S.raio = 14; S.alto = 40;
+  return S;
+}
+
+// Golem de Basalto: colosso de rocha vulcânica com núcleo de magma exposto
+function golemBrasa() {
+  const { S, add_ } = cena();
+  add_('x', M.carvao, p => caixaR(p, v(0, 19, 0), v(7.4, 7.6, 5.4), 1.8));
+  add_('x', M.magma, p => elip(p, v(0, 19.5, 5.2), v(2.6, 2.8, 1.1)));
+  add_('x', M.magmaClaro, p => elip(p, v(0, 19.5, 5.8), v(1.3, 1.4, 0.6)));
+  add_('x', M.carvaoEsc, p => caixaR(p, v(0, 9.5, 0), v(5.4, 3.2, 4.2), 1.2));
+  for (const s of [-1, 1]) {
+    add_('x', M.carvao, p => caixaR(p, v(s * 3.4, 3.4, 0), v(2.4, 3.4, 3), 0.9));
+    add_('x', M.pelBasalto, p => elip(p, v(s * 10.2, 23, 0.4), v(3.6, 3.8, 3.6)));
+    add_('x', M.carvao, p => cone(p, v(s * 10.6, 20, 0.8), v(s * 11.4, 8, 3.2), 3.1, 3.6));
+    add_('x', M.brasa, p => elip(p, v(s * 11.6, 5.5, 4.4), v(2.8, 2.4, 2.8)));
+  }
+  add_('x', M.carvao, p => caixaR(p, v(0, 29.5, 0.8), v(3.6, 3.2, 3.2), 1));
+  for (const s of [-1, 1]) add_('x', M.olhoBrasa, p => elip(p, v(s * 1.4, 30, 4.1), v(0.75, 0.45, 0.35)));
+  S.raio = 18; S.alto = 36;
+  return S;
+}
+
+// Falcão Solar: ave radiante de Solária com penas douradas e aura luminosa
+function falcaoSolar() {
+  const { S, add_ } = cena();
+  add_('x', M.ouro, p => elip(p, v(0, 16, 0), v(3.4, 4.6, 5.4)));
+  add_('x', M.ouro, p => elip(p, v(0, 21.2, 3.2), v(2.4, 2.5, 2.8)));
+  add_('x', M.luz, p => cone(p, v(0, 22.8, 2.4), v(0, 26.2, 0.2), 1.3, 0.2));
+  add_('x', M.ouroEsc, p => cone(p, v(0, 20.6, 5.6), v(0, 19.6, 9), 1, 0.2));
+  add_('x', M.ouroEsc, p => cone(p, v(0, 13.8, -4.6), v(0, 12, -11), 2.8, 0.9));
+  for (const s of [-1, 1]) {
+    add_('x', M.asaLuz, p => caixaR(p, v(s * 8.4, 18.2, -0.4), v(6.2, 1.1, 3.6), 0.7));
+    add_('x', M.luz, p => cone(p, v(s * 12.6, 18.4, -0.6), v(s * 16.5, 21.4, -2), 1.5, 0.3));
+    add_('x', M.luz, p => elip(p, v(s * 1.4, 21.6, 5.4), v(0.45, 0.45, 0.35)));
+  }
+  S.raio = 19; S.alto = 29;
+  return S;
+}
+
+// Serpente de Geada: serpente marinha erguida de escamas azuis e crista de gelo
+function serpenteGelo() {
+  const { S, add_ } = cena();
+  add_('x', M.geloEsc, p => elip(p, v(0, 3.6, 0), v(7.2, 3.2, 6.8)));
+  add_('x', M.casco, p => cone(p, v(2.6, 5, -1), v(-1.6, 15, 0.6), 3.2, 2.6));
+  add_('x', M.casco, p => cone(p, v(-1.6, 15, 0.6), v(0.4, 24, 3.2), 2.6, 2.2));
+  add_('x', M.geloClaro, p => elip(p, v(0.4, 25.4, 5.6), v(3.1, 2.5, 4.2)));
+  for (const s of [-1, 1]) {
+    add_('x', M.geada, p => cone(p, v(s * 2.4, 26.2, 3.6), v(s * 5.2, 30.2, 1), 1.1, 0.2));
+    add_('x', M.olhoGelo, p => elip(p, v(s * 1.7, 26.2, 8.6), v(0.6, 0.5, 0.4)));
+  }
+  for (let i = 0; i < 4; i++) add_('x', M.geada, p => cone(p, v(-1 + i * 0.4, 11 + i * 3.8, -1.6 + i * 0.8), v(-1 + i * 0.4, 12.2 + i * 3.8, -4.6 + i * 0.8), 0.9, 0.2));
+  S.raio = 13; S.alto = 33;
+  return S;
+}
+
+// Cogumelo Errante: fungo de Vespéria com chapéu violeta brilhante e esporos verdes
+function cogumeloEsporo() {
+  const { S, add_ } = cena();
+  add_('pele', M.caule, p => cone(p, v(0, 3.6, 0), v(0, 14, 0), 4.2, 3));
+  for (const s of [-1, 1]) {
+    add_('pele', M.caule, p => cone(p, v(s * 2.2, 4, 0.4), v(s * 2.8, 0.6, 1.2), 1.4, 1.1));
+    add_('pele', M.caule, p => cone(p, v(s * 3.6, 10, 0.6), v(s * 6.4, 7.6, 2.2), 1.1, 0.6));
+    add_('x', M.veneno, p => elip(p, v(s * 1.3, 10.6, 3.2), v(0.55, 0.65, 0.4)));
+  }
+  add_('x', M.cogumelo, p => Math.max(elip(p, v(0, 15.5, 0), v(9.2, 6.2, 9.2)), 14.2 - p[1]));
+  add_('x', M.cogumeloEsc, p => elip(p, v(0, 14.3, 0), v(8.2, 1.2, 8.2)));
+  for (const [x, y, z, r] of [[-4.2, 19, 3.6, 1.3], [4.4, 18.6, 3.2, 1.2], [0, 21.2, 1, 1.4], [-2.5, 19.8, -4.4, 1.1], [3.2, 19.2, -3.8, 1.2]]) {
+    add_('x', M.veneno, p => elip(p, v(x, y, z), v(r, r * 0.7, r)));
+  }
+  S.raio = 13; S.alto = 25;
+  return S;
+}
+
+// Guardião da Cripta (Mini-Chefe): cavaleiro de pedra cinza com elmo rachado e escudo pesado
+function guardiaoCinza() {
+  const { S, add_ } = cena();
+  add_('x', M.ferroEsc, p => caixaR(p, v(0, 21, 0), v(6.6, 7.8, 4.6), 1.4));
+  add_('x', M.panoEsc, p => cone(p, v(0, 10, 0), v(0, 15, 0), 6.2, 5.2));
+  for (const s of [-1, 1]) {
+    add_('x', M.ferroEsc, p => caixaR(p, v(s * 2.8, 4.6, 0), v(2.1, 4.6, 2.5), 0.7));
+    add_('x', M.ferroClaro, p => elip(p, v(s * 8.4, 26, 0), v(3.2, 3.2, 3.2)));
+    add_('x', M.ferroEsc, p => cone(p, v(s * 8.8, 24, 0.5), v(s * 9.6, 14, 3.2), 2.2, 1.8));
+  }
+  // elmo com fenda luminosa
+  add_('x', M.ferroClaro, p => caixaR(p, v(0, 33.4, 0.2), v(3.6, 4.2, 3.6), 1.1));
+  add_('x', M.olhoVioleta, p => caixaR(p, v(0, 33.8, 4), v(2.5, 0.45, 0.3), 0.1));
+  // escudo grande na esquerda
+  add_('x', M.pedra, p => caixaR(p, v(-10.5, 16, 4.8), v(1.2, 9.6, 5.2), 0.6));
+  add_('x', M.olhoVioleta, p => caixaR(p, v(-11.6, 16.5, 4.8), v(0.25, 3.8, 0.5), 0.1));
+  // espada pesada na direita
+  add_('x', M.ferroClaro, p => caixa(v(10, 14, 3.6), v(11.2, 40, 5.2), 1.4, 0.4, 0.2)(p));
+  add_('x', M.osso, p => caixa(v(7.4, 15.5, 3.6), v(12.8, 15.5, 3.6), 0.6, 0.6, 0.2)(p));
+  S.raio = 16; S.alto = 44;
+  return S;
+}
+
+// Senhor da Fornalha (Chefe de Brasaforte): colosso demoníaco de carvão, chifres e martelo de brasa
+function senhorBrasa() {
+  const { S, add_ } = cena();
+  add_('x', M.carvao, p => caixaR(p, v(0, 26, 0), v(9.4, 9.8, 6.4), 2.2));
+  add_('x', M.magma, p => elip(p, v(0, 26.5, 6.4), v(3.8, 4.2, 1.2)));
+  add_('x', M.magmaClaro, p => elip(p, v(0, 26.5, 7.1), v(2, 2.2, 0.7)));
+  add_('x', M.carvaoEsc, p => caixaR(p, v(0, 13, 0), v(6.8, 4.2, 5), 1.4));
+  for (const s of [-1, 1]) {
+    add_('x', M.carvao, p => caixaR(p, v(s * 4.2, 4.8, 0), v(2.8, 4.8, 3.6), 1));
+    add_('x', M.carvaoEsc, p => elip(p, v(s * 12.4, 32, 0.4), v(4.4, 4.6, 4.4)));
+    add_('x', M.brasa, p => cone(p, v(s * 13.6, 35.6, 0), v(s * 16.4, 41.2, -1), 1.5, 0.25));
+    add_('x', M.carvao, p => cone(p, v(s * 13, 28, 0.8), v(s * 14, 14, 4.2), 3.6, 3.2));
+    add_('x', M.brasa, p => elip(p, v(s * 14.2, 12.2, 5), v(3, 2.6, 3)));
+  }
+  // cabeça e chifres
+  add_('x', M.carvao, p => elip(p, v(0, 39.5, 1), v(4.6, 4.8, 4.6)));
+  for (const s of [-1, 1]) {
+    add_('x', M.brasa, p => cone(p, v(s * 3.6, 42, 0.6), v(s * 9.5, 49.5, -1.2), 1.8, 0.3));
+    add_('x', M.magmaClaro, p => elip(p, v(s * 1.8, 40.2, 5.2), v(1.1, 0.55, 0.4)));
+  }
+  // martelo de forja em brasa
+  add_('x', M.carvaoEsc, p => caixa(v(14.5, 6, 5), v(14.5, 50, 5), 0.9, 0.9, 0.3)(p));
+  add_('x', M.magma, p => caixaR(p, v(14.5, 48, 5), v(5.8, 3.6, 3.6), 0.8));
+  S.raio = 22; S.alto = 55;
+  return S;
+}
+
+// Senhora da Maré (Chefe de Maré Funda): figura alta coroada de cristais de gelo e manto de água
+function senhoraMare() {
+  const { S, add_ } = cena();
+  add_('x', M.geloEsc, p => cone(p, v(0, 4, 0), v(0, 34, 0), 9.6, 4.8));
+  add_('x', M.agua, p => cone(p, v(0, 12, -1), v(0, 32, -0.5), 7.8, 5.4));
+  add_('x', M.geloClaro, p => elip(p, v(0, 36.5, 0), v(7.4, 3.6, 5.2)));
+  add_('x', M.geloClaro, p => elip(p, v(0, 44.5, 0.4), v(3.8, 4.4, 3.8)));
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.42;
+    add_('x', M.geada, p => cone(p, v(Math.sin(a) * 3.4, 48.2, Math.cos(a) * 2 + 0.2), v(Math.sin(a) * 4.8, 54.8 - Math.abs(i - 2) * 1.2, Math.cos(a) * 1.6), 0.95, 0.18));
+  }
+  for (const s of [-1, 1]) {
+    add_('x', M.aguaClara, p => cone(p, v(s * 6.8, 34.5, 0.6), v(s * 11, 25, 4), 2.1, 1.2));
+    add_('x', M.olhoGelo, p => elip(p, v(s * 1.4, 44.8, 4), v(0.75, 0.4, 0.35)));
+  }
+  // cetro de gelo e orbe
+  add_('x', M.geada, p => caixa(v(11.2, 2, 4), v(11.2, 53, 4), 0.55, 0.55, 0.2)(p));
+  add_('x', M.olhoGelo, p => elip(p, v(11.2, 55.5, 4), v(2.6, 2.8, 2.6)));
+  for (const [x, y, z] of [[-7, 6, 4], [6, 8, -3], [0, 3, 7]]) add_('x', M.espuma, p => elip(p, v(x, y, z), v(1.2, 1.2, 1.2)));
+  S.raio = 18; S.alto = 60;
+  return S;
+}
+
 const MONSTROS = {
   desbotado: { f: desbotado, sombra: [10, 3.6] },
   borrao: { f: borrao, sombra: [8, 3] },
@@ -273,6 +476,16 @@ const MONSTROS = {
   espirito: { f: espirito, sombra: [9, 3.2] },
   sombra: { f: sombraM, sombra: [9, 3.2] },
   aranha: { f: aranhaM, sombra: [15, 5] },
+  corvo_cinza: { f: corvoCinza, sombra: [12, 3.8] },
+  lobo_desbotado: { f: loboDesbotado, sombra: [16, 5.2] },
+  espectro_tinta: { f: espectroTinta, sombra: [11, 3.8] },
+  golem_brasa: { f: golemBrasa, sombra: [18, 6] },
+  falcao_solar: { f: falcaoSolar, sombra: [12, 3.8] },
+  serpente_gelo: { f: serpenteGelo, sombra: [14, 4.8] },
+  cogumelo_esporo: { f: cogumeloEsporo, sombra: [13, 4.2] },
+  guardiao_cinza: { f: guardiaoCinza, sombra: [15, 5.2] },
+  senhor_brasa: { f: senhorBrasa, sombra: [20, 6.8] },
+  senhora_mare: { f: senhoraMare, sombra: [16, 5.5] },
 };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas

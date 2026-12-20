@@ -85,39 +85,53 @@ function hexRaio(c, raio) {
 }
 
 // ---------- Regiões do mundo ----------
-// Cada região é um mapa 84 x 84. Saídas na borda levam à região vizinha; a Cripta é uma dungeon.
+// Cada região é um mapa 84 x 84. Saídas na borda levam à região vizinha; dungeons têm 6 salas, mini-chefe e chefe.
 const ZONAS = {
   clareira: { nome: 'Clareira Cinzenta', tema: 'campo', semente: 20261217, lagos: 6, florestas: 15, bigorna: true,
-    monstros: { semente: 4242, qtd: 28, tipos: (d, r) => d > 28 && r < 0.45 ? 'grande' : d > 18 && r < 0.6 ? 'borrao' : 'desbotado' },
+    monstros: { semente: 4242, qtd: 32, tipos: (d, r) => d > 28 && r < 0.38 ? 'grande' : d > 20 && r < 0.55 ? 'borrao' : d > 11 && r < 0.52 ? 'corvo_cinza' : 'desbotado' },
     veios: { semente: 9090, qtd: 72, tipos: (d, r) => d > 28 && r < 0.35 ? 'cristal' : d > 16 && r < 0.65 ? 'cobre' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }, { lado: 'oeste', para: 'brasaforte' }, { lado: 'norte', para: 'solaria' }] },
   bosque: { nome: 'Bosque das Cinzas', tema: 'bosque', semente: 3131, lagos: 2, florestas: 36,
-    monstros: { semente: 5353, qtd: 30, tipos: (d, r) => r < 0.4 ? 'grande' : r < 0.8 ? 'borrao' : 'desbotado' },
+    monstros: { semente: 5353, qtd: 34, tipos: (d, r) => r < 0.25 ? 'grande' : r < 0.55 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'corvo_cinza' },
     veios: { semente: 6161, qtd: 48, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 66, y: 18, para: 'cripta' } },
   margem: { nome: 'Margem Anil', tema: 'margem', semente: 7171, lagos: 15, florestas: 7,
-    monstros: { semente: 8383, qtd: 24, tipos: (d, r) => r < 0.55 ? 'borrao' : r < 0.8 ? 'desbotado' : 'grande' },
+    monstros: { semente: 8383, qtd: 30, tipos: (d, r) => r < 0.24 ? 'espectro_tinta' : r < 0.52 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'grande' },
     veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: as únicas partes do mundo que ainda têm cor
   brasaforte: { nome: 'Brasaforte', tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11,
-    monstros: { semente: 4343, qtd: 24, longe: 15, tipos: (d, r) => r < 0.5 ? 'salamandra' : 'cao_brasa' },
+    monstros: { semente: 4343, qtd: 28, longe: 15, tipos: (d, r) => d > 27 && r < 0.32 ? 'golem_brasa' : r < 0.52 ? 'salamandra' : 'cao_brasa' },
     veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
-    saidas: [{ lado: 'leste', para: 'clareira' }] },
+    saidas: [{ lado: 'leste', para: 'clareira' }], entrada: { x: 18, y: 18, para: 'fornalha' } },
   solaria: { nome: 'Solária', tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
-    monstros: { semente: 5353, qtd: 24, longe: 15, tipos: (d, r) => r < 0.55 ? 'mariposa' : 'sentinela' },
+    monstros: { semente: 5353, qtd: 28, longe: 15, tipos: (d, r) => r < 0.36 ? 'mariposa' : r < 0.68 ? 'falcao_solar' : 'sentinela' },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }] },
   marefunda: { nome: 'Maré Funda', tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
-    monstros: { semente: 6363, qtd: 24, longe: 15, tipos: (d, r) => r < 0.5 ? 'caranguejo' : 'espirito' },
+    monstros: { semente: 6363, qtd: 28, longe: 15, tipos: (d, r) => d > 27 && r < 0.32 ? 'serpente_gelo' : r < 0.52 ? 'caranguejo' : 'espirito' },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
-    saidas: [{ lado: 'norte', para: 'margem' }] },
+    saidas: [{ lado: 'norte', para: 'margem' }], entrada: { x: 64, y: 18, para: 'santuario' } },
   vesperia: { nome: 'Vespéria', tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
-    monstros: { semente: 7373, qtd: 24, longe: 15, tipos: (d, r) => r < 0.5 ? 'sombra' : 'aranha' },
+    monstros: { semente: 7373, qtd: 28, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }] },
-  cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true,
-    monstros: { semente: 2222 }, veios: { semente: 3333, qtd: 10, tipos: () => 'cristal' } },
+  // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe)
+  cripta: { nome: 'Cripta Desbotada', tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta',
+    monstros: { semente: 2222,
+      porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza'], ['grande', 'espectro_tinta', 'borrao'], ['espectro_tinta', 'lobo_desbotado'], ['guardiao_cinza', 'espectro_tinta']],
+      chefe: 'arauto' },
+    veios: { semente: 3333, qtd: 14, tipos: (d, r) => r < 0.7 ? 'cristal' : 'cobre' } },
+  fornalha: { nome: 'Fornalha Profunda', tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 4747, dungeon: true, saiPara: 'brasaforte', layout: 'fornalha',
+    monstros: { semente: 4848,
+      porSala: [[], ['salamandra', 'cao_brasa', 'salamandra'], ['cao_brasa', 'golem_brasa', 'salamandra'], ['golem_brasa', 'cao_brasa'], ['golem_brasa', 'golem_brasa']],
+      chefe: 'senhor_brasa' },
+    veios: { semente: 4949, qtd: 14, tipos: (d, r) => r < 0.6 ? 'rubro' : 'cristal' } },
+  santuario: { nome: 'Santuário Submerso', tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario',
+    monstros: { semente: 6868,
+      porSala: [[], ['espirito', 'caranguejo', 'espirito'], ['caranguejo', 'serpente_gelo', 'espirito'], ['serpente_gelo', 'caranguejo'], ['serpente_gelo', 'serpente_gelo']],
+      chefe: 'senhora_mare' },
+    veios: { semente: 6969, qtd: 14, tipos: (d, r) => r < 0.6 ? 'sal' : 'cristal' } },
 };
 const ZONA_INICIAL = 'clareira';
 
@@ -277,34 +291,85 @@ function gerarCidade(cfg) {
 // posição do templo (o desenho usa a do meio)
 function temploDaCidade(c) { return { x: c, y: c - 6 }; }
 
-// Dungeon: salas em sequência ligadas por corredores, cercadas de paredes de pedra
-function gerarCripta(cfg) {
+// Dungeon: 6 salas temáticas (entrada, duas alas, câmara lateral de veios, antecâmara do mini-chefe e santuário do chefe)
+const LAYOUTS_DUNGEON = {
+  cripta: {
+    salas: [
+      { x: 8,  y: 66, w: 12, h: 10, tipo: 'entrada' },
+      { x: 10, y: 42, w: 15, h: 14, tipo: 'ala' },
+      { x: 34, y: 46, w: 16, h: 14, tipo: 'salao' },
+      { x: 60, y: 54, w: 14, h: 12, tipo: 'tesouro' },
+      { x: 32, y: 22, w: 16, h: 13, tipo: 'guarda' },
+      { x: 56, y: 10, w: 18, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5]],
+  },
+  fornalha: {
+    salas: [
+      { x: 36, y: 68, w: 12, h: 10, tipo: 'entrada' },
+      { x: 12, y: 52, w: 15, h: 13, tipo: 'ala' },
+      { x: 35, y: 40, w: 16, h: 14, tipo: 'salao' },
+      { x: 60, y: 42, w: 14, h: 12, tipo: 'tesouro' },
+      { x: 14, y: 18, w: 15, h: 13, tipo: 'guarda' },
+      { x: 42, y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5]],
+  },
+  santuario: {
+    salas: [
+      { x: 64, y: 66, w: 12, h: 10, tipo: 'entrada' },
+      { x: 54, y: 42, w: 15, h: 13, tipo: 'ala' },
+      { x: 28, y: 44, w: 16, h: 14, tipo: 'salao' },
+      { x: 8,  y: 52, w: 13, h: 12, tipo: 'tesouro' },
+      { x: 24, y: 20, w: 16, h: 13, tipo: 'guarda' },
+      { x: 48, y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5]],
+  },
+};
+
+function gerarDungeon(cfg) {
   const rnd = mulberry32(cfg.semente);
   const mapa = Array.from({ length: MAP_SIZE }, () => Array(MAP_SIZE).fill(T.PEDRA));
-  const salas = [
-    { x: 10, y: 62, w: 12, h: 10 },  // entrada
-    { x: 14, y: 34, w: 15, h: 13 },
-    { x: 42, y: 44, w: 16, h: 13 },
-    { x: 50, y: 12, w: 18, h: 15 },  // sala do chefe
-  ];
+  const lay = LAYOUTS_DUNGEON[cfg.layout] || LAYOUTS_DUNGEON.cripta;
+  const salas = lay.salas;
   for (const s of salas) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) mapa[y][x] = T.CHAO;
   const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
-  for (let i = 0; i < salas.length - 1; i++) abrirCaminho(mapa, meio(salas[i]), meio(salas[i + 1]));
-  // pilares e escombros dentro das salas
-  for (const s of salas.slice(1)) for (let k = 0; k < 5; k++) {
-    const x = s.x + 1 + Math.floor(rnd() * (s.w - 2)), y = s.y + 1 + Math.floor(rnd() * (s.h - 2));
+  for (const [a, b] of lay.ligacoes) abrirCaminho(mapa, meio(salas[a]), meio(salas[b]));
+  // pilares simétricos nos cantos internos das salas de combate/chefe + poças temáticas nas bordas
+  for (const s of salas.slice(1)) {
     const m = meio(s);
-    if (Math.abs(x - m.x) + Math.abs(y - m.y) > 2) mapa[y][x] = T.PEDRA;
+    const cantos = [
+      [s.x + 2, s.y + 2], [s.x + s.w - 3, s.y + 2],
+      [s.x + 2, s.y + s.h - 3], [s.x + s.w - 3, s.y + s.h - 3],
+    ];
+    for (const [px, py] of cantos) {
+      if (Math.abs(px - m.x) > 2 && Math.abs(py - m.y) > 2) mapa[py][px] = T.PEDRA;
+    }
+    if (s.tipo === 'salao' || s.tipo === 'chefe') {
+      const pocas = [[s.x + 1, s.y + 1], [s.x + s.w - 2, s.y + 1], [s.x + 1, s.y + s.h - 2], [s.x + s.w - 2, s.y + s.h - 2]];
+      for (const [px, py] of pocas) mapa[py][px] = T.AGUA;
+    }
   }
-  // veios de cristal nas paredes das salas do meio
+  // veios preciosos concentrados na câmara de tesouro (sala 3) e nas paredes das salas do meio
   let v = 0;
-  for (let t = 0; t < 2000 && v < cfg.veios.qtd; t++) {
-    const s = salas[1 + Math.floor(rnd() * 2)];
-    const x = s.x + Math.floor(rnd() * s.w), y = s.y;
+  const salaTesouro = salas[3];
+  for (let t = 0; t < 600 && v < Math.min(6, cfg.veios.qtd); t++) {
+    const x = salaTesouro.x + 1 + Math.floor(rnd() * (salaTesouro.w - 2));
+    const y = salaTesouro.y + 1 + Math.floor(rnd() * (salaTesouro.h - 2));
+    const m = meio(salaTesouro);
+    if (mapa[y][x] === T.CHAO && Math.abs(x - m.x) + Math.abs(y - m.y) > 2) { mapa[y][x] = T.VEIO; v++; }
+  }
+  for (let t = 0; t < 2400 && v < cfg.veios.qtd; t++) {
+    const s = salas[1 + Math.floor(rnd() * 3)];
+    const x = s.x + 1 + Math.floor(rnd() * (s.w - 2)), y = s.y;
     if (mapa[y][x] === T.CHAO && mapa[y - 1][x] === T.PEDRA) { mapa[y][x] = T.VEIO; v++; }
   }
+  // garante corredores livres após decoração
+  for (const [a, b] of lay.ligacoes) abrirCaminho(mapa, meio(salas[a]), meio(salas[b]));
   return { mapa, salas };
 }
+function gerarCripta(cfg) { return gerarDungeon(cfg); }
 
 // Gera a região: mapa, portais (saídas) e o ponto de chegada padrão
 function gerarZona(id) {
@@ -313,14 +378,15 @@ function gerarZona(id) {
   const portais = [];
   let mapa, inicio = { x: m, y: m }, salas = null;
   if (cfg.dungeon) {
-    const d = gerarCripta(cfg);
+    const d = gerarDungeon(cfg);
     mapa = d.mapa; salas = d.salas;
     const e = d.salas[0];
-    inicio = { x: e.x + 4, y: e.y + 3 };
-    // portal de volta ao Bosque, no canto da sala de entrada
+    inicio = { x: e.x + Math.floor(e.w / 2), y: e.y + Math.floor(e.h / 2) };
+    // portal de volta à região de origem, no canto da sala de entrada
     const px = e.x + 1, py = e.y + e.h - 2;
+    const volta = cfg.saiPara || 'bosque';
     mapa[py][px] = T.SAIDA;
-    portais.push({ x: px, y: py, para: 'bosque', chega: entradaDe('bosque').saida });
+    portais.push({ x: px, y: py, para: volta, chega: entradaDe(volta).saida });
   } else {
     mapa = cfg.cidade ? gerarCidade(cfg) : gerarCampo(cfg);
     for (const s of cfg.saidas || []) {
@@ -334,13 +400,13 @@ function gerarZona(id) {
       for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) mapa[y + dy][x + dx] = T.CHAO;
       mapa[y][x] = T.SAIDA;
       abrirCaminho(mapa, { x: m, y: m }, { x, y: y + 1 });
-      const destino = gerarCripta(ZONAS[cfg.entrada.para]).salas[0];
-      portais.push({ x, y, para: cfg.entrada.para, chega: { x: destino.x + 4, y: destino.y + 3 }, dungeon: true });
+      const destino = gerarDungeon(ZONAS[cfg.entrada.para]).salas[0];
+      portais.push({ x, y, para: cfg.entrada.para, chega: { x: destino.x + Math.floor(destino.w / 2), y: destino.y + Math.floor(destino.h / 2) }, dungeon: true });
     }
   }
   return { id, cfg, mapa, portais, inicio, salas };
 }
-// onde se chega ao sair da dungeon para o Bosque (ao lado da entrada)
+// onde se chega ao sair da dungeon para a região de origem (ao lado da entrada)
 function entradaDe(id) {
   const e = ZONAS[id].entrada;
   return { saida: { x: e.x, y: e.y + 2 } };
@@ -349,26 +415,26 @@ function entradaDe(id) {
 // mapa da região inicial (compatibilidade)
 function gerarMapa(id = ZONA_INICIAL) { return gerarZona(id).mapa; }
 
-// Monstros da região: posição e tipo. Na Cripta, por sala, com o chefe na última.
+// Monstros da região: posição e tipo. Nas dungeons, por sala, com o chefe na última.
 function listaMonstros(mapa, id = ZONA_INICIAL) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
   const rnd = mulberry32(cfg.monstros.semente);
   const lista = [];
   if (cfg.dungeon) {
-    const salas = gerarCripta(cfg).salas;
+    const salas = gerarDungeon(cfg).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
-    const porSala = [[], ['grande', 'borrao', 'borrao'], ['grande', 'grande', 'borrao', 'borrao']];
+    const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
       for (const tipo of porSala[i] || []) {
-        for (let t = 0; t < 200; t++) {
-          const x = s.x + 1 + Math.floor(rnd() * (s.w - 2)), y = s.y + 1 + Math.floor(rnd() * (s.h - 2));
+        for (let t = 0; t < 250; t++) {
+          const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
           if (BLOQUEIA.has(mapa[y][x]) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
           lista.push({ x, y, tipo }); break;
         }
       }
     });
     const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: 'arauto' });
+    lista.push({ x: chefe.x, y: chefe.y, tipo: cfg.monstros.chefe || 'arauto' });
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);

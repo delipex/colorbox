@@ -9,7 +9,8 @@ const HUD = (() => {
   const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#d8dfe6', vesp: '#3e3a48' };
   const corCasa = (c, t, x, y) => {
     if (t === 0 && typeof estradaDoCampo === 'function' && estradaDoCampo(x, y, ZONAS[c.zona])) return '#8b8374';
-    return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 1 && c.tema === 'cripta' ? '#2a2830' : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
+    if (t === 1 && ZONAS[c.zona]?.dungeon) return c.tema === 'brasa' ? '#2a1a16' : c.tema === 'mar' ? '#223a54' : '#2a2830';
+    return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d0561e' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#8ab8d8' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#5a4a78' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : COR_MINI[t] || COR_MINI[0]);
   };
   let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false;
   let ultimoRosto = '', ultimasAtivas = '';
@@ -157,8 +158,8 @@ const HUD = (() => {
   }
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
-  const POS_MUNDO = { brasaforte: [12, 40], solaria: [40, 10], clareira: [40, 40], bosque: [68, 40], vesperia: [90, 62], margem: [40, 68], marefunda: [40, 94], cripta: [76, 14] };
-  const LIGACOES = [['bosque', 'vesperia'], ['margem', 'marefunda'], ['brasaforte', 'clareira'], ['solaria', 'clareira'], ['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
+  const POS_MUNDO = { fornalha: [12, 16], brasaforte: [12, 44], solaria: [42, 10], clareira: [42, 44], bosque: [70, 44], vesperia: [88, 66], margem: [42, 70], marefunda: [42, 93], santuario: [78, 93], cripta: [78, 16] };
+  const LIGACOES = [['brasaforte', 'fornalha'], ['bosque', 'vesperia'], ['margem', 'marefunda'], ['marefunda', 'santuario'], ['brasaforte', 'clareira'], ['solaria', 'clareira'], ['clareira', 'bosque'], ['clareira', 'margem'], ['bosque', 'cripta']];
   let timerMapa = null;
   function alternarMapa() {
     if ($('mapa-grande')) { fecharMapa(); return; }
@@ -173,7 +174,7 @@ const HUD = (() => {
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
-          ${zonas.map((z) => `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${ZONAS[z].cidade ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[ZONAS[z].cidade].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`).join('')}</div></div>
+          ${zonas.map((z) => { const corZ = ZONAS[z].cidade || ZONAS[z].corDungeon; return `<span class="reg ${z === c.zona ? 'aqui' : ''}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${corZ ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[corZ].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(ZONAS[z].nome)}${ZONAS[z].dungeon ? ' ☠' : ''}</span>`; }).join('')}</div></div>
         <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
           <p class="nota">Toque num lugar ou oficina do mapa para ir até lá.</p></div>
       </div></div>`;

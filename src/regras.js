@@ -14,7 +14,14 @@ const REGRAS = (() => {
   const bloqueiaVisao = (t) => t === PEDRA || t === ARVORE || t === VEIO || t === BIGORNA || t === VENDEDOR || t === CASA || t === ESCULTOR || t === ARTESA;
 
   // ---------- Moedas, mercadora e poção ----------
-  const MOEDAS_MONSTRO = { desbotado: [3, 5], borrao: [5, 8], grande: [9, 14], arauto: [45, 60], salamandra: [5, 8], cao_brasa: [6, 9], mariposa: [4, 7], sentinela: [8, 12], caranguejo: [6, 9], espirito: [5, 8], sombra: [6, 9], aranha: [6, 10] };
+  const MOEDAS_MONSTRO = {
+    desbotado: [3, 5], corvo_cinza: [4, 6], borrao: [5, 8], lobo_desbotado: [6, 10], grande: [9, 14], espectro_tinta: [11, 16],
+    guardiao_cinza: [24, 34], arauto: [45, 60],
+    salamandra: [5, 8], cao_brasa: [6, 9], golem_brasa: [11, 17], senhor_brasa: [42, 56],
+    mariposa: [4, 7], falcao_solar: [6, 10], sentinela: [8, 12],
+    caranguejo: [6, 9], espirito: [5, 8], serpente_gelo: [11, 17], senhora_mare: [50, 68],
+    sombra: [6, 9], cogumelo_esporo: [6, 10], aranha: [6, 10],
+  };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
   const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2, sal: 4, perola: 5, quitina: 2, ametista: 4, seda: 3, essencia: 5 }; // a mercadora compra
   const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
@@ -350,30 +357,76 @@ const REGRAS = (() => {
   }
 
   const MONSTROS = {
-    desbotado: { nome: 'Desbotado',        nivel: 1, vida: 45,  energia: 8, xp: 20,
-                 ataque: { nome: 'Mordida',   custo: 3, alcance: [1, 1], dano: [7, 11] } },
-    borrao:    { nome: 'Borrão',           nivel: 3, vida: 58,  energia: 8, xp: 35,
-                 ataque: { nome: 'Cuspe cinza', custo: 4, alcance: [2, 4], visao: true, dano: [9, 12] } },
-    grande:    { nome: 'Desbotado Grande', nivel: 5, vida: 95,  energia: 8, xp: 70,
-                 ataque: { nome: 'Esmagar',   custo: 3, alcance: [1, 1], dano: [10, 14] } },
-    salamandra: { nome: 'Salamandra de cinza', nivel: 3, vida: 60, energia: 8, xp: 34, cor: 'rubro',
-                 ataque: { nome: 'Cuspe de brasa', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] } },
-    cao_brasa: { nome: 'Cão de brasa', nivel: 4, vida: 72, energia: 8, xp: 42, cor: 'rubro',
-                 ataque: { nome: 'Mordida em brasa', custo: 3, alcance: [1, 1], dano: [9, 13] } },
-    mariposa:  { nome: 'Mariposa de luz', nivel: 3, vida: 52, energia: 8, xp: 32, cor: 'aureo',
-                 ataque: { nome: 'Pó ofuscante', custo: 4, alcance: [2, 4], visao: true, dano: [7, 10] } },
-    sentinela: { nome: 'Sentinela de pedra', nivel: 5, vida: 96, energia: 8, xp: 55, cor: 'aureo',
-                 ataque: { nome: 'Golpe de pedra', custo: 3, alcance: [1, 1], dano: [10, 14] } },
-    caranguejo: { nome: 'Caranguejo de geada', nivel: 4, vida: 84, energia: 8, xp: 44, cor: 'anil',
-                 ataque: { nome: 'Pinça gelada', custo: 3, alcance: [1, 1], dano: [9, 13] } },
-    espirito:  { nome: 'Espírito da maré', nivel: 3, vida: 54, energia: 8, xp: 34, cor: 'anil',
-                 ataque: { nome: 'Jato de maré', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] } },
-    sombra:    { nome: 'Sombra', nivel: 4, vida: 62, energia: 8, xp: 42, cor: 'violeta',
-                 ataque: { nome: 'Toque do vazio', custo: 4, alcance: [1, 3], visao: true, dano: [9, 12] } },
-    aranha:    { nome: 'Aranha de veneno', nivel: 5, vida: 88, energia: 8, xp: 52, cor: 'violeta',
-                 ataque: { nome: 'Picada venenosa', custo: 3, alcance: [1, 1], dano: [10, 14] } },
-    arauto:    { nome: 'Arauto Desbotado', nivel: 9, vida: 260, energia: 9, xp: 420, chefe: true,
-                 ataque: { nome: 'Lamento cinza', custo: 3, alcance: [1, 2], dano: [13, 18] } },
+    // Mundo cinza
+    desbotado:      { nome: 'Desbotado',          nivel: 1,  vida: 45,  energia: 8, xp: 20,
+                      ataque: { nome: 'Mordida', custo: 3, alcance: [1, 1], dano: [7, 11] } },
+    corvo_cinza:    { nome: 'Corvo das Cinzas',   nivel: 2,  vida: 42,  energia: 9, xp: 28,
+                      ataque: { nome: 'Rasante', custo: 3, alcance: [1, 3], visao: true, dano: [6, 9] },
+                      especial: { nome: 'Grito cinzento', custo: 4, alcance: [1, 4], visao: true, dano: [5, 7], lentidao: 2, recarga: 3 } },
+    borrao:         { nome: 'Borrão',             nivel: 3,  vida: 58,  energia: 8, xp: 35,
+                      ataque: { nome: 'Cuspe cinza', custo: 4, alcance: [2, 4], visao: true, dano: [9, 12] },
+                      especial: { nome: 'Mancha pegajosa', custo: 4, alcance: [1, 4], visao: true, dano: [6, 9], lentidao: 2, recarga: 3 } },
+    lobo_desbotado: { nome: 'Lobo Desbotado',     nivel: 4,  vida: 74,  energia: 9, xp: 48,
+                      ataque: { nome: 'Presas cinzas', custo: 3, alcance: [1, 1], dano: [9, 13] },
+                      especial: { nome: 'Mordida dilacerante', custo: 4, alcance: [1, 1], dano: [8, 11], sangramento: { dano: 4, turnos: 2 }, recarga: 3 } },
+    grande:         { nome: 'Desbotado Grande',   nivel: 5,  vida: 95,  energia: 8, xp: 70,
+                      ataque: { nome: 'Esmagar', custo: 3, alcance: [1, 1], dano: [10, 14] },
+                      especial: { nome: 'Impacto brutal', custo: 4, alcance: [1, 1], dano: [12, 16], empurrar: 2, recarga: 3 } },
+    espectro_tinta: { nome: 'Espectro de Tinta',  nivel: 6,  vida: 98,  energia: 8, xp: 88,
+                      ataque: { nome: 'Lança de tinta', custo: 4, alcance: [2, 4], visao: true, dano: [10, 14] },
+                      especial: { nome: 'Dreno sombrio', custo: 4, alcance: [1, 4], visao: true, dano: [8, 12], curaPct: 0.4, lentidao: 2, recarga: 3 } },
+    guardiao_cinza: { nome: 'Guardião da Cripta', nivel: 7,  vida: 155, energia: 9, xp: 170, minichefe: true,
+                      ataque: { nome: 'Golpe de pedra', custo: 3, alcance: [1, 1], dano: [11, 15] },
+                      especial: { nome: 'Muralha rachada', custo: 4, alcance: [1, 2], dano: [10, 14], empurrar: 2, escudoSi: 20, recarga: 3 } },
+    arauto:         { nome: 'Arauto Desbotado',   nivel: 9,  vida: 260, energia: 9, xp: 420, chefe: true,
+                      ataque: { nome: 'Lamento cinza', custo: 3, alcance: [1, 2], dano: [13, 18] },
+                      especial: { nome: 'Decreto do Desbotamento', custo: 4, alcance: [1, 4], visao: false, dano: [14, 19], corrosao: 1, lentidao: 2, escudoSi: 16, recarga: 2 } },
+    // Brasaforte (Rubro)
+    salamandra:     { nome: 'Salamandra de cinza', nivel: 3, vida: 60,  energia: 8, xp: 34, cor: 'rubro',
+                      ataque: { nome: 'Cuspe de brasa', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] },
+                      especial: { nome: 'Chuva de brasas', custo: 4, alcance: [2, 4], visao: true, dano: [7, 10], chamasAlvo: { turnos: 2, raio: 0 }, brasas: 2, recarga: 3 } },
+    cao_brasa:      { nome: 'Cão de brasa',       nivel: 4,  vida: 72,  energia: 8, xp: 42, cor: 'rubro',
+                      ataque: { nome: 'Mordida em brasa', custo: 3, alcance: [1, 1], dano: [9, 13] },
+                      especial: { nome: 'Presas flamejantes', custo: 4, alcance: [1, 1], dano: [10, 14], brasas: 2, recarga: 3 } },
+    golem_brasa:    { nome: 'Golem de Basalto',   nivel: 6,  vida: 122, energia: 8, xp: 86, cor: 'rubro',
+                      ataque: { nome: 'Punho de magma', custo: 3, alcance: [1, 1], dano: [11, 15] },
+                      especial: { nome: 'Pele de magma', custo: 4, alcance: [1, 2], dano: [9, 13], escudoSi: 18, chamasAlvo: { turnos: 2, raio: 0 }, recarga: 3 } },
+    senhor_brasa:   { nome: 'Senhor da Fornalha', nivel: 8,  vida: 245, energia: 9, xp: 380, cor: 'rubro', chefe: true,
+                      ataque: { nome: 'Martelo de brasa', custo: 3, alcance: [1, 2], dano: [13, 17] },
+                      especial: { nome: 'Erupção da Fornalha', custo: 4, alcance: [1, 4], visao: false, dano: [13, 18], chamasAlvo: { turnos: 2, raio: 1 }, brasas: 2, recarga: 2 } },
+    // Solária (Áureo)
+    mariposa:       { nome: 'Mariposa de luz',    nivel: 3,  vida: 52,  energia: 8, xp: 32, cor: 'aureo',
+                      ataque: { nome: 'Pó ofuscante', custo: 4, alcance: [2, 4], visao: true, dano: [7, 10] },
+                      especial: { nome: 'Clarão dourado', custo: 4, alcance: [1, 4], visao: true, dano: [6, 9], cegar: 2, recarga: 3 } },
+    falcao_solar:   { nome: 'Falcão Solar',       nivel: 4,  vida: 68,  energia: 9, xp: 46, cor: 'aureo',
+                      ataque: { nome: 'Raio de pena', custo: 3, alcance: [2, 4], visao: true, dano: [8, 12] },
+                      especial: { nome: 'Voo radiante', custo: 4, alcance: [1, 4], visao: true, dano: [8, 11], curaSi: 10, escudoSi: 10, recarga: 3 } },
+    sentinela:      { nome: 'Sentinela de pedra', nivel: 5,  vida: 96,  energia: 8, xp: 55, cor: 'aureo',
+                      ataque: { nome: 'Golpe de pedra', custo: 3, alcance: [1, 1], dano: [10, 14] },
+                      especial: { nome: 'Égide de arenito', custo: 4, alcance: [1, 2], dano: [8, 12], escudoSi: 16, recarga: 3 } },
+    // Maré Funda (Anil)
+    espirito:       { nome: 'Espírito da maré',   nivel: 3,  vida: 54,  energia: 8, xp: 34, cor: 'anil',
+                      ataque: { nome: 'Jato de maré', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] },
+                      especial: { nome: 'Ressaca fria', custo: 4, alcance: [2, 4], visao: true, dano: [7, 10], empurrar: 2, recarga: 3 } },
+    caranguejo:     { nome: 'Caranguejo de geada', nivel: 4, vida: 84,  energia: 8, xp: 44, cor: 'anil',
+                      ataque: { nome: 'Pinça gelada', custo: 3, alcance: [1, 1], dano: [9, 13] },
+                      especial: { nome: 'Casco glacial', custo: 4, alcance: [1, 1], dano: [8, 12], escudoSi: 14, lentidao: 2, recarga: 3 } },
+    serpente_gelo:  { nome: 'Serpente de Geada',  nivel: 6,  vida: 118, energia: 9, xp: 88, cor: 'anil',
+                      ataque: { nome: 'Bote gélido', custo: 3, alcance: [1, 2], dano: [10, 14] },
+                      especial: { nome: 'Sopro glacial', custo: 4, alcance: [1, 4], visao: true, dano: [10, 14], lentidao: 2, empurrar: 1, recarga: 3 } },
+    senhora_mare:   { nome: 'Senhora da Maré',    nivel: 10, vida: 280, energia: 9, xp: 480, cor: 'anil', chefe: true,
+                      ataque: { nome: 'Lança de gelo', custo: 3, alcance: [1, 3], visao: true, dano: [14, 19] },
+                      especial: { nome: 'Maré Congelante', custo: 4, alcance: [1, 4], visao: false, dano: [14, 18], empurrar: 2, lentidao: 3, escudoSi: 18, recarga: 2 } },
+    // Vespéria (Violeta)
+    sombra:         { nome: 'Sombra',             nivel: 4,  vida: 62,  energia: 8, xp: 42, cor: 'violeta',
+                      ataque: { nome: 'Toque do vazio', custo: 4, alcance: [1, 3], visao: true, dano: [9, 12] },
+                      especial: { nome: 'Olhar do vazio', custo: 4, alcance: [1, 4], visao: false, dano: [8, 11], corrosao: 1, recarga: 3 } },
+    cogumelo_esporo:{ nome: 'Cogumelo Errante',   nivel: 4,  vida: 78,  energia: 8, xp: 46, cor: 'violeta',
+                      ataque: { nome: 'Esporo ácido', custo: 3, alcance: [1, 2], dano: [8, 11] },
+                      especial: { nome: 'Nuvem tóxica', custo: 4, alcance: [1, 3], visao: false, dano: [6, 9], veneno: 2, recarga: 2 } },
+    aranha:         { nome: 'Aranha de veneno',   nivel: 5,  vida: 88,  energia: 8, xp: 52, cor: 'violeta',
+                      ataque: { nome: 'Picada venenosa', custo: 3, alcance: [1, 1], dano: [10, 14] },
+                      especial: { nome: 'Teia peçonhenta', custo: 4, alcance: [1, 3], visao: true, dano: [7, 10], enraizar: 1, veneno: 2, recarga: 3 } },
   };
 
   // ---------- Progressão ----------
@@ -508,18 +561,28 @@ const REGRAS = (() => {
   };
 
   const DROPS = {
-    desbotado: [{ material: 'po', qtd: [1, 2], chance: 1 }],
-    borrao:    [{ material: 'po', qtd: [1, 2], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.8 }],
-    grande:    [{ material: 'po', qtd: [2, 3], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.6 }, { material: 'nucleo', qtd: [1, 1], chance: 0.7 }],
-    salamandra: [{ material: 'escama', qtd: [1, 2], chance: 1 }, { material: 'po', qtd: [1, 1], chance: 0.5 }],
-    cao_brasa: [{ material: 'carvao', qtd: [1, 2], chance: 1 }, { material: 'escama', qtd: [1, 1], chance: 0.4 }],
-    mariposa:  [{ material: 'po_luz', qtd: [1, 2], chance: 1 }],
-    sentinela: [{ material: 'lasca', qtd: [1, 3], chance: 1 }, { material: 'ambar', qtd: [1, 1], chance: 0.4 }],
-    caranguejo: [{ material: 'quitina', qtd: [1, 3], chance: 1 }, { material: 'perola', qtd: [1, 1], chance: 0.25 }],
-    espirito:  [{ material: 'perola', qtd: [1, 1], chance: 0.7 }, { material: 'sal', qtd: [1, 1], chance: 0.4 }],
-    sombra:    [{ material: 'essencia', qtd: [1, 1], chance: 0.8 }, { material: 'tinta', qtd: [1, 1], chance: 0.4 }],
-    aranha:    [{ material: 'seda', qtd: [1, 3], chance: 1 }],
-    arauto:    [{ material: 'po', qtd: [4, 6], chance: 1 }, { material: 'tinta', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.8 }],
+    desbotado:      [{ material: 'po', qtd: [1, 2], chance: 1 }],
+    corvo_cinza:    [{ material: 'po', qtd: [1, 2], chance: 1 }, { material: 'tinta', qtd: [1, 1], chance: 0.45 }],
+    borrao:         [{ material: 'po', qtd: [1, 2], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.8 }],
+    lobo_desbotado: [{ material: 'po', qtd: [2, 3], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.7 }, { material: 'nucleo', qtd: [1, 1], chance: 0.3 }],
+    grande:         [{ material: 'po', qtd: [2, 3], chance: 1 }, { material: 'tinta', qtd: [1, 2], chance: 0.6 }, { material: 'nucleo', qtd: [1, 1], chance: 0.7 }],
+    espectro_tinta: [{ material: 'tinta', qtd: [2, 3], chance: 1 }, { material: 'nucleo', qtd: [1, 2], chance: 0.75 }, { material: 'cristal', qtd: [1, 1], chance: 0.25 }],
+    guardiao_cinza: [{ material: 'po', qtd: [3, 4], chance: 1 }, { material: 'nucleo', qtd: [1, 2], chance: 1 }, { material: 'cristal', qtd: [1, 1], chance: 0.65 }],
+    arauto:         [{ material: 'po', qtd: [4, 6], chance: 1 }, { material: 'tinta', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.85 }],
+    salamandra:     [{ material: 'escama', qtd: [1, 2], chance: 1 }, { material: 'po', qtd: [1, 1], chance: 0.5 }],
+    cao_brasa:      [{ material: 'carvao', qtd: [1, 2], chance: 1 }, { material: 'escama', qtd: [1, 1], chance: 0.4 }],
+    golem_brasa:    [{ material: 'rubro', qtd: [2, 3], chance: 1 }, { material: 'carvao', qtd: [1, 2], chance: 0.8 }, { material: 'escama', qtd: [1, 2], chance: 0.6 }],
+    senhor_brasa:   [{ material: 'rubro', qtd: [3, 5], chance: 1 }, { material: 'escama', qtd: [2, 4], chance: 1 }, { material: 'carvao', qtd: [2, 3], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.8 }],
+    mariposa:       [{ material: 'po_luz', qtd: [1, 2], chance: 1 }],
+    falcao_solar:   [{ material: 'po_luz', qtd: [1, 2], chance: 1 }, { material: 'ambar', qtd: [1, 2], chance: 0.55 }],
+    sentinela:      [{ material: 'lasca', qtd: [1, 3], chance: 1 }, { material: 'ambar', qtd: [1, 1], chance: 0.4 }],
+    caranguejo:     [{ material: 'quitina', qtd: [1, 3], chance: 1 }, { material: 'perola', qtd: [1, 1], chance: 0.25 }],
+    espirito:       [{ material: 'perola', qtd: [1, 1], chance: 0.7 }, { material: 'sal', qtd: [1, 1], chance: 0.4 }],
+    serpente_gelo:  [{ material: 'sal', qtd: [2, 3], chance: 1 }, { material: 'perola', qtd: [1, 2], chance: 0.7 }, { material: 'quitina', qtd: [1, 2], chance: 0.6 }],
+    senhora_mare:   [{ material: 'sal', qtd: [3, 5], chance: 1 }, { material: 'perola', qtd: [2, 3], chance: 1 }, { material: 'quitina', qtd: [2, 4], chance: 1 }, { material: 'cristal', qtd: [1, 2], chance: 0.9 }],
+    sombra:         [{ material: 'essencia', qtd: [1, 1], chance: 0.8 }, { material: 'tinta', qtd: [1, 1], chance: 0.4 }],
+    cogumelo_esporo:[{ material: 'seda', qtd: [1, 2], chance: 0.85 }, { material: 'ametista', qtd: [1, 2], chance: 0.55 }],
+    aranha:         [{ material: 'seda', qtd: [1, 3], chance: 1 }],
   };
 
   const SLOTS = {
@@ -806,14 +869,16 @@ const REGRAS = (() => {
 
   // ---------- Missões guiadas (Provas de Prisma — salvas em estado_servidor.missoes) ----------
   const MISSOES = [
-    { id: 'primeira_luta',    nome: 'Primeiros Passos no Cinza', desc: 'Derrote 3 monstros em qualquer região.',                       tipo: 'matar',     meta: 3, rec: { xp: 60,  moedas: 30,  pocoes: 2 } },
-    { id: 'primeiro_minerio', nome: 'Sondando o Solo',           desc: 'Minere 3 veios de minério pelo mapa.',                         tipo: 'minerar',   meta: 3, rec: { xp: 50,  moedas: 25 } },
-    { id: 'primeira_forja',   nome: 'Mãos à Obra',               desc: 'Produza 1 equipamento no Ferreiro, Escultor ou Artesã Lira.',  tipo: 'forjar',    meta: 1, rec: { xp: 80,  moedas: 40 } },
-    { id: 'vestir_conjunto',  nome: 'Armado para o Cinza',       desc: 'Vista pelo menos 3 equipamentos ao mesmo tempo na bolsa.',     tipo: 'equipados', meta: 3, rec: { xp: 100, moedas: 50,  pocoes: 2 } },
-    { id: 'caca_borroes',     nome: 'Fome de Cor',               desc: 'Derrote 3 Borrões ou Desbotados Grandes.',                     tipo: 'matarTipo', tipos: ['borrao', 'grande'], meta: 3, rec: { xp: 140, moedas: 70 } },
-    { id: 'prova_cidades',    nome: 'As Quatro Cidades',         desc: 'Derrote 5 monstros nas cidades das cores.',                    tipo: 'matarTipo', tipos: ['salamandra', 'cao_brasa', 'mariposa', 'sentinela', 'caranguejo', 'espirito', 'sombra', 'aranha'], meta: 5, rec: { xp: 220, moedas: 110, pocoes: 3 } },
-    { id: 'mestre_forja',     nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',          tipo: 'aprimorar', meta: 1, rec: { xp: 160, moedas: 80 } },
-    { id: 'arauto_cripta',    nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada.',     tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 500, moedas: 250, pocoes: 5 } },
+    { id: 'primeira_luta',    nome: 'Primeiros Passos no Cinza', desc: 'Derrote 3 monstros em qualquer região.',                        tipo: 'matar',     meta: 3, rec: { xp: 60,  moedas: 30,  pocoes: 2 } },
+    { id: 'primeiro_minerio', nome: 'Sondando o Solo',           desc: 'Minere 3 veios de minério pelo mapa.',                          tipo: 'minerar',   meta: 3, rec: { xp: 50,  moedas: 25 } },
+    { id: 'primeira_forja',   nome: 'Mãos à Obra',               desc: 'Produza 1 equipamento no Ferreiro, Escultor ou Artesã Lira.',   tipo: 'forjar',    meta: 1, rec: { xp: 80,  moedas: 40 } },
+    { id: 'vestir_conjunto',  nome: 'Armado para o Cinza',       desc: 'Vista pelo menos 3 equipamentos ao mesmo tempo na bolsa.',      tipo: 'equipados', meta: 3, rec: { xp: 100, moedas: 50,  pocoes: 2 } },
+    { id: 'caca_borroes',     nome: 'Fome de Cor',               desc: 'Derrote 3 Borrões, Lobos Desbotados ou Desbotados Grandes.',    tipo: 'matarTipo', tipos: ['borrao', 'lobo_desbotado', 'grande', 'espectro_tinta'], meta: 3, rec: { xp: 140, moedas: 70 } },
+    { id: 'prova_cidades',    nome: 'As Quatro Cidades',         desc: 'Derrote 5 monstros nas cidades das cores.',                     tipo: 'matarTipo', tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha'], meta: 5, rec: { xp: 220, moedas: 110, pocoes: 3 } },
+    { id: 'mestre_forja',     nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',           tipo: 'aprimorar', meta: 1, rec: { xp: 160, moedas: 80 } },
+    { id: 'senhor_fornalha',  nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte.',       tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 450, moedas: 220, pocoes: 4 } },
+    { id: 'arauto_cripta',    nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada.',      tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 500, moedas: 250, pocoes: 5 } },
+    { id: 'senhora_santuario',nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso (Maré Funda).', tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 600, moedas: 300, pocoes: 5 } },
   ];
 
   function progressoMissao(p, m) {
@@ -927,6 +992,7 @@ const REGRAS = (() => {
         monstro: novoAtor({
           id: 'monstro', lado: 'monstro', tipo: tipoMonstro, nome: m.nome, nivel: m.nivel, atrib: ATRIB_MONSTRO, cor: m.cor || null,
           x: pm.x, y: pm.y, vida: m.vida, vidaMax: m.vida, energia: m.energia, energiaMax: m.energia,
+          recargas: m.especial ? { especial: 2 } : {},
         }),
       },
     };
@@ -1533,31 +1599,62 @@ const REGRAS = (() => {
     return { eventos };
   }
 
-  // IA: chega até poder atacar (perto ou à distância) e ataca enquanto tiver energia.
-// Onde o monstro consegue te acertar no próximo turno: casas ao alcance do ataque a partir de
-  // qualquer lugar aonde ele chegue andando com a energia que sobra depois de guardar a do ataque.
+  // IA: chega até poder atacar (perto ou à distância) e usa especial quando pronto.
   function energiaProximoTurno(ator) { return ator.congelado ? 0 : Math.max(0, ator.energiaMax - (ator.lentidao || 0)); }
+  function especialInfo(m) {
+    const esp = m && MONSTROS[m.tipo] && MONSTROS[m.tipo].especial;
+    if (!esp) return null;
+    const rec = (m.recargas && m.recargas.especial) || 0;
+    const faltam = Math.max(0, rec - 1); // no início do turno do monstro a recarga cai 1
+    return { nome: esp.nome, pronto: faltam === 0, faltam, custo: esp.custo, alcance: esp.alcance };
+  }
+  function estimarHabilidade(estado, atorId, habId) {
+    const ator = estado.atores[atorId], alvo = estado.atores[atorId === 'jogador' ? 'monstro' : 'jogador'];
+    const h = HABILIDADES[habId];
+    if (!ator || !h) return null;
+    const res = {};
+    const ef = ator.atrib.multEfeito || 1;
+    if (h.dano && h.dano[1] > 0 && alvo) {
+      const m = multDano(estado, { ...ator }, alvo, h);
+      const red = alvo.atrib.reducao || 0;
+      res.dano = [Math.round(h.dano[0] * m * (1 - red)), Math.round(h.dano[1] * m * (1 - red))];
+      const cor = ator.atrib.primaria;
+      if (alvo.cor && cor) res.vantagem = OPOSTA[cor] === alvo.cor ? 'forte' : cor === alvo.cor ? 'fraco' : null;
+    }
+    if (h.escudo) res.escudo = [Math.round(h.escudo[0] * ef * forca(ator, h)), Math.round(h.escudo[1] * ef * forca(ator, h))];
+    if (h.cura) {
+      const mc = forca(ator, h) * (pas(ator, 'arquimago') ? 1.15 : 1) * (ator.atrib.multCura || 1);
+      res.cura = [Math.round(h.cura[0] * mc), Math.round(h.cura[1] * mc)];
+    }
+    return res;
+  }
   function zonaPerigo(estado) {
-    const m = estado.atores.monstro, atq = MONSTROS[m.tipo].ataque, res = new Set();
+    const m = estado.atores.monstro, cfgM = MONSTROS[m.tipo], res = new Set();
     if (!m || m.vida <= 0 || m.semAtaque) return res;
-    const passos = Math.max(0, energiaProximoTurno(m) - atq.custo);
-    const origens = [{ x: m.x, y: m.y }];
-    if (!m.preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
-    const alcMax = Math.max(atq.alcance[0], atq.alcance[1] - (m.cego || 0));
-    for (const o of origens) for (const c of hexRaio(o, alcMax)) {
-      const k = chave(c.x, c.y);
-      if (res.has(k) || !dentro(estado, c.x, c.y)) continue;
-      if (dist(o, c) < atq.alcance[0]) continue;
-      if (atq.visao && !temVisao(estado, o, c)) continue;
-      res.add(k);
+    const golpes = [cfgM.ataque];
+    const infoEsp = especialInfo(m);
+    if (infoEsp && infoEsp.pronto) golpes.push(cfgM.especial);
+    const enProx = energiaProximoTurno(m);
+    for (const g of golpes) {
+      const passos = Math.max(0, enProx - g.custo);
+      if (enProx < g.custo) continue;
+      const origens = [{ x: m.x, y: m.y }];
+      if (!m.preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
+      const alcMax = Math.max(g.alcance[0], g.alcance[1] - (m.cego || 0));
+      for (const o of origens) for (const c of hexRaio(o, alcMax)) {
+        const k = chave(c.x, c.y);
+        if (res.has(k) || !dentro(estado, c.x, c.y)) continue;
+        if (dist(o, c) < g.alcance[0]) continue;
+        if (g.visao && !temVisao(estado, o, c)) continue;
+        res.add(k);
+      }
     }
     return res;
   }
 
   function turnoMonstro(estado, rnd) {
     const m = estado.atores.monstro, j = estado.atores.jogador;
-    const atq = MONSTROS[m.tipo].ataque;
-    const alcMax = Math.max(atq.alcance[0], atq.alcance[1] - (m.cegoAgora || 0));
+    const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
     const eventos = [];
     const passo = (prox) => {
       m.x = prox.x; m.y = prox.y; m.energia -= 1;
@@ -1575,22 +1672,44 @@ const REGRAS = (() => {
         if (!passo(op[Math.floor(rnd() * op.length)])) break;
       }
     }
-    const podeAtacar = () => {
-      if (m.semAtaque) return false;
-      if (j.invisivel && atq.alcance[1] > 1) return false;
+    const podeUsar = (g) => {
+      if (!g || m.semAtaque) return false;
+      const aMax = Math.max(g.alcance[0], g.alcance[1] - (m.cegoAgora || 0));
+      if (j.invisivel && g.alcance[1] > 1) return false;
       const d = dist(m, j);
-      return d >= atq.alcance[0] && d <= alcMax && (!atq.visao || temVisao(estado, m, j));
+      return d >= g.alcance[0] && d <= aMax && (!g.visao || temVisao(estado, m, j));
     };
+    const espPronto = () => !!(esp && !(m.recargas.especial > 0) && m.energia >= esp.custo);
     for (let seguranca = 0; seguranca < 30 && !estado.fim && m.vida > 0; seguranca++) {
-      if (podeAtacar() && m.energia >= atq.custo) {
+      if (espPronto() && podeUsar(esp)) {
+        m.energia -= esp.custo;
+        m.recargas.especial = esp.recarga || 3;
+        m.atacou = true;
+        eventos.push({ tipo: 'uso', ator: 'monstro', hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, distancia: esp.alcance[1] > 1 });
+        let dano = 0;
+        if (esp.dano && esp.dano[1] > 0) dano = causarDano(estado, m, j, esp.dano, rnd, eventos, { perto: esp.alcance[1] <= 1, distancia: esp.alcance[1] > 1 });
+        if (esp.curaPct && dano > 0 && m.vida > 0) curar(m, Math.round(dano * esp.curaPct), eventos);
+        if (esp.curaSi && m.vida > 0) curar(m, esp.curaSi, eventos);
+        if (esp.escudoSi && m.vida > 0) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: 'monstro', valor: m.escudo }); }
+        efeitosNoAlvo(estado, m, j, esp, eventos, 1);
+        if (esp.chamasAlvo) {
+          const r = esp.chamasAlvo.raio || 0;
+          for (const c of hexRaio(j, r)) porNoChao(estado, c.x, c.y, 'chamas', { turnos: esp.chamasAlvo.turnos });
+          eventos.push({ tipo: 'chao' });
+        }
+        if (esp.empurrar && j.vida > 0) empurrar(estado, m, j, esp.empurrar, eventos, esp);
+        verificarFim(estado);
+        continue;
+      }
+      if (podeUsar(atq) && m.energia >= atq.custo) {
         m.energia -= atq.custo;
         m.atacou = true;
-        eventos.push({ tipo: 'uso', ator: 'monstro', hab: 'ataque', x: j.x, y: j.y, distancia: atq.alcance[1] > 1 });
+        eventos.push({ tipo: 'uso', ator: 'monstro', hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, distancia: atq.alcance[1] > 1 });
         causarDano(estado, m, j, atq.dano, rnd, eventos, { perto: atq.alcance[1] <= 1, distancia: atq.alcance[1] > 1 });
         verificarFim(estado);
         continue;
       }
-      if (podeAtacar() || m.energia < 1 || m.preso) break;
+      if (podeUsar(atq) || m.energia < 1 || m.preso) break;
       // Quem ataca de longe e está colado recua um passo; os outros se aproximam
       let prox = null;
       if (dist(m, j) < atq.alcance[0]) {
@@ -1614,7 +1733,7 @@ const REGRAS = (() => {
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, redistribuir, atributos,
-    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno,
+    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade,
     OPOSTA, SUBCLASSES, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas,
     mover, usarHabilidade, passarTurno, turnoMonstro,
   };
