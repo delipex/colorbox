@@ -29,6 +29,35 @@ const HUD = (() => {
       const co = $('hud-chat-online');
       if (co) co.textContent = `${n} online`;
     });
+    game.events.on('hud:onlineLista', (lista) => {
+      const box = $('hud-online-lista');
+      if (!box) return;
+      const itens = (lista || []).map((o) => {
+        const nomeZ = (ZONAS[o.zona] && ZONAS[o.zona].nome) || o.zona || '';
+        const corG = COR_MATIZ[o.cor] || COR_MATIZ.neutro;
+        return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small></div>`;
+      }).join('');
+      box.innerHTML = itens || '<small class="on-vazio">Apenas você online.</small>';
+    });
+    const toggleOnline = (ev) => {
+      ev.stopPropagation();
+      const box = $('hud-online-lista');
+      if (!box) return;
+      box.hidden = !box.hidden;
+    };
+    $('hud-chat-online')?.addEventListener('click', toggleOnline);
+    $('hud-online')?.addEventListener('click', toggleOnline);
+    $('btn-pocao-mundo')?.addEventListener('click', async () => {
+      const c = cena();
+      if (!c || c.emCombate || !personagem) return;
+      const btn = $('btn-pocao-mundo');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const r = await SERVIDOR.acao(c, 'usarPocaoMundo', {});
+      if (r.erro) aviso(r.erro, 2200);
+      else aviso(`Poção usada: +${r.resposta.curado} vida (${r.resposta.vida}/${r.resposta.vidaMax}).`, 2200);
+      c.atualizarHud();
+    });
     game.events.on('hud:pos', (p) => { $('hud-coord').textContent = `${p.x}, ${p.y}`; });
     game.events.on('hud:aviso', aviso);
     // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
@@ -100,8 +129,16 @@ const HUD = (() => {
     if (rosto !== ultimoRosto) { ultimoRosto = rosto; $('hud-rosto').style.backgroundImage = rosto; }
     const subs = REGRAS.subclassesDe(p.classe, p.nivel);
     $('hud-classe').textContent = subs.length ? subs[subs.length - 1].nome : REGRAS.CLASSES[p.classe].nome;
-    $('hud-vida').style.width = '100%';
-    $('hud-vida-txt').textContent = `${a.vidaMax} / ${a.vidaMax}`;
+    const vidaAtual = REGRAS.vidaAtual ? REGRAS.vidaAtual(p) : a.vidaMax;
+    $('hud-vida').style.width = Math.max(0, Math.min(100, 100 * vidaAtual / Math.max(1, a.vidaMax))) + '%';
+    $('hud-vida-txt').textContent = `${vidaAtual} / ${a.vidaMax}`;
+    const btnPoc = $('btn-pocao-mundo');
+    if (btnPoc) {
+      const podeBeber = vidaAtual < a.vidaMax && ((p.inventario && p.inventario.pocoes) || 0) > 0;
+      btnPoc.disabled = !podeBeber;
+      btnPoc.classList.toggle('pronta', podeBeber);
+      btnPoc.title = podeBeber ? 'Beber Poção de Vida (+35% vida fora de combate)' : (vidaAtual >= a.vidaMax ? 'Vida cheia' : 'Sem poções na bolsa');
+    }
     const prox = REGRAS.xpParaSubir(p.nivel);
     const max = p.nivel >= REGRAS.NIVEL_MAX;
     $('hud-xp').style.width = (max ? 100 : Math.min(100, 100 * p.xp / prox)) + '%';

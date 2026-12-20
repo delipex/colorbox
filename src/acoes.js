@@ -14,7 +14,7 @@ const ACOES = (() => {
 
   // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
   function refazerLuta(p, c, jogadas, mapa) {
-    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo);
+    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo, c.semente, c.vidaInicio);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -56,9 +56,16 @@ const ACOES = (() => {
         delete est.combate;
         return REGRAS.definirAtivas(p, dados.lista) ? { resposta: {} } : { erro: 'Escolha até 6 habilidades que você já aprendeu.' };
 
-      case 'redistribuir':
-        REGRAS.redistribuir(p);
-        return { resposta: {} };
+      case 'redistribuir': {
+        if (!dados || !dados.npc) return { erro: 'Fale com um NPC da praça da cidade para resetar seus pontos.' };
+        const r = REGRAS.redistribuir(p);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      case 'usarPocaoMundo': {
+        const r = REGRAS.usarPocaoMundo(p, ctx.agora);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
 
       case 'equipar': {
         const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
@@ -120,8 +127,9 @@ const ACOES = (() => {
         const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m.x)));
         const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m.y)));
         const semente = ctx.novaSemente();
-        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, inicio: ctx.agora };
-        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo } };
+        const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
+        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, vidaInicio, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo, vidaInicio } };
       }
 
       case 'finalizarCombate': {
@@ -133,7 +141,13 @@ const ACOES = (() => {
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
-        if (estado.fim !== 'vitoria') return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0 } };
+        if (estado.fim !== 'vitoria') {
+          const vMax = REGRAS.atributos(p).vidaMax;
+          est.vida = Math.max(1, Math.round(vMax * 0.4));
+          est.vida_em = ctx.agora;
+          return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida } };
+        }
+        const vidaRestante = Math.max(1, estado.atores.jogador.vida);
         const xp = REGRAS.MONSTROS[c.tipo].xp;
         const drops = REGRAS.sortearDrops(c.tipo, rnd);
         const subiu = REGRAS.ganharXp(p, xp);
@@ -143,8 +157,11 @@ const ACOES = (() => {
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         const reliquia = REGRAS.sortearReliquia ? REGRAS.sortearReliquia(p, c.tipo, rnd) : null;
         est.monstros[c.monstro] = ctx.agora;
+        // Ao sair de combate, o jogador mantém a vida restante (ou sobe proporcionalmente se upou)
+        est.vida = Math.min(REGRAS.atributos(p).vidaMax, vidaRestante);
+        est.vida_em = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'matar', { tipo: c.tipo });
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida } };
       }
 
       case 'comprar': {

@@ -81,7 +81,7 @@ function alternarPainelPontos(cena) {
       <h3>Pontos de Cor <span class="livres">${p.pontos_livres} ponto${p.pontos_livres === 1 ? '' : 's'} livre${p.pontos_livres === 1 ? '' : 's'}</span></h3>
       <p class="nota">${notaMatiz}</p>
       <div class="matizes">${matizes}</div>
-      <button class="redistribuir" ${usadas.length ? '' : 'disabled'}>Redistribuir pontos</button>
+      <p class="nota">Para resetar seus pontos de matiz, fale com a <b>Mercadora Ilsa</b> ou o <b>Ferreiro</b> na praça da cidade (custa <b>${REGRAS.custoResetPontos ? REGRAS.custoResetPontos(p) : 30} moedas</b>).</p>
       <h3>Profissões</h3>
       <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}${prof('escultor', 'Escultor')}${prof('alfaiate', 'Alfaiate (Couro/Tecido)')}</div>
       ${REGRAS.PROFICIENCIA_CLASSE?.[p.classe] ? `<p class="nota" style="margin-top:8px"><b>Uso de ${classe.nome}:</b> ${REGRAS.PROFICIENCIA_CLASSE[p.classe].resumo} (+ Capas e Joias).</p>` : ''}`;
@@ -96,7 +96,6 @@ function alternarPainelPontos(cena) {
       if (document.body.contains(painel)) desenhar();
     };
     painel.querySelectorAll('[data-matiz]').forEach((b) => b.onclick = () => pedir('investir', { matiz: b.dataset.matiz }));
-    painel.querySelector('.redistribuir').onclick = () => pedir('redistribuir', {});
   };
 
   desenhar();
@@ -117,7 +116,7 @@ function alternarPainelSkills(cena) {
   marcarBotaoMenuHud('btn-habilidades');
 
   let filtroCor = 'todas';
-  let selecionadas = new Set(REGRAS.ativasDe(cena.personagem));
+  let ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
 
   const desenhar = () => {
     const p = cena.personagem;
@@ -128,10 +127,11 @@ function alternarPainelSkills(cena) {
     const pasAtivas = REGRAS.passivasDe(p.classe, p.nivel);
     const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
     const NOME_COR = { neutra: 'neutra', rubro: 'Rubro', anil: 'Anil', aureo: 'Áureo', violeta: 'Violeta' };
+    const selecionadas = new Set(ordemAtivas);
 
     const filtros = [
       ['todas', 'Todas'],
-      ['ativas', `Ativas (${selecionadas.size})`],
+      ['ativas', `Ativas (${ordemAtivas.length})`],
       ['neutra', 'Neutras'],
       ['rubro', 'Rubro'],
       ['aureo', 'Áureo'],
@@ -145,6 +145,22 @@ function alternarPainelSkills(cena) {
       return cor === filtroCor;
     });
 
+    const barraOrdem = ordemAtivas.map((id, idx) => {
+      const h = REGRAS.HABILIDADES[id];
+      if (!h) return '';
+      const cor = COR_HAB[h.cor] || COR_HAB.neutra;
+      return `<div class="ordem-item" style="--c:${cor}">
+        <kbd>${idx + 1}</kbd>
+        <img src="arte/habilidades/${h.icone}.png" alt="">
+        <b>${h.nome}</b>
+        <div class="ordem-btns">
+          <button type="button" data-subir="${idx}" ${idx === 0 ? 'disabled' : ''} title="Mover para cima">▲</button>
+          <button type="button" data-descer="${idx}" ${idx === ordemAtivas.length - 1 ? 'disabled' : ''} title="Mover para baixo">▼</button>
+          <button type="button" data-remover="${id}" ${ordemAtivas.length <= 1 ? 'disabled' : ''} title="Remover da barra">×</button>
+        </div>
+      </div>`;
+    }).join('');
+
     const habilidades = listaKit.map(([nv, id, cor]) => {
       const h = REGRAS.HABILIDADES[id], tem = p.nivel >= nv;
       const marcada = selecionadas.has(id);
@@ -156,7 +172,7 @@ function alternarPainelSkills(cena) {
       if (h.escudo) prevs.push(`Escudo: ${Math.round(h.escudo[0] * fc * (a.multEscudo || 1))}–${Math.round(h.escudo[1] * fc * (a.multEscudo || 1))}`);
       if (h.cura) prevs.push(`Cura: ${Math.round(h.cura[0] * fc * (a.multCura || 1) * mArq)}–${Math.round(h.cura[1] * fc * (a.multCura || 1) * mArq)}`);
       const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
-      const desabilitada = !tem || (!marcada && selecionadas.size >= REGRAS.MAX_ATIVAS);
+      const desabilitada = !tem || (!marcada && ordemAtivas.length >= REGRAS.MAX_ATIVAS);
       return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
         <input type="checkbox" data-ativa="${id}" ${marcada ? 'checked' : ''} ${desabilitada ? 'disabled' : ''}>
         ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small><small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : `aprende no nível ${nv}`}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
@@ -167,44 +183,59 @@ function alternarPainelSkills(cena) {
       return `<li class="${tem ? '' : 'trancada'}"><b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? ' · ativa' : ' · bloqueada'}</small><br><span>Passiva ${sc.passiva}: ${sc.desc}</span></li>`;
     }).join('');
 
-    const listaAtual = kit.map(([, id]) => id).filter((id) => selecionadas.has(id));
-    const mudou = listaAtual.length > 0 && listaAtual.join() !== ativasSalvas.join();
+    const mudou = ordemAtivas.length > 0 && ordemAtivas.join() !== ativasSalvas.join();
 
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2>Skills · ${classe.nome}</h2><small>Ativas na barra: ${selecionadas.size}/${REGRAS.MAX_ATIVAS} · Nível ${p.nivel}</small></div>
+        <div><h2>Skills · ${classe.nome}</h2><small>Ativas na barra: ${ordemAtivas.length}/${REGRAS.MAX_ATIVAS} · Nível ${p.nivel}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
       <div class="barra-salvar-skills">
-        <span class="livres">${selecionadas.size}/${REGRAS.MAX_ATIVAS} equipadas</span>
-        <button class="salvar-ativas" ${mudou ? '' : 'disabled'}>Salvar habilidades ativas</button>
+        <span class="livres">${ordemAtivas.length}/${REGRAS.MAX_ATIVAS} equipadas</span>
+        <button class="salvar-ativas" ${mudou ? '' : 'disabled'}>Salvar ordem e skills</button>
       </div>
+      <h3>Ordem na Barra (teclas 1 a 6)</h3>
+      <div class="ordem-skills">${barraOrdem || '<p class="nota">Selecione ao menos 1 habilidade abaixo.</p>'}</div>
       <div class="filtros-skills">
         ${filtros.map(([id, nome]) => `<button type="button" data-fcor="${id}" class="${filtroCor === id ? 'ativa' : ''}">${nome}</button>`).join('')}
       </div>
-      <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} habilidades para levar ao combate. Valores já incluem nível, equipamento e matizes.</p>
+      <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} habilidades e use ▲/▼ para definir a ordem na barra de combate.</p>
       <div class="kit">${habilidades}</div>
       <h3>Subclasses e Passivas</h3>
       <ul class="habs">${subclasses}</ul>`;
 
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelectorAll('[data-fcor]').forEach((b) => b.onclick = () => { filtroCor = b.dataset.fcor; desenhar(); });
+    painel.querySelectorAll('[data-subir]').forEach((b) => b.onclick = () => {
+      const i = Number(b.dataset.subir);
+      if (i > 0) { [ordemAtivas[i - 1], ordemAtivas[i]] = [ordemAtivas[i], ordemAtivas[i - 1]]; desenhar(); }
+    });
+    painel.querySelectorAll('[data-descer]').forEach((b) => b.onclick = () => {
+      const i = Number(b.dataset.descer);
+      if (i < ordemAtivas.length - 1) { [ordemAtivas[i], ordemAtivas[i + 1]] = [ordemAtivas[i + 1], ordemAtivas[i]]; desenhar(); }
+    });
+    painel.querySelectorAll('[data-remover]').forEach((b) => b.onclick = () => {
+      if (ordemAtivas.length <= 1) return;
+      ordemAtivas = ordemAtivas.filter((x) => x !== b.dataset.remover);
+      desenhar();
+    });
     painel.querySelectorAll('[data-ativa]').forEach((c) => c.addEventListener('change', () => {
+      const id = c.dataset.ativa;
       if (c.checked) {
-        if (selecionadas.size < REGRAS.MAX_ATIVAS) selecionadas.add(c.dataset.ativa);
+        if (!ordemAtivas.includes(id) && ordemAtivas.length < REGRAS.MAX_ATIVAS) ordemAtivas.push(id);
       } else {
-        selecionadas.delete(c.dataset.ativa);
+        ordemAtivas = ordemAtivas.filter((x) => x !== id);
       }
       desenhar();
     }));
     painel.querySelector('.salvar-ativas').onclick = async () => {
-      if (!listaAtual.length) return;
+      if (!ordemAtivas.length) return;
       painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
-      const r = await SERVIDOR.acao(cena, 'ativas', { lista: listaAtual });
+      const r = await SERVIDOR.acao(cena, 'ativas', { lista: ordemAtivas });
       if (r.erro) cena.mostrarAviso(r.erro);
-      else cena.mostrarAviso('Habilidades ativas salvas!');
+      else cena.mostrarAviso('Ordem e habilidades salvas!');
       cena.salvarProgresso(); cena.atualizarHud();
-      selecionadas = new Set(REGRAS.ativasDe(cena.personagem));
+      ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
       if (document.body.contains(painel)) desenhar();
     };
   };
@@ -278,7 +309,7 @@ function alternarBolsa(cena) {
       ? `<div class="doll-inspetor ${focoItem.raridade || ''}" style="--c:${corBordaItem(focoItem)}">
           ${iconeEquipamentoHtml(focoItem)}
           <div class="insp-txt">
-            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}${badgeRaridade(focoItem)} ${etiquetaTipoEquipHtml(focoItem, p.classe)}</b>
+            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}${badgeRaridade(focoItem)} ${etiquetaNivelEquipHtml(focoItem, p.nivel)} ${etiquetaTipoEquipHtml(focoItem, p.classe)}</b>
             <small>${REGRAS.SLOTS[slotFoco]} · ${REGRAS.descreverItem(focoItem)}${focoItem.origem ? ` · Drop: ${focoItem.origem}` : ''}</small>
           </div>
           <button type="button" data-tirar="${slotFoco}">Tirar</button>
@@ -295,7 +326,7 @@ function alternarBolsa(cena) {
       const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : (it.classe && it.classe !== p.classe ? 'De outra classe.' : null);
       return `<div class="linha com-icone ${it.raridade || ''} ${bloq ? 'incompativel' : ''}" style="${it.raridade ? `--rc:${corBordaItem(it)}` : ''}">
         ${iconeEquipamentoHtml(it)}
-        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)} ${etiquetaTipoEquipHtml(it, p.classe)}</b>
+        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)} ${etiquetaNivelEquipHtml(it, p.nivel)} ${etiquetaTipoEquipHtml(it, p.classe)}</b>
         <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${it.origem ? ' · Relíquia' : ''}</small>
         ${bloq ? `<small class="aviso-classe">⛔ ${bloq}</small>` : ''}</div>
         <div class="acoes-item"><button data-equipar="${it.id}" ${bloq ? `disabled title="${bloq}"` : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
@@ -320,9 +351,13 @@ function alternarBolsa(cena) {
         }).join('')}
       </div>` : '';
 
+    const vidaAtual = REGRAS.vidaAtual ? REGRAS.vidaAtual(p) : REGRAS.atributos(p).vidaMax;
+    const vidaMax = REGRAS.atributos(p).vidaMax;
+    const podeBeberBolsa = vidaAtual < vidaMax && (inv.pocoes || 0) > 0;
+
     painel.innerHTML = `
-      <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
-      <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções de vida</small></div></div>
+      <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe} · Nv ${p.nivel}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções (${vidaAtual}/${vidaMax})</small>${podeBeberBolsa ? '<button type="button" class="btn-beber-bolsa" data-beber-pocao>Beber</button>' : ''}</div></div>
       <h3>Equipamento</h3>
       ${faixaProf}
       <div class="doll-grid">
@@ -368,6 +403,7 @@ function alternarBolsa(cena) {
       pedir('equipar', { item: b.dataset.equipar });
     });
     painel.querySelectorAll('[data-tirar]').forEach((b) => b.onclick = () => pedir('desequipar', { slot: b.dataset.tirar }));
+    painel.querySelector('[data-beber-pocao]')?.addEventListener('click', () => pedir('usarPocaoMundo', {}));
     painel.querySelectorAll('[data-descartar]').forEach((b) => b.onclick = () => {
       if (confirm('Jogar este item fora? Não dá para desfazer.')) pedir('descartar', { item: b.dataset.descartar });
     });

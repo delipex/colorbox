@@ -2,16 +2,27 @@
 // Presence = quem está no mapa e onde parou. Broadcast = cada passo dado.
 
 function criarRede(sb, userId, personagem) {
-  const jogadores = new Map(); // id → { nome, classe, x, y }
-  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null };
-  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x, y: personagem.y, zona: personagem.zona || 'clareira', aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
+  const jogadores = new Map(); // id → { nome, classe, x, y, zona, nivel, cor, aparencia }
+  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null };
+  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x ?? 42, y: personagem.y ?? 42, zona: personagem.zona || 'clareira', aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
   let ultimoPassoMs = 0;
+  let conectado = false;
 
   const canal = sb.channel('mundo', {
     config: { presence: { key: userId }, broadcast: { self: false } },
   });
+
+  const emitirOnline = () => {
+    const lista = [{ id: userId, ...meusDados, eu: true }];
+    for (const [id, d] of jogadores) lista.push({ id, ...d, eu: false });
+    ouvintes.online?.(lista);
+  };
+  const trackSeguro = () => {
+    if (!conectado) return;
+    try { canal.track(meusDados); } catch (_) { /* reconecta no próximo sync */ }
+  };
 
   canal.on('presence', { event: 'sync' }, () => {
     const estado = canal.presenceState();
@@ -34,6 +45,7 @@ function criarRede(sb, userId, personagem) {
         ouvintes.saiu?.(id);
       }
     }
+    emitirOnline();
   });
 
   canal.on('broadcast', { event: 'passo' }, ({ payload }) => {
@@ -47,7 +59,13 @@ function criarRede(sb, userId, personagem) {
   });
 
   canal.subscribe(async (status) => {
-    if (status === 'SUBSCRIBED') await canal.track(meusDados);
+    if (status === 'SUBSCRIBED') {
+      conectado = true;
+      await canal.track(meusDados);
+      emitirOnline();
+    } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      conectado = false;
+    }
   });
 
   return {
@@ -57,6 +75,12 @@ function criarRede(sb, userId, personagem) {
       ouvintes[evento] = fn;
       // Quem já estava online antes da cena ficar pronta
       if (evento === 'entrou') for (const [id, d] of jogadores) fn(id, d);
+      if (evento === 'online') emitirOnline();
+    },
+    onlineLista() {
+      const lista = [{ id: userId, ...meusDados, eu: true }];
+      for (const [id, d] of jogadores) lista.push({ id, ...d, eu: false });
+      return lista;
     },
     enviarChat(texto) {
       canal.send({ type: 'broadcast', event: 'chat', payload: { id: userId, nome: meusDados.nome, cor: meusDados.cor || 'neutro', texto: String(texto).slice(0, 120) } });
@@ -75,7 +99,7 @@ function criarRede(sb, userId, personagem) {
     },
     parou(x, y) {
       meusDados = { ...meusDados, x, y };
-      canal.track(meusDados);
+      trackSeguro();
       clearTimeout(timerSalvar);
       timerSalvar = setTimeout(() => {
         sb.from('personagens').update({ x, y, zona: meusDados.zona }).eq('id', personagem.id).then(({ error }) => {
@@ -87,12 +111,14 @@ function criarRede(sb, userId, personagem) {
     atualizarNivel(nivel) {
       if (meusDados.nivel === nivel) return;
       meusDados = { ...meusDados, nivel };
-      canal.track(meusDados);
+      trackSeguro();
+      emitirOnline();
     },
     // mudou de região: os outros passam a ver você lá
     mudarZona(zona, x, y) {
       meusDados = { ...meusDados, zona, x, y };
-      canal.track(meusDados);
+      trackSeguro();
+      emitirOnline();
       sb.from('personagens').update({ x, y, zona }).eq('id', personagem.id).then(({ error }) => {
         if (error) console.warn('Não salvou a região:', error.message);
       });
@@ -102,12 +128,12 @@ function criarRede(sb, userId, personagem) {
     atualizarAparencia(ap) {
       if (JSON.stringify(meusDados.aparencia || null) === JSON.stringify(ap || null)) return;
       meusDados = { ...meusDados, aparencia: ap || null };
-      canal.track(meusDados);
+      trackSeguro();
     },
     atualizarCor(cor) {
       if (meusDados.cor === cor) return;
       meusDados = { ...meusDados, cor };
-      canal.track(meusDados);
+      trackSeguro();
     },
     async sair() {
       clearTimeout(timerSalvar);

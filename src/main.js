@@ -174,6 +174,8 @@ class CenaMundo extends Phaser.Scene {
     this.cameras.main.setZoom(zoomDoMundo());
     // a câmera respeita as bordas do mapa com folga para a HUD nunca tampar a extremidade inferior/superior/lateral
     this.prenderCamera();
+    // Atualiza barra de vida fora de combate conforme a regeneração natural de descanso
+    this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (!this.emCombate) this.atualizarHud(); } });
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
   }
 
@@ -453,7 +455,10 @@ class CenaMundo extends Phaser.Scene {
     this.andarPeloTeclado();
     // Nomes e balões de fala acompanham os personagens
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
-    for (const o of this.outros.values()) o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
+    for (const o of this.outros.values()) {
+      o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
+      if (o.aura) o.aura.setPosition(o.sprite.x, o.sprite.y - 2);
+    }
     if (this.baloes && this.baloes.size) {
       for (const [id, b] of this.baloes.entries()) {
         const sp = id === 'eu' ? this.jogador : this.outros.get(id)?.sprite;
@@ -528,7 +533,7 @@ class CenaMundo extends Phaser.Scene {
   criarRotulo(texto, eu) {
     return this.add.text(0, 0, texto, {
       fontFamily: 'system-ui, sans-serif', fontSize: '12px',
-      color: eu ? '#ffffff' : '#e0e0e0', stroke: '#111114', strokeThickness: 3,
+      color: eu ? '#ffffff' : '#b8ecff', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(50000).setResolution(2);
   }
 
@@ -566,7 +571,7 @@ class CenaMundo extends Phaser.Scene {
       .setFlipX(Math.random() < 0.5);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
-    const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `Nv ${info.nivel}`;
+    const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
     const corRotulo = info.chefe ? '#ffd166' : info.minichefe ? '#9fd8ff' : info.nivel > this.personagem.nivel + 2 ? '#ff9a9a' : '#d0d0d6';
     const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, rotuloTxt, {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: corRotulo,
@@ -708,6 +713,7 @@ class CenaMundo extends Phaser.Scene {
       mapa: this.mapa,
       centro: r.resposta.centro,
       semente: r.resposta.semente,
+      vidaInicio: r.resposta.vidaInicio,
       personagem: this.personagem,
       tipo: m.tipo,
       aoTerminar: (resultado) => this.terminarCombate(m, resultado),
@@ -794,13 +800,17 @@ class CenaMundo extends Phaser.Scene {
     this.rede.on('saiu', (id) => this.removerOutro(id));
     this.rede.on('passo', (id, x, y, zona) => { if (zona === this.zona) this.passoDoOutro(id, x, y); });
     this.rede.on('chat', (msg) => { HUD.chat(msg); if (msg.id) this.mostrarBalaoFala(msg.id, msg.texto, msg.cor); });
+    this.rede.on('online', (lista) => {
+      this.game.events.emit('hud:online', lista.length);
+      this.game.events.emit('hud:onlineLista', lista);
+    });
     this.rede.on('atualizou', (id, d) => {
       if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(id); return; }
       if (!this.outros.has(id)) { this.adicionarOutro(id, d); return; }
       const o = this.outros.get(id);
       if (o) {
         o.dados = d;
-        o.nome.setText((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
+        o.nome.setText('◆ ' + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
       }
       // Corrige a posição quando ele para, se algum passo se perdeu
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
@@ -808,6 +818,7 @@ class CenaMundo extends Phaser.Scene {
       if (o && o.sprite.visual) VISUAL.trocarAparencia(this, o.sprite, d.aparencia || null);
     });
     this.rede.parou(this.pos.x, this.pos.y);
+    this.atualizarOnline();
   }
 
   adicionarOutro(id, d) {
@@ -815,9 +826,11 @@ class CenaMundo extends Phaser.Scene {
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
+    const aura = this.add.ellipse(p.x, p.y + 4, 34, 16, 0x78d8ff, 0.22)
+      .setStrokeStyle(1.5, 0xa8e8ff, 0.8).setDepth(prof(pos.x, pos.y) - 0.1);
     const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro', 'S', d.aparencia || null).setDepth(prof(pos.x, pos.y) + 0.4);
-    const nome = this.criarRotulo((d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
-    this.outros.set(id, { sprite, nome, pos, dados: d, fila: [], andando: false });
+    const nome = this.criarRotulo('◆ ' + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
+    this.outros.set(id, { sprite, nome, aura, pos, dados: d, fila: [], andando: false });
     this.atualizarOnline();
   }
 
@@ -873,6 +886,7 @@ class CenaMundo extends Phaser.Scene {
     if (b) { b.timer?.remove(false); b.cont?.destroy(); this.baloes.delete(id); }
     o.sprite.destroy();
     o.nome.destroy();
+    o.aura?.destroy();
     this.outros.delete(id);
     this.atualizarOnline();
   }
@@ -907,13 +921,17 @@ class CenaMundo extends Phaser.Scene {
     VISUAL.andar(o.sprite, destino.x - atual.x, destino.y - atual.y);
     o.pos = prox;
     o.sprite.setDepth(prof(prox.x, prox.y) + 0.4);
+    o.aura?.setDepth(prof(prox.x, prox.y) - 0.1);
     // Se acumulou passos (aba em segundo plano, rede lenta), anda mais rápido para alcançar
     const dur = longe ? 0 : STEP_MS / Math.min(3, 1 + o.fila.length * 0.5);
     this.tweens.add({ targets: o.sprite, x: destino.x, y: destino.y + 6, duration: dur, onComplete: () => this.andarOutro(o) });
   }
 
   atualizarOnline() {
-    this.game.events.emit('hud:online', this.outros.size + 1);
+    const lista = this.rede?.onlineLista ? this.rede.onlineLista() : [];
+    const total = lista.length || (this.outros.size + 1);
+    this.game.events.emit('hud:online', total);
+    if (lista.length) this.game.events.emit('hud:onlineLista', lista);
   }
 
   criarCursor() {

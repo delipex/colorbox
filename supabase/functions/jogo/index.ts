@@ -126,35 +126,35 @@ const ZONAS = {
     monstros: { semente: 8822, qtd: 32, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'sul', para: 'solaria' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
-  // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe)
+  // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
   fornalha: { nome: 'Fornalha Profunda', faixa: [8, 12], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 4747, dungeon: true, saiPara: 'brasaforte', layout: 'fornalha',
     monstros: { semente: 4848,
-      porSala: [[], ['salamandra', 'cao_brasa', 'salamandra'], ['cao_brasa', 'golem_brasa', 'salamandra'], ['golem_brasa', 'cao_brasa'], ['golem_brasa', 'golem_brasa']],
+      porSala: [[], ['salamandra', 'cao_brasa', 'salamandra', 'cao_brasa'], ['cao_brasa', 'golem_brasa', 'salamandra', 'cao_brasa', 'golem_brasa'], ['golem_brasa', 'cao_brasa', 'salamandra', 'golem_brasa'], ['golem_brasa', 'golem_brasa', 'salamandra', 'cao_brasa']],
       chefe: 'senhor_brasa' },
     veios: { semente: 4949, qtd: 14, tipos: (d, r) => r < 0.6 ? 'rubro' : 'cristal' } },
   cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta',
     monstros: { semente: 2222,
-      porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza'], ['grande', 'espectro_tinta', 'borrao'], ['espectro_tinta', 'lobo_desbotado'], ['guardiao_cinza', 'espectro_tinta']],
+      porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza', 'lobo_desbotado'], ['grande', 'espectro_tinta', 'borrao', 'lobo_desbotado', 'grande'], ['espectro_tinta', 'lobo_desbotado', 'grande', 'borrao'], ['guardiao_cinza', 'espectro_tinta', 'grande', 'espectro_tinta']],
       chefe: 'arauto' },
     veios: { semente: 3333, qtd: 14, tipos: (d, r) => r < 0.7 ? 'cristal' : 'cobre' } },
   santuario: { nome: 'Santuário Submerso', faixa: [11, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario',
     monstros: { semente: 6868,
-      porSala: [[], ['espirito', 'caranguejo', 'espirito'], ['caranguejo', 'serpente_gelo', 'espirito'], ['serpente_gelo', 'caranguejo'], ['serpente_gelo', 'serpente_gelo']],
+      porSala: [[], ['espirito', 'caranguejo', 'espirito', 'caranguejo'], ['caranguejo', 'serpente_gelo', 'espirito', 'caranguejo', 'serpente_gelo'], ['serpente_gelo', 'caranguejo', 'espirito', 'serpente_gelo'], ['serpente_gelo', 'serpente_gelo', 'caranguejo', 'espirito']],
       chefe: 'senhora_mare' },
     veios: { semente: 6969, qtd: 14, tipos: (d, r) => r < 0.6 ? 'sal' : 'cristal' } },
   cidadela_sol: { nome: 'Cidadela do Zênite', faixa: [16, 22], tema: 'sol', corDungeon: 'aureo', colorida: true, semente: 5757, dungeon: true, saiPara: 'solaria', layout: 'fornalha',
     monstros: { semente: 5858,
-      porSala: [[], ['falcao_solar', 'sentinela', 'cavaleiro_solar'], ['cavaleiro_solar', 'cavaleiro_solar', 'sentinela'], ['cavaleiro_solar', 'falcao_solar'], ['grifo_dourado', 'cavaleiro_solar']],
+      porSala: [[], ['falcao_solar', 'sentinela', 'cavaleiro_solar', 'falcao_solar'], ['cavaleiro_solar', 'cavaleiro_solar', 'sentinela', 'falcao_solar', 'cavaleiro_solar'], ['cavaleiro_solar', 'falcao_solar', 'sentinela', 'cavaleiro_solar'], ['grifo_dourado', 'cavaleiro_solar', 'sentinela', 'cavaleiro_solar']],
       chefe: 'arconte_solar' },
     veios: { semente: 5959, qtd: 14, tipos: (d, r) => r < 0.6 ? 'ambar' : 'cristal' } },
   abismo_vesp: { nome: 'Fenda de Vespéria', faixa: [21, 28], tema: 'vesp', corDungeon: 'violeta', colorida: true, semente: 7757, dungeon: true, saiPara: 'vesperia', layout: 'santuario',
     monstros: { semente: 7858,
-      porSala: [[], ['aranha', 'cogumelo_esporo', 'tecelao_sombrio'], ['tecelao_sombrio', 'tecelao_sombrio', 'aranha'], ['tecelao_sombrio', 'cogumelo_esporo'], ['hidra_esporos', 'tecelao_sombrio']],
+      porSala: [[], ['aranha', 'cogumelo_esporo', 'tecelao_sombrio', 'aranha'], ['tecelao_sombrio', 'tecelao_sombrio', 'aranha', 'cogumelo_esporo', 'tecelao_sombrio'], ['tecelao_sombrio', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio'], ['hidra_esporos', 'tecelao_sombrio', 'aranha', 'tecelao_sombrio']],
       chefe: 'lorde_crepusculo' },
     veios: { semente: 7959, qtd: 14, tipos: (d, r) => r < 0.6 ? 'ametista' : 'cristal' } },
   nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [38, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta',
     monstros: { semente: 9958,
-      porSala: [[], ['gargula_prisma', 'cacador_cinzento', 'tita_cristal'], ['tita_cristal', 'quimera_cores', 'cacador_cinzento'], ['quimera_cores', 'cacador_cinzento'], ['inquisidor_cinza', 'cacador_cinzento']],
+      porSala: [[], ['gargula_prisma', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma', 'tita_cristal'], ['quimera_cores', 'cacador_cinzento', 'tita_cristal', 'quimera_cores'], ['inquisidor_cinza', 'cacador_cinzento', 'quimera_cores', 'tita_cristal']],
       chefe: 'cinzento_devorador' },
     veios: { semente: 9959, qtd: 16, tipos: () => 'cristal' } },
 };
@@ -578,7 +578,7 @@ const REGRAS = (() => {
     // Atirador
     flecha:      { nome: 'Flecha',          custo: 3, alvo: 'inimigo', alcance: [1, 6], visao: true, dano: [7, 10], desc: 'Tiro de média distância.' },
     tiroPreciso: { nome: 'Tiro preciso',    custo: 5, alvo: 'inimigo', alcance: [3, 7], visao: true, dano: [12, 16], desc: 'Tiro forte, só de longe.' },
-    recuar:      { nome: 'Recuar',          custo: 2, alvo: 'casa', alcance: [1, 2], caminhoMax: 2, desc: 'Anda até 2 casas por 2 de energia.' },
+    recuar:      { nome: 'Recuar',          custo: 2, alvo: 'casa', alcance: [1, 3], caminhoMax: 3, desc: 'Anda até 3 casas por 2 de energia.' },
     tiroImpacto: { nome: 'Tiro de impacto', custo: 4, alvo: 'inimigo', alcance: [2, 5], visao: true, dano: [5, 7], empurrar: 2, desc: 'Empurra o alvo 2 casas.' },
     // Tecelão
     fio:         { nome: 'Fio de cor',      custo: 3, alvo: 'inimigo', alcance: [1, 4], visao: true, dano: [7, 10], desc: 'Fio colorido que corta à distância.' },
@@ -1061,6 +1061,17 @@ const REGRAS = (() => {
   }
 
   // Matizes com pontos, da maior para a menor
+  // Escalada de dificuldade dos monstros: combates mais táticos e desafiadores
+  for (const [idM, m] of Object.entries(MONSTROS)) {
+    const chefeOuMini = !!(m.chefe || m.minichefe);
+    const fVida = idM === 'desbotado' ? 1.16 : chefeOuMini ? 1.35 : 1.28;
+    const fDano = idM === 'desbotado' ? 1.15 : chefeOuMini ? 1.30 : 1.24;
+    m.vida = Math.round(m.vida * fVida);
+    if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
+    if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
+    if (m.especial && m.especial.dano) m.especial.dano = [Math.round(m.especial.dano[0] * fDano), Math.round(m.especial.dano[1] * fDano)];
+  }
+
   function matizesUsadas(p) {
     return Object.entries(p.matizes || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   }
@@ -1078,10 +1089,20 @@ const REGRAS = (() => {
     return true;
   }
 
+  function custoResetPontos(p) {
+    return 20 + Math.max(1, (p && p.nivel) || 1) * 10;
+  }
+
   function redistribuir(p) {
     const total = Object.values(p.matizes || {}).reduce((s, v) => s + v, 0);
+    if (total <= 0) return { erro: 'Você ainda não tem pontos distribuídos para resetar.' };
+    const custo = custoResetPontos(p);
+    const moedas = (p.inventario && p.inventario.moedas) || 0;
+    if (moedas < custo) return { erro: `Precisa de ${custo} moedas de ouro para resetar os pontos (você tem ${moedas}).` };
+    p.inventario.moedas = moedas - custo;
     p.matizes = {};
     p.pontos_livres += total;
+    return { custo, devolvidos: total };
   }
 
   // Números do personagem, a partir de classe, nível, subclasses, equipamento e cores
@@ -1262,7 +1283,20 @@ const REGRAS = (() => {
       return pr.armas.includes(tipo) || pr.roupas.includes(tipo) || pr.secundarias.includes(tipo);
     });
   }
-  function motivoBloqueioEquip(classeOuP, obj) {
+  const NIVEL_REQ_TIER = { 1: 1, 2: 3, 3: 5, 4: 8, 5: 12, 6: 16, 7: 22 };
+  const NIVEL_REQ_RARIDADE = { raro: 10, epico: 18, lendario: 30 };
+  function nivelRequeridoEquip(obj) {
+    if (!obj) return 1;
+    if (typeof obj.nivelReq === 'number') return Math.max(1, obj.nivelReq);
+    const rec = obj.receita && RECEITAS[obj.receita];
+    const rel = obj.reliquia && RELIQUIAS[obj.reliquia];
+    const src = rec || rel || obj;
+    if (typeof src.nivelReq === 'number') return Math.max(1, src.nivelReq);
+    if (src.raridade && NIVEL_REQ_RARIDADE[src.raridade]) return NIVEL_REQ_RARIDADE[src.raridade];
+    if (typeof src.nivel === 'number') return NIVEL_REQ_TIER[src.nivel] || Math.max(1, (src.nivel - 1) * 3);
+    return 1;
+  }
+  function motivoBloqueioEquip(classeOuP, obj, ignorarNivel = false) {
     const classe = typeof classeOuP === 'string' ? classeOuP : (classeOuP && classeOuP.classe);
     const prof = PROFICIENCIA_CLASSE[classe];
     if (!prof || !obj) return null;
@@ -1270,12 +1304,19 @@ const REGRAS = (() => {
       return `Exclusivo de ${CLASSES[obj.classe]?.nome || obj.classe}.`;
     }
     const tipo = tipoEquipDe(obj);
-    if (tipo === 'livre') return null;
-    const ok = prof.armas.includes(tipo) || prof.roupas.includes(tipo) || prof.secundarias.includes(tipo);
-    if (ok) return null;
-    const infoTipo = TIPOS_EQUIP[tipo]?.nome || tipo;
-    const permitidas = classesDoTipo(tipo).map((c) => CLASSES[c]?.nome || c).join('/');
-    return `${CLASSES[classe]?.nome || classe} não usa ${infoTipo} (somente ${permitidas}).`;
+    if (tipo !== 'livre') {
+      const ok = prof.armas.includes(tipo) || prof.roupas.includes(tipo) || prof.secundarias.includes(tipo);
+      if (!ok) {
+        const infoTipo = TIPOS_EQUIP[tipo]?.nome || tipo;
+        const permitidas = classesDoTipo(tipo).map((c) => CLASSES[c]?.nome || c).join('/');
+        return `${CLASSES[classe]?.nome || classe} não usa ${infoTipo} (somente ${permitidas}).`;
+      }
+    }
+    if (!ignorarNivel && typeof classeOuP === 'object' && classeOuP) {
+      const req = nivelRequeridoEquip(obj);
+      if ((classeOuP.nivel || 1) < req) return `Requer personagem nível ${req} (você é Nv ${classeOuP.nivel || 1}).`;
+    }
+    return null;
   }
   function podeEquipar(p, item) { return !motivoBloqueioEquip(p, item); }
 
@@ -1522,7 +1563,7 @@ const REGRAS = (() => {
         conjunto: n.conjunto, nivel: n.nivel, custo: n.custo, atributos: n.atributos, xp: n.xp, base: n.base };
     });
   }
-  const APRIMORAMENTO_MAX = 3;
+  const APRIMORAMENTO_MAX = 5;
 
   const NOME_ATRIBUTO = {
     dano: (v) => `+${Math.round(v * 100)}% dano`,
@@ -1596,7 +1637,7 @@ const REGRAS = (() => {
     const r = RECEITAS[receitaId];
     if (!r) return 'Receita desconhecida.';
     if (r.oculta) return 'Receita fora de uso.';
-    const bloq = motivoBloqueioEquip(p, r);
+    const bloq = motivoBloqueioEquip(p, r, true);
     if (bloq) return bloq;
     const prof = r.oficina || 'ferreiro';
     const nivelAtual = (p.profissoes[prof] && p.profissoes[prof].nivel) || 1;
@@ -1619,7 +1660,7 @@ const REGRAS = (() => {
     const prof = r.oficina || 'ferreiro';
     const item = {
       id: Date.now().toString(36) + Math.floor(rnd() * 1e6).toString(36),
-      receita: receitaId, nome: r.nome, slot: r.slot, tipoEquip: tipoEquipDe(r), oficina: prof, atributos: atrib, aprimoramento: 0,
+      receita: receitaId, nome: r.nome, slot: r.slot, tipoEquip: tipoEquipDe(r), nivelReq: nivelRequeridoEquip(r), oficina: prof, atributos: atrib, aprimoramento: 0,
     };
     if (r.classe) item.classe = r.classe;
     if (r.visual) item.visual = { ...r.visual };
@@ -1634,13 +1675,16 @@ const REGRAS = (() => {
     const r = RECEITAS[item.receita];
     const base = item.base || (r && r.base) || 'cristal';
     const n = (item.aprimoramento || 0) + 1;
-    return base === 'po' ? { po: 4 * n } : { [base]: 3 * n, po: n };
+    if (base === 'po') return n >= 4 ? { po: 4 * n, cristal: n - 2 } : { po: 4 * n };
+    const c = { [base]: 3 * n, po: n };
+    if (n >= 4 && base !== 'cristal') c.cristal = n - 2;
+    return c;
   }
 
   function aprimorar(p, itemId) {
     const item = p.inventario.itens.find((i) => i.id === itemId);
     if (!item) return { erro: 'Item não encontrado.' };
-    if ((item.aprimoramento || 0) >= APRIMORAMENTO_MAX) return { erro: 'Já está no máximo (+3).' };
+    if ((item.aprimoramento || 0) >= APRIMORAMENTO_MAX) return { erro: `Já está no máximo (+${APRIMORAMENTO_MAX}).` };
     const custo = custoAprimorar(item);
     if (!temMateriais(p, custo)) return { erro: 'Faltam materiais.' };
     gastarMateriais(p, custo);
@@ -1867,7 +1911,32 @@ const REGRAS = (() => {
     escudo:  { nome: 'Runa de Escudo',  desc: '+15% vida máx em escudo',     cor: '#7da6d8' },
   };
 
-  function criarCombate(mapaMundo, centro, personagem, tipoMonstro) {
+  // Vida persistente fora de combate com regeneração natural por tempo (100% sincronizada cliente/servidor)
+  function vidaAtual(p, agora = Date.now()) {
+    const vMax = atributos(p).vidaMax;
+    const est = (p && p.estado_servidor) || {};
+    if (typeof est.vida !== 'number' || !Number.isFinite(est.vida)) return vMax;
+    const base = Math.max(1, Math.min(vMax, Math.round(est.vida)));
+    if (base >= vMax) return vMax;
+    const em = typeof est.vida_em === 'number' ? est.vida_em : agora;
+    const ticks = Math.max(0, Math.floor((agora - em) / 4000));
+    const porTick = Math.max(2, Math.round(vMax * 0.04));
+    return Math.min(vMax, base + ticks * porTick);
+  }
+  function usarPocaoMundo(p, agora = Date.now()) {
+    const inv = p.inventario = p.inventario || { moedas: 0, pocoes: 0, materiais: {}, itens: [] };
+    if (!((inv.pocoes || 0) > 0)) return { erro: 'Sem poções na bolsa.' };
+    const vMax = atributos(p).vidaMax;
+    const atual = vidaAtual(p, agora);
+    if (atual >= vMax) return { erro: 'Sua vida já está cheia.' };
+    const cura = Math.max(10, Math.round(vMax * POCAO.cura));
+    const nova = Math.min(vMax, atual + cura);
+    inv.pocoes -= 1;
+    p.estado_servidor = { ...(p.estado_servidor || {}), vida: nova, vida_em: agora };
+    return { vida: nova, vidaMax: vMax, curado: nova - atual };
+  }
+
+  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
     const meio = Math.floor(ARENA / 2);
@@ -1887,6 +1956,9 @@ const REGRAS = (() => {
     const m = MONSTROS[tipoMonstro];
     const passivas = passivasDe(p.classe, p.nivel);
     const subs = subclassesDe(p.classe, p.nivel);
+    const vidaStart = typeof vidaInicio === 'number' && Number.isFinite(vidaInicio)
+      ? Math.max(1, Math.min(at.vidaMax, Math.round(vidaInicio)))
+      : vidaAtual(p);
     const estado = {
       tamanho: ARENA, origem: { x: ox, y: oy }, casas, chao: {},
       vez: 'jogador', turno: 1, fim: null,
@@ -1895,7 +1967,7 @@ const REGRAS = (() => {
         jogador: novoAtor({
           id: 'jogador', lado: 'jogador', nome: p.nome, classe: p.classe, nivel: p.nivel,
           habilidades: ativasDe(p), passivas, atrib: at, subclasse: subs.length ? subs[subs.length - 1].nome : null,
-          x: pj.x, y: pj.y, vida: at.vidaMax, vidaMax: at.vidaMax, energia: at.energiaMax, energiaMax: at.energiaMax,
+          x: pj.x, y: pj.y, vida: vidaStart, vidaMax: at.vidaMax, energia: at.energiaMax, energiaMax: at.energiaMax,
           pocoes: Math.min(POCAO.maxPorLuta, Math.max(0, Math.floor((p.inventario && p.inventario.pocoes) || 0))), pocoesUsadas: 0,
         }),
         monstro: novoAtor({
@@ -1912,22 +1984,27 @@ const REGRAS = (() => {
     if (pas(j, 'atirador_verdete')) {
       for (const dx of [2, 3, 1]) if (livre(estado, pj.x + dx, pj.y)) { estado.chao[chave(pj.x + dx, pj.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete')), enraizar: 1, lado: 'jogador' } }; break; }
     }
-    // 2 Runas Prismáticas táticas na arena (determinísticas a partir da posição e monstro, sem alterar a semente da luta)
-    const hashArena = (ox * 73 + oy * 137 + String(tipoMonstro).length * 31) >>> 0;
+    // 2 Runas Prismáticas em posições ALEATÓRIAS pela semente da luta (determinístico cliente↔servidor)
+    const rSeed = (((semente || (ox * 73 + oy * 137)) ^ 0x5f3759df) >>> 0);
+    const rndRuna = mulberry32(rSeed);
     const tiposRuna = ['poder', 'energia', 'escudo'];
-    const rA = tiposRuna[hashArena % 3];
-    const rB = tiposRuna[(hashArena + 1 + (hashArena % 2)) % 3];
-    const colocarRuna = (candLista, tipoRuna) => {
-      for (const [rx, ry] of candLista) {
-        if (!dentro(estado, rx, ry) || !livre(estado, rx, ry)) continue;
-        const k = chave(rx, ry);
-        if (estado.chao[k]) continue;
-        estado.chao[k] = { runa: tipoRuna };
-        return;
-      }
-    };
-    colocarRuna([[meio, meio - 2], [meio - 1, meio - 2], [meio + 1, meio - 2], [meio, meio - 3], [meio - 1, meio - 1]], rA);
-    colocarRuna([[meio, meio + 2], [meio + 1, meio + 2], [meio - 1, meio + 2], [meio, meio + 3], [meio + 1, meio + 1]], rB);
+    const livresRuna = [];
+    for (let y = 1; y < ARENA - 1; y++) for (let x = 1; x < ARENA - 1; x++) {
+      if (!livre(estado, x, y) || estado.chao[chave(x, y)]) continue;
+      if (hexDist({ x, y }, pj) < 2 || hexDist({ x, y }, pm) < 2) continue;
+      livresRuna.push({ x, y });
+    }
+    const colocadas = [];
+    for (let k = 0; k < 2 && livresRuna.length; k++) {
+      const candidatas = colocadas.length ? livresRuna.filter((c) => hexDist(c, colocadas[0]) >= 3) : livresRuna;
+      const pool = candidatas.length ? candidatas : livresRuna;
+      const esc = pool[Math.floor(rndRuna() * pool.length)];
+      const tipoR = tiposRuna[Math.floor(rndRuna() * tiposRuna.length)];
+      estado.chao[chave(esc.x, esc.y)] = { runa: tipoR };
+      colocadas.push(esc);
+      const idx = livresRuna.indexOf(esc);
+      if (idx >= 0) livresRuna.splice(idx, 1);
+    }
     return estado;
   }
 
@@ -2809,14 +2886,14 @@ const REGRAS = (() => {
 
   return {
     ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
-    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, usarPocao, usarDefesa,
+    MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
     MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia,
-    TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, motivoBloqueioEquip, podeEquipar,
+    TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, redistribuir, atributos,
+    vizinhas, xpParaSubir, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
     OPOSTA, SUBCLASSES, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas,
@@ -2842,7 +2919,7 @@ const ACOES = (() => {
 
   // Refaz a luta jogada a jogada, com a mesma semente que o navegador usou.
   function refazerLuta(p, c, jogadas, mapa) {
-    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo);
+    const e = REGRAS.criarCombate(mapa, c.centro, p, c.tipo, c.semente, c.vidaInicio);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -2884,9 +2961,16 @@ const ACOES = (() => {
         delete est.combate;
         return REGRAS.definirAtivas(p, dados.lista) ? { resposta: {} } : { erro: 'Escolha até 6 habilidades que você já aprendeu.' };
 
-      case 'redistribuir':
-        REGRAS.redistribuir(p);
-        return { resposta: {} };
+      case 'redistribuir': {
+        if (!dados || !dados.npc) return { erro: 'Fale com um NPC da praça da cidade para resetar seus pontos.' };
+        const r = REGRAS.redistribuir(p);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      case 'usarPocaoMundo': {
+        const r = REGRAS.usarPocaoMundo(p, ctx.agora);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
 
       case 'equipar': {
         const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
@@ -2948,8 +3032,9 @@ const ACOES = (() => {
         const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m.x)));
         const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m.y)));
         const semente = ctx.novaSemente();
-        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, inicio: ctx.agora };
-        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo } };
+        const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
+        est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, vidaInicio, inicio: ctx.agora };
+        return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo, vidaInicio } };
       }
 
       case 'finalizarCombate': {
@@ -2961,7 +3046,13 @@ const ACOES = (() => {
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
-        if (estado.fim !== 'vitoria') return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0 } };
+        if (estado.fim !== 'vitoria') {
+          const vMax = REGRAS.atributos(p).vidaMax;
+          est.vida = Math.max(1, Math.round(vMax * 0.4));
+          est.vida_em = ctx.agora;
+          return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida } };
+        }
+        const vidaRestante = Math.max(1, estado.atores.jogador.vida);
         const xp = REGRAS.MONSTROS[c.tipo].xp;
         const drops = REGRAS.sortearDrops(c.tipo, rnd);
         const subiu = REGRAS.ganharXp(p, xp);
@@ -2971,8 +3062,11 @@ const ACOES = (() => {
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         const reliquia = REGRAS.sortearReliquia ? REGRAS.sortearReliquia(p, c.tipo, rnd) : null;
         est.monstros[c.monstro] = ctx.agora;
+        // Ao sair de combate, o jogador mantém a vida restante (ou sobe proporcionalmente se upou)
+        est.vida = Math.min(REGRAS.atributos(p).vidaMax, vidaRestante);
+        est.vida_em = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'matar', { tipo: c.tipo });
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida } };
       }
 
       case 'comprar': {

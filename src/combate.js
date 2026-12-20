@@ -14,7 +14,7 @@ class CenaCombate extends Phaser.Scene {
     // Mesma semente que o servidor sorteou: ele vai refazer a luta e chegar no mesmo resultado
     this.rnd = mulberry32(dados.semente);
     this.jogadas = [];
-    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, dados.tipo);
+    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, dados.tipo, dados.semente, dados.vidaInicio);
     this.habSelecionada = null;
     this.ocupado = false; // true enquanto anima
     this.perigo = null;
@@ -59,6 +59,8 @@ class CenaCombate extends Phaser.Scene {
       clearInterval(this.relogio);
       this.relogio = null;
       this.tweens?.killAll();
+      for (const o of this.runasVis || []) if (o && o.scene) o.destroy();
+      this.runasVis = [];
       this.perigo = null;
       this.espada = null;
       const botoes = document.getElementById('botoes');
@@ -74,6 +76,7 @@ class CenaCombate extends Phaser.Scene {
       monstro: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
     };
     this.camadaChao = this.add.graphics().setDepth(-9500);
+    this.runasVis = [];
     this.desenharChao();
     this.posicionar('jogador'); this.posicionar('monstro');
     this.virarPara('jogador', 'monstro');
@@ -101,7 +104,6 @@ class CenaCombate extends Phaser.Scene {
       const k = ev.key.toLowerCase();
       const n = Number(ev.key);
       if (n >= 1 && n <= j.habilidades.length) this.selecionar(j.habilidades[n - 1]);
-      else if (k === 'g') this.usarDefesa();
       else if (k === 'q') this.beberPocao();
       else if (k === 'r') this.alternarPerigo();
       else if (k === 'l') this.alternarLog();
@@ -238,7 +240,7 @@ class CenaCombate extends Phaser.Scene {
       <div class="base">
         <div class="preview-hab" data-preview hidden></div>
         <div class="energia" data-energia></div>
-        <div class="acoes">${botoes}<button class="hab compacta guarda" data-guarda style="--c:#7da6d8" title="Postura de Guarda (G): +14% escudo, -15% dano recebido, +15% Crítico e +12% dano no próximo golpe (2 EN, 1x/turno)" aria-label="Postura de Guarda"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 3l7 3v5c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V6l7-3z" fill="#233750" stroke="#9fd3ff" stroke-width="1.6"/><path d="M12 6v12" stroke="#ffe7a8" stroke-width="1.4" opacity=".8"/></svg><kbd>G</kbd><span class="custo">2</span></button><button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura 35% da vida (2 de energia, até 3 por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
+        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura 35% da vida (2 de energia, até 3 por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
         <p class="msg" data-msg></p>
       </div>`;
     document.body.appendChild(ui);
@@ -252,10 +254,6 @@ class CenaCombate extends Phaser.Scene {
       b.addEventListener('mouseenter', () => { this.hoverHab = b.dataset.hab; this.atualizarPreview(); });
       b.addEventListener('mouseleave', () => { if (this.hoverHab === b.dataset.hab) { this.hoverHab = null; this.atualizarPreview(); } });
     });
-    const bGuarda = ui.querySelector('[data-guarda]');
-    bGuarda.addEventListener('click', () => this.usarDefesa());
-    bGuarda.addEventListener('mouseenter', () => { this.hoverHab = '__guarda'; this.atualizarPreview(); });
-    bGuarda.addEventListener('mouseleave', () => { if (this.hoverHab === '__guarda') { this.hoverHab = null; this.atualizarPreview(); } });
     const bPocao = ui.querySelector('[data-pocao]');
     bPocao.addEventListener('click', () => this.beberPocao());
     bPocao.addEventListener('mouseenter', () => { this.hoverHab = '__pocao'; this.atualizarPreview(); });
@@ -350,12 +348,6 @@ class CenaCombate extends Phaser.Scene {
     const alvoId = this.hoverHab || this.habSelecionada;
     if (!alvoId || this.estado.fim) { el.hidden = true; return; }
     const e = this.estado, j = e.atores.jogador;
-    if (alvoId === '__guarda') {
-      const esc = Math.max(5, Math.round(j.vidaMax * REGRAS.DEFESA.escudoPct * (j.atrib.multEscudo || 1)));
-      el.hidden = false;
-      el.innerHTML = `<div class="pv-topo"><b>🛡 Postura de Guarda</b><span>2 EN · 1x/turno</span></div><div class="pv-nums"><span class="pv-esc">+${esc} Escudo</span><span class="pv-buff">-15% dano recebido</span><span class="pv-crit">+15% Crit &amp; +12% dano no próx. ataque</span></div>`;
-      return;
-    }
     if (alvoId === '__pocao') {
       const cura = Math.round(j.vidaMax * REGRAS.POCAO.cura);
       el.hidden = false;
@@ -507,8 +499,6 @@ class CenaCombate extends Phaser.Scene {
       const info = b.querySelector('[data-info]');
       if (info) info.textContent = rec > 0 ? rec : '';
     });
-    const bg = ui.querySelector('[data-guarda]');
-    if (bg) bg.disabled = !minhaVez || this.ocupado || !!j.defendeuTurno || j.energia < REGRAS.DEFESA.custo;
     ui.querySelector('[data-fim]').disabled = !minhaVez || this.ocupado;
     const bp = ui.querySelector('[data-pocao]');
     bp.querySelector('[data-qtd]').textContent = j.pocoes || 0;
@@ -880,14 +870,31 @@ class CenaCombate extends Phaser.Scene {
     } else if (ev.tipo === 'runa') {
       const s = this.sprites[ev.alvo];
       if (s) {
-        const corR = ev.runa === 'poder' ? 0xff5a3c : ev.runa === 'energia' ? 0xffe070 : 0x6ec0ff;
-        const anel = this.add.circle(s.x, s.y - 16, 10, corR, 0.25).setStrokeStyle(3, corR).setDepth(60000);
-        this.tweens.add({ targets: anel, radius: 52, alpha: 0, duration: 360, onComplete: () => anel.destroy() });
-        this.texto(s, ev.texto, '#ffe89a', 15, -72);
+        const corR = ev.runa === 'poder' ? 0xff6b4a : ev.runa === 'energia' ? 0xffe478 : 0x74c8ff;
+        const corClaro = ev.runa === 'poder' ? 0xffc4a8 : ev.runa === 'energia' ? 0xfff8cc : 0xd0eeff;
+        const a1 = this.add.circle(s.x, s.y - 16, 10, corR, 0.34).setStrokeStyle(3, corClaro).setDepth(60000);
+        const a2 = this.add.circle(s.x, s.y - 16, 16, corClaro, 0.14).setStrokeStyle(2, corR).setDepth(60000);
+        this.tweens.add({ targets: a1, radius: 56, alpha: 0, duration: 420, ease: 'Cubic.easeOut', onComplete: () => a1.destroy() });
+        this.tweens.add({ targets: a2, radius: 74, alpha: 0, duration: 480, ease: 'Cubic.easeOut', onComplete: () => a2.destroy() });
+        for (let i = 0; i < 8; i++) {
+          const ang = (Math.PI * 2 * i) / 8;
+          const fa = this.add.circle(s.x, s.y - 18, 3, i % 2 ? corClaro : corR, 0.95).setDepth(60001);
+          this.tweens.add({
+            targets: fa,
+            x: s.x + Math.cos(ang) * 44,
+            y: s.y - 18 + Math.sin(ang) * 28 - 10,
+            alpha: 0,
+            scale: 0.2,
+            duration: 420,
+            ease: 'Quad.easeOut',
+            onComplete: () => fa.destroy(),
+          });
+        }
+        this.texto(s, '✦ ' + ev.texto, '#fff0a8', 16, -74);
       }
       this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} ativou <b>${ev.texto}</b>.`);
       this.atualizarUi();
-      await this.esperar(260);
+      await this.esperar(280);
     } else if (ev.tipo === 'ressonancia') {
       const s = this.sprites[ev.alvo];
       if (s) {
@@ -912,6 +919,11 @@ class CenaCombate extends Phaser.Scene {
   desenharChao() {
     const g = this.camadaChao; if (!g) return;
     g.clear();
+    for (const o of this.runasVis || []) {
+      this.tweens.killTweensOf(o);
+      if (o && o.scene) o.destroy();
+    }
+    this.runasVis = [];
     const losango = (p, cor, alfa, borda) => {
       const pts = pontosHex(p.x, p.y, 3);
       g.fillStyle(cor, alfa); g.fillPoints(pts, true);
@@ -928,18 +940,47 @@ class CenaCombate extends Phaser.Scene {
       if (c.mina && c.mina.lado === 'jogador') { g.fillStyle(0x2a2420, 1); g.fillCircle(p.x, p.y, 6); g.fillStyle(0xffa040, 1); g.fillCircle(p.x, p.y - 2, 2); }
       if (c.estandarte) { g.lineStyle(3, 0x6a4a30, 1); g.lineBetween(p.x, p.y + 2, p.x, p.y - 44); g.fillStyle(0xf2dc96, 1); g.fillTriangle(p.x, p.y - 44, p.x + 18, p.y - 38, p.x, p.y - 30); }
       if (c.runa) {
-        const corR = c.runa === 'poder' ? 0xe0503c : c.runa === 'energia' ? 0xf2dc96 : 0x7da6d8;
-        losango(p, corR, 0.24, corR);
-        g.fillStyle(corR, 0.95);
-        g.fillPoints([
-          new Phaser.Geom.Point(p.x, p.y - 10), new Phaser.Geom.Point(p.x + 8, p.y),
-          new Phaser.Geom.Point(p.x, p.y + 10), new Phaser.Geom.Point(p.x - 8, p.y),
+        const estiloR = c.runa === 'poder'
+          ? { cor: 0xff5e42, claro: 0xffc6a8, ico: '🔥' }
+          : c.runa === 'energia'
+            ? { cor: 0xf6d860, claro: 0xfff8cc, ico: '⚡' }
+            : { cor: 0x68bfff, claro: 0xd2f0ff, ico: '🛡' };
+        losango(p, estiloR.cor, 0.22, estiloR.claro);
+        // Halo pulsante no chão + cristal prismático flutuante + brilho central
+        const halo = this.add.ellipse(p.x, p.y + 1, 36, 18, estiloR.cor, 0.24)
+          .setStrokeStyle(1.5, estiloR.claro, 0.85).setDepth(-9400);
+        this.tweens.add({ targets: halo, scaleX: 1.18, scaleY: 1.18, alpha: 0.45, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.runasVis.push(halo);
+
+        const rg = this.add.graphics();
+        // brilho difuso atrás do cristal
+        rg.fillStyle(estiloR.cor, 0.28);
+        rg.fillCircle(0, -10, 14);
+        // cristal losangular prismático com 2 facetas
+        rg.fillStyle(estiloR.cor, 0.96);
+        rg.fillPoints([
+          new Phaser.Geom.Point(0, -22), new Phaser.Geom.Point(9, -10),
+          new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-9, -10),
         ], true);
-        g.lineStyle(1.5, 0xfff5d6, 0.95);
-        g.strokePoints([
-          new Phaser.Geom.Point(p.x, p.y - 10), new Phaser.Geom.Point(p.x + 8, p.y),
-          new Phaser.Geom.Point(p.x, p.y + 10), new Phaser.Geom.Point(p.x - 8, p.y),
+        rg.fillStyle(estiloR.claro, 0.72);
+        rg.fillPoints([
+          new Phaser.Geom.Point(0, -22), new Phaser.Geom.Point(9, -10),
+          new Phaser.Geom.Point(0, -8), new Phaser.Geom.Point(-4, -13),
         ], true);
+        rg.lineStyle(1.5, 0xfff8e0, 0.95);
+        rg.strokePoints([
+          new Phaser.Geom.Point(0, -22), new Phaser.Geom.Point(9, -10),
+          new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-9, -10),
+        ], true);
+        // faíscas laterais
+        rg.fillStyle(estiloR.claro, 0.9);
+        rg.fillCircle(-12, -14, 1.8);
+        rg.fillCircle(12, -8, 1.6);
+        rg.fillCircle(0, -26, 1.5);
+        const icoTxt = this.add.text(0, -10, estiloR.ico, { fontSize: '10px' }).setOrigin(0.5).setResolution(2);
+        const cont = this.add.container(p.x, p.y - 2, [rg, icoTxt]).setDepth(prof(x, y) + 0.15);
+        this.tweens.add({ targets: cont, y: p.y - 9, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.runasVis.push(cont);
       }
     }
   }

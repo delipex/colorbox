@@ -92,15 +92,14 @@ const VISUAL = (() => {
         if (r.erro) { pronto(k); return; }
         pintarTextura(cena, k, r); pronto(k);
         cacheGravar(k, r);
-      })().catch(() => pronto(k));
+      })().catch(() => pronto(k)).finally(() => pendentes.delete(k));
     });
     pendentes.set(k, pr);
     return pr;
   }
 
-  // cria o sprite: começa com a silhueta antiga e troca quando a folha fica pronta
+  // cria o sprite: começa invisível e revela assim que a folha fica pronta (nunca trava em alpha 0)
   function criar(cena, x, y, classe, cor, dir = 'S', ap = null) {
-    // fica invisível até o boneco de verdade ficar pronto (nada de silhueta provisória piscando)
     const s = cena.add.sprite(x, y, '__DEFAULT').setOrigin(0.5, 1).setAlpha(0);
     s.visual = { classe, cor, dir, ap, chave: null, andando: false };
     garantir(cena, classe, cor, ap).then((k) => {
@@ -141,9 +140,9 @@ const VISUAL = (() => {
     if (s.visual.cor === cor) return;
     s.visual.cor = cor;
     garantir(cena, s.visual.classe, cor, s.visual.ap).then((k) => {
-      if (!s.scene || s.visual.cor !== cor) return;
+      if (!s.scene || s.visual.cor !== cor || !cena.textures.exists(k)) return;
       s.visual.chave = k;
-      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
+      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA).setAlpha(1);
       aplicar(s);
     });
   }
@@ -152,9 +151,9 @@ const VISUAL = (() => {
     if (textoAp(s.visual.ap) === textoAp(ap)) return;
     s.visual.ap = ap;
     garantir(cena, s.visual.classe, s.visual.cor, ap).then((k) => {
-      if (!s.scene || textoAp(s.visual.ap) !== textoAp(ap)) return;
+      if (!s.scene || textoAp(s.visual.ap) !== textoAp(ap) || !cena.textures.exists(k)) return;
       s.visual.chave = k;
-      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA);
+      s.setTexture(k).setOrigin(0.5, ORIGEM_Y).setScale(ESCALA).setAlpha(1);
       aplicar(s);
     });
   }

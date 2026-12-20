@@ -195,6 +195,24 @@ function textoFaixa(r) {
   }).join(', ');
 }
 
+function etiquetaNivelEquipHtml(obj, nivelJogador) {
+  if (!REGRAS.nivelRequeridoEquip) return '';
+  const req = REGRAS.nivelRequeridoEquip(obj);
+  const ok = !nivelJogador || nivelJogador >= req;
+  return `<span class="tag-nivel-equip ${ok ? 'ok' : 'bloq'}" title="${ok ? `Nível requerido: ${req}` : `Precisa de nível ${req} para equipar`}">Nv ${req}</span>`;
+}
+
+function blocoResetPontosHtml(p) {
+  const custo = REGRAS.custoResetPontos ? REGRAS.custoResetPontos(p) : 30;
+  const usados = REGRAS.MATIZES.reduce((s, m) => s + ((p.matizes && p.matizes[m]) || 0), 0);
+  const moedas = (p.inventario && p.inventario.moedas) || 0;
+  const pode = usados > 0 && moedas >= custo;
+  return `<div class="box-reset-pontos">
+    <div><b>🔄 Resetar Pontos de Matiz</b><small>${usados} ponto(s) investido(s) · Custo: <b>${custo} moedas</b></small></div>
+    <button type="button" data-reset-pontos ${pode ? '' : 'disabled'} title="${usados <= 0 ? 'Nenhum ponto investido' : (moedas < custo ? `Precisa de ${custo} moedas` : `Devolver ${usados} pontos por ${custo} moedas`)}">Resetar (${custo} 🪙)</button>
+  </div>`;
+}
+
 function etiquetaTipoEquipHtml(obj, classeJogador) {
   if (!REGRAS.tipoEquipDe) return '';
   const tipo = REGRAS.tipoEquipDe(obj);
@@ -249,6 +267,8 @@ function abrirLoja(cena) {
       <h4>Vender materiais</h4>
       ${mats.length ? mats.map(([m, q]) => `<div class="receita"><div><b>${REGRAS.MATERIAIS[m].nome}</b> <small>você tem ${q} · ${REGRAS.VENDA[m]} cada</small></div>
         <div class="botoes-loja"><button data-vender="${m}" data-qtd="1">Vender 1</button><button data-vender="${m}" data-qtd="${q}">Vender todos (${REGRAS.VENDA[m] * q})</button></div></div>`).join('') : '<p class="vazio">Você não tem materiais para vender. Monstros e veios dão materiais.</p>'}
+      <h4>Treinamento (Base da Cidade)</h4>
+      ${blocoResetPontosHtml(p)}
       <p class="aviso-painel">${msg}</p>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-toggle-tut]').onclick = () => { verTut = !verTut; desenhar(); };
@@ -256,11 +276,16 @@ function abrirLoja(cena) {
     if (fTut) fTut.onclick = () => { verTut = false; try { localStorage.setItem(chaveTut, '1'); } catch (_) {} desenhar(); };
     painel.querySelectorAll('[data-comprar]').forEach((b) => b.onclick = () => agir('comprar', { item: 'pocao', qtd: Number(b.dataset.comprar) }));
     painel.querySelectorAll('[data-vender]').forEach((b) => b.onclick = () => agir('vender', { material: b.dataset.vender, qtd: Number(b.dataset.qtd) }));
+    painel.querySelector('[data-reset-pontos]')?.addEventListener('click', () => {
+      const custo = REGRAS.custoResetPontos(p);
+      if (confirm(`Resetar todos os seus pontos de matiz por ${custo} moedas?`)) agir('redistribuir', { npc: true });
+    });
   };
   const agir = async (acao, dados) => {
     painel.querySelectorAll('button').forEach((b) => b.disabled = true);
     const r = await SERVIDOR.acao(cena, acao, dados);
-    msg = r.erro ? r.erro : acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
+    msg = r.erro ? r.erro : acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : acao === 'redistribuir' ? `Pontos resetados! ${r.resposta.devolvidos} ponto(s) devolvidos por ${r.resposta.custo} moedas.` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
+    cena.salvarProgresso();
     cena.atualizarHud();
     desenhar();
   };
@@ -298,18 +323,18 @@ function abrirOficina(cena, oficina = 'ferreiro') {
     const todasOficina = Object.entries(REGRAS.RECEITAS)
       .filter(([, r]) => !r.oculta && (r.oficina || 'ferreiro') === oficina)
       .sort((a, b) => a[1].nivel - b[1].nivel || a[1].slot.localeCompare(b[1].slot));
-    const compativeis = todasOficina.filter(([, r]) => !REGRAS.motivoBloqueioEquip || !REGRAS.motivoBloqueioEquip(p, r));
+    const compativeis = todasOficina.filter(([, r]) => !REGRAS.motivoBloqueioEquip || !REGRAS.motivoBloqueioEquip(p, r, true));
     const listaExibir = filtro === 'todas' ? todasOficina : compativeis;
 
     const receitas = listaExibir.map(([id, r]) => {
-      const bloqClasse = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, r) : null;
+      const bloqClasse = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, r, true) : null;
       const erro = REGRAS.podeForjar(p, id);
       const bloqueada = !!bloqClasse || pr.nivel < r.nivel;
       const cj = r.conjunto && REGRAS.CONJUNTOS[r.conjunto];
       return `<div class="receita com-icone ${bloqueada ? 'bloqueada' : ''} ${bloqClasse ? 'incompativel' : ''}">
         ${iconeEquipamentoHtml(r)}
         <div class="receita-corpo">
-          <div><b>${r.nome}</b> ${etiquetaTipoEquipHtml(r, p.classe)} <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
+          <div><b>${r.nome}</b> ${etiquetaNivelEquipHtml(r, p.nivel)} ${etiquetaTipoEquipHtml(r, p.classe)} <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
           <small>${textoFaixa(r)}</small>
           <small class="custo">${textoCusto(p, r.custo)}</small>
           ${bloqClasse
@@ -336,7 +361,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       return `<div class="receita com-icone ${it.raridade || ''}">
         ${iconeEquipamentoHtml(it)}
         <div class="receita-corpo">
-          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>${tagRar} ${etiquetaTipoEquipHtml(it, p.classe)} <small>${REGRAS.SLOTS[it.slot]}</small></div>
+          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>${tagRar} ${etiquetaNivelEquipHtml(it, p.nivel)} ${etiquetaTipoEquipHtml(it, p.classe)} <small>${REGRAS.SLOTS[it.slot]}</small></div>
           <small>${REGRAS.descreverItem(it)}</small>
           ${max ? '<small>Aprimoramento máximo.</small>' : `<small class="custo">${textoCusto(p, custo)}</small>`}
           <button data-aprimorar="${it.id}" ${max || !REGRAS.temMateriais(p, custo || {}) ? 'disabled' : ''}>Aprimorar</button>
@@ -357,7 +382,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
           <li class="${temMat ? 'feito' : ''}"><b>1. Reúna materiais:</b> ${info.ondeMateriais || 'Minere veios clicando neles e derrote monstros pelo mapa.'}</li>
           <li class="${jaProduziu ? 'feito' : ''}"><b>2. ${info.verbo} o item:</b> confira os ingredientes (<span class="ok">verde = tem</span> · <span class="falta">vermelho = falta</span>). Cada peça sorteia atributos na faixa e dá XP de <b>${info.nome}</b> para liberar receitas mais fortes.</li>
           <li class="${jaEquipou ? 'feito' : ''}"><b>3. Equipe na Bolsa (B):</b> itens prontos vão para sua mochila. Cada classe só usa seu tipo de arma e roupa — combine 2 a 4 peças do mesmo <b>◆ Conjunto</b> para ganhar bônus extras!</li>
-          <li class="${jaAprimorou ? 'feito' : ''}"><b>4. Aprimore até +3:</b> use a seção <b>Aprimorar</b> abaixo para fortalecer equipamentos produzidos ou <b>Relíquias</b> dropadas em +15% por nível.</li>
+          <li class="${jaAprimorou ? 'feito' : ''}"><b>4. Aprimore até +${REGRAS.APRIMORAMENTO_MAX}:</b> use a seção <b>Aprimorar</b> abaixo para fortalecer equipamentos produzidos ou <b>Relíquias</b> dropadas em +15% por nível.</li>
         </ol>
       </div>` : '';
 
@@ -388,9 +413,19 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       <p class="nota">Os atributos são sorteados dentro da faixa. Itens produzidos vão para a bolsa (B).</p>
       <div class="receitas">${receitas}</div>
       <h3>Aprimorar</h3>
-      <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +3 (funciona em itens produzidos e Relíquias).</p>
-      <div class="receitas">${itens}</div>`;
+      <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +${REGRAS.APRIMORAMENTO_MAX} (funciona em itens produzidos e Relíquias).</p>
+      <div class="receitas">${itens}</div>
+      ${oficina === 'ferreiro' ? `<h3>Treinamento (Base da Cidade)</h3>${blocoResetPontosHtml(p)}` : ''}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelector('[data-reset-pontos]')?.addEventListener('click', async () => {
+      const custo = REGRAS.custoResetPontos(p);
+      if (!confirm(`Resetar todos os seus pontos de matiz por ${custo} moedas?`)) return;
+      travar();
+      const resp = await SERVIDOR.acao(cena, 'redistribuir', { npc: true });
+      msg = resp.erro ? resp.erro : `Pontos resetados! ${resp.resposta.devolvidos} ponto(s) devolvidos por ${resp.resposta.custo} moedas.`;
+      cena.salvarProgresso(); cena.atualizarHud();
+      desenhar();
+    });
     painel.querySelector('[data-toggle-tut]').onclick = () => { verTut = !verTut; desenhar(); };
     const fTut = painel.querySelector('[data-fechar-tut]');
     if (fTut) fTut.onclick = () => { verTut = false; try { localStorage.setItem(chaveTut, '1'); } catch (_) {} desenhar(); };
