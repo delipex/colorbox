@@ -170,9 +170,9 @@ class CenaMundo extends Phaser.Scene {
     this.criarObjetos();
 
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
-    // a câmera não sai do mapa (ao chegar pela borda de uma região, não aparece o vazio)
-    this.prenderCamera();
     this.cameras.main.setZoom(zoomDoMundo());
+    // a câmera respeita as bordas do mapa com folga para a HUD nunca tampar a extremidade inferior/superior/lateral
+    this.prenderCamera();
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
   }
 
@@ -479,12 +479,22 @@ class CenaMundo extends Phaser.Scene {
     if (novo === cam.zoom) return;
     cam.setZoom(novo);
     this.zoomManual = true;
+    this.prenderCamera();
   }
 
   prenderCamera() {
     const cam = this.cameras.main;
-    cam.setBounds(-TILE_W / 2, -TILE_H / 2 - 110, MAP_SIZE * TILE_W + TILE_W / 2, (MAP_SIZE - 1) * LINHA_H + TILE_H + 110);
-    cam.setBackgroundColor({ campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x2a2830, brasa: 0x3d3532, sol: 0xb49a52, mar: 0x1e5078, vesp: 0x3e3a48, prisma: 0x454860 }[this.tema] || 0x1c1c1f);
+    const z = Math.max(0.5, cam.zoom || 1);
+    const d = DPR();
+    // Folga em coordenadas do mundo proporcional ao zoom/DPR para que a HUD (barra inferior, chat, retrato, menu)
+    // NUNCA tampe a extremidade inferior, superior ou lateral do mapa nem impeça cliques nos portais da borda.
+    const folgaTopo = Math.max(140, Math.round(145 * d / z));
+    const folgaBaixo = Math.max(115, Math.round(135 * d / z));
+    const folgaLado = Math.max(70, Math.round(85 * d / z));
+    const mapW = MAP_SIZE * TILE_W + TILE_W / 2;
+    const mapH = (MAP_SIZE - 1) * LINHA_H + TILE_H;
+    cam.setBounds(-TILE_W / 2 - folgaLado, -TILE_H / 2 - folgaTopo, mapW + folgaLado * 2, mapH + folgaTopo + folgaBaixo);
+    cam.setBackgroundColor(0x161412);
   }
 
   // passa para a região vizinha (ou entra/sai da dungeon)
@@ -1095,7 +1105,10 @@ function iniciarJogo(personagem, rede) {
     sm.displayScale.set(sm.baseSize.width / sm.canvasBounds.width, sm.baseSize.height / sm.canvasBounds.height);
     // girou a tela ou mudou o tamanho: o mapa volta ao zoom certo (se o jogador não escolheu outro)
     const m = window.jogo.scene.getScene('mundo');
-    if (m && m.cameras && m.cameras.main && !m.zoomManual && !m.emCombate) m.cameras.main.setZoom(zoomDoMundo());
+    if (m && m.cameras && m.cameras.main && !m.emCombate) {
+      if (!m.zoomManual) m.cameras.main.setZoom(zoomDoMundo());
+      m.prenderCamera?.();
+    }
   };
   window.jogo.events.once('ready', ajustarTela);
   window.addEventListener('resize', ajustarTela);
@@ -1112,6 +1125,8 @@ if (location.search.includes('offline')) {
     if (q.get('cor')) matizes[q.get('cor')] = Number(q.get('pontos') || 25);
     if (q.get('sec')) matizes[q.get('sec')] = 10;
     const nivel = q.get('cor') ? 12 : 1;
-    iniciarJogo({ nome: 'Teste', classe, x: Math.floor(MAP_SIZE / 2), y: Math.floor(MAP_SIZE / 2), nivel, xp: 0, pontos_livres: 0, matizes }, null);
+    const x0 = q.has('x') ? Number(q.get('x')) : Math.floor(MAP_SIZE / 2);
+    const y0 = q.has('y') ? Number(q.get('y')) : Math.floor(MAP_SIZE / 2);
+    iniciarJogo({ nome: 'Teste', classe, x: x0, y: y0, nivel, xp: 0, pontos_livres: 0, matizes }, null);
   });
 }
