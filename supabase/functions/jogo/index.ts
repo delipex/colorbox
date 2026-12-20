@@ -2082,8 +2082,8 @@ const ACOES = (() => {
         return REGRAS.investir(p, dados.matiz) ? { resposta: {} } : { erro: 'Não dá para investir nessa matiz.' };
 
       case 'ativas':
-        // as 6 habilidades do combate só mudam fora da luta
-        if (est.combate) return { erro: 'Não dá para trocar habilidades durante um combate.' };
+        // trocar habilidades cancela qualquer luta inacabada (ex.: após recarregar a página)
+        delete est.combate;
         return REGRAS.definirAtivas(p, dados.lista) ? { resposta: {} } : { erro: 'Escolha até 6 habilidades que você já aprendeu.' };
 
       case 'redistribuir':
@@ -2141,8 +2141,9 @@ const ACOES = (() => {
         if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
           return { erro: 'Esse monstro ainda não voltou.' };
         }
-        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number(dados.centro?.x) || m.x)));
-        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number(dados.centro?.y) || m.y)));
+        const rx = Number(dados.centro?.x), ry = Number(dados.centro?.y);
+        const cx = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(rx) ? rx : m.x)));
+        const cy = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(Number.isFinite(ry) ? ry : m.y)));
         const semente = ctx.novaSemente();
         est.combate = { monstro: k, zona: Z.id, tipo: m.tipo, centro: { x: cx, y: cy }, semente, inicio: ctx.agora };
         return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m.tipo } };
@@ -2171,12 +2172,12 @@ const ACOES = (() => {
       }
 
       case 'comprar': {
-        if (est.combate) return { erro: 'Não dá para comprar durante a luta.' };
+        delete est.combate;
         const r = REGRAS.comprar(p, String(dados.item), Number(dados.qtd));
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
       case 'vender': {
-        if (est.combate) return { erro: 'Não dá para vender durante a luta.' };
+        delete est.combate;
         const r = REGRAS.vender(p, String(dados.material), Number(dados.qtd));
         return r.erro ? { erro: r.erro } : { resposta: r };
       }

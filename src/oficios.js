@@ -68,9 +68,13 @@ Object.assign(CenaMundo.prototype, {
 
   // Anda até o lado do objeto; ao chegar, chegouInteracao() faz a ação.
   interagir(obj) {
+    if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
     this.alvoInteracao = obj;
-    const ao4 = (a, b) => hexDist(a, b) === 1;
-    if (ao4(obj, this.pos) && !this.andando) { this.chegouInteracao(); return; }
+    if (hexDist(obj, this.pos) === 1) {
+      if (!this.andando) this.chegouInteracao();
+      else { this.fila = []; this.proximoAlvo = null; this.marcasCaminho.clear(true, true); }
+      return;
+    }
     const opcoes = hexVizinhos(obj)
       .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]))
       .map((v) => ({ v, cam: acharCaminho(this.mapa, this.pos, v) }))
@@ -83,7 +87,7 @@ Object.assign(CenaMundo.prototype, {
   chegouInteracao() {
     const obj = this.alvoInteracao;
     this.alvoInteracao = null;
-    if (!obj || hexDist(obj, this.pos) !== 1) return;
+    if (!obj || hexDist(obj, this.pos) !== 1 || this.emCombate || this.iniciandoCombate) return;
     if (obj.tipo === 'bigorna') abrirOficina(this, 'ferreiro');
     else if (obj.tipo === 'escultor') abrirOficina(this, 'escultor');
     else if (obj.tipo === 'artesa') abrirOficina(this, 'alfaiate');
@@ -92,6 +96,7 @@ Object.assign(CenaMundo.prototype, {
   },
 
   minerarVeio(v) {
+    if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
     if (!v.cheio) { this.mostrarAviso('Esse veio está vazio. Volta a encher em instantes.'); return; }
     const info = REGRAS.VEIOS[v.tipo];
     if (this.personagem.profissoes.minerador.nivel < info.nivel) {
@@ -107,14 +112,19 @@ Object.assign(CenaMundo.prototype, {
     this.tweens.add({ targets: barra, width: 38, duration: TEMPO_MINERAR_MS });
     this.tweens.add({ targets: v.sprite, x: v.sprite.x + 2, duration: 70, yoyo: true, repeat: 8 });
     this.time.delayedCall(TEMPO_MINERAR_MS, async () => {
-      fundo.destroy(); barra.destroy();
+      if (fundo && fundo.scene) fundo.destroy();
+      if (barra && barra.scene) barra.destroy();
       const resp = await SERVIDOR.acao(this, 'minerar', { veio: v.indice, zona: this.zona });
       this.minerando = false;
+      if (!this.sys || !this.sys.isActive()) return;
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;
       v.cheio = false;
-      v.sprite.setTexture('c_veio_vazio' + this.sufixo);
-      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => { v.cheio = true; v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo); });
+      if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_vazio' + this.sufixo);
+      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => {
+        v.cheio = true;
+        if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo);
+      });
       this.salvarProgresso();
       const nomeMat = REGRAS.MATERIAIS[r.material].nome;
       this.mostrarAviso(`+${r.qtd} ${nomeMat} · +${r.xp} XP de Minerador`
@@ -187,10 +197,8 @@ function textoFaixa(r) {
 
 // Loja da Mercadora Ilsa: compra poções e materiais
 function abrirLoja(cena) {
-  document.getElementById('painel-personagem')?.remove();
-  document.getElementById('painel-bolsa')?.remove();
-  document.getElementById('painel-ferraria')?.remove();
-  document.getElementById('painel-loja')?.remove();
+  if (cena.emCombate) return;
+  document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
   const painel = document.createElement('div');
   painel.id = 'painel-loja';
   painel.className = 'painel-lateral';
@@ -227,10 +235,8 @@ function abrirLoja(cena) {
 function abrirFerraria(cena) { abrirOficina(cena, 'ferreiro'); }
 
 function abrirOficina(cena, oficina = 'ferreiro') {
-  document.getElementById('painel-personagem')?.remove();
-  document.getElementById('painel-bolsa')?.remove();
-  document.getElementById('painel-loja')?.remove();
-  document.getElementById('painel-ferraria')?.remove();
+  if (cena.emCombate) return;
+  document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
   const info = REGRAS.OFICINAS[oficina] || REGRAS.OFICINAS.ferreiro;
   const painel = document.createElement('div');
   painel.id = 'painel-ferraria';

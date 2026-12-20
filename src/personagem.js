@@ -4,12 +4,9 @@
 function corCss(n) { return '#' + n.toString(16).padStart(6, '0'); }
 
 function alternarPainelPersonagem(cena) {
-  document.getElementById('painel-ferraria')?.remove();
-  document.getElementById('painel-bolsa')?.remove();
-  document.getElementById('painel-loja')?.remove();
   const existente = document.getElementById('painel-personagem');
-  if (existente) { existente.remove(); return; }
-  if (cena.emCombate) return;
+  document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  if (existente || cena.emCombate) return;
 
   const painel = document.createElement('div');
   painel.id = 'painel-personagem';
@@ -137,11 +134,8 @@ const ORIGEM_MATERIAL = { rubro: 'Brasaforte', escama: 'Brasaforte', carvao: 'Br
 
 function alternarBolsa(cena) {
   const antigo = document.getElementById('painel-bolsa');
-  if (antigo) { antigo.remove(); return; }
-  document.getElementById('painel-personagem')?.remove();
-  document.getElementById('painel-ferraria')?.remove();
-  document.getElementById('painel-loja')?.remove();
-  document.getElementById('painel-historia')?.remove();
+  document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  if (antigo || cena.emCombate) return;
   const painel = document.createElement('div');
   painel.id = 'painel-bolsa';
   painel.className = 'painel-lateral';

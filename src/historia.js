@@ -30,20 +30,15 @@ const HISTORIA = (() => {
 
   function abrir(cena, abaInicial) {
     const antigo = document.getElementById('painel-historia');
-    if (antigo) { antigo.remove(); return; }
-    document.getElementById('painel-personagem')?.remove();
-    document.getElementById('painel-bolsa')?.remove();
-    document.getElementById('painel-ferraria')?.remove();
-    document.getElementById('painel-loja')?.remove();
-    document.getElementById('painel-ranking')?.remove();
-    document.getElementById('painel-inspecao')?.remove();
+    document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+    if (antigo || cena.emCombate) return;
 
     const painel = document.createElement('div');
     painel.id = 'painel-historia';
     painel.className = 'painel-lateral';
     document.body.appendChild(painel);
 
-    let aba = abaInicial || (REGRAS.missoesProntas(cena.personagem) > 0 ? 'missoes' : 'missoes');
+    let aba = abaInicial || 'missoes';
     let msg = '';
     const desenhar = () => {
       const p = cena.personagem;
@@ -215,13 +210,8 @@ const HISTORIA = (() => {
   let cacheRanking = null, cacheRankingEm = 0;
   async function abrirRanking(cena) {
     const antigo = document.getElementById('painel-ranking');
-    if (antigo) { antigo.remove(); return; }
-    document.getElementById('painel-personagem')?.remove();
-    document.getElementById('painel-bolsa')?.remove();
-    document.getElementById('painel-ferraria')?.remove();
-    document.getElementById('painel-loja')?.remove();
-    document.getElementById('painel-historia')?.remove();
-    document.getElementById('painel-inspecao')?.remove();
+    document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+    if (antigo || cena.emCombate) return;
 
     const painel = document.createElement('div');
     painel.id = 'painel-ranking';

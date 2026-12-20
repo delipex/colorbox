@@ -153,6 +153,11 @@ class CenaMundo extends Phaser.Scene {
     this.alvoCombate = null;
     this.alvoInteracao = null;
     this.minerando = false;
+    this.espadaAlvo = null;
+    this.proximoAlvo = null;
+    this.pararPendente = false;
+    this.zoomManual = false;
+    this.pincaEm = -9999;
     this.criarTexturas();
     this.desenharMapa();
     this.criarJogador();
@@ -361,7 +366,7 @@ class CenaMundo extends Phaser.Scene {
   // Árvores na frente do personagem ficam transparentes para ele não sumir.
   update() {
     if (!this.jogador) return;
-    if (this.espadaAlvo) {
+    if (this.espadaAlvo && this.espadaAlvo.scene) {
       const m = this.alvoCombate;
       if (!m || !m.vivo || this.emCombate) this.espadaAlvo.setVisible(false);
       else this.espadaAlvo.setVisible(true).setPosition(m.sprite.x, m.sprite.y - alturaMonstro(m.tipo) - 22);
@@ -468,11 +473,11 @@ class CenaMundo extends Phaser.Scene {
   }
 
   passearMonstros() {
-    if (this.emCombate) return;
+    if (this.emCombate || this.iniciandoCombate) return;
     for (const m of this.monstros) {
       if (!m.vivo || Math.random() < 0.6 || m === this.alvoCombate) continue;
       const n = hexVizinhos(m.pos)[Math.floor(Math.random() * 6)];
-      if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x])) continue;
+      if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x]) || this.mapa[n.y][n.x] === T.SAIDA) continue;
       if (hexDist(n, m.casa) > 3) continue;
       if (n.x === this.pos.x && n.y === this.pos.y) continue;
       m.pos = n;
@@ -489,7 +494,7 @@ class CenaMundo extends Phaser.Scene {
 
   // espadinha sobre o monstro escolhido (segue o monstro até a luta começar)
   marcarAlvo(m) {
-    if (!this.espadaAlvo) {
+    if (!this.espadaAlvo || !this.espadaAlvo.scene) {
       this.espadaAlvo = this.add.image(0, 0, 'espada_alvo').setOrigin(0.5, 1).setDepth(49500).setScale(2);
       this.tweens.add({ targets: this.espadaAlvo, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 });
     }
@@ -498,10 +503,12 @@ class CenaMundo extends Phaser.Scene {
 
   // Clicou num monstro: anda até o lado dele e a luta começa.
   atacarMonstro(m) {
+    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.alvoCombate = m;
     this.marcarAlvo(m);
-    if (hexDist(m.pos, this.pos) === 1 && !this.andando) {
-      this.iniciarCombate(m);
+    if (hexDist(m.pos, this.pos) <= 1) {
+      if (!this.andando) this.iniciarCombate(m);
+      else { this.fila = []; this.proximoAlvo = null; this.marcasCaminho.clear(true, true); }
       return;
     }
     const vizinhos = hexVizinhos(m.pos)
@@ -509,29 +516,33 @@ class CenaMundo extends Phaser.Scene {
       .map((v) => ({ v, cam: acharCaminho(this.mapa, this.pos, v) }))
       .filter((o) => o.cam)
       .sort((a, b) => a.cam.length - b.cam.length);
-    if (!vizinhos.length) { this.alvoCombate = null; this.mostrarAviso('Não dá para chegar nele.'); return; }
+    if (!vizinhos.length) { this.alvoCombate = null; this.marcarAlvo(null); this.mostrarAviso('Não dá para chegar nele.'); return; }
     this.irPara(vizinhos[0].v, true);
   }
 
   // A luta só começa depois que o servidor sorteia a semente (assim ele consegue refazê-la depois).
   async iniciarCombate(m) {
-    if (this.emCombate || this.iniciandoCombate) return;
+    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.iniciandoCombate = true;
     this.alvoCombate = null;
+    this.fila = [];
+    this.proximoAlvo = null;
+    this.teclas?.clear();
     this.marcasCaminho.clear(true, true);
+    this.mostrarAviso('Entrando em combate...', 2500);
     const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     const r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro, zona: this.zona });
     this.iniciandoCombate = false;
-    if (r.erro) { this.mostrarAviso(r.erro); return; }
+    if (!this.sys || !this.sys.isActive() || this.atravessando) return;
+    if (r.erro) { this.marcarAlvo(null); this.mostrarAviso(r.erro); return; }
     this.emCombate = true;
-    document.getElementById('painel-personagem')?.remove();
-    document.getElementById('painel-ferraria')?.remove();
-    document.getElementById('painel-loja')?.remove();
-    document.getElementById('painel-bolsa')?.remove();
+    document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+    document.getElementById('modal-prologo')?.remove();
+    document.getElementById('ui-combate')?.remove();
     this.scene.sleep('hud');
     // a luta acontece aqui mesmo: some o boneco e o monstro do mapa (a luta desenha os seus)
     HUD.fecharMapa();
-    this.espadaAlvo?.setVisible(false); // na luta a espadinha é a do combate
+    if (this.espadaAlvo && this.espadaAlvo.scene) this.espadaAlvo.setVisible(false); // na luta a espadinha é a do combate
     this.zoomMundo = this.cameras.main.zoom;
     this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();
@@ -549,16 +560,18 @@ class CenaMundo extends Phaser.Scene {
 
   // O navegador manda as jogadas; o servidor refaz a luta e decide XP e itens.
   async terminarCombate(m, resultado) {
+    if (!this.emCombate) return;
+    this.emCombate = false;
     this.scene.stop('combate');
     this.scene.resume();
     this.scene.wake('hud');
-    this.emCombate = false;
     for (const o of [this.jogador, this.meuNome, m.sprite, m.rotulo]) o.setVisible(true);
     this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
     this.prenderCamera();
     const r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
-    if (r.erro) { this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
+    if (!this.sys || !this.sys.isActive()) return;
+    if (r.erro) { this.atualizarHud(); this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
     const res = r.resposta;
     if (res.fim === 'vitoria') {
       m.vivo = false;
@@ -573,8 +586,10 @@ class CenaMundo extends Phaser.Scene {
         ? `Vitória! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra o personagem (P) e distribua os pontos.`
         : `Vitória! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : ''));
       if (res.subiu) this.cameras.main.flash(400, 255, 230, 160);
-      // Renasce em casa depois do tempo de recarga
-      this.time.delayedCall(ACOES.RECARGA_MONSTRO_MS, () => {
+      // Renasce em casa depois do tempo de recarga (chefe leva 4x mais, igual ao servidor)
+      const recarga = REGRAS.MONSTROS[m.tipo]?.chefe ? ACOES.RECARGA_MONSTRO_MS * 4 : ACOES.RECARGA_MONSTRO_MS;
+      this.time.delayedCall(recarga, () => {
+        if (!m.sprite || !m.sprite.scene) return;
         const p = isoParaTela(m.casa.x, m.casa.y);
         m.pos = { ...m.casa };
         m.sprite.setPosition(p.x, p.y + 4).setDepth(prof(m.casa.x, m.casa.y) + 0.3).setVisible(true);
@@ -741,6 +756,7 @@ class CenaMundo extends Phaser.Scene {
     });
 
     this.input.on('pointerup', (ptr) => {
+      if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
       // Ignora se foi um arraste longo ou o fim de uma pinça
       if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
       if (this.time.now - (this.pincaEm || -9999) < 500) return;
@@ -783,7 +799,9 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 'escape') { HUD.fecharMapa(); document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
-    this.game.events.on('blur', () => this.teclas.clear());
+    const aoBlur = () => this.teclas.clear();
+    this.game.events.on('blur', aoBlur);
+    this.events.once('shutdown', () => this.game.events.off('blur', aoBlur));
     this.direcaoTeclado = () => {
       let dx = 0, dy = 0;
       for (const k of this.teclas) { dx += DIRECOES[k][0]; dy += DIRECOES[k][1]; }
@@ -798,7 +816,7 @@ class CenaMundo extends Phaser.Scene {
       VISUAL.parar(this.jogador);
       this.rede?.parou(this.pos.x, this.pos.y);
     }
-    if (!this.teclas || !this.teclas.size || this.andando || this.emCombate) return;
+    if (!this.teclas || !this.teclas.size || this.andando || this.emCombate || this.iniciandoCombate || this.atravessando) return;
     const { dx, dy } = this.direcaoTeclado();
     if (!dx && !dy) return;
     // só cima/baixo: zigue-zague pela mesma coluna; senão, o vizinho mais alinhado na tela
@@ -854,7 +872,8 @@ class CenaMundo extends Phaser.Scene {
       this.rede?.parou(this.pos.x, this.pos.y);
       // Chegou ao lado do monstro escolhido: começa a luta
       const m = this.alvoCombate;
-      if (m && m.vivo && hexDist(m.pos, this.pos) === 1) this.iniciarCombate(m);
+      if (m && !m.vivo) { this.alvoCombate = null; this.marcarAlvo(null); }
+      else if (m && hexDist(m.pos, this.pos) <= 1) this.iniciarCombate(m);
       else if (m) this.atacarMonstro(m); // ele se mexeu: tenta de novo
       else if (this.alvoInteracao) this.chegouInteracao();
       return;

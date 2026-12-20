@@ -17,6 +17,13 @@ class CenaCombate extends Phaser.Scene {
     this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, dados.tipo);
     this.habSelecionada = null;
     this.ocupado = false; // true enquanto anima
+    this.perigo = null;
+    this.verPerigo = false;
+    this.espada = null;
+    this.arrastouEm = -9999;
+    this.relogio = null;
+    this.fimMostrado = false;
+    this.arvoresApagadas = [];
   }
 
   // casa da arena (x, y) → posição no mapa do mundo, e o contrário
@@ -40,9 +47,22 @@ class CenaCombate extends Phaser.Scene {
     // árvores da arena ficam transparentes, para não esconder ninguém
     this.mundo = this.scene.get('mundo');
     const a0 = this.tela(0, 0), a1 = this.tela(e.tamanho - 1, e.tamanho - 1);
-    this.arvoresApagadas = (this.mundo.arvores || []).filter((a) => a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
+    this.arvoresApagadas = (this.mundo.arvores || []).filter((a) => a && a.scene && a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
     for (const a of this.arvoresApagadas) a.setAlpha(0.35);
-    this.events.once('shutdown', () => { for (const a of this.arvoresApagadas) a.setAlpha(1); });
+    const aoRedimensionar = () => this.enquadrar();
+    this.events.once('shutdown', () => {
+      for (const a of this.arvoresApagadas || []) if (a && a.scene) a.setAlpha(1);
+      this.arvoresApagadas = [];
+      this.scale.off('resize', aoRedimensionar);
+      this.ui?.remove();
+      this.ui = null;
+      clearInterval(this.relogio);
+      this.relogio = null;
+      this.perigo = null;
+      this.espada = null;
+      const botoes = document.getElementById('botoes');
+      if (botoes) botoes.style.visibility = '';
+    });
     const j = e.atores.jogador, m = e.atores.monstro;
     this.sprites = {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
@@ -81,17 +101,10 @@ class CenaCombate extends Phaser.Scene {
 
     this.criarUi();
     this.enquadrar();
-    const aoRedimensionar = () => this.enquadrar();
     this.scale.on('resize', aoRedimensionar);
-    this.events.once('shutdown', () => this.scale.off('resize', aoRedimensionar));
-    document.getElementById('botoes').style.visibility = 'hidden';
-    document.getElementById('painel-personagem')?.remove();
-    document.getElementById('painel-ferraria')?.remove();
-    this.events.once('shutdown', () => {
-      this.ui.remove();
-      clearInterval(this.relogio);
-      document.getElementById('botoes').style.visibility = '';
-    });
+    const botoes = document.getElementById('botoes');
+    if (botoes) botoes.style.visibility = 'hidden';
+    document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
     this.comecarTurnoJogador();
   }
 
@@ -135,7 +148,10 @@ class CenaCombate extends Phaser.Scene {
   // a câmera segue a luta (menos logo depois de o jogador arrastar)
   update(tempo) {
     if (this.sprites && this.sprites.monstro) {
-      if (!this.espada) { this.espada = this.add.image(0, 0, 'espada_alvo').setOrigin(0.5, 1).setDepth(70000).setScale(2); this.tweens.add({ targets: this.espada, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 }); }
+      if (!this.espada || !this.espada.scene) {
+        this.espada = this.add.image(0, 0, 'espada_alvo').setOrigin(0.5, 1).setDepth(70000).setScale(2);
+        this.tweens.add({ targets: this.espada, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 });
+      }
       const mo = this.sprites.monstro;
       this.espada.setVisible(mo.visible && mo.alpha > 0.3 && !this.estado.fim).setPosition(mo.x, mo.y - mo.displayHeight * mo.originY - 10);
     }
@@ -274,23 +290,32 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = true;
     this.limparRealces();
     this.habSelecionada = null;
-    this.ui.querySelector('[data-relogio]').textContent = '';
+    if (this.ui) this.ui.querySelector('[data-relogio]').textContent = '';
     this.mensagem('');
     this.jogadas.push({ a: 'p' });
-    // Vez do monstro
-    let r = REGRAS.passarTurno(e);
-    this.atualizarUi();
-    for (const ev of r.eventos) await this.animar(ev);
-    if (await this.checarFim()) return;
-    await this.esperar(350);
-    r = REGRAS.turnoMonstro(e, this.rnd);
-    for (const ev of r.eventos) await this.animar(ev);
-    if (await this.checarFim()) return;
-    // Volta para o jogador
-    r = REGRAS.passarTurno(e);
-    for (const ev of r.eventos) await this.animar(ev);
-    if (await this.checarFim()) return;
-    this.comecarTurnoJogador();
+    try {
+      // Vez do monstro
+      let r = REGRAS.passarTurno(e);
+      this.atualizarUi();
+      for (const ev of r.eventos) await this.animar(ev);
+      if (await this.checarFim()) return;
+      await this.esperar(350);
+      r = REGRAS.turnoMonstro(e, this.rnd);
+      for (const ev of r.eventos) await this.animar(ev);
+      if (await this.checarFim()) return;
+      // Volta para o jogador
+      r = REGRAS.passarTurno(e);
+      for (const ev of r.eventos) await this.animar(ev);
+      if (await this.checarFim()) return;
+      this.comecarTurnoJogador();
+    } catch (err) {
+      console.error('Erro ao passar turno:', err);
+      if (!this.sys || !this.sys.isActive()) return;
+      if (e.fim) { await this.checarFim(); return; }
+      if (e.vez === 'monstro') REGRAS.passarTurno(e);
+      if (e.fim) { await this.checarFim(); return; }
+      this.comecarTurnoJogador();
+    }
   }
 
   // ---------- Ações do jogador ----------
@@ -324,8 +349,8 @@ class CenaCombate extends Phaser.Scene {
     this.atualizarUi();
   }
   desenharPerigo() {
-    if (!this.perigo) this.perigo = this.add.group();
-    this.perigo.clear(true, true);
+    if (!this.perigo || !this.perigo.scene) this.perigo = this.add.group();
+    if (this.perigo.children) this.perigo.clear(true, true);
     if (!this.verPerigo || this.estado.fim) return;
     for (const k of REGRAS.zonaPerigo(this.estado)) {
       const [x, y] = k.split(',').map(Number), p = this.tela(x, y);
@@ -364,7 +389,12 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = true;
     this.limparRealces();
     this.atualizarUi();
-    for (const ev of r.eventos) await this.animar(ev);
+    try {
+      for (const ev of r.eventos) await this.animar(ev);
+    } catch (err) {
+      console.error('Erro ao animar poção:', err);
+    }
+    if (!this.sys || !this.sys.isActive()) return;
     this.ocupado = false;
     this.habSelecionada = null;
     this.mostrarRealces();
@@ -388,7 +418,12 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = true;
     this.limparRealces();
     this.atualizarUi();
-    for (const ev of r.eventos) await this.animar(ev);
+    try {
+      for (const ev of r.eventos) await this.animar(ev);
+    } catch (err) {
+      console.error('Erro ao animar ação:', err);
+    }
+    if (!this.sys || !this.sys.isActive()) return;
     if (await this.checarFim()) return;
     this.ocupado = false;
     this.habSelecionada = null;
@@ -399,8 +434,20 @@ class CenaCombate extends Phaser.Scene {
 
   // ---------- Animações ----------
 
-  esperar(ms) { return new Promise((ok) => this.time.delayedCall(ms, ok)); }
-  tween(cfg) { return new Promise((ok) => this.tweens.add({ ...cfg, onComplete: ok })); }
+  esperar(ms) {
+    return new Promise((ok) => {
+      if (!this.sys || !this.sys.isActive()) { ok(); return; }
+      this.time.delayedCall(ms, ok);
+    });
+  }
+  tween(cfg) {
+    return new Promise((ok) => {
+      if (!this.sys || !this.sys.isActive() || !cfg.targets || (Array.isArray(cfg.targets) && !cfg.targets.length)) { ok(); return; }
+      let feito = false;
+      const fim = () => { if (!feito) { feito = true; ok(); } };
+      this.tweens.add({ ...cfg, onComplete: fim, onStop: fim });
+    });
+  }
 
   corDoAtor(id) {
     const a = this.estado.atores[id];
@@ -424,13 +471,17 @@ class CenaCombate extends Phaser.Scene {
   }
 
   async animar(ev) {
+    if (!this.sys || !this.sys.isActive()) return;
     if (ev.tipo === 'mover') {
+      if (!ev.passos || !ev.passos.length) return;
       await this.andarPor(ev.ator, ev.passos, 150);
     } else if (ev.tipo === 'salto') {
+      if (!ev.passos || !ev.passos.length) return;
       const s = this.sprites[ev.ator];
       this.tweens.add({ targets: s, scaleY: 1.15, duration: 90, yoyo: true });
       await this.andarPor(ev.ator, ev.passos, 140);
     } else if (ev.tipo === 'teleporte') {
+      if (!ev.passos || !ev.passos.length) return;
       const s = this.sprites[ev.ator], fim = ev.passos[ev.passos.length - 1], p = this.tela(fim.x, fim.y);
       await this.tween({ targets: s, alpha: 0, duration: 140 });
       s.setPosition(p.x, p.y + 6).setDepth(prof(fim.x, fim.y) + 0.5);
@@ -443,17 +494,22 @@ class CenaCombate extends Phaser.Scene {
       sa.setDepth(prof(a.x, a.y) + 0.5); sb.setDepth(prof(b.x, b.y) + 0.5);
     } else if (ev.tipo === 'explosao') {
       const s = this.sprites[ev.alvo];
+      if (!s) return;
       const anel = this.add.circle(s.x, s.y - 18, 8, 0xffa040, 0.5).setStrokeStyle(3, 0xffd080).setDepth(60000);
       await this.tween({ targets: anel, radius: 44, alpha: 0, duration: 320 });
       anel.destroy();
     } else if (ev.tipo === 'chao') {
       this.desenharChao();
     } else if (ev.tipo === 'empurrao') {
+      if (!ev.passos || !ev.passos.length) return;
       await this.andarPor(ev.alvo, ev.passos, 90);
     } else if (ev.tipo === 'uso') {
       const de = this.sprites[ev.ator];
-      const alvoAtor = Object.values(this.estado.atores).find((a) => a.x === ev.x && a.y === ev.y && a.id !== ev.ator);
       const h = REGRAS.HABILIDADES[ev.hab];
+      let alvoAtor = Object.values(this.estado.atores).find((a) => a.x === ev.x && a.y === ev.y && a.id !== ev.ator);
+      if (!alvoAtor && (!h || h.alvo === 'inimigo')) {
+        alvoAtor = Object.values(this.estado.atores).find((a) => a.id !== ev.ator);
+      }
       if (h) this.texto(de, h.nome, '#e8e8ee', 13, -62);
       const distancia = ev.distancia || (h && h.visao);
       if (alvoAtor && distancia) {
@@ -531,12 +587,16 @@ class CenaCombate extends Phaser.Scene {
   async checarFim() {
     const e = this.estado;
     if (!e.fim) return false;
+    if (this.fimMostrado) return true;
+    this.fimMostrado = true;
     clearInterval(this.relogio);
+    this.relogio = null;
     this.limparRealces();
     this.atualizarUi();
     const vitoria = e.fim === 'vitoria';
     if (vitoria) await this.tween({ targets: this.sprites.monstro, alpha: 0, scaleY: 0.2, duration: 500 });
     else await this.tween({ targets: this.sprites.jogador, alpha: 0.2, angle: 80, duration: 500 });
+    if (!this.ui) return true;
     const xp = vitoria ? REGRAS.MONSTROS[e.atores.monstro.tipo].xp : 0;
     const drops = vitoria ? REGRAS.sortearDrops(e.atores.monstro.tipo, this.rnd) : {};
     const textoDrops = Object.entries(drops).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m].nome}`).join(', ');
@@ -546,7 +606,13 @@ class CenaCombate extends Phaser.Scene {
       <p>${vitoria ? `+${xp} XP${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao começo da região, sem perder nada.'}</p>
       <button>Continuar</button>`;
     this.ui.appendChild(painel);
-    painel.querySelector('button').addEventListener('click', () => this.dados.aoTerminar({ fim: e.fim, xp, drops, jogadas: this.jogadas }));
+    const btn = painel.querySelector('button');
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      this.dados.aoTerminar({ fim: e.fim, xp, drops, jogadas: this.jogadas });
+    });
     return true;
   }
 }
