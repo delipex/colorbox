@@ -98,10 +98,11 @@ function alternarPainelPersonagem(cena) {
       <div class="matizes">${matizes}</div>
       <button class="redistribuir" ${usadas.length ? '' : 'disabled'}>Redistribuir pontos</button>
       <h3>Equipamento e bolsa</h3>
+      ${REGRAS.PROFICIENCIA_CLASSE?.[p.classe] ? `<p class="nota"><b>Limites de ${classe.nome}:</b> ${REGRAS.PROFICIENCIA_CLASSE[p.classe].resumo} (+ Capas, Anéis e Amuletos).</p>` : ''}
       <button class="abrir-bolsa">Abrir a bolsa (B)</button>
       <h3>Profissões</h3>
-      <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}${prof('escultor', 'Escultor')}${prof('alfaiate', 'Alfaiate (Leves)')}</div>
-      <p class="nota">Minere os veios clicando neles. Produza itens no Ferreiro, no Escultor Gael ou na Artesã Lira, na praça.</p>
+      <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}${prof('escultor', 'Escultor')}${prof('alfaiate', 'Alfaiate (Couro/Tecido)')}</div>
+      <p class="nota">${REGRAS.PROFICIENCIA_CLASSE?.[p.classe]?.oficinas || 'Minere os veios clicando neles. Produza itens no Ferreiro, no Escultor Gael ou na Artesã Lira, na praça.'}</p>
       `;
     painel.querySelector('h2').textContent = p.nome;
 
@@ -159,15 +160,16 @@ function alternarBolsa(cena) {
   document.body.appendChild(painel);
 
   const ANGULOS = [0, 0.78, Math.PI, -0.78];
-  const DICA_SLOT = {
-    elmo: 'Ferreiro ou Artesã Lira',
-    armadura: 'Ferreiro ou Artesã Lira',
-    capa: 'Artesã Lira (Itens leves)',
-    botas: 'Ferreiro ou Artesã Lira',
-    arma: 'Ferreiro (metal) ou Escultor (madeira)',
-    secundaria: 'Ferreiro, Escultor ou Artesã Lira',
-    anel: 'Escultor Gael',
-    amuleto: 'Escultor Gael',
+  const dicaSlotClasse = (classe, slot) => {
+    if (slot === 'capa') return 'Capas · Artesã Lira (todas as classes)';
+    if (slot === 'anel' || slot === 'amuleto') return 'Joias · Escultor Gael (todas as classes)';
+    const porClasse = {
+      guardiao: { arma: 'Espadas e Pesadas · Ferreiro', secundaria: 'Escudos · Ferreiro', elmo: 'Armadura Pesada (Metal) · Ferreiro', armadura: 'Armadura Pesada (Metal) · Ferreiro', botas: 'Armadura Pesada (Metal) · Ferreiro' },
+      lamina:   { arma: 'Adagas · Ferreiro', secundaria: 'Orbes · Escultor Gael', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
+      atirador: { arma: 'Arcos · Escultor Gael', secundaria: 'Aljavas · Artesã Lira', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
+      tecelao:  { arma: 'Cajados · Escultor Gael', secundaria: 'Grimórios e Orbes · Escultor Gael', elmo: 'Tecido · Artesã Lira', armadura: 'Tecido · Artesã Lira', botas: 'Tecido · Artesã Lira' },
+    };
+    return (porClasse[classe] && porClasse[classe][slot]) || 'Oficinas da praça';
   };
   let idxAng = 0;
   let slotFoco = 'arma';
@@ -191,7 +193,7 @@ function alternarBolsa(cena) {
       const item = itemNoSlot(slot);
       const corBorda = item ? corBordaItem(item) : '#4a3f31';
       const ativo = slotFoco === slot ? 'ativo' : '';
-      const titulo = item ? `${item.nome}${item.aprimoramento ? ' +' + item.aprimoramento : ''} — ${REGRAS.descreverItem(item)}` : `${nomeSlot} (vazio)`;
+      const titulo = item ? `${item.nome}${item.aprimoramento ? ' +' + item.aprimoramento : ''} — ${REGRAS.descreverItem(item)}` : `${nomeSlot} (vazio) — ${dicaSlotClasse(p.classe, slot)}`;
       return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${item?.raridade || ''} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
         ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
         ${item && item.aprimoramento ? `<em class="aprim">+${item.aprimoramento}</em>` : ''}
@@ -204,7 +206,7 @@ function alternarBolsa(cena) {
       ? `<div class="doll-inspetor ${focoItem.raridade || ''}" style="--c:${corBordaItem(focoItem)}">
           ${iconeEquipamentoHtml(focoItem)}
           <div class="insp-txt">
-            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}${badgeRaridade(focoItem)}</b>
+            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}${badgeRaridade(focoItem)} ${etiquetaTipoEquipHtml(focoItem, p.classe)}</b>
             <small>${REGRAS.SLOTS[slotFoco]} · ${REGRAS.descreverItem(focoItem)}${focoItem.origem ? ` · Drop: ${focoItem.origem}` : ''}</small>
           </div>
           <button type="button" data-tirar="${slotFoco}">Tirar</button>
@@ -213,18 +215,21 @@ function alternarBolsa(cena) {
           ${iconeSlotVazioHtml(slotFoco, REGRAS.SLOTS[slotFoco])}
           <div class="insp-txt">
             <b>${REGRAS.SLOTS[slotFoco]} · vazio</b>
-            <small>Produza em: ${DICA_SLOT[slotFoco] || 'Oficinas da praça'} ou consiga Relíquias em chefes</small>
+            <small>Pode usar: ${dicaSlotClasse(p.classe, slotFoco)} (ou Relíquias)</small>
           </div>
         </div>`;
 
     const mochila = inv.itens.filter((i) => !equipados.has(i.id)).map((it) => {
-      const outra = it.classe && it.classe !== p.classe;
-      return `<div class="linha com-icone ${it.raridade || ''}" style="${it.raridade ? `--rc:${corBordaItem(it)}` : ''}">
+      const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : (it.classe && it.classe !== p.classe ? 'De outra classe.' : null);
+      return `<div class="linha com-icone ${it.raridade || ''} ${bloq ? 'incompativel' : ''}" style="${it.raridade ? `--rc:${corBordaItem(it)}` : ''}">
         ${iconeEquipamentoHtml(it)}
-        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)}</b>
-        <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${it.origem ? ` · Relíquia` : ''}${outra ? ' · de outra classe' : ''}</small></div>
-        <div class="acoes-item"><button data-equipar="${it.id}" ${outra ? 'disabled' : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
+        <div class="txt"><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)} ${etiquetaTipoEquipHtml(it, p.classe)}</b>
+        <small>${REGRAS.SLOTS[it.slot] || it.slot} · ${REGRAS.descreverItem(it)}${it.origem ? ' · Relíquia' : ''}</small>
+        ${bloq ? `<small class="aviso-classe">⛔ ${bloq}</small>` : ''}</div>
+        <div class="acoes-item"><button data-equipar="${it.id}" ${bloq ? `disabled title="${bloq}"` : ''}>Equipar</button><button data-descartar="${it.id}" title="Jogar fora">×</button></div></div>`;
     }).join('') || '<p class="nota">Nada guardado. Produza equipamentos nas oficinas ou consiga Relíquias raras em chefes e mapas fortes.</p>';
+    const profClasse = REGRAS.PROFICIENCIA_CLASSE?.[p.classe];
+    const faixaProf = profClasse ? `<div class="faixa-prof"><b>Uso (${REGRAS.CLASSES[p.classe]?.nome}):</b> ${profClasse.resumo}</div>` : '';
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
         <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
@@ -247,6 +252,7 @@ function alternarBolsa(cena) {
       <div class="cabeca"><div><h2>Bolsa</h2><small>${p.nome} · ${REGRAS.CLASSES[p.classe]?.nome || p.classe}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções de vida</small></div></div>
       <h3>Equipamento</h3>
+      ${faixaProf}
       <div class="doll-grid">
         ${desenharSlot('capa', 'capa')}
         ${desenharSlot('elmo', 'elmo')}

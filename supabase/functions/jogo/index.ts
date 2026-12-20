@@ -1017,6 +1017,13 @@ const REGRAS = (() => {
       const it = inventario.itens.find((i) => i.id === equipados.amuleto);
       if (it && it.slot === 'anel') { equipados.anel = equipados.amuleto; delete equipados.amuleto; }
     }
+    // Remove automaticamente itens equipados incompatíveis com os limites da classe (mantém na mochila)
+    if (p.classe && PROFICIENCIA_CLASSE[p.classe]) {
+      for (const [slot, id] of Object.entries(equipados)) {
+        const it = inventario.itens.find((i) => i.id === id);
+        if (it && motivoBloqueioEquip(p.classe, it)) delete equipados[slot];
+      }
+    }
     return {
       ...p,
       nivel: p.nivel || 1,
@@ -1173,6 +1180,99 @@ const REGRAS = (() => {
     cinzento_devorador:[{ material: 'cristal', qtd: [4, 6], chance: 1 }, { material: 'nucleo', qtd: [4, 6], chance: 1 }, { material: 'essencia', qtd: [3, 4], chance: 1 }],
   };
 
+  // ---------- Tipos de equipamento e limites de uso por classe ----------
+  const TIPOS_EQUIP = {
+    arma_pesada: { nome: 'Espadas e Pesadas', curto: 'Espada/Pesada', slot: 'arma' },
+    adagas:      { nome: 'Adagas',            curto: 'Adagas',        slot: 'arma' },
+    arco:        { nome: 'Arcos',             curto: 'Arco',          slot: 'arma' },
+    cajado:      { nome: 'Cajados',           curto: 'Cajado',        slot: 'arma' },
+    pesada:      { nome: 'Armadura Pesada',   curto: 'Metal pesado',  slot: 'roupa' },
+    couro:       { nome: 'Roupa de Couro',    curto: 'Couro',         slot: 'roupa' },
+    tecido:      { nome: 'Veste de Tecido',   curto: 'Tecido',        slot: 'roupa' },
+    escudo:      { nome: 'Escudo',            curto: 'Escudo',        slot: 'secundaria' },
+    aljava:      { nome: 'Aljava',            curto: 'Aljava',        slot: 'secundaria' },
+    grimorio:    { nome: 'Grimório',          curto: 'Grimório',      slot: 'secundaria' },
+    orbe:        { nome: 'Orbe',              curto: 'Orbe',          slot: 'secundaria' },
+    livre:       { nome: 'Todas as classes',  curto: 'Livre',         slot: 'livre' },
+  };
+  const PROFICIENCIA_CLASSE = {
+    guardiao: {
+      armas: ['arma_pesada'],
+      roupas: ['pesada'],
+      secundarias: ['escudo'],
+      resumo: 'Espadas e Armas Pesadas · Armadura Pesada (Metal) · Escudos',
+      oficinas: 'Ferreiro (armas, armaduras pesadas, elmos, botas e escudos), Artesã Lira (capas) e Escultor Gael (anéis e amuletos).',
+    },
+    lamina: {
+      armas: ['adagas'],
+      roupas: ['couro'],
+      secundarias: ['orbe'],
+      resumo: 'Adagas · Roupas de Couro · Orbes',
+      oficinas: 'Ferreiro (adagas), Artesã Lira (roupas de couro e capas) e Escultor Gael (orbes, anéis e amuletos).',
+    },
+    atirador: {
+      armas: ['arco'],
+      roupas: ['couro'],
+      secundarias: ['aljava'],
+      resumo: 'Arcos · Roupas de Couro · Aljavas',
+      oficinas: 'Escultor Gael (arcos, anéis e amuletos) e Artesã Lira (roupas de couro, aljavas e capas).',
+    },
+    tecelao: {
+      armas: ['cajado'],
+      roupas: ['tecido'],
+      secundarias: ['grimorio', 'orbe'],
+      resumo: 'Cajados · Vestes de Tecido · Grimórios e Orbes',
+      oficinas: 'Escultor Gael (cajados, grimórios, orbes, anéis e amuletos) e Artesã Lira (vestes de tecido e capas).',
+    },
+  };
+  function tipoEquipDe(obj) {
+    if (!obj) return 'livre';
+    if (obj.tipoEquip) return obj.tipoEquip;
+    const src = (obj.receita && RECEITAS[obj.receita]) || (obj.reliquia && RELIQUIAS[obj.reliquia]);
+    if (src && src.tipoEquip) return src.tipoEquip;
+    const slot = obj.slot || (src && src.slot);
+    if (slot === 'capa' || slot === 'anel' || slot === 'amuleto') return 'livre';
+    const vid = (obj.visual && obj.visual.id) || (src && src.visual && src.visual.id);
+    if (slot === 'arma') {
+      if (vid === 'adagas') return 'adagas';
+      if (vid === 'arco') return 'arco';
+      if (vid === 'cajado') return 'cajado';
+      return 'arma_pesada';
+    }
+    if (slot === 'secundaria') {
+      if (vid === 'aljava') return 'aljava';
+      if (vid === 'grimorio') return 'grimorio';
+      if (vid === 'orbe') return 'orbe';
+      return 'escudo';
+    }
+    if (vid === 'mantoMago' || vid === 'coroaAlada') return 'tecido';
+    if (vid === 'gibao' || vid === 'capuz' || vid === 'botasCouro') return 'couro';
+    return 'pesada';
+  }
+  function classesDoTipo(tipo) {
+    if (!tipo || tipo === 'livre') return Object.keys(CLASSES);
+    return Object.keys(PROFICIENCIA_CLASSE).filter((c) => {
+      const pr = PROFICIENCIA_CLASSE[c];
+      return pr.armas.includes(tipo) || pr.roupas.includes(tipo) || pr.secundarias.includes(tipo);
+    });
+  }
+  function motivoBloqueioEquip(classeOuP, obj) {
+    const classe = typeof classeOuP === 'string' ? classeOuP : (classeOuP && classeOuP.classe);
+    const prof = PROFICIENCIA_CLASSE[classe];
+    if (!prof || !obj) return null;
+    if (obj.classe && obj.classe !== classe) {
+      return `Exclusivo de ${CLASSES[obj.classe]?.nome || obj.classe}.`;
+    }
+    const tipo = tipoEquipDe(obj);
+    if (tipo === 'livre') return null;
+    const ok = prof.armas.includes(tipo) || prof.roupas.includes(tipo) || prof.secundarias.includes(tipo);
+    if (ok) return null;
+    const infoTipo = TIPOS_EQUIP[tipo]?.nome || tipo;
+    const permitidas = classesDoTipo(tipo).map((c) => CLASSES[c]?.nome || c).join('/');
+    return `${CLASSES[classe]?.nome || classe} não usa ${infoTipo} (somente ${permitidas}).`;
+  }
+  function podeEquipar(p, item) { return !motivoBloqueioEquip(p, item); }
+
   // ---------- Relíquias exclusivas de drop (NÃO craftáveis — só caem com baixa chance em mapas fortes e chefes) ----------
   const RARIDADES = {
     raro:     { nome: 'Raro',     cor: '#62b2ff' },
@@ -1180,20 +1280,33 @@ const REGRAS = (() => {
     lendario: { nome: 'Lendário', cor: '#ffd166' },
   };
   const RELIQUIAS = {
-    presa_lobo:      { nome: 'Anel Presa Cinza',       slot: 'anel',       raridade: 'raro',     oficina: 'escultor', base: 'cobre',    cor: 'neutro',  atributos: { critico: [0.05, 0.08], dano: [0.04, 0.07] }, origem: 'Cripta Desbotada · Lobo/Guardião' },
-    veu_arauto:      { nome: 'Véu do Arauto',          slot: 'capa',       raridade: 'epico',    oficina: 'alfaiate', base: 'seda',     visual: { id: 'capaRasgada', cor: 'violeta' }, atributos: { vida: [26, 36], dano: [0.07, 0.11], critico: [0.03, 0.05] }, origem: 'Chefe Arauto Desbotado' },
-    coracao_magma:   { nome: 'Coração de Magma',       slot: 'amuleto',    raridade: 'epico',    oficina: 'escultor', base: 'rubro',    cor: 'rubro',   atributos: { matiz: [5, 8], dano: [0.07, 0.11], vida: [18, 26] }, origem: 'Fornalha Profunda · Golem/Senhor' },
-    coroa_mare:      { nome: 'Coroa da Maré Eterna',   slot: 'elmo',       raridade: 'epico',    oficina: 'ferreiro', base: 'sal',      visual: { id: 'elmoColosso', cor: 'anil' }, atributos: { vida: [30, 42], reducao: [0.05, 0.08], energia: [1, 1] }, origem: 'Santuário Submerso · Serpente/Senhora' },
-    botas_zenite:    { nome: 'Botas do Vento Solar',   slot: 'botas',      raridade: 'raro',     oficina: 'alfaiate', base: 'ambar',    visual: { id: 'botasCouro', cor: 'aureo' }, atributos: { vida: [22, 32], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte' },
-    egide_zenite:    { nome: 'Égide do Zênite',        slot: 'secundaria', raridade: 'epico',    oficina: 'ferreiro', base: 'ambar',    visual: { id: 'escudoTorre', cor: 'aureo' }, atributos: { vida: [38, 52], reducao: [0.06, 0.09], dano: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Cavaleiro/Arconte' },
-    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   raridade: 'epico',    oficina: 'alfaiate', base: 'ametista', visual: { id: 'mantoMago', cor: 'violeta' }, atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde' },
-    orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', raridade: 'epico',    oficina: 'escultor', base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde' },
-    botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      raridade: 'epico',    oficina: 'ferreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'anil' }, atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã' },
-    anel_prisma:     { nome: 'Anel do Prisma Partido', slot: 'anel',       raridade: 'lendario', oficina: 'escultor', base: 'cristal',  cor: 'aureo',   atributos: { dano: [0.10, 0.14], critico: [0.06, 0.09], energia: [1, 1] }, origem: 'Serra do Prisma · Quimera/Titã' },
-    armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'aureo' }, atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
-    elmo_inquisidor: { nome: 'Coroa do Inquisidor',    slot: 'elmo',       raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'coroaAlada', cor: 'rubro' }, atributos: { vida: [48, 64], dano: [0.09, 0.13], critico: [0.06, 0.09] }, origem: 'Coração do Cinzento · Inquisidor' },
-    reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    raridade: 'lendario', oficina: 'escultor', base: 'cristal',  cor: 'violeta', atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
-    cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'montante', cor: 'aureo' }, atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+    presa_lobo:      { nome: 'Anel Presa Cinza',       slot: 'anel',       tipoEquip: 'livre',       raridade: 'raro',     oficina: 'escultor', base: 'cobre',    cor: 'neutro',  atributos: { critico: [0.05, 0.08], dano: [0.04, 0.07] }, origem: 'Cripta Desbotada · Lobo/Guardião' },
+    veu_arauto:      { nome: 'Véu do Arauto',          slot: 'capa',       tipoEquip: 'livre',       raridade: 'epico',    oficina: 'alfaiate', base: 'seda',     visual: { id: 'capaRasgada', cor: 'violeta' }, atributos: { vida: [26, 36], dano: [0.07, 0.11], critico: [0.03, 0.05] }, origem: 'Chefe Arauto Desbotado' },
+    coracao_magma:   { nome: 'Coração de Magma',       slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'epico',    oficina: 'escultor', base: 'rubro',    cor: 'rubro',   atributos: { matiz: [5, 8], dano: [0.07, 0.11], vida: [18, 26] }, origem: 'Fornalha Profunda · Golem/Senhor' },
+    coroa_mare:      { nome: 'Coroa da Maré Eterna',   slot: 'elmo',       tipoEquip: 'pesada',      raridade: 'epico',    oficina: 'ferreiro', base: 'sal',      visual: { id: 'elmoColosso', cor: 'anil' }, atributos: { vida: [30, 42], reducao: [0.05, 0.08], energia: [1, 1] }, origem: 'Santuário Submerso · Serpente/Senhora' },
+    botas_zenite:    { nome: 'Botas do Vento Solar',   slot: 'botas',      tipoEquip: 'couro',       raridade: 'raro',     oficina: 'alfaiate', base: 'ambar',    visual: { id: 'botasCouro', cor: 'aureo' }, atributos: { vida: [22, 32], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte' },
+    aljava_zenite:   { nome: 'Aljava do Zênite',       slot: 'secundaria', tipoEquip: 'aljava',      raridade: 'epico',    oficina: 'alfaiate', base: 'ambar',    visual: { id: 'aljava', cor: 'aureo' }, atributos: { dano: [0.09, 0.14], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte' },
+    egide_zenite:    { nome: 'Égide do Zênite',        slot: 'secundaria', tipoEquip: 'escudo',      raridade: 'epico',    oficina: 'ferreiro', base: 'ambar',    visual: { id: 'escudoTorre', cor: 'aureo' }, atributos: { vida: [38, 52], reducao: [0.06, 0.09], dano: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Cavaleiro/Arconte' },
+    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'epico',    oficina: 'alfaiate', base: 'ametista', visual: { id: 'mantoMago', cor: 'violeta' }, atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde' },
+    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'epico',    oficina: 'alfaiate', base: 'ametista', visual: { id: 'botasCouro', cor: 'violeta' }, atributos: { vida: [28, 40], matiz: [4, 7], energia: [1, 1] }, origem: 'Fenda de Vespéria · Hidra/Lorde' },
+    orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', tipoEquip: 'orbe',        raridade: 'epico',    oficina: 'escultor', base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde' },
+    botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      tipoEquip: 'pesada',      raridade: 'epico',    oficina: 'ferreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'anil' }, atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã' },
+    anel_prisma:     { nome: 'Anel do Prisma Partido', slot: 'anel',       tipoEquip: 'livre',       raridade: 'lendario', oficina: 'escultor', base: 'cristal',  cor: 'aureo',   atributos: { dano: [0.10, 0.14], critico: [0.06, 0.09], energia: [1, 1] }, origem: 'Serra do Prisma · Quimera/Titã' },
+    armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   tipoEquip: 'pesada',      raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'aureo' }, atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
+    gibao_prisma:    { nome: 'Gibão do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'couro',       raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'gibao', cor: 'aureo' }, atributos: { vida: [52, 68], dano: [0.12, 0.16], critico: [0.06, 0.09] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
+    manto_prisma:    { nome: 'Manto do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'mantoMago', cor: 'aureo' }, atributos: { vida: [48, 64], dano: [0.12, 0.16], matiz: [7, 10] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
+    elmo_inquisidor: { nome: 'Coroa do Inquisidor',    slot: 'elmo',       tipoEquip: 'tecido',      raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'coroaAlada', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.06, 0.09] }, origem: 'Coração do Cinzento · Inquisidor' },
+    capuz_inquisidor:{ nome: 'Capuz do Inquisidor',    slot: 'elmo',       tipoEquip: 'couro',       raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'capuz', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.07, 0.10] }, origem: 'Coração do Cinzento · Inquisidor' },
+    reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'lendario', oficina: 'escultor', base: 'cristal',  cor: 'violeta', atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+    cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       tipoEquip: 'arma_pesada', raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'montante', cor: 'aureo' }, atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+    adagas_prisma:   { nome: 'Adagas do Prisma Eterno',slot: 'arma',       tipoEquip: 'adagas',      raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'adagas', cor: 'violeta' }, atributos: { dano: [0.26, 0.34], critico: [0.09, 0.12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+    arco_prisma:     { nome: 'Arco do Prisma Eterno',  slot: 'arma',       tipoEquip: 'arco',        raridade: 'lendario', oficina: 'escultor', base: 'cristal',  visual: { id: 'arco', cor: 'aureo' }, atributos: { dano: [0.27, 0.35], critico: [0.08, 0.11], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+    cajado_prisma:   { nome: 'Cajado do Prisma Eterno',slot: 'arma',       tipoEquip: 'cajado',      raridade: 'lendario', oficina: 'escultor', base: 'cristal',  visual: { id: 'cajado', cor: 'anil' }, atributos: { dano: [0.26, 0.34], matiz: [8, 12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+  };
+  const RELIQUIA_CLASSE = {
+    arma_prisma:     { guardiao: 'cetro_prisma', lamina: 'adagas_prisma', atirador: 'arco_prisma', tecelao: 'cajado_prisma' },
+    armadura_prisma: { guardiao: 'armadura_prisma', lamina: 'gibao_prisma', atirador: 'gibao_prisma', tecelao: 'manto_prisma' },
+    elmo_inquisidor: { guardiao: 'coroa_mare', lamina: 'capuz_inquisidor', atirador: 'capuz_inquisidor', tecelao: 'elmo_inquisidor' },
   };
   const DROP_RELIQUIAS = {
     lobo_desbotado:   [{ id: 'presa_lobo', chance: 0.035 }],
@@ -1204,24 +1317,27 @@ const REGRAS = (() => {
     serpente_gelo:    [{ id: 'coroa_mare', chance: 0.045 }],
     senhora_mare:     [{ id: 'coroa_mare', chance: 0.16 }],
     cavaleiro_solar:  [{ id: 'egide_zenite', chance: 0.045 }],
-    grifo_dourado:    [{ id: 'botas_zenite', chance: 0.12 }],
-    arconte_solar:    [{ id: 'egide_zenite', chance: 0.14 }, { id: 'botas_zenite', chance: 0.10 }],
+    grifo_dourado:    [{ id: 'botas_zenite', chance: 0.10 }, { id: 'aljava_zenite', chance: 0.08 }],
+    arconte_solar:    [{ id: 'egide_zenite', chance: 0.11 }, { id: 'botas_zenite', chance: 0.09 }, { id: 'aljava_zenite', chance: 0.09 }],
     tecelao_sombrio:  [{ id: 'orbe_abismo', chance: 0.045 }],
-    hidra_esporos:    [{ id: 'manto_crepusculo', chance: 0.12 }],
-    lorde_crepusculo: [{ id: 'manto_crepusculo', chance: 0.14 }, { id: 'orbe_abismo', chance: 0.11 }],
+    hidra_esporos:    [{ id: 'manto_crepusculo', chance: 0.10 }, { id: 'botas_abismo', chance: 0.08 }],
+    lorde_crepusculo: [{ id: 'manto_crepusculo', chance: 0.12 }, { id: 'orbe_abismo', chance: 0.10 }, { id: 'botas_abismo', chance: 0.09 }],
     gargula_prisma:   [{ id: 'botas_prisma', chance: 0.05 }],
-    tita_cristal:     [{ id: 'botas_prisma', chance: 0.05 }, { id: 'armadura_prisma', chance: 0.035 }],
+    tita_cristal:     [{ id: 'botas_prisma', chance: 0.045 }, { id: 'armadura_prisma', chance: 0.04, porClasse: 'armadura_prisma' }],
     quimera_cores:    [{ id: 'anel_prisma', chance: 0.045 }],
-    cacador_cinzento: [{ id: 'anel_prisma', chance: 0.045 }, { id: 'elmo_inquisidor', chance: 0.035 }],
-    inquisidor_cinza: [{ id: 'elmo_inquisidor', chance: 0.13 }, { id: 'armadura_prisma', chance: 0.10 }],
-    cinzento_devorador:[{ id: 'reliquia_caixa', chance: 0.15 }, { id: 'cetro_prisma', chance: 0.13 }],
+    cacador_cinzento: [{ id: 'anel_prisma', chance: 0.045 }, { id: 'elmo_inquisidor', chance: 0.035, porClasse: 'elmo_inquisidor' }],
+    inquisidor_cinza: [{ id: 'elmo_inquisidor', chance: 0.12, porClasse: 'elmo_inquisidor' }, { id: 'armadura_prisma', chance: 0.10, porClasse: 'armadura_prisma' }],
+    cinzento_devorador:[{ id: 'reliquia_caixa', chance: 0.15 }, { id: 'cetro_prisma', chance: 0.14, porClasse: 'arma_prisma' }],
   };
   function sortearReliquia(p, tipoMonstro, rnd, simular = false) {
     const tab = DROP_RELIQUIAS[tipoMonstro];
     if (!tab || !tab.length) return null;
     let escolhida = null;
     for (const d of tab) {
-      if (rnd() < d.chance && !escolhida) escolhida = d.id;
+      if (rnd() < d.chance && !escolhida) {
+        const mapaClasse = d.porClasse && RELIQUIA_CLASSE[d.porClasse];
+        escolhida = (mapaClasse && p && mapaClasse[p.classe]) || d.id;
+      }
     }
     if (!escolhida || !RELIQUIAS[escolhida]) return null;
     const r = RELIQUIAS[escolhida];
@@ -1233,7 +1349,7 @@ const REGRAS = (() => {
     const usadas = p ? matizesUsadas(p).map(([m]) => m) : [];
     const item = {
       id: 'rel_' + Math.floor(rnd() * 1e9).toString(36) + '_' + escolhida,
-      reliquia: escolhida, nome: r.nome, slot: r.slot, raridade: r.raridade, oficina: r.oficina, base: r.base,
+      reliquia: escolhida, nome: r.nome, slot: r.slot, tipoEquip: tipoEquipDe(r), raridade: r.raridade, oficina: r.oficina, base: r.base,
       atributos: atrib, aprimoramento: 0, origem: r.origem,
     };
     if (r.visual) item.visual = { ...r.visual };
@@ -1258,9 +1374,42 @@ const REGRAS = (() => {
   };
 
   const OFICINAS = {
-    ferreiro: { nome: 'Ferreiro', npc: 'Bigorna · Ferreiro', verbo: 'Forjar', desc: 'Armas de ferro e aço, armaduras pesadas, elmos, botas de metal e escudos.' },
-    escultor: { nome: 'Escultor', npc: 'Escultor Gael',      verbo: 'Esculpir', desc: 'Arcos e cajados de madeira, orbes, grimórios, anéis e amuletos.' },
-    alfaiate: { nome: 'Alfaiate', npc: 'Artesã Lira',        verbo: 'Costurar', desc: 'Itens leves de couro e tecido: gibões, mantos, capuzes, capas, botas e aljavas.' },
+    ferreiro: {
+      nome: 'Ferreiro', npc: 'Bigorna · Ferreiro', verbo: 'Forjar',
+      desc: 'Armas de metal (espadas, machados, alabardas, montantes, martelos e adagas), armaduras pesadas (Guardião) e escudos.',
+      especialidade: 'Guardião (armas pesadas, metal e escudos) · Lâmina (adagas)',
+      ondeMateriais: 'Minere Ferro e Cobre na Clareira/Bosque, Rubro em Brasaforte, Âmbar em Solária e Sal em Maré Funda. Monstros dão Pó cinza, Escamas, Carvão e Núcleos.',
+      dicaClasse: {
+        guardiao: 'Sua oficina principal! Aqui você forja todas as suas armas, armaduras pesadas, elmos, botas e escudos.',
+        lamina:   'Aqui você forja suas Adagas. Para roupas de couro e capas vá à Artesã Lira; para orbes e joias vá ao Escultor Gael.',
+        atirador: 'O Ferreiro só faz metal pesado e adagas. Procure o Escultor Gael (Arcos e joias) e a Artesã Lira (Couro, aljavas e capas).',
+        tecelao:  'O Ferreiro só faz metal pesado e adagas. Procure o Escultor Gael (Cajados, grimórios, orbes e joias) e a Artesã Lira (Tecido e capas).',
+      },
+    },
+    escultor: {
+      nome: 'Escultor', npc: 'Escultor Gael', verbo: 'Esculpir',
+      desc: 'Armas de madeira (arcos e cajados), focos arcanos (grimórios e orbes), anéis e amuletos para todas as classes.',
+      especialidade: 'Atirador (arcos) · Tecelão (cajados, grimórios, orbes) · Lâmina (orbes) · Todas (anéis e amuletos)',
+      ondeMateriais: 'Minere Ferro, Cobre, Âmbar, Sal, Ametista e Cristal pelos mapas. Monstros das cidades e dungeons soltam Pó de luz, Pérolas, Seda e Essências.',
+      dicaClasse: {
+        guardiao: 'Aqui você esculpe Anéis e Amuletos (+crítico, vida e pontos de matiz). Suas armas e armaduras ficam no Ferreiro.',
+        lamina:   'Aqui você esculpe Orbes para mão secundária, além de Anéis e Amuletos. Suas adagas ficam no Ferreiro e roupas na Artesã Lira.',
+        atirador: 'Aqui você esculpe seus Arcos, Anéis e Amuletos! Para roupas de couro, aljavas e capas, visite a Artesã Lira.',
+        tecelao:  'Oficina essencial para você! Esculpa Cajados, Grimórios, Orbes, Anéis e Amuletos. Suas vestes de tecido ficam na Artesã Lira.',
+      },
+    },
+    alfaiate: {
+      nome: 'Alfaiate', npc: 'Artesã Lira', verbo: 'Costurar',
+      desc: 'Roupas de Couro (Lâmina e Atirador), Vestes de Tecido (Tecelão), Aljavas (Atirador) e Capas para todas as classes.',
+      especialidade: 'Lâmina e Atirador (couro) · Atirador (aljavas) · Tecelão (tecido) · Todas (capas)',
+      ondeMateriais: 'Derrote monstros na Clareira/Bosque (Pó cinza e Tinta), Brasaforte (Escamas), Solária (Lascas e Pó de luz) e Vespéria (Seda e Essência).',
+      dicaClasse: {
+        guardiao: 'Aqui você costura Capas (que dão vida, defesa e dano). Suas armaduras pesadas e elmos de metal ficam no Ferreiro.',
+        lamina:   'Sua oficina de armaduras! Costure Gibões de Couro, Capuzes, Botas leves e Capas. Suas Adagas ficam no Ferreiro.',
+        atirador: 'Sua oficina de armaduras! Costure Gibões de Couro, Capuzes, Botas leves, Aljavas e Capas. Seus Arcos ficam no Escultor Gael.',
+        tecelao:  'Sua oficina de vestes! Costure Túnicas, Mantos, Capuzes Arcanos, Coroas, Botas de tecido e Capas. Seus Cajados ficam no Escultor Gael.',
+      },
+    },
   };
 
   const CONJUNTOS = {
@@ -1276,65 +1425,83 @@ const REGRAS = (() => {
   // nivel = nível da profissão (oficina) necessário. Atributos: faixa sorteada na hora de produzir.
   const RECEITAS = {
     // --- Legadas (ocultas, mantidas para itens já existentes) ---
-    gumeFerro:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de ferro',      slot: 'arma',     nivel: 1, custo: { ferro: 5, po: 2 },               atributos: { dano: [0.05, 0.10] }, xp: 25, base: 'ferro', visual: { id: 'espada', cor: 'neutro' }, conjunto: 'ferro' },
-    gumeCobre:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de cobre',      slot: 'arma',     nivel: 5, custo: { cobre: 6, tinta: 3, nucleo: 1 }, atributos: { dano: [0.12, 0.18] }, xp: 60, base: 'cobre', visual: { id: 'espada', cor: 'rubro' } },
+    gumeFerro:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de ferro',      slot: 'arma',     tipoEquip: 'arma_pesada', nivel: 1, custo: { ferro: 5, po: 2 },               atributos: { dano: [0.05, 0.10] }, xp: 25, base: 'ferro', visual: { id: 'espada', cor: 'neutro' }, conjunto: 'ferro' },
+    gumeCobre:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de cobre',      slot: 'arma',     tipoEquip: 'arma_pesada', nivel: 5, custo: { cobre: 6, tinta: 3, nucleo: 1 }, atributos: { dano: [0.12, 0.18] }, xp: 60, base: 'cobre', visual: { id: 'espada', cor: 'rubro' } },
 
-    // --- FERREIRO: armas pesadas/metal, armaduras pesadas, elmos metálicos, botas de metal, escudos ---
-    machadoFerro:    { oficina: 'ferreiro', nome: 'Machado de guerra',      slot: 'arma',       classe: 'guardiao', nivel: 2, custo: { ferro: 6, po: 3 },                  atributos: { dano: [0.08, 0.13] }, xp: 35, base: 'ferro',   visual: { id: 'machado', cor: 'neutro' }, conjunto: 'ferro' },
-    alabardaRubra:   { oficina: 'ferreiro', nome: 'Alabarda de Brasaforte', slot: 'arma',       classe: 'guardiao', nivel: 5, custo: { rubro: 6, escama: 3, ferro: 3 },    atributos: { dano: [0.16, 0.22], critico: [0.02, 0.04] }, xp: 70, base: 'rubro', visual: { id: 'alabarda', cor: 'rubro' }, conjunto: 'brasa' },
-    montanteColosso: { oficina: 'ferreiro', nome: 'Montante colossal',      slot: 'arma',       classe: 'guardiao', nivel: 7, custo: { rubro: 7, carvao: 4, nucleo: 2 },   atributos: { dano: [0.20, 0.26], vida: [10, 16] }, xp: 95, base: 'rubro', visual: { id: 'montante', cor: 'rubro' }, conjunto: 'colosso' },
-    marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' }, conjunto: 'mare' },
+    // --- FERREIRO: armas de metal (Guardião/Lâmina), armaduras pesadas (Guardião), escudos (Guardião) ---
+    machadoFerro:    { oficina: 'ferreiro', nome: 'Machado de guerra',      slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 2, custo: { ferro: 6, po: 3 },                  atributos: { dano: [0.08, 0.13] }, xp: 35, base: 'ferro',   visual: { id: 'machado', cor: 'neutro' }, conjunto: 'ferro' },
+    alabardaRubra:   { oficina: 'ferreiro', nome: 'Alabarda de Brasaforte', slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 5, custo: { rubro: 6, escama: 3, ferro: 3 },    atributos: { dano: [0.16, 0.22], critico: [0.02, 0.04] }, xp: 70, base: 'rubro', visual: { id: 'alabarda', cor: 'rubro' }, conjunto: 'brasa' },
+    montanteColosso: { oficina: 'ferreiro', nome: 'Montante colossal',      slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { rubro: 7, carvao: 4, nucleo: 2 },   atributos: { dano: [0.20, 0.26], vida: [10, 16] }, xp: 95, base: 'rubro', visual: { id: 'montante', cor: 'rubro' }, conjunto: 'colosso' },
+    marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' }, conjunto: 'mare' },
+    adagasEclipse:   { oficina: 'ferreiro', nome: 'Adagas do Eclipse',      slot: 'arma',       tipoEquip: 'adagas',      classe: 'lamina',   nivel: 7, custo: { ametista: 7, essencia: 3, nucleo: 2 }, atributos: { dano: [0.18, 0.25], critico: [0.05, 0.08] }, xp: 95, base: 'ametista', visual: { id: 'adagas', cor: 'violeta' }, conjunto: 'sombra' },
 
-    couracaFerro:    { oficina: 'ferreiro', nome: 'Couraça de ferro',       slot: 'armadura',   nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [6, 12] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' }, conjunto: 'ferro' },
-    couracaCobre:    { oficina: 'ferreiro', nome: 'Couraça de cobre',       slot: 'armadura',   nivel: 4, custo: { cobre: 8, nucleo: 1 },                atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'cobre', visual: { id: 'couracaFerro', cor: 'rubro' }, conjunto: 'brasa' },
-    placasSolaria:   { oficina: 'ferreiro', nome: 'Armadura de placas',     slot: 'armadura',   nivel: 6, custo: { ambar: 6, lasca: 4, cobre: 4 },       atributos: { vida: [20, 30], reducao: [0.03, 0.05] }, xp: 80, base: 'ambar', visual: { id: 'placasEpicas', cor: 'aureo' }, conjunto: 'solaria' },
-    armaduraColosso: { oficina: 'ferreiro', nome: 'Armadura do Colosso',    slot: 'armadura',   nivel: 9, custo: { rubro: 8, escama: 4, nucleo: 2 },     atributos: { vida: [30, 42], reducao: [0.05, 0.07] }, xp: 110, base: 'rubro', visual: { id: 'armaduraColosso', cor: 'rubro' }, conjunto: 'colosso' },
+    couracaFerro:    { oficina: 'ferreiro', nome: 'Couraça de ferro',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [6, 12] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    couracaCobre:    { oficina: 'ferreiro', nome: 'Couraça de cobre',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 4, custo: { cobre: 8, nucleo: 1 },                atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'cobre', visual: { id: 'couracaFerro', cor: 'rubro' }, conjunto: 'brasa' },
+    placasSolaria:   { oficina: 'ferreiro', nome: 'Armadura de placas',     slot: 'armadura',   tipoEquip: 'pesada', nivel: 6, custo: { ambar: 6, lasca: 4, cobre: 4 },       atributos: { vida: [20, 30], reducao: [0.03, 0.05] }, xp: 80, base: 'ambar', visual: { id: 'placasEpicas', cor: 'aureo' }, conjunto: 'solaria' },
+    armaduraColosso: { oficina: 'ferreiro', nome: 'Armadura do Colosso',    slot: 'armadura',   tipoEquip: 'pesada', nivel: 9, custo: { rubro: 8, escama: 4, nucleo: 2 },     atributos: { vida: [30, 42], reducao: [0.05, 0.07] }, xp: 110, base: 'rubro', visual: { id: 'armaduraColosso', cor: 'rubro' }, conjunto: 'colosso' },
 
-    elmoFerro:       { oficina: 'ferreiro', nome: 'Elmo de ferro',          slot: 'elmo',       nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [5, 10], reducao: [0.01, 0.02] }, xp: 25, base: 'ferro', visual: { id: 'elmoFerro', cor: 'neutro' }, conjunto: 'ferro' },
-    elmoChifres:     { oficina: 'ferreiro', nome: 'Elmo de chifres',        slot: 'elmo',       nivel: 4, custo: { rubro: 5, escama: 3, ferro: 2 },      atributos: { vida: [10, 16], dano: [0.03, 0.06] }, xp: 55, base: 'rubro', visual: { id: 'elmoChifres', cor: 'rubro' }, conjunto: 'brasa' },
-    elmoColosso:     { oficina: 'ferreiro', nome: 'Grande elmo do Colosso', slot: 'elmo',       nivel: 8, custo: { sal: 6, quitina: 4, nucleo: 2 },      atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'colosso' },
+    elmoFerro:       { oficina: 'ferreiro', nome: 'Elmo de ferro',          slot: 'elmo',       tipoEquip: 'pesada', nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [5, 10], reducao: [0.01, 0.02] }, xp: 25, base: 'ferro', visual: { id: 'elmoFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    elmoChifres:     { oficina: 'ferreiro', nome: 'Elmo de chifres',        slot: 'elmo',       tipoEquip: 'pesada', nivel: 4, custo: { rubro: 5, escama: 3, ferro: 2 },      atributos: { vida: [10, 16], dano: [0.03, 0.06] }, xp: 55, base: 'rubro', visual: { id: 'elmoChifres', cor: 'rubro' }, conjunto: 'brasa' },
+    elmoColosso:     { oficina: 'ferreiro', nome: 'Grande elmo do Colosso', slot: 'elmo',       tipoEquip: 'pesada', nivel: 8, custo: { sal: 6, quitina: 4, nucleo: 2 },      atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'colosso' },
 
-    botasFerro:      { oficina: 'ferreiro', nome: 'Botas de ferro',         slot: 'botas',      nivel: 2, custo: { ferro: 5, po: 2 },                    atributos: { vida: [6, 12], reducao: [0.01, 0.03] }, xp: 30, base: 'ferro', visual: { id: 'botasFerro', cor: 'neutro' }, conjunto: 'ferro' },
-    grevasColosso:   { oficina: 'ferreiro', nome: 'Grevas do Colosso',      slot: 'botas',      nivel: 7, custo: { rubro: 6, carvao: 3, nucleo: 1 },     atributos: { vida: [16, 24], reducao: [0.03, 0.05] }, xp: 85, base: 'rubro', visual: { id: 'grevasColosso', cor: 'rubro' }, conjunto: 'colosso' },
+    botasFerro:      { oficina: 'ferreiro', nome: 'Botas de ferro',         slot: 'botas',      tipoEquip: 'pesada', nivel: 2, custo: { ferro: 5, po: 2 },                    atributos: { vida: [6, 12], reducao: [0.01, 0.03] }, xp: 30, base: 'ferro', visual: { id: 'botasFerro', cor: 'neutro' }, conjunto: 'ferro' },
+    grevasColosso:   { oficina: 'ferreiro', nome: 'Grevas do Colosso',      slot: 'botas',      tipoEquip: 'pesada', nivel: 7, custo: { rubro: 6, carvao: 3, nucleo: 1 },     atributos: { vida: [16, 24], reducao: [0.03, 0.05] }, xp: 85, base: 'rubro', visual: { id: 'grevasColosso', cor: 'rubro' }, conjunto: 'colosso' },
 
-    escudoFerro:     { oficina: 'ferreiro', nome: 'Escudo de ferro',        slot: 'secundaria', nivel: 2, custo: { ferro: 5, po: 3 },                    atributos: { vida: [8, 14], reducao: [0.02, 0.04] }, xp: 35, base: 'ferro', visual: { id: 'escudo', cor: 'neutro' }, conjunto: 'ferro' },
-    escudoTorre:     { oficina: 'ferreiro', nome: 'Escudo torre',           slot: 'secundaria', nivel: 6, custo: { ambar: 6, lasca: 4, ferro: 4 },       atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 80, base: 'ambar', visual: { id: 'escudoTorre', cor: 'aureo' }, conjunto: 'solaria' },
+    escudoFerro:     { oficina: 'ferreiro', nome: 'Escudo de ferro',        slot: 'secundaria', tipoEquip: 'escudo', nivel: 2, custo: { ferro: 5, po: 3 },                    atributos: { vida: [8, 14], reducao: [0.02, 0.04] }, xp: 35, base: 'ferro', visual: { id: 'escudo', cor: 'neutro' }, conjunto: 'ferro' },
+    escudoTorre:     { oficina: 'ferreiro', nome: 'Escudo torre',           slot: 'secundaria', tipoEquip: 'escudo', nivel: 6, custo: { ambar: 6, lasca: 4, ferro: 4 },       atributos: { vida: [18, 26], reducao: [0.04, 0.06] }, xp: 80, base: 'ambar', visual: { id: 'escudoTorre', cor: 'aureo' }, conjunto: 'solaria' },
 
-    // --- ESCULTOR: armas de madeira (arcos e cajados abaixo), orbe, grimório, anéis e amuletos ---
-    grimorioLuz:     { oficina: 'escultor', nome: 'Grimório de Solária',    slot: 'secundaria', nivel: 3, custo: { ambar: 4, po_luz: 3, tinta: 2 },      atributos: { dano: [0.04, 0.08], matiz: [2, 3] }, xp: 50, base: 'ambar', visual: { id: 'grimorio', cor: 'aureo' }, conjunto: 'solaria' },
-    orbeVazio:       { oficina: 'escultor', nome: 'Orbe errante',           slot: 'secundaria', nivel: 6, custo: { ametista: 5, essencia: 2, cristal: 2 }, atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 80, base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, conjunto: 'sombra' },
+    // --- ESCULTOR: armas de madeira (arcos e cajados), orbes, grimórios, anéis e amuletos ---
+    arcoZenite:      { oficina: 'escultor', nome: 'Arco do Zênite',         slot: 'arma',       tipoEquip: 'arco',     classe: 'atirador', nivel: 7, custo: { ambar: 7, po_luz: 4, cristal: 2 }, atributos: { dano: [0.18, 0.25], critico: [0.04, 0.07] }, xp: 95, base: 'ambar', visual: { id: 'arco', cor: 'aureo' }, conjunto: 'solaria' },
+    cajadoPrisma:    { oficina: 'escultor', nome: 'Cajado Prismático',      slot: 'arma',       tipoEquip: 'cajado',   classe: 'tecelao',  nivel: 7, custo: { sal: 6, ametista: 4, cristal: 2 }, atributos: { dano: [0.18, 0.25], matiz: [4, 7] }, xp: 95, base: 'cristal', visual: { id: 'cajado', cor: 'anil' }, conjunto: 'mare' },
 
-    anelCobre:       { oficina: 'escultor', nome: 'Anel de cobre',          slot: 'anel',       nivel: 1, custo: { cobre: 4, tinta: 2 },                 atributos: { critico: [0.02, 0.04] }, xp: 30, base: 'cobre', cor: 'rubro' },
-    anelRubro:       { oficina: 'escultor', nome: 'Anel de brasa',          slot: 'anel',       nivel: 3, custo: { rubro: 4, carvao: 2, cobre: 2 },      atributos: { dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 50, base: 'rubro', cor: 'rubro', conjunto: 'brasa' },
-    anelGeada:       { oficina: 'escultor', nome: 'Anel da maré',           slot: 'anel',       nivel: 3, custo: { sal: 4, perola: 1, cobre: 2 },        atributos: { vida: [10, 16], reducao: [0.02, 0.04] }, xp: 50, base: 'sal', cor: 'anil', conjunto: 'mare' },
-    anelAmetista:    { oficina: 'escultor', nome: 'Anel de ametista',       slot: 'anel',       nivel: 5, custo: { ametista: 4, essencia: 1, tinta: 2 }, atributos: { critico: [0.03, 0.05], matiz: [2, 4] }, xp: 70, base: 'ametista', cor: 'violeta', conjunto: 'sombra' },
+    orbeCinza:       { oficina: 'escultor', nome: 'Orbe de sombra',         slot: 'secundaria', tipoEquip: 'orbe',     nivel: 2, custo: { ferro: 3, po: 3, tinta: 2 },            atributos: { dano: [0.03, 0.06], critico: [0.02, 0.04] }, xp: 35, base: 'ferro', visual: { id: 'orbe', cor: 'neutro' }, conjunto: 'leve' },
+    grimorioLuz:     { oficina: 'escultor', nome: 'Grimório de Solária',    slot: 'secundaria', tipoEquip: 'grimorio', nivel: 3, custo: { ambar: 4, po_luz: 3, tinta: 2 },        atributos: { dano: [0.04, 0.08], matiz: [2, 3] }, xp: 50, base: 'ambar', visual: { id: 'grimorio', cor: 'aureo' }, conjunto: 'solaria' },
+    orbeVazio:       { oficina: 'escultor', nome: 'Orbe errante',           slot: 'secundaria', tipoEquip: 'orbe',     nivel: 6, custo: { ametista: 5, essencia: 2, cristal: 2 }, atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 80, base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, conjunto: 'sombra' },
 
-    amuletoAmbar:    { oficina: 'escultor', nome: 'Amuleto de âmbar',       slot: 'amuleto',    nivel: 2, custo: { ambar: 4, po_luz: 2, po: 2 },         atributos: { vida: [10, 16], matiz: [2, 3] }, xp: 40, base: 'ambar', cor: 'aureo', conjunto: 'solaria' },
-    pingenteCristal: { oficina: 'escultor', nome: 'Pingente de cristal',    slot: 'amuleto',    nivel: 6, custo: { cristal: 3, nucleo: 2 },              atributos: { matiz: [3, 5], critico: [0.02, 0.04] }, xp: 90, base: 'cristal', cor: 'anil', conjunto: 'mare' },
+    anelCobre:       { oficina: 'escultor', nome: 'Anel de cobre',          slot: 'anel',       tipoEquip: 'livre', nivel: 1, custo: { cobre: 4, tinta: 2 },                 atributos: { critico: [0.02, 0.04] }, xp: 30, base: 'cobre', cor: 'rubro' },
+    anelRubro:       { oficina: 'escultor', nome: 'Anel de brasa',          slot: 'anel',       tipoEquip: 'livre', nivel: 3, custo: { rubro: 4, carvao: 2, cobre: 2 },      atributos: { dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 50, base: 'rubro', cor: 'rubro', conjunto: 'brasa' },
+    anelGeada:       { oficina: 'escultor', nome: 'Anel da maré',           slot: 'anel',       tipoEquip: 'livre', nivel: 3, custo: { sal: 4, perola: 1, cobre: 2 },        atributos: { vida: [10, 16], reducao: [0.02, 0.04] }, xp: 50, base: 'sal', cor: 'anil', conjunto: 'mare' },
+    anelAmetista:    { oficina: 'escultor', nome: 'Anel de ametista',       slot: 'anel',       tipoEquip: 'livre', nivel: 5, custo: { ametista: 4, essencia: 1, tinta: 2 }, atributos: { critico: [0.03, 0.05], matiz: [2, 4] }, xp: 70, base: 'ametista', cor: 'violeta', conjunto: 'sombra' },
 
-    // --- ALFAIATE (ITENS LEVES): gibão, manto, capuz, coroa, capas, botas de couro, aljava ---
-    gibaoCouro:      { oficina: 'alfaiate', nome: 'Gibão de couro',         slot: 'armadura',   nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], critico: [0.01, 0.03] }, xp: 25, base: 'po', visual: { id: 'gibao', cor: 'neutro' }, conjunto: 'leve' },
-    mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [10, 16], matiz: [2, 4] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' }, conjunto: 'sombra' },
+    amuletoAmbar:    { oficina: 'escultor', nome: 'Amuleto de âmbar',       slot: 'amuleto',    tipoEquip: 'livre', nivel: 2, custo: { ambar: 4, po_luz: 2, po: 2 },         atributos: { vida: [10, 16], matiz: [2, 3] }, xp: 40, base: 'ambar', cor: 'aureo', conjunto: 'solaria' },
+    pingenteCristal: { oficina: 'escultor', nome: 'Pingente de cristal',    slot: 'amuleto',    tipoEquip: 'livre', nivel: 6, custo: { cristal: 3, nucleo: 2 },              atributos: { matiz: [3, 5], critico: [0.02, 0.04] }, xp: 90, base: 'cristal', cor: 'anil', conjunto: 'mare' },
 
-    capuzSeda:       { oficina: 'alfaiate', nome: 'Capuz de seda',          slot: 'elmo',       nivel: 1, custo: { po: 3, seda: 2 },                     atributos: { critico: [0.02, 0.04], dano: [0.02, 0.04] }, xp: 25, base: 'seda', visual: { id: 'capuz', cor: 'violeta' }, conjunto: 'sombra' },
-    coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { vida: [12, 18], matiz: [2, 4], critico: [0.02, 0.04] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
+    // --- ALFAIATE (COURO, TECIDO, ALJAVAS E CAPAS) ---
+    // Roupas de Couro (Lâmina e Atirador)
+    gibaoCouro:      { oficina: 'alfaiate', nome: 'Gibão de couro',         slot: 'armadura',   tipoEquip: 'couro',  nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], critico: [0.01, 0.03] }, xp: 25, base: 'po', visual: { id: 'gibao', cor: 'neutro' }, conjunto: 'leve' },
+    gibaoBrasa:      { oficina: 'alfaiate', nome: 'Gibão de escama',        slot: 'armadura',   tipoEquip: 'couro',  nivel: 4, custo: { escama: 5, carvao: 2, po: 2 },        atributos: { vida: [14, 22], dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 60, base: 'escama', visual: { id: 'gibao', cor: 'rubro' }, conjunto: 'brasa' },
+    gibaoSombra:     { oficina: 'alfaiate', nome: 'Gibão das sombras',      slot: 'armadura',   tipoEquip: 'couro',  nivel: 7, custo: { seda: 6, essencia: 2, nucleo: 2 },    atributos: { vida: [24, 34], dano: [0.06, 0.10], critico: [0.04, 0.06] }, xp: 95, base: 'seda', visual: { id: 'gibao', cor: 'violeta' }, conjunto: 'sombra' },
+    capuzSeda:       { oficina: 'alfaiate', nome: 'Capuz de couro e seda',  slot: 'elmo',       tipoEquip: 'couro',  nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { critico: [0.02, 0.04], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'neutro' }, conjunto: 'leve' },
+    capuzCaca:       { oficina: 'alfaiate', nome: 'Capuz do caçador',       slot: 'elmo',       tipoEquip: 'couro',  nivel: 5, custo: { ambar: 4, po_luz: 3, tinta: 2 },      atributos: { vida: [12, 18], dano: [0.04, 0.07], critico: [0.03, 0.05] }, xp: 70, base: 'ambar', visual: { id: 'capuz', cor: 'aureo' }, conjunto: 'solaria' },
+    botasCouro:      { oficina: 'alfaiate', nome: 'Botas de couro',         slot: 'botas',      tipoEquip: 'couro',  nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], critico: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
+    botasSombra:     { oficina: 'alfaiate', nome: 'Botas de sombra',        slot: 'botas',      tipoEquip: 'couro',  nivel: 4, custo: { seda: 4, essencia: 1, ametista: 2 },  atributos: { critico: [0.03, 0.05], dano: [0.03, 0.06] }, xp: 60, base: 'seda', visual: { id: 'botasCouro', cor: 'violeta' }, conjunto: 'sombra' },
+    botasMare:       { oficina: 'alfaiate', nome: 'Botas da maré',          slot: 'botas',      tipoEquip: 'couro',  nivel: 7, custo: { sal: 5, quitina: 3, perola: 2 },      atributos: { vida: [16, 24], critico: [0.04, 0.06], reducao: [0.02, 0.04] }, xp: 90, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
 
-    capaLonga:       { oficina: 'alfaiate', nome: 'Capa longa',             slot: 'capa',       nivel: 1, custo: { po: 4, tinta: 1 },                    atributos: { vida: [6, 11], reducao: [0.01, 0.02] }, xp: 25, base: 'po', visual: { id: 'capaLonga', cor: 'neutro' }, conjunto: 'leve' },
-    mantoPele:       { oficina: 'alfaiate', nome: 'Manto com gola de pele', slot: 'capa',       nivel: 4, custo: { escama: 4, carvao: 2, seda: 2 },      atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'escama', visual: { id: 'mantoPele', cor: 'rubro' }, conjunto: 'brasa' },
-    capaRasgada:     { oficina: 'alfaiate', nome: 'Capa do Arauto',         slot: 'capa',       nivel: 7, custo: { seda: 5, essencia: 2, nucleo: 2 },    atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 90, base: 'seda', visual: { id: 'capaRasgada', cor: 'violeta' }, conjunto: 'sombra' },
+    // Vestes de Tecido (Tecelão)
+    tunicaTecido:    { oficina: 'alfaiate', nome: 'Túnica de tecelão',      slot: 'armadura',   tipoEquip: 'tecido', nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { vida: [6, 10], matiz: [1, 2] }, xp: 25, base: 'po', visual: { id: 'mantoMago', cor: 'neutro' }, conjunto: 'leve' },
+    mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   tipoEquip: 'tecido', nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [12, 18], matiz: [2, 4] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' }, conjunto: 'sombra' },
+    mantoSolaria:    { oficina: 'alfaiate', nome: 'Manto de Solária',       slot: 'armadura',   tipoEquip: 'tecido', nivel: 6, custo: { ambar: 5, po_luz: 4, cristal: 1 },    atributos: { vida: [20, 30], dano: [0.06, 0.10], matiz: [3, 5] }, xp: 85, base: 'ambar', visual: { id: 'mantoMago', cor: 'aureo' }, conjunto: 'solaria' },
+    capuzArcano:     { oficina: 'alfaiate', nome: 'Capuz arcano',           slot: 'elmo',       tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], matiz: [1, 2] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'anil' }, conjunto: 'leve' },
+    coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       tipoEquip: 'tecido', nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { vida: [14, 22], matiz: [3, 5], critico: [0.02, 0.04] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
+    botasTecido:     { oficina: 'alfaiate', nome: 'Sapatos de tecelão',     slot: 'botas',      tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], matiz: [1, 2] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
+    botasArcanas:    { oficina: 'alfaiate', nome: 'Botas arcanas',          slot: 'botas',      tipoEquip: 'tecido', nivel: 5, custo: { sal: 4, perola: 2, seda: 3 },         atributos: { vida: [12, 20], dano: [0.04, 0.07], matiz: [2, 4] }, xp: 70, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
 
-    botasCouro:      { oficina: 'alfaiate', nome: 'Botas de couro',         slot: 'botas',      nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { vida: [4, 8], critico: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
-    botasSombra:     { oficina: 'alfaiate', nome: 'Botas de sombra',        slot: 'botas',      nivel: 4, custo: { seda: 4, essencia: 1, ametista: 2 },  atributos: { critico: [0.03, 0.05], dano: [0.03, 0.06] }, xp: 60, base: 'seda', visual: { id: 'botasCouro', cor: 'violeta' }, conjunto: 'sombra' },
+    // Aljavas (Atirador)
+    aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', tipoEquip: 'aljava', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria' },
+    aljavaSombra:    { oficina: 'alfaiate', nome: 'Aljava das sombras',     slot: 'secundaria', tipoEquip: 'aljava', nivel: 6, custo: { seda: 5, ametista: 4, essencia: 2 },  atributos: { dano: [0.07, 0.11], critico: [0.04, 0.06] }, xp: 80, base: 'seda', visual: { id: 'aljava', cor: 'violeta' }, conjunto: 'sombra' },
 
-    aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria' },
+    // Capas (Livres para todas as classes)
+    capaLonga:       { oficina: 'alfaiate', nome: 'Capa longa',             slot: 'capa',       tipoEquip: 'livre',  nivel: 1, custo: { po: 4, tinta: 1 },                    atributos: { vida: [6, 11], reducao: [0.01, 0.02] }, xp: 25, base: 'po', visual: { id: 'capaLonga', cor: 'neutro' }, conjunto: 'leve' },
+    mantoPele:       { oficina: 'alfaiate', nome: 'Manto com gola de pele', slot: 'capa',       tipoEquip: 'livre',  nivel: 4, custo: { escama: 4, carvao: 2, seda: 2 },      atributos: { vida: [14, 22], reducao: [0.02, 0.04] }, xp: 60, base: 'escama', visual: { id: 'mantoPele', cor: 'rubro' }, conjunto: 'brasa' },
+    capaRasgada:     { oficina: 'alfaiate', nome: 'Capa do Arauto',         slot: 'capa',       tipoEquip: 'livre',  nivel: 7, custo: { seda: 5, essencia: 2, nucleo: 2 },    atributos: { dano: [0.06, 0.10], critico: [0.03, 0.05] }, xp: 90, base: 'seda', visual: { id: 'capaRasgada', cor: 'violeta' }, conjunto: 'sombra' },
   };
   // Armas de cada classe: ferro/madeira e uma por cidade, feita com os materiais daquela cor.
   // Espadas e adagas são feitas no Ferreiro; arcos e cajados (madeira/cristal) no Escultor.
   const ARMAS_CLASSE = {
-    guardiao: { visual: 'espada', oficina: 'ferreiro', nomes: ['Espada de ferro', 'Espada de Brasaforte', 'Espada Solar', 'Espada da Maré', 'Espada Crepuscular'] },
-    lamina:   { visual: 'adagas', oficina: 'ferreiro', nomes: ['Adagas de ferro', 'Adagas de Brasaforte', 'Adagas Solares', 'Adagas da Maré', 'Adagas Crepusculares'] },
-    atirador: { visual: 'arco',   oficina: 'escultor', nomes: ['Arco de madeira', 'Arco de Brasaforte', 'Arco Solar', 'Arco da Maré', 'Arco Crepuscular'] },
-    tecelao:  { visual: 'cajado', oficina: 'escultor', nomes: ['Cajado de madeira', 'Cajado de Brasaforte', 'Cajado Solar', 'Cajado da Maré', 'Cajado Crepuscular'] },
+    guardiao: { visual: 'espada', tipoEquip: 'arma_pesada', oficina: 'ferreiro', nomes: ['Espada de ferro', 'Espada de Brasaforte', 'Espada Solar', 'Espada da Maré', 'Espada Crepuscular'] },
+    lamina:   { visual: 'adagas', tipoEquip: 'adagas',      oficina: 'ferreiro', nomes: ['Adagas de ferro', 'Adagas de Brasaforte', 'Adagas Solares', 'Adagas da Maré', 'Adagas Crepusculares'] },
+    atirador: { visual: 'arco',   tipoEquip: 'arco',        oficina: 'escultor', nomes: ['Arco de madeira', 'Arco de Brasaforte', 'Arco Solar', 'Arco da Maré', 'Arco Crepuscular'] },
+    tecelao:  { visual: 'cajado', tipoEquip: 'cajado',      oficina: 'escultor', nomes: ['Cajado de madeira', 'Cajado de Brasaforte', 'Cajado Solar', 'Cajado da Maré', 'Cajado Crepuscular'] },
   };
   const NIVEIS_ARMA = [
     { cor: 'neutro',  conjunto: 'ferro',   nivel: 1, base: 'ferro',    custo: { ferro: 5, po: 2 },                  atributos: { dano: [0.05, 0.10] }, xp: 25 },
@@ -1345,7 +1512,7 @@ const REGRAS = (() => {
   ];
   for (const [classe, a] of Object.entries(ARMAS_CLASSE)) {
     NIVEIS_ARMA.forEach((n, i) => {
-      RECEITAS[`arma_${classe}_${n.cor}`] = { oficina: a.oficina, nome: a.nomes[i], slot: 'arma', classe, visual: { id: a.visual, cor: n.cor },
+      RECEITAS[`arma_${classe}_${n.cor}`] = { oficina: a.oficina, nome: a.nomes[i], slot: 'arma', tipoEquip: a.tipoEquip, classe, visual: { id: a.visual, cor: n.cor },
         conjunto: n.conjunto, nivel: n.nivel, custo: n.custo, atributos: n.atributos, xp: n.xp, base: n.base };
     });
   }
@@ -1423,7 +1590,8 @@ const REGRAS = (() => {
     const r = RECEITAS[receitaId];
     if (!r) return 'Receita desconhecida.';
     if (r.oculta) return 'Receita fora de uso.';
-    if (r.classe && r.classe !== p.classe) return 'Este item é de outra classe.';
+    const bloq = motivoBloqueioEquip(p, r);
+    if (bloq) return bloq;
     const prof = r.oficina || 'ferreiro';
     const nivelAtual = (p.profissoes[prof] && p.profissoes[prof].nivel) || 1;
     if (nivelAtual < r.nivel) return `Precisa de ${OFICINAS[prof]?.nome || 'Ferreiro'} nível ${r.nivel}.`;
@@ -1445,7 +1613,7 @@ const REGRAS = (() => {
     const prof = r.oficina || 'ferreiro';
     const item = {
       id: Date.now().toString(36) + Math.floor(rnd() * 1e6).toString(36),
-      receita: receitaId, nome: r.nome, slot: r.slot, oficina: prof, atributos: atrib, aprimoramento: 0,
+      receita: receitaId, nome: r.nome, slot: r.slot, tipoEquip: tipoEquipDe(r), oficina: prof, atributos: atrib, aprimoramento: 0,
     };
     if (r.classe) item.classe = r.classe;
     if (r.visual) item.visual = { ...r.visual };
@@ -1480,7 +1648,7 @@ const REGRAS = (() => {
   function equipar(p, itemId) {
     const item = p.inventario.itens.find((i) => i.id === itemId);
     if (!item) return false;
-    if (item.classe && item.classe !== p.classe) return false;
+    if (motivoBloqueioEquip(p, item)) return false;
     p.equipados = { ...p.equipados, [item.slot]: itemId };
     return true;
   }
@@ -2482,6 +2650,7 @@ const REGRAS = (() => {
     ARENA, TEMPO_TURNO, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, comprar, vender, usarPocao,
     MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia,
+    TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
@@ -2557,8 +2726,13 @@ const ACOES = (() => {
         REGRAS.redistribuir(p);
         return { resposta: {} };
 
-      case 'equipar':
-        return REGRAS.equipar(p, dados.item) ? { resposta: {} } : { erro: 'Item não encontrado.' };
+      case 'equipar': {
+        const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
+        if (!it) return { erro: 'Item não encontrado.' };
+        const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : null;
+        if (bloq) return { erro: bloq };
+        return REGRAS.equipar(p, dados.item) ? { resposta: {} } : { erro: 'Não é possível equipar este item.' };
+      }
 
       case 'desequipar':
         if (!REGRAS.SLOTS[dados.slot]) return { erro: 'Espaço inválido.' };

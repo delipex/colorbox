@@ -93,7 +93,11 @@ const HISTORIA = (() => {
         }).join('');
         const rels = Object.values(REGRAS.RELIQUIAS || {}).map((r) => {
           const rar = REGRAS.RARIDADES?.[r.raridade];
-          return `<div class="rel-linha"><span class="tag-raridade ${r.raridade}" style="--rc:${rar?.cor || '#ffd166'}">★ ${rar?.nome || ''}</span> <b>${r.nome}</b> <small>(${REGRAS.SLOTS[r.slot]}) · ${r.origem}</small></div>`;
+          const tipo = REGRAS.tipoEquipDe ? REGRAS.tipoEquipDe(r) : 'livre';
+          const infoTipo = REGRAS.TIPOS_EQUIP?.[tipo];
+          const cls = tipo === 'livre' ? 'Todas' : (REGRAS.classesDoTipo ? REGRAS.classesDoTipo(tipo).map((c) => REGRAS.CLASSES[c]?.nome || c).join('/') : '');
+          const tagTipo = infoTipo ? ` <span class="tag-tipo-equip ${p && REGRAS.motivoBloqueioEquip?.(p, r) ? 'bloq' : 'ok'}">${tipo === 'livre' ? 'Livre' : `${infoTipo.curto} · ${cls}`}</span>` : '';
+          return `<div class="rel-linha"><span class="tag-raridade ${r.raridade}" style="--rc:${rar?.cor || '#ffd166'}">★ ${rar?.nome || ''}</span> <b>${r.nome}</b>${tagTipo} <small>(${REGRAS.SLOTS[r.slot]}) · ${r.origem}</small></div>`;
         }).join('');
         corpo = `
           <p class="nota">Rota completa de evolução do Nv 1 ao Nv 50 — e onde caçar Relíquias exclusivas (não craftáveis).</p>

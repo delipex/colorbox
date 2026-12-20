@@ -59,8 +59,13 @@ const ACOES = (() => {
         REGRAS.redistribuir(p);
         return { resposta: {} };
 
-      case 'equipar':
-        return REGRAS.equipar(p, dados.item) ? { resposta: {} } : { erro: 'Item não encontrado.' };
+      case 'equipar': {
+        const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
+        if (!it) return { erro: 'Item não encontrado.' };
+        const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : null;
+        if (bloq) return { erro: bloq };
+        return REGRAS.equipar(p, dados.item) ? { resposta: {} } : { erro: 'Não é possível equipar este item.' };
+      }
 
       case 'desequipar':
         if (!REGRAS.SLOTS[dados.slot]) return { erro: 'Espaço inválido.' };

@@ -25,7 +25,7 @@ Object.assign(CenaMundo.prototype, {
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
         this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
-        this.add.text(p.x, p.y - 44, 'Ferreiro (Bigorna)', {
+        this.add.text(p.x, p.y - 44, 'Ferreiro · Metal e Lâminas', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }
@@ -33,7 +33,7 @@ Object.assign(CenaMundo.prototype, {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'escultor', 'anil', 'SE', { sexo: 'm', pele: '#c79772', cabelo: { estilo: 'curto', cor: '#6b4a32' } })
           .setDepth(prof(x, y) + 0.5);
         this.escultor = { x, y, sprite };
-        this.add.text(p.x, p.y - 100, 'Escultor Gael', {
+        this.add.text(p.x, p.y - 100, 'Escultor Gael · Madeira e Joias', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }
@@ -41,7 +41,7 @@ Object.assign(CenaMundo.prototype, {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'artesa', 'violeta', 'SW', { sexo: 'f', pele: '#d9b08c', cabelo: { estilo: 'longo', cor: '#7d3a58' } })
           .setDepth(prof(x, y) + 0.5);
         this.artesa = { x, y, sprite };
-        this.add.text(p.x, p.y - 100, 'Artesã Lira (Leves)', {
+        this.add.text(p.x, p.y - 100, 'Artesã Lira · Couro e Tecido', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }
@@ -50,7 +50,7 @@ Object.assign(CenaMundo.prototype, {
         const sprite = VISUAL.criar(this, p.x, p.y + 6, 'vendedor', 'aureo', 'SE', { sexo: 'f', pele: '#cf9f78', cabelo: { estilo: 'coque', cor: '#bdb8b0' } })
           .setDepth(prof(x, y) + 0.5);
         this.vendedor = { x, y, sprite };
-        this.add.text(p.x, p.y - 100, 'Mercadora Ilsa', {
+        this.add.text(p.x, p.y - 100, 'Mercadora Ilsa · Poções', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
       }
@@ -195,6 +195,19 @@ function textoFaixa(r) {
   }).join(', ');
 }
 
+function etiquetaTipoEquipHtml(obj, classeJogador) {
+  if (!REGRAS.tipoEquipDe) return '';
+  const tipo = REGRAS.tipoEquipDe(obj);
+  const info = REGRAS.TIPOS_EQUIP?.[tipo];
+  if (!info) return '';
+  const bloq = classeJogador ? REGRAS.motivoBloqueioEquip(classeJogador, obj) : null;
+  const classesTxt = tipo === 'livre'
+    ? 'Todas'
+    : (REGRAS.classesDoTipo ? REGRAS.classesDoTipo(tipo).map((c) => REGRAS.CLASSES[c]?.nome || c).join('/') : '');
+  const label = tipo === 'livre' ? 'Livre' : `${info.curto}${classesTxt ? ` · ${classesTxt}` : ''}`;
+  return `<span class="tag-tipo-equip ${bloq ? 'bloq' : 'ok'}" title="${bloq || `Compatível: ${info.nome}`}">${label}</span>`;
+}
+
 // Loja da Mercadora Ilsa: compra poções e materiais
 function abrirLoja(cena) {
   if (cena.emCombate) return;
@@ -204,11 +217,29 @@ function abrirLoja(cena) {
   painel.className = 'painel-lateral';
   document.body.appendChild(painel);
   let msg = '';
+  const chaveTut = 'prizmax_tut_npc_loja';
+  let verTut = (() => { try { return !localStorage.getItem(chaveTut); } catch (_) { return true; } })();
   const desenhar = () => {
     const p = cena.personagem, inv = p.inventario, preco = REGRAS.PRECOS.pocao;
     const mats = Object.entries(inv.materiais || {}).filter(([m, q]) => q > 0 && REGRAS.VENDA[m]);
+    const blocoTut = verTut ? `
+      <div class="tutorial-npc">
+        <div class="tut-topo"><b>📖 Guia da Mercadora</b><button type="button" class="tut-ok" data-fechar-tut>Entendi</button></div>
+        <ol class="tut-passos">
+          <li><b>Poções de vida:</b> leve sempre algumas antes de entrar em dungeons ou chefes. Cada poção cura <b>35% da vida</b> na luta (2 EN, até 3 por combate).</li>
+          <li><b>Vender sobras:</b> minere veios e derrote monstros; venda apenas materiais que não vai usar para construir nas 3 oficinas da praça.</li>
+          <li><b>Oficinas ao lado:</b> <b>Ferreiro</b> (metal e lâminas), <b>Escultor Gael</b> (madeira, focos e joias) e <b>Artesã Lira</b> (couro, tecido e capas).</li>
+        </ol>
+      </div>` : '';
     painel.innerHTML = `
-      <div class="cabeca"><div><b>Mercadora Ilsa</b><small>"Poções frescas. Compro o que você tirar do chão."</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca">
+        <div><b>Mercadora Ilsa</b><small>"Poções frescas. Compro o que você tirar do chão."</small></div>
+        <div class="cabeca-acoes">
+          <button type="button" class="btn-tut" data-toggle-tut title="Ver ou ocultar guia">📖 Guia</button>
+          <button class="fechar" aria-label="Fechar">×</button>
+        </div>
+      </div>
+      ${blocoTut}
       <div class="bolsa"><span class="moeda"></span><b>${inv.moedas || 0}</b> moedas <span class="sep">·</span> <b>${inv.pocoes || 0}</b> poções</div>
       <h4>Comprar</h4>
       <div class="receita"><div><b>${REGRAS.POCAO.nome}</b> <small>${preco} moedas</small></div>
@@ -219,6 +250,9 @@ function abrirLoja(cena) {
         <div class="botoes-loja"><button data-vender="${m}" data-qtd="1">Vender 1</button><button data-vender="${m}" data-qtd="${q}">Vender todos (${REGRAS.VENDA[m] * q})</button></div></div>`).join('') : '<p class="vazio">Você não tem materiais para vender. Monstros e veios dão materiais.</p>'}
       <p class="aviso-painel">${msg}</p>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelector('[data-toggle-tut]').onclick = () => { verTut = !verTut; desenhar(); };
+    const fTut = painel.querySelector('[data-fechar-tut]');
+    if (fTut) fTut.onclick = () => { verTut = false; try { localStorage.setItem(chaveTut, '1'); } catch (_) {} desenhar(); };
     painel.querySelectorAll('[data-comprar]').forEach((b) => b.onclick = () => agir('comprar', { item: 'pocao', qtd: Number(b.dataset.comprar) }));
     painel.querySelectorAll('[data-vender]').forEach((b) => b.onclick = () => agir('vender', { material: b.dataset.vender, qtd: Number(b.dataset.qtd) }));
   };
@@ -243,27 +277,50 @@ function abrirOficina(cena, oficina = 'ferreiro') {
   painel.className = 'painel-lateral';
   document.body.appendChild(painel);
   let msg = '';
+  let filtro = 'classe'; // 'classe' | 'todas'
+  const chaveTut = 'prizmax_tut_npc_' + oficina;
+  let verTut = (() => {
+    try {
+      const visto = localStorage.getItem(chaveTut);
+      const pr0 = cena.personagem?.profissoes?.[oficina];
+      return !visto && (!pr0 || (pr0.nivel <= 1 && pr0.xp === 0));
+    } catch (_) { return true; }
+  })();
 
   const desenhar = () => {
     const p = cena.personagem;
     const pr = p.profissoes[oficina] || { nivel: 1, xp: 0 };
-    const receitas = Object.entries(REGRAS.RECEITAS)
-      .filter(([, r]) => !r.oculta && (r.oficina || 'ferreiro') === oficina && (!r.classe || r.classe === p.classe))
-      .sort((a, b) => a[1].nivel - b[1].nivel || a[1].slot.localeCompare(b[1].slot))
-      .map(([id, r]) => {
-        const erro = REGRAS.podeForjar(p, id);
-        const bloqueada = pr.nivel < r.nivel;
-        const cj = r.conjunto && REGRAS.CONJUNTOS[r.conjunto];
-        return `<div class="receita com-icone ${bloqueada ? 'bloqueada' : ''}">
-          ${iconeEquipamentoHtml(r)}
-          <div class="receita-corpo">
-            <div><b>${r.nome}</b> <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
-            <small>${textoFaixa(r)}</small>
-            <small class="custo">${textoCusto(p, r.custo)}</small>
-            <button data-forjar="${id}" ${erro ? 'disabled' : ''}>${info.verbo}</button>
-          </div>
-        </div>`;
-      }).join('');
+    const profClasse = REGRAS.PROFICIENCIA_CLASSE?.[p.classe];
+    const nomeClasse = REGRAS.CLASSES?.[p.classe]?.nome || p.classe;
+
+    const todasOficina = Object.entries(REGRAS.RECEITAS)
+      .filter(([, r]) => !r.oculta && (r.oficina || 'ferreiro') === oficina)
+      .sort((a, b) => a[1].nivel - b[1].nivel || a[1].slot.localeCompare(b[1].slot));
+    const compativeis = todasOficina.filter(([, r]) => !REGRAS.motivoBloqueioEquip || !REGRAS.motivoBloqueioEquip(p, r));
+    const listaExibir = filtro === 'todas' ? todasOficina : compativeis;
+
+    const receitas = listaExibir.map(([id, r]) => {
+      const bloqClasse = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, r) : null;
+      const erro = REGRAS.podeForjar(p, id);
+      const bloqueada = !!bloqClasse || pr.nivel < r.nivel;
+      const cj = r.conjunto && REGRAS.CONJUNTOS[r.conjunto];
+      return `<div class="receita com-icone ${bloqueada ? 'bloqueada' : ''} ${bloqClasse ? 'incompativel' : ''}">
+        ${iconeEquipamentoHtml(r)}
+        <div class="receita-corpo">
+          <div><b>${r.nome}</b> ${etiquetaTipoEquipHtml(r, p.classe)} <small>${REGRAS.SLOTS[r.slot]} · ${info.nome} ${r.nivel}</small>${cj ? ` <small class="tag-conjunto">◆ ${cj.nome}</small>` : ''}</div>
+          <small>${textoFaixa(r)}</small>
+          <small class="custo">${textoCusto(p, r.custo)}</small>
+          ${bloqClasse
+            ? `<small class="aviso-classe">⛔ ${bloqClasse}</small>`
+            : `<button data-forjar="${id}" ${erro ? 'disabled' : ''} title="${erro || ''}">${info.verbo}</button>`}
+        </div>
+      </div>`;
+    }).join('') || `
+      <div class="vazio-oficina">
+        <b>Nenhuma receita desta oficina é usável por ${nomeClasse}.</b>
+        <p>${info.dicaClasse?.[p.classe] || info.desc}</p>
+        <button type="button" data-filtro="todas">Ver catálogo completo (${todasOficina.length})</button>
+      </div>`;
 
     const itensDaOficina = p.inventario.itens.filter((it) => {
       const rec = REGRAS.RECEITAS[it.receita];
@@ -277,7 +334,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       return `<div class="receita com-icone ${it.raridade || ''}">
         ${iconeEquipamentoHtml(it)}
         <div class="receita-corpo">
-          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>${tagRar} <small>${REGRAS.SLOTS[it.slot]}</small></div>
+          <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b>${tagRar} ${etiquetaTipoEquipHtml(it, p.classe)} <small>${REGRAS.SLOTS[it.slot]}</small></div>
           <small>${REGRAS.descreverItem(it)}</small>
           ${max ? '<small>Aprimoramento máximo.</small>' : `<small class="custo">${textoCusto(p, custo)}</small>`}
           <button data-aprimorar="${it.id}" ${max || !REGRAS.temMateriais(p, custo || {}) ? 'disabled' : ''}>Aprimorar</button>
@@ -285,20 +342,57 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       </div>`;
     }).join('') || `<p class="nota">Nenhum item desta oficina ainda. Produza o primeiro acima ou traga Relíquias dropadas.</p>`;
 
+    // Progresso vivo do tutorial de construção
+    const temMat = Object.values(p.inventario?.materiais || {}).some((q) => q > 0);
+    const jaProduziu = pr.nivel > 1 || pr.xp > 0 || itensDaOficina.length > 0;
+    const jaEquipou = Object.keys(p.equipados || {}).length > 0;
+    const jaAprimorou = (p.inventario?.itens || []).some((i) => (i.aprimoramento || 0) > 0);
+    const blocoTut = verTut ? `
+      <div class="tutorial-npc">
+        <div class="tut-topo"><b>📖 Tutorial de Construção · ${info.npc}</b><button type="button" class="tut-ok" data-fechar-tut>Entendi</button></div>
+        <p class="tut-esp"><b>Especialidade:</b> ${info.especialidade || info.desc}</p>
+        <ol class="tut-passos">
+          <li class="${temMat ? 'feito' : ''}"><b>1. Reúna materiais:</b> ${info.ondeMateriais || 'Minere veios clicando neles e derrote monstros pelo mapa.'}</li>
+          <li class="${jaProduziu ? 'feito' : ''}"><b>2. ${info.verbo} o item:</b> confira os ingredientes (<span class="ok">verde = tem</span> · <span class="falta">vermelho = falta</span>). Cada peça sorteia atributos na faixa e dá XP de <b>${info.nome}</b> para liberar receitas mais fortes.</li>
+          <li class="${jaEquipou ? 'feito' : ''}"><b>3. Equipe na Bolsa (B):</b> itens prontos vão para sua mochila. Cada classe só usa seu tipo de arma e roupa — combine 2 a 4 peças do mesmo <b>◆ Conjunto</b> para ganhar bônus extras!</li>
+          <li class="${jaAprimorou ? 'feito' : ''}"><b>4. Aprimore até +3:</b> use a seção <b>Aprimorar</b> abaixo para fortalecer equipamentos produzidos ou <b>Relíquias</b> dropadas em +15% por nível.</li>
+        </ol>
+      </div>` : '';
+
+    const bannerClasse = profClasse ? `
+      <div class="banner-classe-oficina">
+        <b>Limites de ${nomeClasse}:</b> ${profClasse.resumo} <small>(+ Capas, Anéis e Amuletos)</small>
+        <small class="dica-npc">${info.dicaClasse?.[p.classe] || ''}</small>
+      </div>` : '';
+
     painel.innerHTML = `
       <div class="cabeca">
         <div><h2>${info.npc}</h2><small>${info.nome} nível ${pr.nivel} · ${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div>
-        <button class="fechar" aria-label="Fechar">×</button>
+        <div class="cabeca-acoes">
+          <button type="button" class="btn-tut ${verTut ? 'ativa' : ''}" data-toggle-tut title="Abrir ou ocultar tutorial de construção">📖 Tutorial</button>
+          <button class="fechar" aria-label="Fechar">×</button>
+        </div>
       </div>
-      <p class="nota">${info.desc}</p>
+      ${blocoTut}
+      ${bannerClasse}
       <p class="msg-painel">${msg}</p>
-      <h3>${info.verbo}</h3>
+      <div class="topo-receitas">
+        <h3>${info.verbo}</h3>
+        <div class="filtro-oficina">
+          <button type="button" data-filtro="classe" class="${filtro === 'classe' ? 'ativa' : ''}">Minha classe (${compativeis.length})</button>
+          <button type="button" data-filtro="todas" class="${filtro === 'todas' ? 'ativa' : ''}">Todas (${todasOficina.length})</button>
+        </div>
+      </div>
       <p class="nota">Os atributos são sorteados dentro da faixa. Itens produzidos vão para a bolsa (B).</p>
       <div class="receitas">${receitas}</div>
       <h3>Aprimorar</h3>
-      <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +3.</p>
+      <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +3 (funciona em itens produzidos e Relíquias).</p>
       <div class="receitas">${itens}</div>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelector('[data-toggle-tut]').onclick = () => { verTut = !verTut; desenhar(); };
+    const fTut = painel.querySelector('[data-fechar-tut]');
+    if (fTut) fTut.onclick = () => { verTut = false; try { localStorage.setItem(chaveTut, '1'); } catch (_) {} desenhar(); };
+    painel.querySelectorAll('[data-filtro]').forEach((b) => b.onclick = () => { filtro = b.dataset.filtro; desenhar(); });
     const travar = () => painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
     painel.querySelectorAll('[data-forjar]').forEach((b) => b.onclick = async () => {
       travar();
@@ -309,7 +403,8 @@ function abrirOficina(cena, oficina = 'ferreiro') {
         const profNome = REGRAS.OFICINAS[r.profissao || oficina]?.nome || info.nome;
         const nvNovo = cena.personagem.profissoes[r.profissao || oficina]?.nivel || 1;
         msg = `Produziu ${r.item.nome}: ${REGRAS.descreverItem(r.item)}. +${r.xp} XP de ${profNome}`
-          + (r.subiu ? `. ${profNome} subiu para o nível ${nvNovo}!` : '.');
+          + (r.subiu ? `. ${profNome} subiu para o nível ${nvNovo}!` : '.')
+          + ' Abra a Bolsa (B) para equipar!';
         cena.salvarProgresso();
       }
       desenhar();
