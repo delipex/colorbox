@@ -597,9 +597,48 @@ class CenaMundo extends Phaser.Scene {
   }
 
   passearMonstros() {
-    if (this.emCombate || this.iniciandoCombate) return;
+    if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
+    const ehDungeon = !!(ZONAS[this.zona] && ZONAS[this.zona].dungeon);
     for (const m of this.monstros) {
-      if (!m.vivo || Math.random() < 0.6 || m === this.alvoCombate) continue;
+      if (!m.vivo) continue;
+      // Nas dungeons, monstros são agressivos: detectam o jogador a até 4 casas, perseguem e iniciam combate!
+      if (ehDungeon) {
+        const dJog = hexDist(m.pos, this.pos);
+        if (dJog <= 1) {
+          this.iniciarCombate(m);
+          return;
+        }
+        if (dJog <= 4) {
+          const cam = acharCaminho(this.mapa, m.pos, this.pos);
+          if (cam && cam.length) {
+            const prox = cam[0];
+            const ocupado = this.monstros.some((o) => o !== m && o.vivo && o.pos.x === prox.x && o.pos.y === prox.y);
+            if (!ocupado && !(prox.x === this.pos.x && prox.y === this.pos.y)) {
+              if (!m.alertado) {
+                m.alertado = true;
+                const al = this.add.text(m.sprite.x, m.sprite.y - alturaMonstro(m.tipo) - 22, '!', {
+                  fontFamily: 'system-ui, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#ff4444', stroke: '#111', strokeThickness: 4,
+                }).setOrigin(0.5, 1).setDepth(51000).setResolution(2);
+                this.tweens.add({ targets: al, y: al.y - 14, alpha: 0, duration: 750, onComplete: () => al.destroy() });
+              }
+              m.pos = prox;
+              const p = isoParaTela(prox.x, prox.y);
+              if (Math.abs(p.x - m.sprite.x) > 1) m.sprite.setFlipX(p.x > m.sprite.x);
+              m.sprite.setDepth(prof(prox.x, prox.y) + 0.3);
+              this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 420 });
+              this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 420 });
+              if (m.aura) { m.aura.setDepth(prof(prox.x, prox.y) - 0.1); this.tweens.add({ targets: m.aura, x: p.x, y: p.y + 4, duration: 420 }); }
+              if (hexDist(m.pos, this.pos) <= 1) {
+                this.time.delayedCall(430, () => { if (!this.emCombate && !this.iniciandoCombate && m.vivo && hexDist(m.pos, this.pos) <= 1) this.iniciarCombate(m); });
+              }
+              continue;
+            }
+          }
+        } else {
+          m.alertado = false;
+        }
+      }
+      if (Math.random() < 0.6 || m === this.alvoCombate) continue;
       const n = hexVizinhos(m.pos)[Math.floor(Math.random() * 6)];
       if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x]) || this.mapa[n.y][n.x] === T.SAIDA) continue;
       if (hexDist(n, m.casa) > 3) continue;

@@ -193,7 +193,8 @@ function iconeEquipamentoHtml(obj) {
   const vis = (obj && obj.visual) || (rec && rec.visual);
   const cor = corItemHex(obj);
   if (vis && vis.id) {
-    return `<span class="icone-equip" style="--c:${cor}"><img src="arte/equip/item-${vis.id}.png" alt=""></span>`;
+    const icoId = vis.id === 'botasTecido' ? 'botasCouro' : vis.id;
+    return `<span class="icone-equip" style="--c:${cor}"><img src="arte/equip/item-${icoId}.png" alt=""></span>`;
   }
   const slot = (obj && obj.slot) || (rec && rec.slot);
   if (slot === 'anel') {

@@ -445,6 +445,31 @@ function entradaDe(id) {
 // mapa da região inicial (compatibilidade)
 function gerarMapa(id = ZONA_INICIAL) { return gerarZona(id).mapa; }
 
+// Conjunto de casas alcançáveis a partir de um ponto inicial (garante que nenhum monstro nasça preso em ilhas/obstáculos)
+function casasAlcancaveis(mapa, inicio) {
+  const vis = new Set();
+  if (!inicio || !dentroDoMapa(inicio.x, inicio.y)) return vis;
+  let sx = inicio.x, sy = inicio.y;
+  if (BLOQUEIA.has(mapa[sy][sx])) {
+    const v = hexVizinhos(inicio).find((n) => dentroDoMapa(n.x, n.y) && !BLOQUEIA.has(mapa[n.y][n.x]));
+    if (!v) return vis;
+    sx = v.x; sy = v.y;
+  }
+  const fila = [[sx, sy]];
+  vis.add(`${sx},${sy}`);
+  for (let i = 0; i < fila.length; i++) {
+    const [x, y] = fila[i];
+    for (const nb of hexVizinhos({ x, y })) {
+      if (!dentroDoMapa(nb.x, nb.y) || BLOQUEIA.has(mapa[nb.y][nb.x])) continue;
+      const k = `${nb.x},${nb.y}`;
+      if (vis.has(k)) continue;
+      vis.add(k);
+      fila.push([nb.x, nb.y]);
+    }
+  }
+  return vis;
+}
+
 // Monstros da região: posição e tipo. Nas dungeons, por sala, com o chefe na última.
 function listaMonstros(mapa, id = ZONA_INICIAL) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
@@ -453,12 +478,13 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
   if (cfg.dungeon) {
     const salas = gerarDungeon(cfg).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
+    const alc = casasAlcancaveis(mapa, meio(salas[0]));
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
       for (const tipo of porSala[i] || []) {
         for (let t = 0; t < 250; t++) {
           const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
-          if (BLOQUEIA.has(mapa[y][x]) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
+          if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
           lista.push({ x, y, tipo }); break;
         }
       }
@@ -468,12 +494,16 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);
+  const alc = casasAlcancaveis(mapa, { x: c, y: c });
   const minLonge = cfg.bigorna ? Math.max(cfg.monstros.longe || 6, 8) : (cfg.monstros.longe || 6);
   let tentativas = 0;
-  while (lista.length < cfg.monstros.qtd && tentativas++ < 6000) {
+  while (lista.length < cfg.monstros.qtd && tentativas++ < 8000) {
     const x = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     const y = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < minLonge) continue;
+    if (!alc.has(`${x},${y}`)) continue;
+    const vizLivres = hexVizinhos({ x, y }).filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(mapa[v.y][v.x])).length;
+    if (vizLivres < 2) continue;
     if (lista.some((m) => hexDist(m, { x, y }) < 5)) continue;
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });
@@ -808,40 +838,81 @@ const REGRAS = (() => {
   }
   for (const [classe, c] of Object.entries(CLASSES)) c.habilidades.forEach((id) => { HABILIDADES[id].base = id; });
 
+  // ---------- Habilidades exclusivas de Subclasse (Nv 20 e Nv 40) ----------
+  const HABS_SUBCLASSE = {
+    // Guardião — Vanguarda (Nv 20) & Colosso (Nv 40)
+    sub_bastiao_vanguarda: { nome: 'Bastião da Vanguarda', custo: 4, alvo: 'si', escudo: [16, 22], reflexo: 0.4, recarga: 2, icone: 'muralha_aureo', desc: 'Subclasse Vanguarda: escudo forte e devolve 40% do dano recebido de perto. Recarga 2t.' },
+    sub_falange:           { nome: 'Impacto da Falange',   custo: 4, alvo: 'area', dano: [9, 13], empurrar: 2, lentidao: 2, recarga: 2, icone: 'golpeEscudo_anil', desc: 'Subclasse Vanguarda: golpe em área ao redor, empurra 2 casas e tira 2 de energia. Recarga 2t.' },
+    sub_terremoto_colosso: { nome: 'Terremoto do Colosso', custo: 5, alvo: 'area', raioArea: 2, dano: [14, 19], enraizar: 1, escudoSi: 14, recarga: 3, icone: 'assin_guardiao_rubro', desc: 'Subclasse Colosso: esmaga até 2 casas ao redor, enraíza 1t e concede +14 escudo. Recarga 3t.' },
+    sub_vontade_inabalavel:{ nome: 'Vontade Inabalável',   custo: 4, alvo: 'si', escudo: [22, 30], purificar: true, regen: { valor: 10, turnos: 3 }, recarga: 3, icone: 'assin_guardiao_verdete', desc: 'Subclasse Colosso: purifica debuffs, ganha escudo massivo e regenera vida por 3t. Recarga 3t.' },
+    // Lâmina — Duelista (Nv 20) & Ceifadora (Nv 40)
+    sub_estocada_duelista: { nome: 'Estocada do Duelista', custo: 4, alvo: 'inimigo', alcance: [2, 4], linha: true, avancar: true, dano: [11, 15], critico: true, marcar: true, recarga: 2, icone: 'avanco_aureo', desc: 'Subclasse Duelista: avança em linha com crítico garantido e marca o alvo (+15% dano). Recarga 2t.' },
+    sub_esquiva_relampago: { nome: 'Esquiva Relâmpago',    custo: 3, alvo: 'casa', alcance: [2, 3], teleporte: true, proximoBonus: 0.3, escudoSi: 8, recarga: 2, icone: 'avanco_violeta', desc: 'Subclasse Duelista: teleporta 2–3 casas, ganha +8 escudo e +30% dano no próximo golpe. Recarga 2t.' },
+    sub_foice_ceifadora:   { nome: 'Foice da Ceifadora',   custo: 5, alvo: 'inimigo', alcance: [1, 2], dano: [15, 21], executar: 0.25, curaSeMatar: 0.25, recarga: 3, icone: 'assin_lamina_violeta', desc: 'Subclasse Ceifadora: golpe letal que executa abaixo de 25% de vida e cura 25% ao abater. Recarga 3t.' },
+    sub_danca_carmesim:    { nome: 'Dança Carmesim',       custo: 5, alvo: 'area', dano: [12, 17], rouboPct: 0.35, sangramento: { dano: 5, turnos: 2, acumula: 3 }, recarga: 2, icone: 'assin_lamina_rubro', desc: 'Subclasse Ceifadora: corta todos ao redor com 35% de roubo de vida e sangramento acumulável. Recarga 2t.' },
+    // Atirador — Batedor (Nv 20) & Olho de Falcão (Nv 40)
+    sub_disparo_marcador:  { nome: 'Disparo Marcador',     custo: 3, alvo: 'inimigo', alcance: [2, 6], visao: true, dano: [8, 12], marcar: true, cegar: 2, recarga: 2, icone: 'tiroImpacto_aureo', desc: 'Subclasse Batedor: marca o alvo (+15% dano) e reduz o alcance inimigo em 2. Recarga 2t.' },
+    sub_armadilha_batedor: { nome: 'Armadilha do Batedor', custo: 3, alvo: 'casa', alcance: [1, 3], caminhoMax: 3, armadilha: { dano: 12, enraizar: 1, turnos: 4 }, recarga: 2, icone: 'recuar_verdete', desc: 'Subclasse Batedor: recua até 3 casas deixando armadilha reforçada (12 dano + enraíza, máx. 2). Recarga 2t.' },
+    sub_flecha_horizonte:  { nome: 'Flecha do Horizonte',  custo: 5, alvo: 'inimigo', alcance: [3, 7], visao: true, dano: [15, 20], ignoraEscudo: true, critico: true, recarga: 3, icone: 'tiroPreciso_aureo', desc: 'Subclasse Olho de Falcão: disparo de longo alcance que ignora escudo com crítico garantido. Recarga 3t.' },
+    sub_rajada_precisa:    { nome: 'Rajada Precisa',       custo: 4, alvo: 'si', tiroDuplo: 2, proximoBonus: 0.2, recarga: 3, icone: 'assin_atirador_violeta', desc: 'Subclasse Olho de Falcão: por 2 turnos seus disparos acertam 2x (2º com 50%) e +20% no próximo tiro. Recarga 3t.' },
+    // Tecelão — Arcanista (Nv 20) & Arquimago (Nv 40)
+    sub_pulso_arcano:      { nome: 'Pulso Arcano',         custo: 4, alvo: 'zona', alcance: [2, 5], visao: true, dano: [8, 12], ganharEnergia: 2, recarga: 2, icone: 'enredar_anil', desc: 'Subclasse Arcanista: explode em zona de 7 casas e devolve +2 de energia. Recarga 2t.' },
+    sub_barreira_prismatica:{ nome: 'Barreira Prismática', custo: 3, alvo: 'si', escudo: [14, 19], purificar: true, recarga: 2, icone: 'restaurar_anil', desc: 'Subclasse Arcanista: remove efeitos negativos e ergue uma barreira arcana. Recarga 2t.' },
+    sub_cataclismo_prismatico:{ nome: 'Cataclismo Prismático', custo: 6, alvo: 'zona', alcance: [2, 5], visao: true, dano: [16, 22], chamasZona: 2, corrosao: 2, recarga: 3, icone: 'assin_tecelao_ambar', desc: 'Subclasse Arquimago: devasta 7 casas com chamas e corrosão (+20% dano recebido). Recarga 3t.' },
+    sub_convergencia_vital:{ nome: 'Convergência Vital',   custo: 4, alvo: 'si', cura: [18, 24], regen: { valor: 9, turnos: 3 }, proximoBonus: 0.35, recarga: 3, icone: 'assin_tecelao_aureo', desc: 'Subclasse Arquimago: cura alta, regeneração por 3t e +35% dano na próxima magia. Recarga 3t.' },
+  };
+  Object.assign(HABILIDADES, HABS_SUBCLASSE);
+
   // ---------- Kit de cada classe: [nível, habilidade, cor, subclasse (1 = nível 20, 2 = nível 40)] ----------
-  // Nível 1: 2 neutras + 1 de cada cor. Até o 20: 16 habilidades. Cada subclasse traz +4 (1 de cada cor).
+  // Progressão enxuta até o Nv 19 (10 habilidades essenciais) + habilidades exclusivas e úteis ao despertar Subclasse I (Nv 20) e II (Nv 40).
   const KITS = {
     guardiao: [
-      [1, 'golpeEscudo', 'neutra'], [1, 'investida', 'neutra'], [1, 'golpeEscudo_rubro', 'rubro'], [1, 'golpeEscudo_anil', 'anil'], [1, 'muralha_aureo', 'aureo'], [1, 'investida_violeta', 'violeta'],
-      [2, 'desafio', 'neutra'], [4, 'golpeEscudo_ambar', 'rubro'], [6, 'muralha_anil', 'anil'], [8, 'desafio_aureo', 'aureo'], [10, 'desafio_violeta', 'violeta'],
-      [12, 'muralha', 'neutra'], [14, 'muralha_rubro', 'rubro'], [16, 'desafio_anil', 'anil'], [18, 'assin_guardiao_aureo', 'aureo'], [20, 'assin_guardiao_violeta', 'violeta'],
-      [20, 'investida_ambar', 'rubro', 1], [20, 'investida_anil', 'anil', 1], [20, 'investida_aureo', 'aureo', 1], [20, 'golpeEscudo_violeta', 'violeta', 1],
-      [40, 'assin_guardiao_rubro', 'rubro', 2], [40, 'assin_guardiao_anil', 'anil', 2], [40, 'assin_guardiao_verdete', 'aureo', 2], [40, 'muralha_violeta', 'violeta', 2],
+      [1, 'golpeEscudo', 'neutra'], [1, 'muralha', 'neutra'], [1, 'golpeEscudo_rubro', 'rubro'], [1, 'golpeEscudo_anil', 'anil'],
+      [3, 'desafio', 'neutra'], [5, 'muralha_aureo', 'aureo'], [8, 'investida', 'neutra'],
+      [11, 'golpeEscudo_ambar', 'rubro'], [14, 'desafio_anil', 'anil'], [17, 'investida_violeta', 'violeta'],
+      // Subclasse I — Vanguarda (Nv 20)
+      [20, 'sub_bastiao_vanguarda', 'aureo', 1], [20, 'sub_falange', 'anil', 1],
+      [20, 'investida_ambar', 'rubro', 1], [20, 'golpeEscudo_violeta', 'violeta', 1],
+      // Subclasse II — Colosso (Nv 40)
+      [40, 'sub_terremoto_colosso', 'rubro', 2], [40, 'sub_vontade_inabalavel', 'aureo', 2],
+      [40, 'assin_guardiao_anil', 'anil', 2], [40, 'muralha_violeta', 'violeta', 2],
     ],
     lamina: [
-      [1, 'corte', 'neutra'], [1, 'avanco', 'neutra'], [1, 'corte_rubro', 'rubro'], [1, 'sangrar_anil', 'anil'], [1, 'avanco_aureo', 'aureo'], [1, 'corte_verdete', 'violeta'],
-      [2, 'sangrar', 'neutra'], [4, 'corte_ambar', 'rubro'], [6, 'corte_anil', 'anil'], [8, 'corte_aureo', 'aureo'], [10, 'avanco_violeta', 'violeta'],
-      [12, 'redemoinho', 'neutra'], [14, 'sangrar_rubro', 'rubro'], [16, 'avanco_anil', 'anil'], [18, 'sangrar_aureo', 'aureo'], [20, 'corte_violeta', 'violeta'],
-      [20, 'redemoinho_ambar', 'rubro', 1], [20, 'redemoinho_anil', 'anil', 1], [20, 'redemoinho_aureo', 'aureo', 1], [20, 'redemoinho_verdete', 'violeta', 1],
-      [40, 'assin_lamina_rubro', 'rubro', 2], [40, 'assin_lamina_anil', 'anil', 2], [40, 'assin_lamina_aureo', 'aureo', 2], [40, 'assin_lamina_violeta', 'violeta', 2],
+      [1, 'corte', 'neutra'], [1, 'avanco', 'neutra'], [1, 'corte_rubro', 'rubro'], [1, 'sangrar_anil', 'anil'],
+      [3, 'sangrar', 'neutra'], [5, 'avanco_aureo', 'aureo'], [8, 'redemoinho', 'neutra'],
+      [11, 'corte_ambar', 'rubro'], [14, 'avanco_violeta', 'violeta'], [17, 'sangrar_aureo', 'aureo'],
+      // Subclasse I — Duelista (Nv 20)
+      [20, 'sub_estocada_duelista', 'aureo', 1], [20, 'sub_esquiva_relampago', 'violeta', 1],
+      [20, 'redemoinho_ambar', 'rubro', 1], [20, 'redemoinho_anil', 'anil', 1],
+      // Subclasse II — Ceifadora (Nv 40)
+      [40, 'sub_foice_ceifadora', 'violeta', 2], [40, 'sub_danca_carmesim', 'rubro', 2],
+      [40, 'assin_lamina_anil', 'anil', 2], [40, 'assin_lamina_aureo', 'aureo', 2],
     ],
     atirador: [
-      [1, 'flecha', 'neutra'], [1, 'recuar', 'neutra'], [1, 'flecha_ambar', 'rubro'], [1, 'flecha_anil', 'anil'], [1, 'flecha_aureo', 'aureo'], [1, 'flecha_verdete', 'violeta'],
-      [2, 'tiroPreciso', 'neutra'], [4, 'flecha_rubro', 'rubro'], [6, 'tiroImpacto_anil', 'anil'], [8, 'recuar_aureo', 'aureo'], [10, 'recuar_verdete', 'violeta'],
-      [12, 'tiroImpacto', 'neutra'], [14, 'tiroPreciso_ambar', 'rubro'], [16, 'recuar_anil', 'anil'], [18, 'tiroImpacto_aureo', 'aureo'], [20, 'tiroPreciso_verdete', 'violeta'],
-      [20, 'recuar_ambar', 'rubro', 1], [20, 'tiroImpacto_verdete', 'anil', 1], [20, 'tiroPreciso_aureo', 'aureo', 1], [20, 'recuar_violeta', 'violeta', 1],
-      [40, 'assin_atirador_ambar', 'rubro', 2], [40, 'assin_atirador_anil', 'anil', 2], [40, 'assin_atirador_aureo', 'aureo', 2], [40, 'assin_atirador_violeta', 'violeta', 2],
+      [1, 'flecha', 'neutra'], [1, 'recuar', 'neutra'], [1, 'flecha_ambar', 'rubro'], [1, 'flecha_anil', 'anil'],
+      [3, 'tiroPreciso', 'neutra'], [5, 'flecha_aureo', 'aureo'], [8, 'tiroImpacto', 'neutra'],
+      [11, 'flecha_verdete', 'violeta'], [14, 'tiroImpacto_anil', 'anil'], [17, 'tiroPreciso_ambar', 'rubro'],
+      // Subclasse I — Batedor (Nv 20)
+      [20, 'sub_disparo_marcador', 'aureo', 1], [20, 'sub_armadilha_batedor', 'violeta', 1],
+      [20, 'recuar_ambar', 'rubro', 1], [20, 'tiroImpacto_verdete', 'anil', 1],
+      // Subclasse II — Olho de Falcão (Nv 40)
+      [40, 'sub_flecha_horizonte', 'aureo', 2], [40, 'sub_rajada_precisa', 'violeta', 2],
+      [40, 'assin_atirador_ambar', 'rubro', 2], [40, 'assin_atirador_anil', 'anil', 2],
     ],
     tecelao: [
-      [1, 'fio', 'neutra'], [1, 'restaurar', 'neutra'], [1, 'fio_ambar', 'rubro'], [1, 'fio_anil', 'anil'], [1, 'restaurar_aureo', 'aureo'], [1, 'fio_verdete', 'violeta'],
-      [2, 'enredar', 'neutra'], [4, 'drenar_rubro', 'rubro'], [6, 'enredar_anil', 'anil'], [8, 'drenar_aureo', 'aureo'], [10, 'enredar_violeta', 'violeta'],
-      [12, 'drenar', 'neutra'], [14, 'enredar_ambar', 'rubro'], [16, 'drenar_anil', 'anil'], [18, 'restaurar_verdete', 'aureo'], [20, 'drenar_violeta', 'violeta'],
-      [20, 'fio_rubro', 'rubro', 1], [20, 'restaurar_anil', 'anil', 1], [20, 'assin_tecelao_verdete', 'aureo', 1], [20, 'enredar_aureo', 'violeta', 1],
-      [40, 'assin_tecelao_ambar', 'rubro', 2], [40, 'assin_tecelao_anil', 'anil', 2], [40, 'assin_tecelao_aureo', 'aureo', 2], [40, 'assin_tecelao_violeta', 'violeta', 2],
+      [1, 'fio', 'neutra'], [1, 'restaurar', 'neutra'], [1, 'fio_ambar', 'rubro'], [1, 'fio_anil', 'anil'],
+      [3, 'enredar', 'neutra'], [5, 'restaurar_aureo', 'aureo'], [8, 'drenar', 'neutra'],
+      [11, 'fio_verdete', 'violeta'], [14, 'drenar_rubro', 'rubro'], [17, 'enredar_anil', 'anil'],
+      // Subclasse I — Arcanista (Nv 20)
+      [20, 'sub_pulso_arcano', 'anil', 1], [20, 'sub_barreira_prismatica', 'aureo', 1],
+      [20, 'fio_rubro', 'rubro', 1], [20, 'enredar_violeta', 'violeta', 1],
+      // Subclasse II — Arquimago (Nv 40)
+      [40, 'sub_cataclismo_prismatico', 'rubro', 2], [40, 'sub_convergencia_vital', 'aureo', 2],
+      [40, 'assin_tecelao_anil', 'anil', 2], [40, 'assin_tecelao_violeta', 'violeta', 2],
     ],
   };
   for (const [classe, lista] of Object.entries(KITS)) for (const [nivel, id, cor, sub] of lista) {
-    Object.assign(HABILIDADES[id], { cor, nivel, sub: sub || 0, classe, icone: id });
+    Object.assign(HABILIDADES[id], { cor, nivel, sub: sub || 0, classe, icone: HABILIDADES[id].icone || id });
   }
   function subclassesDe(classe, nivel) { return (SUBCLASSES[classe] || []).filter((s) => (nivel || 1) >= s.nivel); }
   function passivasDe(classe, nivel) { const p = {}; for (const s of subclassesDe(classe, nivel)) p[s.id] = 1; return p; }
@@ -1556,8 +1627,8 @@ const REGRAS = (() => {
     mantoSolaria:    { oficina: 'alfaiate', nome: 'Manto de Solária',       slot: 'armadura',   tipoEquip: 'tecido', nivel: 6, custo: { ambar: 5, po_luz: 4, cristal: 1 },    atributos: { vida: [10, 16], dano: [0.08, 0.12], matiz: [5, 8], energia: [1, 1] }, xp: 85, base: 'ambar', visual: { id: 'mantoMago', cor: 'aureo' }, conjunto: 'solaria' },
     capuzArcano:     { oficina: 'alfaiate', nome: 'Capuz arcano',           slot: 'elmo',       tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'anil' }, conjunto: 'leve' },
     coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       tipoEquip: 'tecido', nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { matiz: [5, 7], dano: [0.06, 0.10] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
-    botasTecido:     { oficina: 'alfaiate', nome: 'Sapatos de tecelão',     slot: 'botas',      tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3] }, xp: 25, base: 'po', visual: { id: 'botasCouro', cor: 'neutro' }, conjunto: 'leve' },
-    botasArcanas:    { oficina: 'alfaiate', nome: 'Botas arcanas',          slot: 'botas',      tipoEquip: 'tecido', nivel: 5, custo: { sal: 4, perola: 2, seda: 3 },         atributos: { dano: [0.06, 0.10], matiz: [4, 6] }, xp: 70, base: 'sal', visual: { id: 'botasCouro', cor: 'anil' }, conjunto: 'mare' },
+    botasTecido:     { oficina: 'alfaiate', nome: 'Sapatos de tecelão',     slot: 'botas',      tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3] }, xp: 25, base: 'po', visual: { id: 'botasTecido', cor: 'neutro' }, conjunto: 'leve' },
+    botasArcanas:    { oficina: 'alfaiate', nome: 'Botas arcanas',          slot: 'botas',      tipoEquip: 'tecido', nivel: 5, custo: { sal: 4, perola: 2, seda: 3 },         atributos: { dano: [0.06, 0.10], matiz: [4, 6] }, xp: 70, base: 'sal', visual: { id: 'botasTecido', cor: 'anil' }, conjunto: 'mare' },
 
     // Aljavas (Atirador)
     aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', tipoEquip: 'aljava', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria' },

@@ -440,6 +440,31 @@ function entradaDe(id) {
 // mapa da região inicial (compatibilidade)
 function gerarMapa(id = ZONA_INICIAL) { return gerarZona(id).mapa; }
 
+// Conjunto de casas alcançáveis a partir de um ponto inicial (garante que nenhum monstro nasça preso em ilhas/obstáculos)
+function casasAlcancaveis(mapa, inicio) {
+  const vis = new Set();
+  if (!inicio || !dentroDoMapa(inicio.x, inicio.y)) return vis;
+  let sx = inicio.x, sy = inicio.y;
+  if (BLOQUEIA.has(mapa[sy][sx])) {
+    const v = hexVizinhos(inicio).find((n) => dentroDoMapa(n.x, n.y) && !BLOQUEIA.has(mapa[n.y][n.x]));
+    if (!v) return vis;
+    sx = v.x; sy = v.y;
+  }
+  const fila = [[sx, sy]];
+  vis.add(`${sx},${sy}`);
+  for (let i = 0; i < fila.length; i++) {
+    const [x, y] = fila[i];
+    for (const nb of hexVizinhos({ x, y })) {
+      if (!dentroDoMapa(nb.x, nb.y) || BLOQUEIA.has(mapa[nb.y][nb.x])) continue;
+      const k = `${nb.x},${nb.y}`;
+      if (vis.has(k)) continue;
+      vis.add(k);
+      fila.push([nb.x, nb.y]);
+    }
+  }
+  return vis;
+}
+
 // Monstros da região: posição e tipo. Nas dungeons, por sala, com o chefe na última.
 function listaMonstros(mapa, id = ZONA_INICIAL) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
@@ -448,12 +473,13 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
   if (cfg.dungeon) {
     const salas = gerarDungeon(cfg).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
+    const alc = casasAlcancaveis(mapa, meio(salas[0]));
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
       for (const tipo of porSala[i] || []) {
         for (let t = 0; t < 250; t++) {
           const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
-          if (BLOQUEIA.has(mapa[y][x]) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
+          if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
           lista.push({ x, y, tipo }); break;
         }
       }
@@ -463,12 +489,16 @@ function listaMonstros(mapa, id = ZONA_INICIAL) {
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);
+  const alc = casasAlcancaveis(mapa, { x: c, y: c });
   const minLonge = cfg.bigorna ? Math.max(cfg.monstros.longe || 6, 8) : (cfg.monstros.longe || 6);
   let tentativas = 0;
-  while (lista.length < cfg.monstros.qtd && tentativas++ < 6000) {
+  while (lista.length < cfg.monstros.qtd && tentativas++ < 8000) {
     const x = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     const y = 2 + Math.floor(rnd() * (MAP_SIZE - 4));
     if (BLOQUEIA.has(mapa[y][x]) || mapa[y][x] === T.SAIDA || Math.hypot(x - c, y - c) < minLonge) continue;
+    if (!alc.has(`${x},${y}`)) continue;
+    const vizLivres = hexVizinhos({ x, y }).filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(mapa[v.y][v.x])).length;
+    if (vizLivres < 2) continue;
     if (lista.some((m) => hexDist(m, { x, y }) < 5)) continue;
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });

@@ -442,6 +442,15 @@ const BONECO = (() => {
       } },
     },
     botas: {
+      botasTecido: { nome: 'Sapatos arcanos', nivel: 'comum', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F, px = pernaX(F);
+        for (const s of [-1, 1]) {
+          a('x', M.pano, botaPerna(s, (p, f, e) => sdRoundCone(p, v(s * px, 1.5 + e, 0.15 + f), v(s * px, 4.9 + e, f), F ? 1.15 : 1.30, F ? 1.08 : 1.22)), true);
+          a('x', M.panoEsc, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 1.05 + e, 1.45 + f), F ? v(1.08, 0.92, 1.92) : v(1.22, 0.98, 2.08))), true);
+          // tornozeleira brilhante arcana (diferencia visualmente de botas de couro e ferro)
+          a('x', M.brilho, botaPerna(s, (p, f, e) => sdEllipsoid(p, v(s * px, 4.8 + e, f + 0.3), F ? v(1.26, 0.45, 1.26) : v(1.42, 0.5, 1.42))), true);
+        }
+      } },
       botasCouro: { nome: 'Botas de couro', nivel: 'comum', f: (a, M, ctx = {}) => {
         const F = !!ctx.F, px = pernaX(F);
         for (const s of [-1, 1]) {

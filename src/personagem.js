@@ -167,7 +167,7 @@ function alternarPainelSkills(cena) {
       </div>`;
     }).join('');
 
-    const habilidades = listaKit.map(([nv, id, cor]) => {
+    const habilidades = listaKit.map(([nv, id, cor, sub]) => {
       const h = REGRAS.HABILIDADES[id], tem = p.nivel >= nv;
       const marcada = selecionadas.has(id);
       const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
@@ -179,9 +179,11 @@ function alternarPainelSkills(cena) {
       if (h.cura) prevs.push(`Cura: ${Math.round(h.cura[0] * fc * (a.multCura || 1) * mArq)}–${Math.round(h.cura[1] * fc * (a.multCura || 1) * mArq)}`);
       const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
       const desabilitada = !tem || (!marcada && ordemAtivas.length >= REGRAS.MAX_ATIVAS);
+      const scObj = sub ? (REGRAS.SUBCLASSES[p.classe] || [])[sub - 1] : null;
+      const tagSub = scObj ? ` <small class="tag-sub">★ ${scObj.nome}</small>` : '';
       return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
         <input type="checkbox" data-ativa="${id}" ${marcada ? 'checked' : ''} ${desabilitada ? 'disabled' : ''}>
-        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small><small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : `aprende no nível ${nv}`}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
+        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small>${tagSub}<small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : `aprende no nível ${nv}`}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
     }).join('') || '<p class="nota">Nenhuma habilidade neste filtro.</p>';
 
     const subclasses = (REGRAS.SUBCLASSES[p.classe] || []).map((sc) => {
