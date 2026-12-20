@@ -70,7 +70,7 @@ function alternarPainelPontos(cena) {
       a.reducao > 0 ? `Defesa: -${Math.round(a.reducao * 100)}%${eq.reducao ? ` (+${Math.round(eq.reducao * 100)}% eq)` : ''}` : '',
     ].filter(Boolean).join(' · ');
 
-    const subsP = REGRAS.subclassesDe(p.classe, p.nivel);
+    const subsP = REGRAS.subclassesDe(p.classe, p.nivel, p);
     const subAtualP = subsP.length ? subsP[subsP.length - 1] : null;
     const icoCl = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAtualP ? subAtualP.id : p.classe, 16) : '';
     painel.innerHTML = `
@@ -133,7 +133,7 @@ function alternarPainelSkills(cena) {
     const classe = REGRAS.CLASSES[p.classe];
     const ativasSalvas = REGRAS.ativasDe(p);
     const kit = REGRAS.KITS[p.classe] || [];
-    const pasAtivas = REGRAS.passivasDe(p.classe, p.nivel);
+    const pasAtivas = REGRAS.passivasDe(p.classe, p.nivel, p);
     const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
     const NOME_COR = { neutra: 'neutra', rubro: 'Rubro', anil: 'Anil', aureo: 'Áureo', violeta: 'Violeta' };
     const selecionadas = new Set(ordemAtivas);
@@ -170,8 +170,11 @@ function alternarPainelSkills(cena) {
       </div>`;
     }).join('');
 
+    const subsDesbl = new Set(REGRAS.subclassesDe(p.classe, p.nivel, p).map((s) => s.id));
     const habilidades = listaKit.map(([nv, id, cor, sub]) => {
-      const h = REGRAS.HABILIDADES[id], tem = p.nivel >= nv;
+      const h = REGRAS.HABILIDADES[id];
+      const scObj = sub ? (REGRAS.SUBCLASSES[p.classe] || [])[sub - 1] : null;
+      const tem = p.nivel >= nv && (!scObj || subsDesbl.has(scObj.id));
       const marcada = selecionadas.has(id);
       const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
       const fc = a.forcaCor[cor] || a.forcaCor.neutra || 1;
@@ -182,17 +185,26 @@ function alternarPainelSkills(cena) {
       if (h.cura) prevs.push(`Cura: ${Math.round(h.cura[0] * fc * (a.multCura || 1) * mArq)}–${Math.round(h.cura[1] * fc * (a.multCura || 1) * mArq)}`);
       const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
       const desabilitada = !tem || (!marcada && ordemAtivas.length >= REGRAS.MAX_ATIVAS);
-      const scObj = sub ? (REGRAS.SUBCLASSES[p.classe] || [])[sub - 1] : null;
       const tagSub = scObj ? ` <small class="tag-sub">★ ${scObj.nome}</small>` : '';
+      const motivoTranca = scObj ? `requer Nv ${nv} + Missão ${scObj.nome}` : `aprende no nível ${nv}`;
       return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
         <input type="checkbox" data-ativa="${id}" ${marcada ? 'checked' : ''} ${desabilitada ? 'disabled' : ''}>
-        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small>${tagSub}<small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : `aprende no nível ${nv}`}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
+        ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small>${tagSub}<small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : motivoTranca}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
     }).join('') || '<p class="nota">Nenhuma habilidade neste filtro.</p>';
 
-    const subclasses = (REGRAS.SUBCLASSES[p.classe] || []).map((sc) => {
-      const tem = p.nivel >= sc.nivel;
+    const subclasses = (REGRAS.SUBCLASSES[p.classe] || []).map((sc, idx) => {
+      const mId = idx === 0 ? 'despertar_sub1' : 'despertar_sub2';
+      const miss = REGRAS.MISSOES.find((m) => m.id === mId);
+      const stM = miss ? REGRAS.progressoMissao(p, miss) : null;
+      const tem = subsDesbl.has(sc.id);
       const icoSc = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(sc.id, 18) : '';
-      return `<li class="${tem ? '' : 'trancada'}"><div class="sub-linha-ico">${icoSc}<b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? ' · ativa' : ' · bloqueada'}</small></div><span>Passiva ${sc.passiva}: ${sc.desc}</span></li>`;
+      const blocoMiss = !tem && miss && stM
+        ? `<div class="sub-missao">
+            <small>📜 <b>${miss.nome}:</b> ${miss.desc} (${stM.atual}/${stM.meta}${!stM.okNivel ? ` · falta Nv ${sc.nivel}` : ''})</small>
+            ${stM.pronta ? `<button type="button" class="btn-resgatar-sub" data-resgatar-sub="${mId}">★ Desbloquear ${sc.nome}</button>` : ''}
+          </div>`
+        : '';
+      return `<li class="${tem ? '' : 'trancada'}"><div class="sub-linha-ico">${icoSc}<b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? ' · ativa' : ' · requer missão'}</small></div><span>Passiva ${sc.passiva}: ${sc.desc}</span>${blocoMiss}</li>`;
     }).join('');
 
     const mudou = ordemAtivas.length > 0 && ordemAtivas.join() !== ativasSalvas.join();
@@ -240,6 +252,16 @@ function alternarPainelSkills(cena) {
       }
       desenhar();
     }));
+    painel.querySelectorAll('[data-resgatar-sub]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        const r = await SERVIDOR.acao(cena, 'resgatarMissao', { id: b.dataset.resgatarSub });
+        if (r.erro) cena.mostrarAviso(r.erro);
+        else cena.mostrarAviso(`★ Subclasse desbloqueada! (+${r.resposta.xp} XP · +${r.resposta.moedas} moedas)`, 4000);
+        cena.salvarProgresso(); cena.atualizarHud();
+        if (document.body.contains(painel)) desenhar();
+      };
+    });
     painel.querySelector('.salvar-ativas').onclick = async () => {
       if (!ordemAtivas.length) return;
       painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
@@ -296,7 +318,7 @@ function alternarBolsa(cena) {
     const cor = VISUAL.corPrincipal(p);
     const ap = VISUAL.aparenciaDe(p);
     const imgBoneco = VISUAL.imagemURL(p.classe, cor, ap, ANGULOS[idxAng]);
-    const subsB = REGRAS.subclassesDe(p.classe, p.nivel);
+    const subsB = REGRAS.subclassesDe(p.classe, p.nivel, p);
     const subAtualB = subsB.length ? subsB[subsB.length - 1] : null;
     const icoClB = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAtualB ? subAtualB.id : p.classe, 15) : '';
 
@@ -374,7 +396,7 @@ function alternarBolsa(cena) {
     const profClasse = REGRAS.PROFICIENCIA_CLASSE?.[p.classe];
     const faixaProf = profClasse ? `<div class="faixa-prof"><b>Uso (${REGRAS.CLASSES[p.classe]?.nome}):</b> ${profClasse.resumo}</div>` : '';
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
-        <i></i><b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
+        ${typeof iconeMaterialHtml === 'function' ? iconeMaterialHtml(m) : '<i></i>'}<b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
 
     const conjuntos = REGRAS.conjuntosAtivos(p);

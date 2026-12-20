@@ -9,8 +9,8 @@ const STEP_MS = 160;        // tempo para andar uma casa
 
 // ---------- Utilidades ----------
 
-// Pixels da tela por pixel CSS (telas de celular e Windows com 125% passam de 1)
-const DPR = () => Math.min(3, window.devicePixelRatio || 1);
+// Pixels da tela por pixel CSS (limitado a 2x para manter FPS alto em celulares 3x sem perder nitidez em pixel art)
+const DPR = () => Math.min(2, window.devicePixelRatio || 1);
 // Zoom inteiro em pixels reais da tela, o mais perto do tamanho desejado (em pixels CSS)
 function zoomInteiro(desejado) { return Math.max(1, Math.round(desejado * DPR())); }
 const celular = () => window.innerWidth < 760;
@@ -156,6 +156,8 @@ class CenaMundo extends Phaser.Scene {
     this.atravessando = false;
     this.emCombate = false;
     this.iniciandoCombate = false;
+    this.finalizandoCombate = false;
+    this.imuneAggroAte = 0;
     this.alvoCombate = null;
     this.alvoInteracao = null;
     this.minerando = false;
@@ -472,6 +474,7 @@ class CenaMundo extends Phaser.Scene {
       }
     }
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
+    if (this.haloImune && this.haloImune.scene) this.haloImune.setPosition(this.jogador.x, this.jogador.y - 2);
     for (const o of this.outros.values()) {
       o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
       if (o.aura) o.aura.setPosition(o.sprite.x, o.sprite.y - 2);
@@ -485,12 +488,21 @@ class CenaMundo extends Phaser.Scene {
     }
 
     const jx = this.jogador.x, jy = this.jogador.y, jd = this.jogador.depth;
-    for (const a of this.arvores) {
-      const dy = a.y - jy;
-      const naFrente = a.depth > jd && dy > 0 && dy < 130 && Math.abs(a.x - jx) < 40;
-      const alvo = naFrente ? 0.4 : 1;
-      if (a.alpha !== alvo) a.setAlpha(Phaser.Math.Linear(a.alpha, alvo, 0.25));
-      if (Math.abs(a.alpha - alvo) < 0.02) a.setAlpha(alvo);
+    // Otimização: só recalcula transparência de árvores quando o personagem se move ou enquanto alguma árvore está em transição
+    if (jx !== this._ultJx || jy !== this._ultJy || this._arvAnimando) {
+      this._ultJx = jx; this._ultJy = jy;
+      let animando = false;
+      for (const a of this.arvores) {
+        const dy = a.y - jy;
+        const naFrente = a.depth > jd && dy > 0 && dy < 130 && Math.abs(a.x - jx) < 40;
+        const alvo = naFrente ? 0.4 : 1;
+        if (a.alpha !== alvo) {
+          a.setAlpha(Phaser.Math.Linear(a.alpha, alvo, 0.25));
+          if (Math.abs(a.alpha - alvo) < 0.02) a.setAlpha(alvo);
+          else animando = true;
+        }
+      }
+      this._arvAnimando = animando;
     }
   }
 
@@ -585,19 +597,64 @@ class CenaMundo extends Phaser.Scene {
     this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon, this.faixaDungeon).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
     // Passeiam devagar perto de casa
     this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
+    // Atualiza barras de carregamento de respawn de monstros derrotados (leve: 4x/s)
+    this.time.addEvent({ delay: 250, loop: true, callback: () => this.atualizarRespawnsMonstros() });
+  }
+
+  aplicarImunidadeAggro(ms = 6000) {
+    this.imuneAggroAte = this.time.now + ms;
+    if (this.haloImune && this.haloImune.scene) this.haloImune.destroy();
+    if (!this.jogador) return;
+    this.haloImune = this.add.ellipse(this.jogador.x, this.jogador.y - 2, 46, 22, 0x6ec8ff, 0.22)
+      .setStrokeStyle(2, 0xb8ecff, 0.85).setDepth(prof(this.pos.x, this.pos.y) + 0.15);
+    this.tweens.add({ targets: this.haloImune, scaleX: 1.15, scaleY: 1.15, alpha: 0.48, duration: 500, yoyo: true, repeat: -1 });
+    this.time.delayedCall(ms, () => {
+      if (this.haloImune && this.haloImune.scene && this.time.now >= this.imuneAggroAte - 50) {
+        this.haloImune.destroy();
+        this.haloImune = null;
+      }
+    });
+  }
+
+  atualizarRespawnsMonstros() {
+    if (!this.monstros || !this.monstros.length) return;
+    const agora = this.time.now;
+    for (const gm of this.monstros) {
+      if (gm.vivo || !gm.respawnFim) continue;
+      const total = Math.max(1, gm.respawnFim - gm.respawnInicio);
+      const frac = Math.max(0, Math.min(1, (agora - gm.respawnInicio) / total));
+      const faltam = Math.max(0, Math.ceil((gm.respawnFim - agora) / 1000));
+      if (gm.barraRespFill && gm.barraRespFill.scene) gm.barraRespFill.width = Math.round(38 * frac);
+      if (gm.rotulo && gm.rotulo.scene) gm.rotulo.setText(`⏳ ${faltam}s`);
+      if (agora >= gm.respawnFim) {
+        gm.respawnFim = 0;
+        gm.respawnInicio = 0;
+        if (gm.barraRespBg && gm.barraRespBg.scene) { gm.barraRespBg.destroy(); gm.barraRespBg = null; }
+        if (gm.barraRespFill && gm.barraRespFill.scene) { gm.barraRespFill.destroy(); gm.barraRespFill = null; }
+        if (!gm.sprite || !gm.sprite.scene) continue;
+        const p = isoParaTela(gm.casa.x, gm.casa.y);
+        gm.pos = { ...gm.casa };
+        gm.alertado = false;
+        gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setAlpha(1).clearTint().setVisible(true);
+        gm.rotulo.setPosition(p.x, p.y - alturaMonstro(gm.tipo) - 4).setText(gm.rotuloOriginal || gm.rotulo.text).setAlpha(1).setVisible(true);
+        if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) - 0.1).setAlpha(0.22).setVisible(true);
+        gm.vivo = true;
+      }
+    }
   }
 
   novoMonstro(x, y, tipo) {
     const p = isoParaTela(x, y);
     const info = REGRAS.MONSTROS[tipo];
+    const escM = typeof escalaMonstro === 'function' ? escalaMonstro(tipo) : 1;
     let aura = null;
     if (info.chefe || info.minichefe) {
-      aura = this.add.ellipse(p.x, p.y + 4, info.chefe ? 52 : 42, info.chefe ? 24 : 20, info.chefe ? 0xf2c14e : 0x88c8ff, 0.22)
+      aura = this.add.ellipse(p.x, p.y + 4, (info.chefe ? 52 : 42) * escM, (info.chefe ? 24 : 20) * escM, info.chefe ? 0xf2c14e : 0x88c8ff, 0.22)
         .setStrokeStyle(2, info.chefe ? 0xffd166 : 0x9fd8ff, 0.85).setDepth(prof(x, y) - 0.1);
       this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
     }
     const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
-      .setFlipX(Math.random() < 0.5);
+      .setScale(escM).setFlipX(Math.random() < 0.5);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
     const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
@@ -606,7 +663,7 @@ class CenaMundo extends Phaser.Scene {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: corRotulo,
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
-    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, aura, tipo, vivo: true };
+    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, rotuloOriginal: rotuloTxt, aura, tipo, vivo: true, respawnInicio: 0, respawnFim: 0 };
   }
 
   // Monstro bem acima do seu nível fica com o número em vermelho (mantém cor de chefes e mini-chefes)
@@ -618,12 +675,13 @@ class CenaMundo extends Phaser.Scene {
   }
 
   passearMonstros() {
-    if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
+    if (this.emCombate || this.iniciandoCombate || this.finalizandoCombate || this.atravessando) return;
     const ehDungeon = !!(ZONAS[this.zona] && ZONAS[this.zona].dungeon);
+    const podeAggro = ehDungeon && this.time.now >= (this.imuneAggroAte || 0);
     for (const m of this.monstros) {
       if (!m.vivo) continue;
-      // Nas dungeons, monstros são agressivos: detectam o jogador a até 4 casas, perseguem e iniciam combate!
-      if (ehDungeon) {
+      // Nas dungeons, monstros são agressivos (exceto durante a graça de 6s pós-combate!)
+      if (podeAggro) {
         const dJog = hexDist(m.pos, this.pos);
         if (dJog <= 1) {
           this.iniciarCombate(m);
@@ -803,35 +861,52 @@ class CenaMundo extends Phaser.Scene {
   async terminarCombate(grupo, resultado) {
     if (!this.emCombate) return;
     const lista = Array.isArray(grupo) ? grupo : [grupo];
+    this.finalizandoCombate = true;
     this.emCombate = false;
     this.scene.stop('combate');
     this.scene.resume();
     this.scene.wake('hud');
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(true);
-    for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
+    // Não reexibe imediatamente os monstros derrotados antes do servidor confirmar (evita flicker e re-aggro!)
+    if (resultado.fim !== 'vitoria') {
+      for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
+    }
     this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
     this.prenderCamera();
-    const r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
+    // Concede 6s de proteção contra aggro ao sair de qualquer combate
+    this.aplicarImunidadeAggro(6000);
+    let r;
+    try {
+      r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
+    } finally {
+      this.finalizandoCombate = false;
+    }
     if (!this.sys || !this.sys.isActive()) return;
-    if (r.erro) { this.atualizarHud(); this.mostrarAviso('Erro ao registrar a luta: ' + r.erro); return; }
+    if (!r || r.erro) {
+      for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
+      this.atualizarHud();
+      this.mostrarAviso('Erro ao registrar a luta: ' + ((r && r.erro) || 'falha de rede'));
+      return;
+    }
     const res = r.resposta;
     if (res.fim === 'vitoria') {
       for (const gm of lista) {
         gm.vivo = false;
-        gm.sprite.setVisible(false);
-        gm.rotulo.setVisible(false);
-        if (gm.aura) gm.aura.setVisible(false);
+        gm.alertado = false;
         const recarga = REGRAS.MONSTROS[gm.tipo]?.chefe ? ACOES.RECARGA_MONSTRO_MS * 4 : ACOES.RECARGA_MONSTRO_MS;
-        this.time.delayedCall(recarga, () => {
-          if (!gm.sprite || !gm.sprite.scene) return;
-          const p = isoParaTela(gm.casa.x, gm.casa.y);
-          gm.pos = { ...gm.casa };
-          gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setVisible(true);
-          gm.rotulo.setPosition(p.x, p.y - alturaMonstro(gm.tipo) - 4).setVisible(true);
-          if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) - 0.1).setVisible(true);
-          gm.vivo = true;
-        });
+        const pCasa = isoParaTela(gm.casa.x, gm.casa.y);
+        gm.pos = { ...gm.casa };
+        gm.respawnInicio = this.time.now;
+        gm.respawnFim = this.time.now + recarga;
+        // Mostra o monstro em opacidade baixa + barra de carregamento de respawn na casa original
+        gm.sprite.setPosition(pCasa.x, pCasa.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.1).setAlpha(0.28).setTint(0x7c8496).setVisible(true);
+        gm.rotulo.setPosition(pCasa.x, pCasa.y - alturaMonstro(gm.tipo) - 10).setText(`⏳ ${Math.ceil(recarga / 1000)}s`).setAlpha(0.75).setVisible(true);
+        if (gm.aura && gm.aura.scene) gm.aura.setVisible(false);
+        if (gm.barraRespBg && gm.barraRespBg.scene) gm.barraRespBg.destroy();
+        if (gm.barraRespFill && gm.barraRespFill.scene) gm.barraRespFill.destroy();
+        gm.barraRespBg = this.add.rectangle(pCasa.x, pCasa.y - alturaMonstro(gm.tipo) - 3, 40, 5, 0x111114, 0.9).setStrokeStyle(1, 0x4a5060, 0.9).setDepth(49100);
+        gm.barraRespFill = this.add.rectangle(pCasa.x - 19, pCasa.y - alturaMonstro(gm.tipo) - 3, 0, 3, 0x7ac8ff, 0.95).setOrigin(0, 0.5).setDepth(49101);
       }
       this.salvarProgresso();
       this.meuNome.setText(`${this.personagem.nome} · Nv ${this.personagem.nivel}`);
@@ -974,6 +1049,7 @@ class CenaMundo extends Phaser.Scene {
       if (o && o.sprite.visual) VISUAL.trocarAparencia(this, o.sprite, d.aparencia || null);
     });
     this.rede.parou(this.pos.x, this.pos.y);
+    this.rede.anunciarAgora?.();
     this.atualizarOnline();
   }
 

@@ -3,8 +3,16 @@
 
 // imagens dos monstros (arte/monstros.js); o ponto de origem fica nos pés
 const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => 'mon_' + String(tipo) });
+const ESCALA_MONSTRO = {
+  cinzento_devorador: 1.45, lorde_crepusculo: 1.38, arconte_solar: 1.36,
+  senhor_brasa: 1.34, senhora_mare: 1.34, arauto: 1.32,
+  tita_cristal: 1.32, quimera_cores: 1.28, golem_brasa: 1.28,
+  gargula_prisma: 1.22, grande: 1.22, sentinela: 1.20,
+  serpente_gelo: 1.18, cacador_cinzento: 1.18, espectro_tinta: 1.15,
+};
+const escalaMonstro = (tipo) => ESCALA_MONSTRO[tipo] || 1;
 const origemMonstro = (tipo) => { const a = ARTE_MONSTROS[tipo] || { ox: 0.5, oy: 1, h: 40 }; return a; };
-const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy); };
+const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
 class CenaCombate extends Phaser.Scene {
   constructor() { super('combate'); }
@@ -90,9 +98,10 @@ class CenaCombate extends Phaser.Scene {
     this.aneisInimigos = {};
     for (const mid of this.monstrosIds) {
       const mo = e.atores[mid];
-      this.sprites[mid] = this.add.image(0, 0, TEXTURA_MONSTRO[mo.tipo]).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy);
-      this.escudos[mid] = this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
-      const anel = this.add.ellipse(0, 0, 44, 20, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
+      const escM = escalaMonstro(mo.tipo);
+      this.sprites[mid] = this.add.image(0, 0, TEXTURA_MONSTRO[mo.tipo]).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
+      this.escudos[mid] = this.add.ellipse(0, 0, 46 * escM, 54 * escM).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
+      const anel = this.add.ellipse(0, 0, 44 * escM, 20 * escM, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
       this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });
       this.aneisInimigos[mid] = anel;
     }
@@ -145,8 +154,42 @@ class CenaCombate extends Phaser.Scene {
     if (botoes) botoes.style.visibility = 'hidden';
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
     const nomesM = this.monstrosIds.map((id) => `${e.atores[id].nome} (Nv ${e.atores[id].nivel})`).join(', ');
-    this.registrarLog('sis', `Combate iniciado contra ${nomesM}.`);
-    this.comecarTurnoJogador();
+    this.registrarLog('sis', `Combate iniciado contra ${nomesM}. Preparação (5s)...`);
+    this.iniciarPreparacao(5);
+  }
+
+  iniciarPreparacao(segundos = 5) {
+    this.emPreparacao = true;
+    this.ocupado = true;
+    this.atualizarUi();
+    this.desenharPerigo();
+    const banner = document.createElement('div');
+    banner.className = 'prep-combate';
+    banner.innerHTML = `<div class="prep-titulo">⚔ Preparando batalha... <b data-prep-seg>${segundos}s</b></div>
+      <div class="prep-barra"><i data-prep-fill></i></div>
+      <small>Inspecione os monstros e o alcance (R) antes do Turno 1</small>`;
+    this.ui?.appendChild(banner);
+    const segEl = banner.querySelector('[data-prep-seg]');
+    const fillEl = banner.querySelector('[data-prep-fill]');
+    const totalMs = segundos * 1000;
+    const inicio = performance.now();
+    clearInterval(this.relogio);
+    this.relogio = setInterval(() => {
+      if (!this.sys || !this.sys.isActive() || this.estado.fim) { clearInterval(this.relogio); banner.remove(); return; }
+      const decorrido = performance.now() - inicio;
+      const frac = Math.min(1, decorrido / totalMs);
+      const rest = Math.max(0, Math.ceil((totalMs - decorrido) / 1000));
+      if (segEl) segEl.textContent = `${rest}s`;
+      if (fillEl) fillEl.style.width = `${Math.round(frac * 100)}%`;
+      const rel = this.ui?.querySelector('[data-relogio]');
+      if (rel) rel.textContent = `⏳ ${rest}s`;
+      if (decorrido >= totalMs) {
+        clearInterval(this.relogio);
+        this.emPreparacao = false;
+        banner.remove();
+        this.comecarTurnoJogador();
+      }
+    }, 100);
   }
 
   // Zoom sempre inteiro (pixels iguais, sem distorção). Escolhe o zoom em que cabem ~6 casas
@@ -419,7 +462,7 @@ class CenaCombate extends Phaser.Scene {
   }
 
   hoverCasa(c) {
-    if (!this.estado || this.estado.fim || this.ocupado || this.estado.vez !== 'jogador') return;
+    if (!this.estado || this.estado.fim || (this.ocupado && !this.emPreparacao) || this.estado.vez !== 'jogador') return;
     const e = this.estado, j = e.atores.jogador;
     if (!c || c.x < 0 || c.y < 0 || c.x >= e.tamanho || c.y >= e.tamanho) {
       if (this.hoverPerigoId && this.hoverPerigoId !== '__todos') { this.hoverPerigoId = null; this.desenharPerigo(); }
@@ -1052,44 +1095,66 @@ class CenaCombate extends Phaser.Scene {
       if (c.estandarte) { g.lineStyle(3, 0x6a4a30, 1); g.lineBetween(p.x, p.y + 2, p.x, p.y - 44); g.fillStyle(0xf2dc96, 1); g.fillTriangle(p.x, p.y - 44, p.x + 18, p.y - 38, p.x, p.y - 30); }
       if (c.runa) {
         const estiloR = c.runa === 'poder'
-          ? { cor: 0xff5e42, claro: 0xffc6a8, ico: '🔥' }
+          ? { cor: 0xff4e3a, claro: 0xffcfb0, meio: 0xff8a4c, tipo: 'poder' }
           : c.runa === 'energia'
-            ? { cor: 0xf6d860, claro: 0xfff8cc, ico: '⚡' }
-            : { cor: 0x68bfff, claro: 0xd2f0ff, ico: '🛡' };
-        losango(p, estiloR.cor, 0.22, estiloR.claro);
-        // Halo pulsante no chão + cristal prismático flutuante + brilho central
-        const halo = this.add.ellipse(p.x, p.y + 1, 36, 18, estiloR.cor, 0.24)
-          .setStrokeStyle(1.5, estiloR.claro, 0.85).setDepth(-9400);
-        this.tweens.add({ targets: halo, scaleX: 1.18, scaleY: 1.18, alpha: 0.45, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+            ? { cor: 0xf4cc3e, claro: 0xfff8c8, meio: 0xffe478, tipo: 'energia' }
+            : { cor: 0x4caeff, claro: 0xd6f2ff, meio: 0x8ad2ff, tipo: 'escudo' };
+        // Círculo rúnico arcano no chão (2 anéis concêntricos + estrela hexagonal)
+        g.fillStyle(estiloR.cor, 0.18);
+        g.fillEllipse(p.x, p.y + 1, 44, 22);
+        g.lineStyle(1.6, estiloR.claro, 0.85);
+        g.strokeEllipse(p.x, p.y + 1, 42, 21);
+        g.lineStyle(1, estiloR.meio, 0.7);
+        g.strokeEllipse(p.x, p.y + 1, 28, 14);
+        for (let r = 0; r < 6; r++) {
+          const ang = (r * Math.PI) / 3;
+          g.lineBetween(p.x + Math.cos(ang) * 12, p.y + 1 + Math.sin(ang) * 6, p.x + Math.cos(ang) * 20, p.y + 1 + Math.sin(ang) * 10);
+        }
+        // Halo pulsante no chão
+        const halo = this.add.ellipse(p.x, p.y + 1, 40, 19, estiloR.cor, 0.22)
+          .setStrokeStyle(1.5, estiloR.claro, 0.9).setDepth(-9400);
+        this.tweens.add({ targets: halo, scaleX: 1.16, scaleY: 1.16, alpha: 0.48, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.runasVis.push(halo);
 
+        // Pilar de luz sutil + cristal prismático multifacetado + símbolo vetorial
         const rg = this.add.graphics();
-        // brilho difuso atrás do cristal
+        rg.fillStyle(estiloR.cor, 0.14);
+        rg.fillRect(-7, -34, 14, 34);
         rg.fillStyle(estiloR.cor, 0.28);
-        rg.fillCircle(0, -10, 14);
-        // cristal losangular prismático com 2 facetas
+        rg.fillCircle(0, -14, 13);
         rg.fillStyle(estiloR.cor, 0.96);
         rg.fillPoints([
-          new Phaser.Geom.Point(0, -22), new Phaser.Geom.Point(9, -10),
-          new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-9, -10),
+          new Phaser.Geom.Point(0, -28), new Phaser.Geom.Point(10, -14),
+          new Phaser.Geom.Point(0, 0), new Phaser.Geom.Point(-10, -14),
         ], true);
-        rg.fillStyle(estiloR.claro, 0.72);
+        rg.fillStyle(estiloR.claro, 0.78);
         rg.fillPoints([
-          new Phaser.Geom.Point(0, -22), new Phaser.Geom.Point(9, -10),
-          new Phaser.Geom.Point(0, -8), new Phaser.Geom.Point(-4, -13),
+          new Phaser.Geom.Point(0, -28), new Phaser.Geom.Point(10, -14),
+          new Phaser.Geom.Point(0, -11), new Phaser.Geom.Point(-4, -17),
         ], true);
-        rg.lineStyle(1.5, 0xfff8e0, 0.95);
+        rg.lineStyle(1.4, 0xffffff, 0.95);
         rg.strokePoints([
-          new Phaser.Geom.Point(0, -22), new Phaser.Geom.Point(9, -10),
-          new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-9, -10),
+          new Phaser.Geom.Point(0, -28), new Phaser.Geom.Point(10, -14),
+          new Phaser.Geom.Point(0, 0), new Phaser.Geom.Point(-10, -14),
         ], true);
-        // faíscas laterais
-        rg.fillStyle(estiloR.claro, 0.9);
-        rg.fillCircle(-12, -14, 1.8);
-        rg.fillCircle(12, -8, 1.6);
-        rg.fillCircle(0, -26, 1.5);
-        const icoTxt = this.add.text(0, -10, estiloR.ico, { fontSize: '10px' }).setOrigin(0.5).setResolution(2);
-        const cont = this.add.container(p.x, p.y - 2, [rg, icoTxt]).setDepth(prof(x, y) + 0.15);
+        // Símbolo geométrico limpo no centro do cristal
+        rg.lineStyle(1.6, 0xffffff, 0.95);
+        if (estiloR.tipo === 'poder') {
+          rg.lineBetween(-3, -10, 3, -18); rg.lineBetween(-2, -16, 2, -12);
+        } else if (estiloR.tipo === 'energia') {
+          rg.lineBetween(1, -20, -3, -14); rg.lineBetween(-3, -14, 3, -14); rg.lineBetween(3, -14, -1, -8);
+        } else {
+          rg.strokePoints([
+            new Phaser.Geom.Point(0, -19), new Phaser.Geom.Point(4, -16),
+            new Phaser.Geom.Point(3, -11), new Phaser.Geom.Point(0, -9),
+            new Phaser.Geom.Point(-3, -11), new Phaser.Geom.Point(-4, -16),
+          ], true);
+        }
+        rg.fillStyle(estiloR.claro, 0.95);
+        rg.fillCircle(-12, -18, 1.7);
+        rg.fillCircle(12, -11, 1.5);
+        rg.fillCircle(0, -32, 1.6);
+        const cont = this.add.container(p.x, p.y - 2, [rg]).setDepth(prof(x, y) + 0.15);
         this.tweens.add({ targets: cont, y: p.y - 9, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.runasVis.push(cont);
       }

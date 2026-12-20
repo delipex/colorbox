@@ -938,17 +938,32 @@ const REGRAS = (() => {
   for (const [classe, lista] of Object.entries(KITS)) for (const [nivel, id, cor, sub] of lista) {
     Object.assign(HABILIDADES[id], { cor, nivel, sub: sub || 0, classe, icone: HABILIDADES[id].icone || id });
   }
-  function subclassesDe(classe, nivel) { return (SUBCLASSES[classe] || []).filter((s) => (nivel || 1) >= s.nivel); }
-  function passivasDe(classe, nivel) { const p = {}; for (const s of subclassesDe(classe, nivel)) p[s.id] = 1; return p; }
-  function aprendidas(classe, nivel) { return (KITS[classe] || []).filter(([n]) => (nivel || 1) >= n).map(([, id]) => id); }
+  function temMissaoSubclasse(personagem, ordemSub) {
+    if (!personagem) return true;
+    const feitas = personagem?.estado_servidor?.missoes?.feitas || {};
+    return ordemSub === 1 ? !!feitas.despertar_sub1 : ordemSub === 2 ? !!feitas.despertar_sub2 : true;
+  }
+  function subclassesDe(classe, nivel, personagem = null) {
+    return (SUBCLASSES[classe] || []).filter((s, i) => (nivel || 1) >= s.nivel && temMissaoSubclasse(personagem, i + 1));
+  }
+  function passivasDe(classe, nivel, personagem = null) {
+    const out = {};
+    for (const s of subclassesDe(classe, nivel, personagem)) out[s.id] = 1;
+    return out;
+  }
+  function aprendidas(classe, nivel, personagem = null) {
+    return (KITS[classe] || [])
+      .filter(([n, , , sub]) => (nivel || 1) >= n && (!sub || temMissaoSubclasse(personagem, sub)))
+      .map(([, id]) => id);
+  }
   // as 6 habilidades que vão para o combate (escolhidas no menu; sem escolha, as 6 primeiras)
   function ativasDe(p) {
-    const ok = aprendidas(p.classe, p.nivel);
+    const ok = aprendidas(p.classe, p.nivel, p);
     const escolha = ((p.estado_servidor && p.estado_servidor.ativas) || []).filter((id, i, a) => ok.includes(id) && a.indexOf(id) === i).slice(0, MAX_ATIVAS);
     return escolha.length ? escolha : ok.slice(0, MAX_ATIVAS);
   }
   function definirAtivas(p, lista) {
-    const ok = aprendidas(p.classe, p.nivel);
+    const ok = aprendidas(p.classe, p.nivel, p);
     if (!Array.isArray(lista) || !lista.length || lista.length > MAX_ATIVAS) return false;
     if (new Set(lista).size !== lista.length || !lista.every((id) => ok.includes(id))) return false;
     p.estado_servidor = { ...(p.estado_servidor || {}), ativas: lista.slice() };
@@ -1231,7 +1246,7 @@ const REGRAS = (() => {
     const usadas = matizesUsadas({ matizes: m });
     const [prim, sec] = usadas;
     const sinergia = !!(prim && sec && vizinhas(prim[0], sec[0]));
-    const pas = passivasDe(p.classe, p.nivel);
+    const pas = passivasDe(p.classe, p.nivel, p);
     const forcaCor = {};
     for (const c of MATIZES) forcaCor[c] = 1 + 0.03 * (m[c] || 0) + (sinergia && (c === prim[0] || c === sec[0]) ? 0.08 : 0);
     // Habilidades neutras também escalam com +1% por ponto na cor principal
@@ -1965,11 +1980,11 @@ const REGRAS = (() => {
     { id: 'senhor_fornalha',  nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte (Nv 11).', tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 750, moedas: 260, pocoes: 4 } },
     { id: 'arauto_cripta',    nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada (Nv 13).', tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 950, moedas: 320, pocoes: 5 } },
     { id: 'senhora_santuario',nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso (Nv 15).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 1300, moedas: 400, pocoes: 5 } },
-    { id: 'despertar_sub1',   nome: 'Despertar da Subclasse I',  desc: 'Alcance o nível 20 para liberar sua primeira subclasse.',       tipo: 'nivel',     meta: 20, rec: { xp: 2200, moedas: 500, pocoes: 6 } },
+    { id: 'despertar_sub1',   nome: 'Prova da 1ª Subclasse',     desc: 'Alcance o nível 20 e derrote 5 monstros nas cidades das cores ou chefes de dungeon para desbloquear sua 1ª Subclasse.', tipo: 'matarTipo', nivelMin: 20, tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha', 'senhor_brasa', 'arauto', 'senhora_mare', 'arconte_solar', 'lorde_crepusculo'], meta: 5, rec: { xp: 2200, moedas: 500, pocoes: 6 } },
     { id: 'arconte_zenite',   nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 2800, moedas: 600, pocoes: 6 } },
     { id: 'lorde_fenda',      nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
     { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], meta: 8, rec: { xp: 7500, moedas: 1400, pocoes: 8 } },
-    { id: 'despertar_sub2',   nome: 'Ascensão da Subclasse II',  desc: 'Alcance o nível 40 para despertar sua segunda subclasse.',      tipo: 'nivel',     meta: 40, rec: { xp: 11000, moedas: 2000, pocoes: 10 } },
+    { id: 'despertar_sub2',   nome: 'Prova da 2ª Subclasse',     desc: 'Alcance o nível 40 e derrote 6 monstros da Serra do Prisma ou chefes Nv 22+ para desbloquear sua 2ª Subclasse.', tipo: 'matarTipo', nivelMin: 40, tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento', 'arconte_solar', 'lorde_crepusculo', 'cinzento_devorador'], meta: 6, rec: { xp: 11000, moedas: 2000, pocoes: 10 } },
     { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador no Coração do Cinzento (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 18000, moedas: 4000, pocoes: 12 } },
   ];
 
@@ -1983,7 +1998,8 @@ const REGRAS = (() => {
     else if (m.tipo === 'nivel') atual = p.nivel || 1;
     else atual = prog[m.id] || 0;
     const clamped = Math.min(m.meta, atual);
-    return { atual: clamped, meta: m.meta, feita, pronta: !feita && clamped >= m.meta };
+    const okNivel = !m.nivelMin || (p.nivel || 1) >= m.nivelMin;
+    return { atual: clamped, meta: m.meta, feita, pronta: !feita && clamped >= m.meta && okNivel, nivelMin: m.nivelMin || 0, okNivel };
   }
 
   function registrarProgressoMissao(p, evento, dados = {}) {
@@ -2153,8 +2169,8 @@ const REGRAS = (() => {
     }
 
     const at = atributos(p);
-    const passivas = passivasDe(p.classe, p.nivel);
-    const subs = subclassesDe(p.classe, p.nivel);
+    const passivas = passivasDe(p.classe, p.nivel, p);
+    const subs = subclassesDe(p.classe, p.nivel, p);
     const vidaStart = typeof vidaInicio === 'number' && Number.isFinite(vidaInicio)
       ? Math.max(1, Math.min(at.vidaMax, Math.round(vidaInicio)))
       : vidaAtual(p);

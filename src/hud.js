@@ -161,7 +161,7 @@ const HUD = (() => {
     const apHud = VISUAL.aparenciaDe(p);
     const rosto = apHud ? `url(${VISUAL.imagemURL(p.classe, cor, apHud, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b16)`;
     if (rosto !== ultimoRosto) { ultimoRosto = rosto; $('hud-rosto').style.backgroundImage = rosto; }
-    const subs = REGRAS.subclassesDe(p.classe, p.nivel);
+    const subs = REGRAS.subclassesDe(p.classe, p.nivel, p);
     const subAt = subs.length ? subs[subs.length - 1] : null;
     const icoClHud = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAt ? subAt.id : p.classe, 13) : '';
     $('hud-classe').innerHTML = `${icoClHud} ${escapar(subAt ? subAt.nome : REGRAS.CLASSES[p.classe].nome)}`;
@@ -222,19 +222,43 @@ const HUD = (() => {
     timerAviso = setTimeout(() => el.classList.remove('visivel'), ms || Math.max(2200, txt.length * 60));
   }
 
-  // minimapa: chão, obstáculos, você (dourado), outros jogadores (branco) e monstros (vermelho)
+  // minimapa otimizado: pré-renderiza o terreno estático da zona em canvas offscreen (1x por zona) e só desenha pontos móveis
+  let cacheMini = { chave: '', canvas: null, escala: 4 };
+  function garantirCacheMinimapa(c) {
+    const chave = `${c.zona}:${c.sementeDungeon || 0}:${c.tema}`;
+    if (cacheMini.chave === chave && cacheMini.canvas) return cacheMini;
+    const N = c.mapa.length, esc = 4;
+    const off = document.createElement('canvas');
+    off.width = Math.ceil((N + 0.5) * esc);
+    off.height = N * esc;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#16141a';
+    octx.fillRect(0, 0, off.width, off.height);
+    for (let y = 0; y < N; y++) {
+      const offX = (y & 1) * 0.5 * esc;
+      for (let x = 0; x < N; x++) {
+        octx.fillStyle = corCasa(c, c.mapa[y][x], x, y);
+        octx.fillRect(x * esc + offX, y * esc, esc + 0.5, esc + 0.5);
+      }
+    }
+    cacheMini = { chave, canvas: off, escala: esc };
+    return cacheMini;
+  }
+
   function desenharMinimapa() {
     const c = cena(), cv = $('hud-minimapa');
     if (!c || !c.mapa || !cv || !c.pos) return;
-    const ctx = cv.getContext('2d'), N = c.mapa.length, R = 16; // mostra 33 x 33 casas em volta
+    const ctx = cv.getContext('2d'), R = 16; // mostra 33 x 33 casas em volta
     const t = cv.width / (2 * R + 1);
-    ctx.fillStyle = '#16141a'; ctx.fillRect(0, 0, cv.width, cv.height);
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-      const x = c.pos.x + dx, y = c.pos.y + dy;
-      if (x < 0 || y < 0 || x >= N || y >= N) continue;
-      ctx.fillStyle = corCasa(c, c.mapa[y][x], x, y);
-      ctx.fillRect((dx + R + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R) * t, Math.ceil(t), Math.ceil(t));
-    }
+    const cache = garantirCacheMinimapa(c);
+    const esc = cache.escala;
+    ctx.fillStyle = '#16141a';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    const sx = (c.pos.x - R + ((c.pos.y & 1) * 0.5)) * esc;
+    const sy = (c.pos.y - R) * esc;
+    const sw = (2 * R + 1) * esc;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cache.canvas, sx, sy, sw, sw, 0, 0, cv.width, cv.height);
     const ponto = (x, y, cor, r) => {
       const dx = x - c.pos.x, dy = y - c.pos.y;
       if (Math.abs(dx) > R || Math.abs(dy) > R) return;

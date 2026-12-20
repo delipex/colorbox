@@ -1,7 +1,7 @@
 // Ofícios: veios de minério (Minerador) e a bigorna da cidade (Ferreiro).
 // Estes métodos são acrescentados à cena do mundo (CenaMundo).
 
-const TEMPO_MINERAR_MS = 1400;
+const TEMPO_MINERAR_MS = 3200;
 
 Object.assign(CenaMundo.prototype, {
   // veios e bigorna agora são imagens de arte/cenario (não há mais nada a desenhar aqui)
@@ -135,25 +135,49 @@ Object.assign(CenaMundo.prototype, {
     }
     if (this.minerando) return;
     this.minerando = true;
-    // Barra de progresso e "marteladas"
+    const posInicio = { x: this.pos.x, y: this.pos.y };
+    // Barra de progresso + rótulo de coleta (3.2s; cancela se o jogador andar ou entrar em combate)
     const p = isoParaTela(v.x, v.y);
-    const fundo = this.add.rectangle(p.x, p.y - 48, 40, 6, 0x111114).setDepth(60000);
-    const barra = this.add.rectangle(p.x - 19, p.y - 48, 0, 4, 0xf2c14e).setOrigin(0, 0.5).setDepth(60001);
-    this.tweens.add({ targets: barra, width: 38, duration: TEMPO_MINERAR_MS });
-    this.tweens.add({ targets: v.sprite, x: v.sprite.x + 2, duration: 70, yoyo: true, repeat: 8 });
-    this.time.delayedCall(TEMPO_MINERAR_MS, async () => {
+    const rotulo = this.add.text(p.x, p.y - 58, `⛏ Coletando ${info.nome}...`, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffe69e', stroke: '#111114', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(60002).setResolution(2);
+    const fundo = this.add.rectangle(p.x, p.y - 48, 52, 7, 0x111114, 0.92).setStrokeStyle(1, 0xc8a35a, 0.9).setDepth(60000);
+    const barra = this.add.rectangle(p.x - 25, p.y - 48, 0, 5, 0xf2c14e).setOrigin(0, 0.5).setDepth(60001);
+    const twBarra = this.tweens.add({ targets: barra, width: 50, duration: TEMPO_MINERAR_MS });
+    const twShake = this.tweens.add({ targets: v.sprite, x: v.sprite.x + 2, duration: 90, yoyo: true, repeat: 15 });
+    const limparUiColeta = () => {
+      twBarra?.stop(); twShake?.stop();
+      if (rotulo && rotulo.scene) rotulo.destroy();
       if (fundo && fundo.scene) fundo.destroy();
       if (barra && barra.scene) barra.destroy();
+    };
+    const checarCancel = this.time.addEvent({
+      delay: 150, loop: true,
+      callback: () => {
+        if (!this.minerando) { checarCancel.remove(false); return; }
+        if (this.emCombate || this.iniciandoCombate || this.atravessando || this.pos.x !== posInicio.x || this.pos.y !== posInicio.y) {
+          this.minerando = false;
+          checarCancel.remove(false);
+          timerColeta.remove(false);
+          limparUiColeta();
+          this.mostrarAviso('Coleta cancelada.', 1500);
+        }
+      },
+    });
+    const timerColeta = this.time.delayedCall(TEMPO_MINERAR_MS, async () => {
+      checarCancel.remove(false);
+      limparUiColeta();
+      if (!this.minerando) return;
       const resp = await SERVIDOR.acao(this, 'minerar', { veio: v.indice, zona: this.zona });
       this.minerando = false;
       if (!this.sys || !this.sys.isActive()) return;
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;
       v.cheio = false;
-      if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_vazio' + this.sufixo);
+      if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_vazio' + this.sufixo).setAlpha(0.5);
       this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => {
         v.cheio = true;
-        if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo);
+        if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo).setAlpha(1);
       });
       this.salvarProgresso();
       const nomeMat = REGRAS.MATERIAIS[r.material].nome;
@@ -186,6 +210,33 @@ const SVG_CLASSE_SUB = {
 function iconeClasseHtml(id, tamanho = 16) {
   const info = SVG_CLASSE_SUB[id] || SVG_CLASSE_SUB.guardiao;
   return `<span class="ico-classe" style="color:${info.cor};width:${tamanho}px;height:${tamanho}px"><svg viewBox="0 0 24 24" width="${tamanho}" height="${tamanho}" aria-hidden="true">${info.svg}</svg></span>`;
+}
+
+// Ícones SVG detalhados para todos os espólios e materiais (substitui quadrados simples)
+const SVG_MATERIAIS = {
+  ferro:    { c1: '#dce2ea', c2: '#7a8494', s: '<polygon points="4,15 8,7 19,7 21,15 17,19 6,19" fill="currentColor" stroke="#1b2028" stroke-width="1.3"/><polygon points="8,7 19,7 16,12 6,12" fill="#fff" opacity="0.38"/>' },
+  cobre:    { c1: '#e6975e', c2: '#8c4420', s: '<polygon points="4,16 9,6 18,8 21,15 15,20 7,19" fill="currentColor" stroke="#2c160a" stroke-width="1.3"/><polygon points="9,6 18,8 14,13 8,12" fill="#ffd9b3" opacity="0.45"/>' },
+  cristal:  { c1: '#9ce6ff', c2: '#3a86b8', s: '<polygon points="12,2 18,9 15,21 9,21 6,9" fill="currentColor" stroke="#163248" stroke-width="1.2"/><polygon points="12,2 18,9 12,13 9,8" fill="#ffffff" opacity="0.5"/>' },
+  po:       { c1: '#cfc8be', c2: '#6e6860', s: '<path d="M4 18 Q12 6 20 18 Z" fill="currentColor" stroke="#262220" stroke-width="1.2"/><circle cx="9" cy="11" r="1.4" fill="#fff" opacity="0.65"/><circle cx="15" cy="9" r="1.1" fill="#fff" opacity="0.6"/><circle cx="12" cy="7" r="1" fill="#fff" opacity="0.5"/>' },
+  tinta:    { c1: '#8678a8', c2: '#2d263d', s: '<rect x="9" y="3" width="6" height="3" rx="1" fill="#c8a35a"/><path d="M9 6h6l4 5v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-8l4-5z" fill="currentColor" stroke="#14101c" stroke-width="1.2"/><path d="M8 14h8v5H8z" fill="#cbb8f5" opacity="0.35"/>' },
+  nucleo:   { c1: '#c6a4f8', c2: '#5a3b8e', s: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" opacity="0.7"/><polygon points="12,5 17,12 12,19 7,12" fill="currentColor" stroke="#fff" stroke-width="1"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>' },
+  rubro:    { c1: '#ff6e52', c2: '#9a2414', s: '<path d="M12 2c3 4 7 7 7 12a7 7 0 0 1-14 0c0-4 3-7 5-10 0 2 1 3 2 3 0-2 0-4 0-5z" fill="currentColor" stroke="#2a0a06" stroke-width="1.2"/><path d="M12 10c2 2 3 4 3 6a3 3 0 0 1-6 0c0-2 1-4 3-6z" fill="#ffe29a" opacity="0.75"/>' },
+  escama:   { c1: '#f09c46', c2: '#8a3e14', s: '<path d="M12 3l8 6-3 11H7L4 9l8-6z" fill="currentColor" stroke="#2c1406" stroke-width="1.2"/><path d="M12 3v17M6 10l6 4 6-4" stroke="#ffe0a6" stroke-width="1.1" opacity="0.6" fill="none"/>' },
+  carvao:   { c1: '#d8543a', c2: '#3a1a16', s: '<polygon points="6,7 14,4 20,9 18,18 9,20 4,14" fill="#3a2826" stroke="#180e0c" stroke-width="1.3"/><path d="M8 10l4 3-2 4M13 8l3 4-2 3" stroke="#ff7a40" stroke-width="1.8" stroke-linecap="round" fill="none"/>' },
+  ambar:    { c1: '#ffd052', c2: '#b26c14', s: '<path d="M12 3c5 3 7 8 5 14-1 3-4 4-5 4s-4-1-5-4C5 11 7 6 12 3z" fill="currentColor" stroke="#422608" stroke-width="1.2"/><ellipse cx="10" cy="10" rx="2" ry="3.5" fill="#fff8d0" opacity="0.6" transform="rotate(-15 10 10)"/>' },
+  po_luz:   { c1: '#fff0a0', c2: '#c89c32', s: '<polygon points="12,2 14,9 21,12 14,15 12,22 10,15 3,12 10,9" fill="currentColor" stroke="#5a4210" stroke-width="1"/><circle cx="12" cy="12" r="3" fill="#fff"/>' },
+  lasca:    { c1: '#e8d094', c2: '#8c6d36', s: '<polygon points="5,19 10,4 19,8 14,20" fill="currentColor" stroke="#362812" stroke-width="1.2"/><polygon points="10,4 19,8 14,11 9,9" fill="#fff4cf" opacity="0.55"/>' },
+  sal:      { c1: '#d8f4ff', c2: '#6ea8d0', s: '<polygon points="6,10 12,4 18,10 18,17 12,21 6,17" fill="currentColor" stroke="#244864" stroke-width="1.2"/><polygon points="12,4 18,10 12,13 6,10" fill="#ffffff" opacity="0.65"/>' },
+  perola:   { c1: '#f6fcff', c2: '#8cb4d8', s: '<circle cx="12" cy="12" r="8" fill="currentColor" stroke="#3b5e7c" stroke-width="1.2"/><circle cx="9.2" cy="9" r="2.6" fill="#ffffff" opacity="0.85"/><circle cx="15" cy="15" r="1.4" fill="#c0e2ff" opacity="0.6"/>' },
+  quitina:  { c1: '#78a2c8', c2: '#2e4866', s: '<path d="M5 16C5 9 9 4 12 4s7 5 7 12l-7 4-7-4z" fill="currentColor" stroke="#142232" stroke-width="1.2"/><path d="M6 12h12M7 15h10" stroke="#b8dcff" stroke-width="1.2" opacity="0.6"/>' },
+  ametista: { c1: '#cc8aff', c2: '#5c2a8a', s: '<polygon points="8,19 5,11 9,5 12,9 15,3 19,10 16,19" fill="currentColor" stroke="#220e38" stroke-width="1.2"/><polygon points="15,3 19,10 15,12 13,8" fill="#f2d6ff" opacity="0.55"/>' },
+  seda:     { c1: '#a884d4', c2: '#462c68', s: '<path d="M5 17c2-7 6-11 14-12-2 6-5 12-14 12z" fill="currentColor" stroke="#1e1030" stroke-width="1.2"/><path d="M7 15c3-4 6-7 10-8" stroke="#e8d0ff" stroke-width="1.3" fill="none" opacity="0.7"/>' },
+  essencia: { c1: '#e6b8ff', c2: '#7a3eb8', s: '<path d="M12 3c4 4 6 7 6 11a6 6 0 0 1-12 0c0-4 2-7 6-11z" fill="currentColor" stroke="#2c1048" stroke-width="1.2"/><circle cx="12" cy="14" r="3" fill="#ffffff" opacity="0.75"/>' },
+};
+
+function iconeMaterialHtml(matId) {
+  const m = SVG_MATERIAIS[matId] || SVG_MATERIAIS.ferro;
+  return `<span class="ico-mat" style="color:${m.c1};--mc1:${m.c1};--mc2:${m.c2}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${m.s}</svg></span>`;
 }
 
 function corItemHex(obj) {

@@ -2,18 +2,21 @@
 // Presence = quem está no mapa e onde parou. Broadcast = cada passo dado.
 
 function criarRede(sb, userId, personagem) {
+  const ZONA_PADRAO = typeof ZONA_INICIAL !== 'undefined' ? ZONA_INICIAL : 'clareira';
   const jogadores = new Map(); // id → { nome, classe, x, y, zona, nivel, cor, aparencia, vistoEm }
   const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null, dupla: null };
-  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x ?? 42, y: personagem.y ?? 42, zona: personagem.zona || 'clareira', aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
+  let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x ?? 42, y: personagem.y ?? 42, zona: personagem.zona || ZONA_PADRAO, aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
   let timerPresenca = null;
+  let timerReconn = null;
   let ultimoPassoMs = 0;
   let conectado = false;
+  let encerrado = false;
   const party = new Map(); // id → { id, nome, nivel, classe, zona } (até 3 parceiros = Party de 4)
 
   const canal = sb.channel('mundo', {
-    config: { presence: { key: userId }, broadcast: { self: false } },
+    config: { presence: { key: String(userId) }, broadcast: { self: false, ack: false } },
   });
 
   const emitirOnline = () => {
@@ -62,9 +65,27 @@ function criarRede(sb, userId, personagem) {
     emitirOnline();
   });
 
+  canal.on('presence', { event: 'join' }, ({ key, newPresences }) => {
+    const id = String(key || '');
+    if (!id || id === String(userId) || !newPresences || !newPresences.length) return;
+    registrarOutro(id, newPresences[newPresences.length - 1]);
+  });
+
+  canal.on('presence', { event: 'leave' }, ({ key }) => {
+    const id = String(key || '');
+    if (!id || id === String(userId)) return;
+    const d = jogadores.get(id);
+    if (d && Date.now() - (d.vistoEm || 0) > 12000) {
+      jogadores.delete(id);
+      if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
+      ouvintes.saiu?.(id);
+      emitirOnline();
+    }
+  });
+
   canal.on('broadcast', { event: 'presenca' }, ({ payload }) => {
-    if (!payload || payload.id === userId || !payload.dados) return;
-    registrarOutro(payload.id, payload.dados);
+    if (!payload || String(payload.id) === String(userId) || !payload.dados) return;
+    registrarOutro(String(payload.id), payload.dados);
     if (payload.pedir) anunciarPresenca(false);
   });
 
@@ -106,19 +127,43 @@ function criarRede(sb, userId, personagem) {
     }
   });
 
-  canal.subscribe(async (status) => {
-    if (status === 'SUBSCRIBED') {
-      conectado = true;
-      await canal.track(meusDados);
+  const assinarCanal = async () => {
+    if (encerrado) return;
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.access_token && sb.realtime?.setAuth) {
+        sb.realtime.setAuth(data.session.access_token);
+      }
+    } catch (_) {}
+    canal.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        conectado = true;
+        clearTimeout(timerReconn);
+        try { await canal.track(meusDados); } catch (_) {}
+        anunciarPresenca(true);
+        setTimeout(() => anunciarPresenca(true), 1500);
+        setTimeout(() => anunciarPresenca(false), 4000);
+        clearInterval(timerPresenca);
+        timerPresenca = setInterval(() => anunciarPresenca(false), 12000);
+        emitirOnline();
+      } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        conectado = false;
+        clearInterval(timerPresenca);
+        if (!encerrado) {
+          clearTimeout(timerReconn);
+          timerReconn = setTimeout(() => { if (!encerrado && !conectado) assinarCanal(); }, 4000);
+        }
+      }
+    });
+  };
+  assinarCanal();
+  const aoVisibilidade = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible' && conectado) {
+      trackSeguro();
       anunciarPresenca(true);
-      clearInterval(timerPresenca);
-      timerPresenca = setInterval(() => anunciarPresenca(false), 15000);
-      emitirOnline();
-    } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-      conectado = false;
-      clearInterval(timerPresenca);
     }
-  });
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', aoVisibilidade);
 
   return {
     sb,
@@ -231,9 +276,16 @@ function criarRede(sb, userId, personagem) {
         canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'dungeon', de: userId, para: id, nome: meusDados.nome, zona, sementeDungeon, faixaTier } });
       }
     },
+    anunciarAgora() {
+      trackSeguro();
+      anunciarPresenca(true);
+    },
     async sair() {
+      encerrado = true;
       clearTimeout(timerSalvar);
+      clearTimeout(timerReconn);
       clearInterval(timerPresenca);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', aoVisibilidade);
       if (party.size) this.sairDupla();
       await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona }).eq('id', personagem.id);
       await canal.untrack();

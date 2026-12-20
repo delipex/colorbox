@@ -189,7 +189,7 @@ const VISUAL = (() => {
     if (Object.keys(equip).length) ap.equip = equip;
     if (equip.arma) ap.arma = equip.arma;
     if (typeof REGRAS !== 'undefined' && p.classe) {
-      const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1);
+      const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
       if (subs.length) ap.subclasse = subs[subs.length - 1].id;
     }
     if (rarTopo === 'lendario' || rarTopo === 'mitico') ap.raridadeTopo = rarTopo;

@@ -154,7 +154,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       if (!p) return `<button type="button" class="vaga vazia" data-criar="${v}"><span class="mais">+</span><strong>Criar personagem</strong><small>vaga ${v}</small></button>`;
       const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
       const a = REGRAS.atributos(p);
-      const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1);
+      const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
       return `<button type="button" class="vaga" data-jogar="${p.id}">
         <img src="${p.aparencia ? VISUAL.imagemURL(p.classe, a.primaria || 'neutro', p.aparencia, Math.PI / 4) : retrato(p.classe, a.primaria || 'neutro', 'SE')}" alt="">
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
