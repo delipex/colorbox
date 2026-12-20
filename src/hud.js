@@ -32,13 +32,28 @@ const HUD = (() => {
     game.events.on('hud:onlineLista', (lista) => {
       const box = $('hud-online-lista');
       if (!box) return;
+      const c = cena();
+      const dup = c?.rede?.duplaAtual?.();
+      const cabDupla = dup ? `<div class="on-dupla"><span>🤝 Dupla: <b>${escapar(dup.nome)}</b></span><button type="button" data-sair-dupla>Sair</button></div>` : '';
       const itens = (lista || []).map((o) => {
         const nomeZ = (ZONAS[o.zona] && ZONAS[o.zona].nome) || o.zona || '';
         const corG = COR_MATIZ[o.cor] || COR_MATIZ.neutro;
-        return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small></div>`;
+        const btnDup = (!o.eu && (!dup || dup.id !== o.id))
+          ? `<button type="button" class="btn-dupla" data-conv-dupla="${escapar(o.id)}" title="Convidar para Dupla de Dungeon">🤝</button>`
+          : '';
+        return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnDup}</div>`;
       }).join('');
-      box.innerHTML = itens || '<small class="on-vazio">Apenas você online.</small>';
+      box.innerHTML = cabDupla + (itens || '<small class="on-vazio">Apenas você online.</small>');
+      box.querySelector('[data-sair-dupla]')?.addEventListener('click', (ev) => { ev.stopPropagation(); c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
+      box.querySelectorAll('[data-conv-dupla]').forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          c?.rede?.convidarDupla?.(b.dataset.convDupla);
+          aviso('Convite de Dupla enviado!', 2200);
+        };
+      });
     });
+    game.events.on('hud:dupla', () => cena()?.atualizarOnline?.());
     const toggleOnline = (ev) => {
       ev.stopPropagation();
       const box = $('hud-online-lista');
@@ -114,6 +129,7 @@ const HUD = (() => {
     $('hud-form-chat').onsubmit = (ev) => { ev.preventDefault(); enviarChat(); };
     clearInterval(timerMini);
     timerMini = setInterval(desenharMinimapa, 400);
+    setTimeout(() => cena()?.atualizarOnline?.(), 150);
     aviso('Toque no chão para andar. Toque num Desbotado para lutar.');
   }
 

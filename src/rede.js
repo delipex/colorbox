@@ -2,13 +2,15 @@
 // Presence = quem está no mapa e onde parou. Broadcast = cada passo dado.
 
 function criarRede(sb, userId, personagem) {
-  const jogadores = new Map(); // id → { nome, classe, x, y, zona, nivel, cor, aparencia }
-  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null };
+  const jogadores = new Map(); // id → { nome, classe, x, y, zona, nivel, cor, aparencia, vistoEm }
+  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null, dupla: null };
   let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x ?? 42, y: personagem.y ?? 42, zona: personagem.zona || 'clareira', aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
+  let timerPresenca = null;
   let ultimoPassoMs = 0;
   let conectado = false;
+  let dupla = null; // { id, nome, zona, sementeDungeon }
 
   const canal = sb.channel('mundo', {
     config: { presence: { key: userId }, broadcast: { self: false } },
@@ -19,9 +21,26 @@ function criarRede(sb, userId, personagem) {
     for (const [id, d] of jogadores) lista.push({ id, ...d, eu: false });
     ouvintes.online?.(lista);
   };
+  const registrarOutro = (id, dados) => {
+    if (!id || id === userId || !dados) return;
+    const novo = { ...dados, vistoEm: Date.now() };
+    if (!jogadores.has(id)) {
+      jogadores.set(id, novo);
+      ouvintes.entrou?.(id, novo);
+    } else {
+      jogadores.set(id, novo);
+      ouvintes.atualizou?.(id, novo);
+    }
+    emitirOnline();
+  };
+  const anunciarPresenca = (pedirResposta = false) => {
+    if (!conectado) return;
+    try { canal.send({ type: 'broadcast', event: 'presenca', payload: { id: userId, dados: meusDados, pedir: !!pedirResposta } }); } catch (_) {}
+  };
   const trackSeguro = () => {
     if (!conectado) return;
     try { canal.track(meusDados); } catch (_) { /* reconecta no próximo sync */ }
+    anunciarPresenca(false);
   };
 
   canal.on('presence', { event: 'sync' }, () => {
@@ -30,22 +49,34 @@ function criarRede(sb, userId, personagem) {
     for (const [id, lista] of Object.entries(estado)) {
       if (id === userId || !lista.length) continue;
       online.add(id);
-      const dados = lista[lista.length - 1];
-      if (!jogadores.has(id)) {
-        jogadores.set(id, dados);
-        ouvintes.entrou?.(id, dados);
-      } else {
-        jogadores.set(id, dados);
-        ouvintes.atualizou?.(id, dados);
-      }
+      registrarOutro(id, lista[lista.length - 1]);
     }
-    for (const id of [...jogadores.keys()]) {
-      if (!online.has(id)) {
+    const agora = Date.now();
+    for (const [id, d] of [...jogadores.entries()]) {
+      if (!online.has(id) && (!d.vistoEm || agora - d.vistoEm > 35000)) {
         jogadores.delete(id);
+        if (dupla && dupla.id === id) { dupla = null; ouvintes.dupla?.({ tipo: 'saiu' }); }
         ouvintes.saiu?.(id);
       }
     }
     emitirOnline();
+  });
+
+  canal.on('broadcast', { event: 'presenca' }, ({ payload }) => {
+    if (!payload || payload.id === userId || !payload.dados) return;
+    registrarOutro(payload.id, payload.dados);
+    if (payload.pedir) anunciarPresenca(false);
+  });
+
+  canal.on('broadcast', { event: 'dupla' }, ({ payload }) => {
+    if (!payload || payload.de === userId) return;
+    if (payload.para && payload.para !== userId) return;
+    if (payload.tipo === 'aceite') dupla = { id: payload.de, nome: payload.nome || 'Parceiro', zona: payload.zona || 'clareira', sementeDungeon: payload.sementeDungeon || 0 };
+    else if (payload.tipo === 'sair') { if (dupla && dupla.id === payload.de) dupla = null; }
+    else if (payload.tipo === 'dungeon' && dupla && dupla.id === payload.de) {
+      dupla = { ...dupla, zona: payload.zona, sementeDungeon: payload.sementeDungeon };
+    }
+    ouvintes.dupla?.(payload);
   });
 
   canal.on('broadcast', { event: 'passo' }, ({ payload }) => {
@@ -73,9 +104,13 @@ function criarRede(sb, userId, personagem) {
     if (status === 'SUBSCRIBED') {
       conectado = true;
       await canal.track(meusDados);
+      anunciarPresenca(true);
+      clearInterval(timerPresenca);
+      timerPresenca = setInterval(() => anunciarPresenca(false), 15000);
       emitirOnline();
     } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
       conectado = false;
+      clearInterval(timerPresenca);
     }
   });
 
@@ -147,8 +182,32 @@ function criarRede(sb, userId, personagem) {
       meusDados = { ...meusDados, cor };
       trackSeguro();
     },
+    duplaAtual() { return dupla; },
+    convidarDupla(paraId) {
+      if (!paraId || paraId === userId) return;
+      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'convite', de: userId, para: paraId, nome: meusDados.nome, nivel: meusDados.nivel, zona: meusDados.zona } });
+    },
+    aceitarDupla(deId, nome) {
+      dupla = { id: deId, nome: nome || 'Parceiro', zona: meusDados.zona, sementeDungeon: 0 };
+      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'aceite', de: userId, para: deId, nome: meusDados.nome, zona: meusDados.zona } });
+      ouvintes.dupla?.({ tipo: 'atualizou', dupla });
+    },
+    sairDupla() {
+      if (!dupla) return;
+      const para = dupla.id;
+      dupla = null;
+      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: userId, para, nome: meusDados.nome } });
+      ouvintes.dupla?.({ tipo: 'atualizou', dupla: null });
+    },
+    enviarDuplaDungeon(zona, sementeDungeon) {
+      if (!dupla) return;
+      dupla = { ...dupla, zona, sementeDungeon };
+      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'dungeon', de: userId, para: dupla.id, nome: meusDados.nome, zona, sementeDungeon } });
+    },
     async sair() {
       clearTimeout(timerSalvar);
+      clearInterval(timerPresenca);
+      if (dupla) this.sairDupla();
       await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona }).eq('id', personagem.id);
       await canal.untrack();
       await sb.removeChannel(canal);

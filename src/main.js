@@ -141,7 +141,11 @@ class CenaMundo extends Phaser.Scene {
     this.personagem = REGRAS.normalizar(this.registry.get('personagem'));
     this.rede = this.registry.get('rede');
     this.zona = ZONAS[this.personagem.zona] ? this.personagem.zona : ZONA_INICIAL;
-    const zona = gerarZona(this.zona);
+    const ehDung = !!ZONAS[this.zona]?.dungeon;
+    this.sementeDungeon = ehDung ? (this.registry.get('sementeDungeon') || ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1) : 0;
+    if (ehDung) this.registry.set('sementeDungeon', this.sementeDungeon);
+    else this.registry.set('sementeDungeon', 0);
+    const zona = gerarZona(this.zona, this.sementeDungeon);
     this.mapa = zona.mapa;
     this.portais = zona.portais;
     this.inicioZona = zona.inicio;
@@ -531,9 +535,18 @@ class CenaMundo extends Phaser.Scene {
     this.teclas?.clear();
     if (this.jogador) { this.tweens.killTweensOf(this.jogador); VISUAL.parar(this.jogador); }
     this.marcasCaminho?.clear(true, true);
-    const p = { ...this.personagem, zona: portal.para, x: portal.chega.x, y: portal.chega.y };
+    let chegada = portal.chega;
+    if (ZONAS[portal.para]?.dungeon) {
+      const seed = portal.sementeDungeon || (((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1);
+      this.registry.set('sementeDungeon', seed);
+      chegada = gerarZona(portal.para, seed).inicio;
+      if (!portal.sementeDungeon) this.rede?.enviarDuplaDungeon?.(portal.para, seed);
+    } else {
+      this.registry.set('sementeDungeon', 0);
+    }
+    const p = { ...this.personagem, zona: portal.para, x: chegada.x, y: chegada.y };
     this.registry.set('personagem', p);
-    this.rede?.mudarZona(portal.para, portal.chega.x, portal.chega.y);
+    this.rede?.mudarZona(portal.para, chegada.x, chegada.y);
     this.cameras.main.fadeOut(260, 10, 8, 12);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart());
   }
@@ -560,8 +573,8 @@ class CenaMundo extends Phaser.Scene {
   // Por enquanto cada jogador vê os próprios monstros. Na versão com servidor eles serão compartilhados.
 
   criarMonstros() {
-    // A lista vem de mapa.js: o servidor conhece o mesmo número de cada monstro
-    this.monstros = listaMonstros(this.mapa, this.zona).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
+    // A lista vem de mapa.js: nas dungeons usa a mesma semente aleatorizada da run
+    this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
     // Passeiam devagar perto de casa
     this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
   }
@@ -733,18 +746,19 @@ class CenaMundo extends Phaser.Scene {
       VISUAL.parar(this.jogador);
     }
     this.marcasCaminho.clear(true, true);
-    // Aggro automático de até 3 monstros próximos (distância <= 5 hexes) para lutas em grupo!
+    // Aggro real e transparente: só entra no grupo quem está colado ao alvo (<= 3 casas) OU já agrou você na dungeon (alertado <= 5 casas), máx. 3
     const ehChefeAlvo = !!(REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe);
     const extras = (this.monstros || [])
-      .filter((o) => o !== m && o.vivo && hexDist(o.pos, m.pos) <= 5 && (ehChefeAlvo || !(REGRAS.MONSTROS[o.tipo] && REGRAS.MONSTROS[o.tipo].chefe)))
+      .filter((o) => o !== m && o.vivo && (hexDist(o.pos, m.pos) <= 3 || (o.alertado && hexDist(o.pos, this.pos) <= 5)) && (ehChefeAlvo || !(REGRAS.MONSTROS[o.tipo] && REGRAS.MONSTROS[o.tipo].chefe)))
       .sort((a, b) => hexDist(a.pos, m.pos) - hexDist(b.pos, m.pos))
       .slice(0, 2);
     const grupo = [m, ...extras];
-    this.mostrarAviso(grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...', 2500);
+    const emDupla = !!(this.rede?.duplaAtual?.() && ZONAS[this.zona]?.dungeon);
+    this.mostrarAviso((emDupla ? '🤝 Dungeon em Dupla · ' : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
     const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     let r;
     try {
-      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona });
+      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona, sementeDungeon: this.sementeDungeon || 0, emDupla });
     } finally {
       this.iniciandoCombate = false;
     }
@@ -772,6 +786,7 @@ class CenaMundo extends Phaser.Scene {
       personagem: this.personagem,
       tipo: m.tipo,
       tipos: r.resposta.tipos || grupo.map((x) => x.tipo),
+      emDupla: !!r.resposta.emDupla,
       aoTerminar: (resultado) => this.terminarCombate(grupo, resultado),
     });
   }
@@ -917,6 +932,24 @@ class CenaMundo extends Phaser.Scene {
     this.rede.on('online', (lista) => {
       this.game.events.emit('hud:online', lista.length);
       this.game.events.emit('hud:onlineLista', lista);
+    });
+    this.rede.on('dupla', (ev) => {
+      if (ev.tipo === 'convite') {
+        if (confirm(`${ev.nome} (Nv ${ev.nivel || 1}) convidou você para formar uma Dupla de Dungeon! Aceitar?`)) {
+          this.rede.aceitarDupla(ev.de, ev.nome);
+          this.mostrarAviso(`🤝 Você agora está em Dupla com ${ev.nome}! Dungeons em dupla têm monstros mais fortes (+25% XP e +15% sorte de drop).`, 4200);
+        }
+      } else if (ev.tipo === 'aceite') {
+        this.mostrarAviso(`🤝 ${ev.nome} aceitou sua Dupla! Entrem juntos numa dungeon.`, 3500);
+      } else if (ev.tipo === 'sair') {
+        this.mostrarAviso('Sua Dupla foi encerrada.', 2400);
+      } else if (ev.tipo === 'dungeon' && ev.zona && ZONAS[ev.zona]?.dungeon && !this.emCombate) {
+        const nomeD = ZONAS[ev.zona].nome;
+        if (confirm(`🤝 ${ev.nome} entrou na dungeon ${nomeD} (layout aleatorizado). Ir junto para a mesma dungeon?`)) {
+          this.atravessar({ para: ev.zona, sementeDungeon: ev.sementeDungeon });
+        }
+      }
+      this.game.events.emit('hud:dupla', this.rede.duplaAtual());
     });
     this.rede.on('atualizou', (id, d) => {
       if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(id); return; }

@@ -131,15 +131,13 @@ const HISTORIA = (() => {
         corpo = `
           <div class="historia-texto">
             <h4>📋 Notas de Atualização · PRIZMAX</h4>
-            <div class="card-cidade" style="--c:#62b2ff">
-              <div class="cid-topo"><b>Atualização v23 · Balanceamento, Drops &amp; Qualidade de Vida</b></div>
-              <p>• <b>Drops no chão:</b> materiais e Relíquias agora caem fisicamente no mapa com brilho e feixe de raridade ao vencer a luta.</p>
-              <p>• <b>Alcance no Hover &amp; Mobile:</b> passe o mouse sobre qualquer monstro (ou card de grupo) para ver o alcance de ataque sem clicar; no mobile use o botão <b>Alcance dele (R)</b> para evitar missclicks.</p>
-              <p>• <b>Vender e Desmontar itens:</b> venda equipamentos livres na Mercadora Ilsa ou desmonte nas Oficinas (Ferreiro/Escultor/Artesã) para recuperar 50% dos materiais.</p>
-              <p>• <b>Distribuição de pontos em lote:</b> botões <b>+1</b>, <b>+5</b> e <b>Máx</b> na aba Pontos (P), além dos bônus de equipamentos entre parênteses.</p>
-              <p>• <b>Identidade dos equipamentos:</b> Pesada (Tanque: Vida e Defesa), Couro (Ágil: Crítico e Dano) e Tecido (Arcano: Matiz, Poder e Energia).</p>
-              <p>• <b>Balanceamento do Arqueiro &amp; Turnos:</b> turnos mais ágeis (20s), limite de <b>2 armadilhas/minas ativas</b> (duração 4t, recarga 2t), recarga de 1t em Recuar/Tiro de Impacto e <b>Proteção de Nível</b> em monstros 6+ níveis acima (imunes a enraizar/congelar com 8+ níveis acima).</p>
-              <p>• <b>Combate na tela 1v3 &amp; Teleporte:</b> enfrente até 3 monstros juntos (bônus +20%/+40% XP), barra de Escudo dedicada, barra de XP azul, botas animadas e Pedra de Teleporte entre cidades (tecla T).</p>
+            <div class="card-cidade" style="--c:#ff5ea8">
+              <div class="cid-topo"><b>Atualização v25 · Dungeons Aleatórias, Modo Dupla &amp; Drops Míticos</b></div>
+              <p>• <b>Dungeons sempre aleatorizadas + Modo Dupla (2 jogadores):</b> cada entrada sorteia layout, espelhamento, pilares e posições; jogue em <b>Dupla (🤝 na lista online)</b> para enfrentar dungeons mais difíceis (+45% vida / +20% dano) com <b>+25% XP</b> e <b>+15% sorte de drop</b>.</p>
+              <p>• <b>Drops limitados por nível + Raridade Mítico:</b> monstros só dropam relíquias de nível igual ou inferior ao deles; taxas de Lendários (1%–3,2%) e <b>Míticos</b> (1,4%–1,5% no Chefe Final Nv 50) ficaram bem mais raras.</p>
+              <p>• <b>Turnos de 60s &amp; Aggro claro:</b> só entram no grupo monstros colados (≤ 3 casas) ou que já agraram você na dungeon (máx. 3).</p>
+              <p>• <b>Pontos de equipamentos na aba Pontos (P):</b> bônus de Matiz de itens (ex.: +6 Anil) agora contam e aparecem sempre entre parênteses, mesmo sem pontos base.</p>
+              <p>• <b>Presença online corrigida &amp; Subclasses (Nv 20/40):</b> heartbeat em tempo real para ver amigos online + 16 habilidades exclusivas de Subclasse.</p>
             </div>
             <h4>★ Drop Rate · Relíquias Exclusivas</h4>
             <div class="tabela-drops">${dropRelLinhas}</div>

@@ -353,15 +353,23 @@ const LAYOUTS_DUNGEON = {
   },
 };
 
-function gerarDungeon(cfg) {
-  const rnd = mulberry32(cfg.semente);
+function gerarDungeon(cfg, sementeRun = 0) {
+  const seedBase = ((cfg.semente ^ (Math.imul(Number(sementeRun) || 0, 2654435761))) >>> 0) || cfg.semente;
+  const rnd = mulberry32(seedBase);
   const mapa = Array.from({ length: MAP_SIZE }, () => Array(MAP_SIZE).fill(T.PEDRA));
-  const lay = LAYOUTS_DUNGEON[cfg.layout] || LAYOUTS_DUNGEON.cripta;
-  const salas = lay.salas;
+  const nomesLay = Object.keys(LAYOUTS_DUNGEON);
+  const layBase = sementeRun
+    ? LAYOUTS_DUNGEON[nomesLay[Math.floor(rnd() * nomesLay.length)]]
+    : (LAYOUTS_DUNGEON[cfg.layout] || LAYOUTS_DUNGEON.cripta);
+  const espelharX = sementeRun ? rnd() < 0.5 : false;
+  const salas = layBase.salas.map((s) => espelharX
+    ? { ...s, x: Math.max(2, Math.min(MAP_SIZE - s.w - 2, MAP_SIZE - s.x - s.w)) }
+    : { ...s });
+  const lay = { salas, ligacoes: layBase.ligacoes };
   for (const s of salas) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) mapa[y][x] = T.CHAO;
   const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
   for (const [a, b] of lay.ligacoes) abrirCaminho(mapa, meio(salas[a]), meio(salas[b]));
-  // pilares simétricos nos cantos internos das salas de combate/chefe + poças temáticas nas bordas
+  // pilares e poças aleatorizados por semente da run
   for (const s of salas.slice(1)) {
     const m = meio(s);
     const cantos = [
@@ -369,11 +377,11 @@ function gerarDungeon(cfg) {
       [s.x + 2, s.y + s.h - 3], [s.x + s.w - 3, s.y + s.h - 3],
     ];
     for (const [px, py] of cantos) {
-      if (Math.abs(px - m.x) > 2 && Math.abs(py - m.y) > 2) mapa[py][px] = T.PEDRA;
+      if (Math.abs(px - m.x) > 2 && Math.abs(py - m.y) > 2 && (!sementeRun || rnd() < 0.75)) mapa[py][px] = T.PEDRA;
     }
-    if (s.tipo === 'salao' || s.tipo === 'chefe') {
+    if (s.tipo === 'salao' || s.tipo === 'chefe' || (sementeRun && rnd() < 0.35)) {
       const pocas = [[s.x + 1, s.y + 1], [s.x + s.w - 2, s.y + 1], [s.x + 1, s.y + s.h - 2], [s.x + s.w - 2, s.y + s.h - 2]];
-      for (const [px, py] of pocas) mapa[py][px] = T.AGUA;
+      for (const [px, py] of pocas) if (!sementeRun || rnd() < 0.8) mapa[py][px] = T.AGUA;
     }
   }
   // veios preciosos concentrados na câmara de tesouro (sala 3) e nas paredes das salas do meio
@@ -397,13 +405,13 @@ function gerarDungeon(cfg) {
 function gerarCripta(cfg) { return gerarDungeon(cfg); }
 
 // Gera a região: mapa, portais (saídas) e o ponto de chegada padrão
-function gerarZona(id) {
+function gerarZona(id, sementeRun = 0) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
   const m = Math.floor(MAP_SIZE / 2);
   const portais = [];
   let mapa, inicio = { x: m, y: m }, salas = null;
   if (cfg.dungeon) {
-    const d = gerarDungeon(cfg);
+    const d = gerarDungeon(cfg, sementeRun);
     mapa = d.mapa; salas = d.salas;
     const e = d.salas[0];
     inicio = { x: e.x + Math.floor(e.w / 2), y: e.y + Math.floor(e.h / 2) };
@@ -466,12 +474,13 @@ function casasAlcancaveis(mapa, inicio) {
 }
 
 // Monstros da região: posição e tipo. Nas dungeons, por sala, com o chefe na última.
-function listaMonstros(mapa, id = ZONA_INICIAL) {
+function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
-  const rnd = mulberry32(cfg.monstros.semente);
+  const seedM = ((cfg.monstros.semente ^ (Math.imul(Number(sementeRun) || 0, 2246822519))) >>> 0) || cfg.monstros.semente;
+  const rnd = mulberry32(seedM);
   const lista = [];
   if (cfg.dungeon) {
-    const salas = gerarDungeon(cfg).salas;
+    const salas = gerarDungeon(cfg, sementeRun).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
     const alc = casasAlcancaveis(mapa, meio(salas[0]));
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];

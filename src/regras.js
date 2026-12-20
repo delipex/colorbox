@@ -4,7 +4,7 @@
 
 const REGRAS = (() => {
   const ARENA = 11;           // arena de 11 x 11 casas
-  const TEMPO_TURNO = 20;     // segundos (turnos mais ágeis)
+  const TEMPO_TURNO = 60;     // segundos por turno
   const MAX_ARMADILHAS = 2;   // limite de armadilhas/minas ativas por lado na arena
   const NIVEL_MAX = 50;
   const PONTOS_POR_NIVEL = 3;
@@ -671,9 +671,9 @@ const REGRAS = (() => {
     const eq = bonusEquipamento(p);
     const m = { ...p.matizes };
     const matizEq = {};
-    // Pingente/amuleto: pontos extras só valem numa cor que você já usa
+    // Pontos de matiz vindos de equipamentos (anéis, amuletos, vestes, cajados) valem sempre e aparecem entre parênteses na aba Pontos
     for (const [mz, v] of Object.entries(eq.matiz)) {
-      if (m[mz] > 0 && v > 0) { m[mz] += v; matizEq[mz] = v; }
+      if (v > 0 && MATIZES.includes(mz)) { m[mz] = (m[mz] || 0) + v; matizEq[mz] = v; }
     }
     const usadas = matizesUsadas({ matizes: m });
     const [prim, sec] = usadas;
@@ -852,7 +852,7 @@ const REGRAS = (() => {
     });
   }
   const NIVEL_REQ_TIER = { 1: 1, 2: 3, 3: 5, 4: 8, 5: 12, 6: 16, 7: 22 };
-  const NIVEL_REQ_RARIDADE = { raro: 10, epico: 18, lendario: 30 };
+  const NIVEL_REQ_RARIDADE = { raro: 10, epico: 18, lendario: 30, mitico: 45 };
   function nivelRequeridoEquip(obj) {
     if (!obj) return 1;
     if (typeof obj.nivelReq === 'number') return Math.max(1, obj.nivelReq);
@@ -888,70 +888,73 @@ const REGRAS = (() => {
   }
   function podeEquipar(p, item) { return !motivoBloqueioEquip(p, item); }
 
-  // ---------- Relíquias exclusivas de drop (NÃO craftáveis — só caem com baixa chance em mapas fortes e chefes) ----------
+  // ---------- Relíquias exclusivas de drop (NÃO craftáveis — só caem em monstros de nível compatível ou superior) ----------
   const RARIDADES = {
     raro:     { nome: 'Raro',     cor: '#62b2ff' },
     epico:    { nome: 'Épico',    cor: '#c882ff' },
     lendario: { nome: 'Lendário', cor: '#ffd166' },
+    mitico:   { nome: 'Mítico',   cor: '#ff5ea8' },
   };
   const RELIQUIAS = {
-    presa_lobo:      { nome: 'Anel Presa Cinza',       slot: 'anel',       tipoEquip: 'livre',       raridade: 'raro',     oficina: 'escultor', base: 'cobre',    cor: 'neutro',  atributos: { critico: [0.05, 0.08], dano: [0.04, 0.07] }, origem: 'Cripta Desbotada · Lobo/Guardião' },
-    veu_arauto:      { nome: 'Véu do Arauto',          slot: 'capa',       tipoEquip: 'livre',       raridade: 'epico',    oficina: 'alfaiate', base: 'seda',     visual: { id: 'capaRasgada', cor: 'violeta' }, atributos: { vida: [26, 36], dano: [0.07, 0.11], critico: [0.03, 0.05] }, origem: 'Chefe Arauto Desbotado' },
-    coracao_magma:   { nome: 'Coração de Magma',       slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'epico',    oficina: 'escultor', base: 'rubro',    cor: 'rubro',   atributos: { matiz: [5, 8], dano: [0.07, 0.11], vida: [18, 26] }, origem: 'Fornalha Profunda · Golem/Senhor' },
-    coroa_mare:      { nome: 'Coroa da Maré Eterna',   slot: 'elmo',       tipoEquip: 'pesada',      raridade: 'epico',    oficina: 'ferreiro', base: 'sal',      visual: { id: 'elmoColosso', cor: 'anil' }, atributos: { vida: [30, 42], reducao: [0.05, 0.08], energia: [1, 1] }, origem: 'Santuário Submerso · Serpente/Senhora' },
-    botas_zenite:    { nome: 'Botas do Vento Solar',   slot: 'botas',      tipoEquip: 'couro',       raridade: 'raro',     oficina: 'alfaiate', base: 'ambar',    visual: { id: 'botasCouro', cor: 'aureo' }, atributos: { vida: [22, 32], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte' },
-    aljava_zenite:   { nome: 'Aljava do Zênite',       slot: 'secundaria', tipoEquip: 'aljava',      raridade: 'epico',    oficina: 'alfaiate', base: 'ambar',    visual: { id: 'aljava', cor: 'aureo' }, atributos: { dano: [0.09, 0.14], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte' },
-    egide_zenite:    { nome: 'Égide do Zênite',        slot: 'secundaria', tipoEquip: 'escudo',      raridade: 'epico',    oficina: 'ferreiro', base: 'ambar',    visual: { id: 'escudoTorre', cor: 'aureo' }, atributos: { vida: [38, 52], reducao: [0.06, 0.09], dano: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Cavaleiro/Arconte' },
-    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'epico',    oficina: 'alfaiate', base: 'ametista', visual: { id: 'mantoMago', cor: 'violeta' }, atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde' },
-    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'epico',    oficina: 'alfaiate', base: 'ametista', visual: { id: 'botasCouro', cor: 'violeta' }, atributos: { vida: [28, 40], matiz: [4, 7], energia: [1, 1] }, origem: 'Fenda de Vespéria · Hidra/Lorde' },
-    orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', tipoEquip: 'orbe',        raridade: 'epico',    oficina: 'escultor', base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde' },
-    botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      tipoEquip: 'pesada',      raridade: 'epico',    oficina: 'ferreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'anil' }, atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã' },
-    anel_prisma:     { nome: 'Anel do Prisma Partido', slot: 'anel',       tipoEquip: 'livre',       raridade: 'lendario', oficina: 'escultor', base: 'cristal',  cor: 'aureo',   atributos: { dano: [0.10, 0.14], critico: [0.06, 0.09], energia: [1, 1] }, origem: 'Serra do Prisma · Quimera/Titã' },
-    armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   tipoEquip: 'pesada',      raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'aureo' }, atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
-    gibao_prisma:    { nome: 'Gibão do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'couro',       raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'gibao', cor: 'aureo' }, atributos: { vida: [52, 68], dano: [0.12, 0.16], critico: [0.06, 0.09] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
-    manto_prisma:    { nome: 'Manto do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'mantoMago', cor: 'aureo' }, atributos: { vida: [48, 64], dano: [0.12, 0.16], matiz: [7, 10] }, origem: 'Serra do Prisma · Titã/Inquisidor' },
-    elmo_inquisidor: { nome: 'Coroa do Inquisidor',    slot: 'elmo',       tipoEquip: 'tecido',      raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'coroaAlada', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.06, 0.09] }, origem: 'Coração do Cinzento · Inquisidor' },
-    capuz_inquisidor:{ nome: 'Capuz do Inquisidor',    slot: 'elmo',       tipoEquip: 'couro',       raridade: 'lendario', oficina: 'alfaiate', base: 'cristal',  visual: { id: 'capuz', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.07, 0.10] }, origem: 'Coração do Cinzento · Inquisidor' },
-    reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'lendario', oficina: 'escultor', base: 'cristal',  cor: 'violeta', atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
-    cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       tipoEquip: 'arma_pesada', raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'montante', cor: 'aureo' }, atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
-    adagas_prisma:   { nome: 'Adagas do Prisma Eterno',slot: 'arma',       tipoEquip: 'adagas',      raridade: 'lendario', oficina: 'ferreiro', base: 'cristal',  visual: { id: 'adagas', cor: 'violeta' }, atributos: { dano: [0.26, 0.34], critico: [0.09, 0.12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
-    arco_prisma:     { nome: 'Arco do Prisma Eterno',  slot: 'arma',       tipoEquip: 'arco',        raridade: 'lendario', oficina: 'escultor', base: 'cristal',  visual: { id: 'arco', cor: 'aureo' }, atributos: { dano: [0.27, 0.35], critico: [0.08, 0.11], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
-    cajado_prisma:   { nome: 'Cajado do Prisma Eterno',slot: 'arma',       tipoEquip: 'cajado',      raridade: 'lendario', oficina: 'escultor', base: 'cristal',  visual: { id: 'cajado', cor: 'anil' }, atributos: { dano: [0.26, 0.34], matiz: [8, 12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador' },
+    presa_lobo:      { nome: 'Anel Presa Cinza',       slot: 'anel',       tipoEquip: 'livre',       raridade: 'raro',     nivelReq: 10, oficina: 'escultor', base: 'cobre',    cor: 'neutro',  atributos: { critico: [0.05, 0.08], dano: [0.04, 0.07] }, origem: 'Cripta Desbotada · Guardião (Nv 10+)' },
+    coracao_magma:   { nome: 'Coração de Magma',       slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'epico',    nivelReq: 11, oficina: 'escultor', base: 'rubro',    cor: 'rubro',   atributos: { matiz: [5, 8], dano: [0.07, 0.11], vida: [18, 26] }, origem: 'Fornalha Profunda · Senhor (Nv 11+)' },
+    veu_arauto:      { nome: 'Véu do Arauto',          slot: 'capa',       tipoEquip: 'livre',       raridade: 'epico',    nivelReq: 13, oficina: 'alfaiate', base: 'seda',     visual: { id: 'capaRasgada', cor: 'violeta' }, atributos: { vida: [26, 36], dano: [0.07, 0.11], critico: [0.03, 0.05] }, origem: 'Chefe Arauto Desbotado (Nv 13+)' },
+    coroa_mare:      { nome: 'Coroa da Maré Eterna',   slot: 'elmo',       tipoEquip: 'pesada',      raridade: 'epico',    nivelReq: 15, oficina: 'ferreiro', base: 'sal',      visual: { id: 'elmoColosso', cor: 'anil' }, atributos: { vida: [30, 42], reducao: [0.05, 0.08], energia: [1, 1] }, origem: 'Santuário Submerso · Senhora (Nv 15+)' },
+    egide_zenite:    { nome: 'Égide do Zênite',        slot: 'secundaria', tipoEquip: 'escudo',      raridade: 'epico',    nivelReq: 17, oficina: 'ferreiro', base: 'ambar',    visual: { id: 'escudoTorre', cor: 'aureo' }, atributos: { vida: [38, 52], reducao: [0.06, 0.09], dano: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Cavaleiro/Arconte (Nv 17+)' },
+    botas_zenite:    { nome: 'Botas do Vento Solar',   slot: 'botas',      tipoEquip: 'couro',       raridade: 'raro',     nivelReq: 19, oficina: 'alfaiate', base: 'ambar',    visual: { id: 'botasCouro', cor: 'aureo' }, atributos: { vida: [22, 32], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
+    aljava_zenite:   { nome: 'Aljava do Zênite',       slot: 'secundaria', tipoEquip: 'aljava',      raridade: 'epico',    nivelReq: 19, oficina: 'alfaiate', base: 'ambar',    visual: { id: 'aljava', cor: 'aureo' }, atributos: { dano: [0.09, 0.14], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
+    orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', tipoEquip: 'orbe',        raridade: 'epico',    nivelReq: 22, oficina: 'escultor', base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde (Nv 22+)' },
+    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate', base: 'ametista', visual: { id: 'mantoMago', cor: 'violeta' }, atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
+    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate', base: 'ametista', visual: { id: 'botasTecido', cor: 'violeta' }, atributos: { vida: [28, 40], matiz: [4, 7], energia: [1, 1] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
+    botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      tipoEquip: 'pesada',      raridade: 'epico',    nivelReq: 30, oficina: 'ferreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'anil' }, atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã (Nv 30+)' },
+    armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   tipoEquip: 'pesada',      raridade: 'lendario', nivelReq: 34, oficina: 'ferreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'aureo' }, atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
+    gibao_prisma:    { nome: 'Gibão do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate', base: 'cristal',  visual: { id: 'gibao', cor: 'aureo' }, atributos: { vida: [52, 68], dano: [0.12, 0.16], critico: [0.06, 0.09] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
+    manto_prisma:    { nome: 'Manto do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate', base: 'cristal',  visual: { id: 'mantoMago', cor: 'aureo' }, atributos: { vida: [48, 64], dano: [0.12, 0.16], matiz: [7, 10] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
+    anel_prisma:     { nome: 'Anel do Prisma Partido', slot: 'anel',       tipoEquip: 'livre',       raridade: 'lendario', nivelReq: 37, oficina: 'escultor', base: 'cristal',  cor: 'aureo',   atributos: { dano: [0.10, 0.14], critico: [0.06, 0.09], energia: [1, 1] }, origem: 'Serra do Prisma · Quimera/Caçador (Nv 37+)' },
+    elmo_inquisidor: { nome: 'Coroa do Inquisidor',    slot: 'elmo',       tipoEquip: 'tecido',      raridade: 'lendario', nivelReq: 39, oficina: 'alfaiate', base: 'cristal',  visual: { id: 'coroaAlada', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.06, 0.09] }, origem: 'Coração do Cinzento · Caçador/Inquisidor (Nv 39+)' },
+    capuz_inquisidor:{ nome: 'Capuz do Inquisidor',    slot: 'elmo',       tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 39, oficina: 'alfaiate', base: 'cristal',  visual: { id: 'capuz', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.07, 0.10] }, origem: 'Coração do Cinzento · Caçador/Inquisidor (Nv 39+)' },
+    reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'mitico',   nivelReq: 48, oficina: 'escultor', base: 'cristal',  cor: 'violeta', atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       tipoEquip: 'arma_pesada', raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro', base: 'cristal',  visual: { id: 'montante', cor: 'aureo' }, atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    adagas_prisma:   { nome: 'Adagas do Prisma Eterno',slot: 'arma',       tipoEquip: 'adagas',      raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro', base: 'cristal',  visual: { id: 'adagas', cor: 'violeta' }, atributos: { dano: [0.26, 0.34], critico: [0.09, 0.12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    arco_prisma:     { nome: 'Arco do Prisma Eterno',  slot: 'arma',       tipoEquip: 'arco',        raridade: 'mitico',   nivelReq: 48, oficina: 'escultor', base: 'cristal',  visual: { id: 'arco', cor: 'aureo' }, atributos: { dano: [0.27, 0.35], critico: [0.08, 0.11], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    cajado_prisma:   { nome: 'Cajado do Prisma Eterno',slot: 'arma',       tipoEquip: 'cajado',      raridade: 'mitico',   nivelReq: 48, oficina: 'escultor', base: 'cristal',  visual: { id: 'cajado', cor: 'anil' }, atributos: { dano: [0.26, 0.34], matiz: [8, 12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
   };
   const RELIQUIA_CLASSE = {
     arma_prisma:     { guardiao: 'cetro_prisma', lamina: 'adagas_prisma', atirador: 'arco_prisma', tecelao: 'cajado_prisma' },
     armadura_prisma: { guardiao: 'armadura_prisma', lamina: 'gibao_prisma', atirador: 'gibao_prisma', tecelao: 'manto_prisma' },
     elmo_inquisidor: { guardiao: 'coroa_mare', lamina: 'capuz_inquisidor', atirador: 'capuz_inquisidor', tecelao: 'elmo_inquisidor' },
   };
+  // Regra estrita: monstros só dropam relíquias com nivelReq <= nível do monstro; Lendários e Míticos têm drop rate bem baixo!
   const DROP_RELIQUIAS = {
-    lobo_desbotado:   [{ id: 'presa_lobo', chance: 0.035 }],
-    guardiao_cinza:   [{ id: 'presa_lobo', chance: 0.11 }],
-    arauto:           [{ id: 'veu_arauto', chance: 0.16 }],
-    golem_brasa:      [{ id: 'coracao_magma', chance: 0.04 }],
-    senhor_brasa:     [{ id: 'coracao_magma', chance: 0.16 }],
-    serpente_gelo:    [{ id: 'coroa_mare', chance: 0.045 }],
-    senhora_mare:     [{ id: 'coroa_mare', chance: 0.16 }],
-    cavaleiro_solar:  [{ id: 'egide_zenite', chance: 0.045 }],
-    grifo_dourado:    [{ id: 'botas_zenite', chance: 0.10 }, { id: 'aljava_zenite', chance: 0.08 }],
-    arconte_solar:    [{ id: 'egide_zenite', chance: 0.11 }, { id: 'botas_zenite', chance: 0.09 }, { id: 'aljava_zenite', chance: 0.09 }],
-    tecelao_sombrio:  [{ id: 'orbe_abismo', chance: 0.045 }],
-    hidra_esporos:    [{ id: 'manto_crepusculo', chance: 0.10 }, { id: 'botas_abismo', chance: 0.08 }],
-    lorde_crepusculo: [{ id: 'manto_crepusculo', chance: 0.12 }, { id: 'orbe_abismo', chance: 0.10 }, { id: 'botas_abismo', chance: 0.09 }],
-    gargula_prisma:   [{ id: 'botas_prisma', chance: 0.05 }],
-    tita_cristal:     [{ id: 'botas_prisma', chance: 0.045 }, { id: 'armadura_prisma', chance: 0.04, porClasse: 'armadura_prisma' }],
-    quimera_cores:    [{ id: 'anel_prisma', chance: 0.045 }],
-    cacador_cinzento: [{ id: 'anel_prisma', chance: 0.045 }, { id: 'elmo_inquisidor', chance: 0.035, porClasse: 'elmo_inquisidor' }],
-    inquisidor_cinza: [{ id: 'elmo_inquisidor', chance: 0.12, porClasse: 'elmo_inquisidor' }, { id: 'armadura_prisma', chance: 0.10, porClasse: 'armadura_prisma' }],
-    cinzento_devorador:[{ id: 'reliquia_caixa', chance: 0.15 }, { id: 'cetro_prisma', chance: 0.14, porClasse: 'arma_prisma' }],
+    guardiao_cinza:   [{ id: 'presa_lobo', chance: 0.06 }],
+    senhor_brasa:     [{ id: 'coracao_magma', chance: 0.07 }],
+    arauto:           [{ id: 'veu_arauto', chance: 0.07 }],
+    senhora_mare:     [{ id: 'coroa_mare', chance: 0.07 }],
+    cavaleiro_solar:  [{ id: 'egide_zenite', chance: 0.025 }],
+    grifo_dourado:    [{ id: 'botas_zenite', chance: 0.055 }, { id: 'aljava_zenite', chance: 0.045 }],
+    arconte_solar:    [{ id: 'egide_zenite', chance: 0.06 }, { id: 'botas_zenite', chance: 0.05 }, { id: 'aljava_zenite', chance: 0.05 }],
+    tecelao_sombrio:  [{ id: 'orbe_abismo', chance: 0.025 }],
+    hidra_esporos:    [{ id: 'manto_crepusculo', chance: 0.05 }, { id: 'botas_abismo', chance: 0.045 }],
+    lorde_crepusculo: [{ id: 'manto_crepusculo', chance: 0.065 }, { id: 'orbe_abismo', chance: 0.055 }, { id: 'botas_abismo', chance: 0.05 }],
+    gargula_prisma:   [{ id: 'botas_prisma', chance: 0.025 }],
+    tita_cristal:     [{ id: 'botas_prisma', chance: 0.025 }, { id: 'armadura_prisma', chance: 0.012, porClasse: 'armadura_prisma' }],
+    quimera_cores:    [{ id: 'anel_prisma', chance: 0.012 }],
+    cacador_cinzento: [{ id: 'anel_prisma', chance: 0.012 }, { id: 'elmo_inquisidor', chance: 0.010, porClasse: 'elmo_inquisidor' }],
+    inquisidor_cinza: [{ id: 'elmo_inquisidor', chance: 0.032, porClasse: 'elmo_inquisidor' }, { id: 'armadura_prisma', chance: 0.028, porClasse: 'armadura_prisma' }],
+    cinzento_devorador:[{ id: 'reliquia_caixa', chance: 0.015 }, { id: 'cetro_prisma', chance: 0.014, porClasse: 'arma_prisma' }],
   };
-  function sortearReliquia(p, tipoMonstro, rnd, simular = false) {
+  function sortearReliquia(p, tipoMonstro, rnd, simular = false, bonusSorte = 1) {
     const tab = DROP_RELIQUIAS[tipoMonstro];
+    const nvMon = (MONSTROS[tipoMonstro] && MONSTROS[tipoMonstro].nivel) || 1;
     if (!tab || !tab.length) return null;
     let escolhida = null;
     for (const d of tab) {
-      if (rnd() < d.chance && !escolhida) {
-        const mapaClasse = d.porClasse && RELIQUIA_CLASSE[d.porClasse];
-        escolhida = (mapaClasse && p && mapaClasse[p.classe]) || d.id;
+      const mapaClasse = d.porClasse && RELIQUIA_CLASSE[d.porClasse];
+      const candId = (mapaClasse && p && mapaClasse[p.classe]) || d.id;
+      const candRel = RELIQUIAS[candId];
+      if (!candRel || nivelRequeridoEquip(candRel) > nvMon) continue;
+      if (rnd() < Math.min(0.5, d.chance * (bonusSorte || 1)) && !escolhida) {
+        escolhida = candId;
       }
     }
     if (!escolhida || !RELIQUIAS[escolhida]) return null;
@@ -1566,7 +1569,7 @@ const REGRAS = (() => {
     return monstrosDe(estado).filter((a) => a.vida > 0);
   }
 
-  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null) {
+  function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, emDupla = false) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
     const meio = Math.floor(ARENA / 2);
@@ -1614,10 +1617,12 @@ const REGRAS = (() => {
       const m = MONSTROS[tp];
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
+      const vidaM = emDupla ? Math.round(m.vida * 1.45) : m.vida;
+      const atribM = emDupla ? { ...ATRIB_MONSTRO, multDano: 1.2 } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
-        id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: ATRIB_MONSTRO, cor: m.cor || null,
-        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false,
-        x: pm.x, y: pm.y, vida: m.vida, vidaMax: m.vida, energia: m.energia, energiaMax: m.energia,
+        id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
+        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, emDupla: !!emDupla,
+        x: pm.x, y: pm.y, vida: vidaM, vidaMax: vidaM, energia: m.energia, energiaMax: m.energia,
         recargas: m.especial ? { especial: 2 + idx } : {},
       });
     });

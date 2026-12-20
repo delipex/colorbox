@@ -251,7 +251,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
 
   function entrar(user, personagem) {
     tela.style.display = 'none';
-    const rede = criarRede(sb, user.id, personagem);
+    const rede = criarRede(sb, personagem.id || user.id, personagem);
     iniciarJogo(personagem, rede);
 
     const botao = document.getElementById('sair');

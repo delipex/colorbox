@@ -363,8 +363,12 @@ const BONECO = (() => {
         if (F) a('x', M.couro, p => sdEllipsoid(p, v(0, 27.0, 1.25), v(3.25, 1.85, 2.0)));
         a('x', M.couro, p => sdEllipsoid(p, v(0, 22.8, 0), F ? v(2.85, 2.25, 2.2) : v(3.65, 2.25, 2.65)));
         a('x', M.metalEsc, caixa(v(F ? -2.9 : -3.4, 29.8, F ? 2.55 : 2.75), v(F ? 2.2 : 2.6, 22.6, F ? 2.5 : 2.9), 0.32, 0.18, 0.1, [0, 0, 1]));
-        for (const s of [-1, 1]) a('x', M.couro, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 29.7, 0), F ? v(1.6, 1.25, 1.85) : v(2.05, 1.48, 2.25)));
+        for (const s of [-1, 1]) {
+          a('x', M.couro, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 29.7, 0), F ? v(1.6, 1.25, 1.85) : v(2.05, 1.48, 2.25)));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 4.7 : 5.4), 30.0, 0.9), v(0.36, 0.36, 0.36)));
+        }
         a('x', M.pano, p => sdEllipsoid(p, v(0, 22.4, 0), F ? v(3.05, 0.85, 2.38) : v(3.85, 0.92, 2.8)));
+        a('x', M.brilho, p => sdRoundBox(p, v(0, 22.4, F ? 2.48 : 2.88), v(0.65, 0.55, 0.2), 0.12));
       } },
       couracaFerro: { nome: 'Couraça de ferro', nivel: 'comum', manga: 'metalEsc', f: (a, M, ctx = {}) => {
         const F = !!ctx.F;
@@ -415,7 +419,8 @@ const BONECO = (() => {
         a('x', M.pano, p => sdRoundCone(p, v(0, 22.5, 0), v(0, 3, 0.2), F ? 3.15 : 3.65, F ? 6.1 : 6.35));
         a('x', M.panoEsc, p => sdRoundCone(p, v(0, 4.2, 0.2), v(0, 2.2, 0.2), F ? 6.0 : 6.25, F ? 6.4 : 6.65));
         a('x', M.panoEsc, casca(v(0, 31.4, -0.4), F ? v(3.85, 2.4, 3.6) : v(4.25, 2.6, 3.9), 0.6));
-        a('x', M.brilho, caixa(v(0, 21.5, F ? 3.45 : 3.9), v(0, 6, F ? 5.95 : 6.18), 0.26, 0.2, 0.05, [1, 0, 0]));
+        a('x', M.brilho, caixa(v(0, 21.5, F ? 3.45 : 3.9), v(0, 6, F ? 5.95 : 6.18), 0.32, 0.22, 0.06, [1, 0, 0]));
+        for (const s of [-1, 1]) a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 3.9 : 4.5), 30.2, 0.6), v(0.55, 0.55, 0.55)));
       } },
     },
     capa: {
