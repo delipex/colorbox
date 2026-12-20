@@ -2453,19 +2453,23 @@ const REGRAS = (() => {
       eventos.push({ tipo: 'chao' });
     } else {
       const alvo = atorEm(estado, alvoPos.x, alvoPos.y);
+      if (!alvo) return { erro: 'Alvo inválido.' };
       if (h.teleAdj) {
         const destino = casaAoLado(estado, ator, alvo, h.teleAdj === 'costas');
+        if (!destino) return { erro: 'Sem espaço ao lado do alvo.' };
         ator.x = destino.x; ator.y = destino.y; ator.teleportou = true;
         eventos.push({ tipo: 'teleporte', ator: atorId, passos: [destino] });
+        pisar(estado, ator, eventos);
       }
       if (h.avancar) {
         // Para na casa vizinha ao alvo, vindo pela linha
         const parada = hexPasso(alvo, dirDe(alvo, ator));
-        if (parada.x !== ator.x || parada.y !== ator.y) {
+        if ((parada.x !== ator.x || parada.y !== ator.y) && livre(estado, parada.x, parada.y, ator.id)) {
           if (h.chamasRastro) for (const c of [{ x: ator.x, y: ator.y }, ...hexLinha(ator, parada)]) porNoChao(estado, c.x, c.y, 'chamas', { turnos: h.chamasRastro });
           ator.x = parada.x; ator.y = parada.y;
           eventos.push({ tipo: 'salto', ator: atorId, passos: [parada] });
           if (h.chamasRastro) eventos.push({ tipo: 'chao' });
+          pisar(estado, ator, eventos);
         }
       }
       const sangravaAntes = !!alvo.sangramento;
@@ -2508,12 +2512,15 @@ const REGRAS = (() => {
           empurrar(estado, ator, alvo, h.empurrar, eventos, h);
           if (h.seguir && (alvo.x !== antes.x || alvo.y !== antes.y) && livre(estado, antes.x, antes.y, ator.id)) {
             ator.x = antes.x; ator.y = antes.y; eventos.push({ tipo: 'mover', ator: atorId, passos: [antes] });
+            pisar(estado, ator, eventos);
           }
         }
         if (h.trocar) {
           const a = { x: ator.x, y: ator.y };
           ator.x = alvo.x; ator.y = alvo.y; alvo.x = a.x; alvo.y = a.y;
           eventos.push({ tipo: 'troca', a: atorId, b: alvo.id });
+          pisar(estado, ator, eventos);
+          pisar(estado, alvo, eventos);
         }
       }
       if (h.escudoSi) { ator.escudo += h.escudoSi; eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
@@ -2684,7 +2691,8 @@ const REGRAS = (() => {
     if (!m || m.vida <= 0 || m.semAtaque) return res;
     const golpes = [cfgM.ataque];
     const infoEsp = especialInfo(m);
-    if (infoEsp && infoEsp.pronto) golpes.push(cfgM.especial);
+    const espOfensivo = cfgM.especial && ((cfgM.especial.dano && cfgM.especial.dano[1] > 0) || cfgM.especial.enraizar || cfgM.especial.congelar || cfgM.especial.chamasAlvo || cfgM.especial.puxar || cfgM.especial.empurrar);
+    if (infoEsp && infoEsp.pronto && espOfensivo) golpes.push(cfgM.especial);
     const enProx = energiaProximoTurno(m);
     for (const g of golpes) {
       const passos = Math.max(0, enProx - g.custo);
@@ -2764,6 +2772,8 @@ const REGRAS = (() => {
           const a = { x: m.x, y: m.y };
           m.x = j.x; m.y = j.y; j.x = a.x; j.y = a.y;
           eventos.push({ tipo: 'troca', a: 'monstro', b: 'jogador' });
+          pisar(estado, m, eventos);
+          pisar(estado, j, eventos);
         }
         verificarFim(estado);
         continue;
@@ -2782,11 +2792,11 @@ const REGRAS = (() => {
         if (recuo) { recuos++; if (!passo(recuo)) break; continue; }
       }
       if (podeUsar(atq) || m.energia < 1 || m.preso) break;
-      // Quem ataca de longe e está colado recua um passo; os outros se aproximam
+      // Quem ataca de longe e está colado recua um passo (só se realmente aumentar a distância); os outros se aproximam
       let prox = null;
       if (dist(m, j) < atq.alcance[0]) {
         prox = hexVizinhos(m)
-          .filter((c) => livre(estado, c.x, c.y)).sort((a, b) => dist(b, j) - dist(a, j))[0];
+          .filter((c) => livre(estado, c.x, c.y) && dist(c, j) > dist(m, j)).sort((a, b) => dist(b, j) - dist(a, j))[0];
       } else {
         const passos = caminho(estado, m, j);
         if (passos && passos.length >= 2) prox = passos[0];

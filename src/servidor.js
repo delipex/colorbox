@@ -21,7 +21,9 @@ const SERVIDOR = {
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };
     }
     try {
-      const { data, error } = await cena.rede.sb.functions.invoke('jogo', { body: { acao, dados, personagem: cena.personagem.id } });
+      const chamada = cena.rede.sb.functions.invoke('jogo', { body: { acao, dados, personagem: cena.personagem.id } });
+      const limite = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000));
+      const { data, error } = await Promise.race([chamada, limite]);
       if (error) {
         let msg = 'O servidor não respondeu. Tente de novo.';
         try { const corpo = await error.context.json(); if (corpo?.erro) msg = corpo.erro; } catch (_) { /* sem corpo */ }
@@ -31,7 +33,7 @@ const SERVIDOR = {
       Object.assign(cena.personagem, REGRAS.normalizar({ ...cena.personagem, ...data.personagem }));
       return { resposta: data.resposta };
     } catch (e) {
-      return { erro: 'Sem conexão com o servidor.' };
+      return { erro: e && e.message === 'timeout' ? 'Tempo esgotado ao falar com o servidor. Tente de novo.' : 'Sem conexão com o servidor.' };
     }
   },
 };

@@ -510,6 +510,13 @@ class CenaMundo extends Phaser.Scene {
     if (this.atravessando) return;
     this.atravessando = true;
     this.fila = [];
+    this.proximoAlvo = null;
+    this.alvoCombate = null;
+    this.alvoInteracao = null;
+    this.andando = false;
+    this.pararPendente = false;
+    this.teclas?.clear();
+    if (this.jogador) { this.tweens.killTweensOf(this.jogador); VISUAL.parar(this.jogador); }
     this.marcasCaminho?.clear(true, true);
     const p = { ...this.personagem, zona: portal.para, x: portal.chega.x, y: portal.chega.y };
     this.registry.set('personagem', p);
@@ -584,6 +591,7 @@ class CenaMundo extends Phaser.Scene {
       if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x]) || this.mapa[n.y][n.x] === T.SAIDA) continue;
       if (hexDist(n, m.casa) > 3) continue;
       if (n.x === this.pos.x && n.y === this.pos.y) continue;
+      if (this.monstros.some((o) => o !== m && o.vivo && o.pos.x === n.x && o.pos.y === n.y)) continue;
       m.pos = n;
       const p = isoParaTela(n.x, n.y);
       // vira o monstro para o lado em que está andando (sprites olham para a esquerda por padrão)
@@ -660,16 +668,29 @@ class CenaMundo extends Phaser.Scene {
     if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.iniciandoCombate = true;
     this.alvoCombate = null;
+    this.alvoInteracao = null;
     this.fila = [];
     this.proximoAlvo = null;
+    this.andando = false;
+    this.pararPendente = false;
     this.teclas?.clear();
+    if (this.jogador) {
+      this.tweens.killTweensOf(this.jogador);
+      const pj = isoParaTela(this.pos.x, this.pos.y);
+      this.jogador.setPosition(pj.x, pj.y + 6);
+      VISUAL.parar(this.jogador);
+    }
     this.marcasCaminho.clear(true, true);
     this.mostrarAviso('Entrando em combate...', 2500);
     const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
-    const r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro, zona: this.zona });
-    this.iniciandoCombate = false;
+    let r;
+    try {
+      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, centro, zona: this.zona });
+    } finally {
+      this.iniciandoCombate = false;
+    }
     if (!this.sys || !this.sys.isActive() || this.atravessando) return;
-    if (r.erro) { this.marcarAlvo(null); this.mostrarAviso(r.erro); return; }
+    if (!r || r.erro) { this.marcarAlvo(null); this.mostrarAviso((r && r.erro) || 'Não foi possível iniciar o combate.'); return; }
     this.emCombate = true;
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
     document.getElementById('modal-prologo')?.remove();

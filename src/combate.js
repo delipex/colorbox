@@ -58,6 +58,7 @@ class CenaCombate extends Phaser.Scene {
       this.ui = null;
       clearInterval(this.relogio);
       this.relogio = null;
+      this.tweens?.killAll();
       this.perigo = null;
       this.espada = null;
       const botoes = document.getElementById('botoes');
@@ -166,7 +167,7 @@ class CenaCombate extends Phaser.Scene {
         this.tweens.add({ targets: this.espada, scaleY: 1.75, duration: 420, yoyo: true, repeat: -1 });
       }
       const mo = this.sprites.monstro;
-      this.espada.setVisible(mo.visible && mo.alpha > 0.3 && !this.estado.fim).setPosition(mo.x, mo.y - mo.displayHeight * mo.originY - 10);
+      this.espada.setVisible(mo.visible && mo.alpha > 0.3 && !this.estado.fim).setPosition(mo.x, mo.y - (mo.displayHeight || 40) * mo.originY - 10);
     }
     if (!this.sprites || !this.livre || tempo - (this.arrastouEm || -9999) < 2500) return;
     this.centrarEm(this.meioDaLuta(), false);
@@ -544,6 +545,8 @@ class CenaCombate extends Phaser.Scene {
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
     this.ocupado = true;
+    clearInterval(this.relogio);
+    this.relogio = null;
     this.limparRealces();
     this.habSelecionada = null;
     if (this.ui) this.ui.querySelector('[data-relogio]').textContent = '';
@@ -584,23 +587,32 @@ class CenaCombate extends Phaser.Scene {
       this.mensagem('Energia insuficiente.');
       return;
     }
+    if (habId && REGRAS.HABILIDADES[habId].custoVida && e.atores.jogador.vida <= REGRAS.HABILIDADES[habId].custoVida) {
+      this.mensagem('Vida insuficiente.');
+      return;
+    }
+    // Segundo toque rápido numa habilidade em si/área dispara imediatamente no personagem
+    if (habId && this.habSelecionada === habId) {
+      const hAtual = REGRAS.HABILIDADES[habId];
+      if (hAtual && (hAtual.alvo === 'si' || hAtual.alvo === 'area')) {
+        const j = e.atores.jogador;
+        this.clicouCasa({ x: j.x, y: j.y });
+        return;
+      }
+    }
     this.habSelecionada = this.habSelecionada === habId ? null : habId;
     this.mostrarRealces();
     this.atualizarUi();
     if (!this.habSelecionada) { this.mensagem(''); return; }
     const h = REGRAS.HABILIDADES[this.habSelecionada];
-    const est = REGRAS.estimarHabilidade ? REGRAS.estimarHabilidade(e, 'jogador', this.habSelecionada) : null;
-    const extras = [];
-    if (est?.dano) {
-      const tagEl = est.deltaElem > 0 ? ` ▲+${est.deltaElem}%` : est.deltaElem < 0 ? ` ▼${est.deltaElem}%` : '';
-      extras.push(`${est.dano[0]}–${est.dano[1]} dano${tagEl}`);
-    }
-    if (est?.escudo) extras.push(`${est.escudo[0]}–${est.escudo[1]} escudo`);
-    if (est?.cura) extras.push(`${est.cura[0]}–${est.cura[1]} cura`);
-    const prev = extras.length ? ` (${extras.join(' · ')})` : '';
-    const dica = { inimigo: 'Toque no alvo em vermelho.', si: 'Toque no seu personagem para usar.',
-      casa: 'Toque numa casa destacada.', area: 'Toque no seu personagem para usar.', zona: 'Toque no centro da área.' }[h.alvo];
-    this.mensagem(`${h.nome}${prev}: ${h.desc} ${dica}`);
+    const dica = {
+      inimigo: 'Toque no alvo em vermelho para atacar · Esc cancela.',
+      si: 'Toque no seu personagem (ou aperte o botão de novo) para usar.',
+      casa: 'Toque numa casa destacada · Esc cancela.',
+      area: 'Toque no seu personagem (ou aperte o botão de novo) para usar em área.',
+      zona: 'Toque no centro da área · Esc cancela.',
+    }[h.alvo];
+    this.mensagem(dica || '');
   }
 
   limparRealces() { this.realces.clear(true, true); }
