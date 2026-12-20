@@ -75,11 +75,23 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
+      case 'descobrirTeleporte': {
+        const zId = String(dados?.zona || '');
+        const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === zId);
+        if (!pt) return { erro: 'Ponto de teleporte inválido.' };
+        est.tps_desbloqueados = est.tps_desbloqueados || { clareira: true };
+        const novo = !est.tps_desbloqueados[zId];
+        est.tps_desbloqueados[zId] = true;
+        return { resposta: { zona: zId, nome: pt.nome, novo } };
+      }
+
       case 'teleporte': {
         const destId = String(dados?.zona || '');
         const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === destId);
         if (!pt || !ZONAS[destId]) return { erro: 'Destino de teleporte inválido.' };
         if (p.zona === destId) return { erro: 'Você já está nessa cidade.' };
+        const tps = est.tps_desbloqueados || { clareira: true };
+        if (destId !== 'clareira' && !tps[destId]) return { erro: `Visite ${pt.nome} a pé primeiro para liberar o teleporte.` };
         if ((p.nivel || 1) < pt.nivelMin) return { erro: `Precisa de nível ${pt.nivelMin} para teleportar para ${pt.nome}.` };
         const custo = REGRAS.custoTeleporte(p, destId);
         const moedas = (p.inventario && p.inventario.moedas) || 0;
@@ -233,6 +245,12 @@ const ACOES = (() => {
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
+        // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
+        if (ZONAS[c.zona]?.dungeon && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
+          const fxFeita = Math.max(1, Number(c.faixaTier) || 1);
+          est.dungeons_feitas = est.dungeons_feitas || {};
+          est.dungeons_feitas[fxFeita] = true;
+        }
         // Ao sair de combate, mantém a vida restante (e ganha +30% de fôlego ao subir de nível)
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));

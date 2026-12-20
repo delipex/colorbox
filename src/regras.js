@@ -1064,6 +1064,7 @@ const REGRAS = (() => {
     if (!item) item = sortearEquipamentoMonstro(p, tipoMonstro, rnd, bonusSorte);
     if (!item) return null;
     if (!simular && p && p.inventario) {
+      if (itensNaMochila(p) >= MAX_MOCHILA) return null; // mochila cheia (30/30)
       p.inventario.itens = p.inventario.itens || [];
       p.inventario.itens.push(item);
     }
@@ -1261,6 +1262,11 @@ const REGRAS = (() => {
     for (const [m, q] of Object.entries(r.custo)) novoCusto[m] = Math.max(q + 1, Math.ceil(q * 1.5));
     r.custo = novoCusto;
   }
+  const MAX_MOCHILA = 30;
+  function itensNaMochila(p) {
+    const eq = new Set(Object.values((p && p.equipados) || {}));
+    return ((p && p.inventario && p.inventario.itens) || []).filter((i) => !eq.has(i.id)).length;
+  }
   const APRIMORAMENTO_MAX = 5;
 
   const NOME_ATRIBUTO = {
@@ -1337,7 +1343,8 @@ const REGRAS = (() => {
     if (r.oculta) return 'Receita fora de uso.';
     const bloq = motivoBloqueioEquip(p, r, true);
     if (bloq) return bloq;
-    // Profissões de craft não exigem nível: basta reunir os materiais (coleta via Minerador + drops)
+    // Profissões de craft não exigem nível: basta reunir os materiais e ter espaço na mochila (máx 30)
+    if (itensNaMochila(p) >= MAX_MOCHILA) return `Mochila cheia (${MAX_MOCHILA}/${MAX_MOCHILA}). Venda ou desmonte itens.`;
     if (!temMateriais(p, r.custo)) return 'Faltam materiais.';
     return null;
   }
@@ -2721,7 +2728,7 @@ const REGRAS = (() => {
   return {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
-    MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia,
+    MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,

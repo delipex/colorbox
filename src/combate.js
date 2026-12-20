@@ -167,8 +167,17 @@ class CenaCombate extends Phaser.Scene {
     banner.className = 'prep-combate';
     banner.innerHTML = `<div class="prep-titulo">⚔ Preparando batalha... <b data-prep-seg>${segundos}s</b></div>
       <div class="prep-barra"><i data-prep-fill></i></div>
-      <small>Inspecione os monstros e o alcance (R) antes do Turno 1</small>`;
+      <small>Inspecione os monstros e o alcance (R) antes do Turno 1</small>
+      <button type="button" class="btn-skip-prep" data-skip-prep>⚡ Começar Agora</button>`;
     this.ui?.appendChild(banner);
+    const finalizarPrep = () => {
+      if (!this.emPreparacao) return;
+      clearInterval(this.relogio);
+      this.emPreparacao = false;
+      banner.remove();
+      this.comecarTurnoJogador();
+    };
+    banner.querySelector('[data-skip-prep]')?.addEventListener('click', finalizarPrep);
     const segEl = banner.querySelector('[data-prep-seg]');
     const fillEl = banner.querySelector('[data-prep-fill]');
     const totalMs = segundos * 1000;
@@ -183,12 +192,7 @@ class CenaCombate extends Phaser.Scene {
       if (fillEl) fillEl.style.width = `${Math.round(frac * 100)}%`;
       const rel = this.ui?.querySelector('[data-relogio]');
       if (rel) rel.textContent = `⏳ ${rest}s`;
-      if (decorrido >= totalMs) {
-        clearInterval(this.relogio);
-        this.emPreparacao = false;
-        banner.remove();
-        this.comecarTurnoJogador();
-      }
+      if (decorrido >= totalMs) finalizarPrep();
     }, 100);
   }
 

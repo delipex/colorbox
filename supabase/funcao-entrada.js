@@ -37,6 +37,13 @@ Deno.serve(async (req) => {
     if (!user) return responder({ erro: 'Sessão expirada. Entre de novo.' }, 401);
 
     const { acao, dados, personagem: pid } = await req.json();
+    // Excluir personagem do lobby (apenas o próprio dono da conta pode excluir)
+    if (acao === 'excluirPersonagem') {
+      if (!pid) return responder({ erro: 'Personagem inválido.' }, 400);
+      const { error: erroDel } = await admin.from('personagens').delete().eq('id', pid).eq('user_id', user.id);
+      if (erroDel) return responder({ erro: 'Não consegui excluir: ' + erroDel.message }, 500);
+      return responder({ resposta: { excluido: pid } });
+    }
     // a conta pode ter até 2 personagens: usa o escolhido no lobby (sempre da própria conta)
     let consulta = admin.from('personagens').select('*').eq('user_id', user.id);
     if (pid) consulta = consulta.eq('id', pid);

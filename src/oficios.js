@@ -739,17 +739,23 @@ function alternarTeleporte(cena) {
   const desenhar = () => {
     const p = cena.personagem;
     const moedas = (p.inventario && p.inventario.moedas) || 0;
+    const tps = (p.estado_servidor && p.estado_servidor.tps_desbloqueados) || { clareira: true };
     const lista = REGRAS.PONTOS_TELEPORTE.map((pt) => {
       const aqui = cena.zona === pt.zona;
+      const descoberto = pt.zona === 'clareira' || !!tps[pt.zona] || aqui;
       const custo = REGRAS.custoTeleporte(p, pt.zona);
       const travNv = (p.nivel || 1) < pt.nivelMin;
       const semOuro = moedas < custo;
-      const dis = aqui || travNv || semOuro;
-      return `<div class="receita tele-card ${aqui ? 'atual' : ''}" style="border-left:3px solid ${pt.cor}">
+      const dis = aqui || !descoberto || travNv || semOuro;
+      const txtBtn = aqui ? 'Local atual'
+        : !descoberto ? '🔒 Visite esta cidade primeiro'
+          : travNv ? `Bloqueado (Nv ${pt.nivelMin})`
+            : `Teleportar (${custo} 🪙)`;
+      return `<div class="receita tele-card ${aqui ? 'atual' : ''} ${!descoberto ? 'bloqueada' : ''}" style="border-left:3px solid ${pt.cor}">
         <div class="receita-corpo">
-          <div><b>✦ ${pt.nome}</b> ${aqui ? '<span class="tag-nivel-equip ok">Você está aqui</span>' : `<span class="tag-nivel-equip ${travNv ? 'bloq' : 'ok'}">Nv ${pt.nivelMin}+</span>`}</div>
+          <div><b>✦ ${pt.nome}</b> ${aqui ? '<span class="tag-nivel-equip ok">Você está aqui</span>' : !descoberto ? '<span class="tag-nivel-equip bloq">Não visitado</span>' : `<span class="tag-nivel-equip ${travNv ? 'bloq' : 'ok'}">Nv ${pt.nivelMin}+</span>`}</div>
           <small>${pt.desc}</small>
-          <button type="button" data-tp="${pt.zona}" ${dis ? 'disabled' : ''}>${aqui ? 'Local atual' : travNv ? `Bloqueado (Nv ${pt.nivelMin})` : `Teleportar (${custo} 🪙)`}</button>
+          <button type="button" data-tp="${pt.zona}" ${dis ? 'disabled' : ''}>${txtBtn}</button>
         </div>
       </div>`;
     }).join('');
@@ -777,60 +783,69 @@ function alternarTeleporte(cena) {
   desenhar();
 }
 
-// ---------- Seletor de Dungeons por Faixa de Nível (Nv 1–10 até 40–50) ----------
+// ---------- Porta da Dungeon: Seletor de Faixa de Nível (só abre na porta da dungeon; exige nível + concluir faixa anterior) ----------
 function alternarSeletorDungeon(cena, dungeonInicial = null) {
   const antigo = document.getElementById('painel-dungeon');
   if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
   else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
   if (antigo || cena.emCombate) return;
+  if (!dungeonInicial || !ZONAS[dungeonInicial]?.dungeon) {
+    cena.mostrarAviso('Vá até o portal (porta) de uma Dungeon para escolher a faixa e chamar a Party.', 3000);
+    return;
+  }
   const painel = document.createElement('div');
   painel.id = 'painel-dungeon';
   painel.className = 'painel-lateral';
   document.body.appendChild(painel);
 
-  const dungeons = Object.entries(ZONAS).filter(([, z]) => z.dungeon);
+  const zDung = ZONAS[dungeonInicial];
   const nv = (cena.personagem && cena.personagem.nivel) || 1;
-  let dungSel = (dungeonInicial && ZONAS[dungeonInicial]?.dungeon) ? dungeonInicial : dungeons[0][0];
-  let faixaSel = nv >= 40 ? 5 : nv >= 30 ? 4 : nv >= 20 ? 3 : nv >= 10 ? 2 : 1;
+  const feitas = (cena.personagem?.estado_servidor?.dungeons_feitas) || {};
+  const NIVEL_MIN_FAIXA = { 1: 1, 2: 10, 3: 20, 4: 30, 5: 40 };
+  const faixaLiberada = (id) => {
+    const reqNv = NIVEL_MIN_FAIXA[id] || 1;
+    const reqAnt = id <= 1 || !!feitas[id - 1];
+    return nv >= reqNv && reqAnt;
+  };
+  let faixaSel = [5, 4, 3, 2, 1].find((id) => faixaLiberada(id)) || 1;
 
   const desenhar = () => {
     const fx = FAIXAS_DUNGEON[faixaSel] || FAIXAS_DUNGEON[1];
     const partyN = cena.rede?.partyTamanho ? cena.rede.partyTamanho() : 1;
-    const botoesFaixa = Object.values(FAIXAS_DUNGEON).map((f) => `
-      <button type="button" data-faixa="${f.id}" class="btn-faixa ${f.id === faixaSel ? 'ativa' : ''}" style="--fc:${f.cor}">
-        <b>${f.nome}</b><small>${f.titulo}</small>
-      </button>`).join('');
+    const botoesFaixa = Object.values(FAIXAS_DUNGEON).map((f) => {
+      const lib = faixaLiberada(f.id);
+      const concluida = !!feitas[f.id];
+      const reqNv = NIVEL_MIN_FAIXA[f.id] || 1;
+      const motivo = !lib ? (nv < reqNv ? `Requer Nv ${reqNv}` : `Conclua a Faixa ${f.id - 1} primeiro`) : '';
+      return `<button type="button" data-faixa="${f.id}" class="btn-faixa ${f.id === faixaSel ? 'ativa' : ''} ${!lib ? 'bloqueada' : ''}" style="--fc:${f.cor}" ${!lib ? `disabled title="${motivo}"` : ''}>
+        <b>${!lib ? '🔒 ' : concluida ? '✓ ' : ''}${f.nome}</b><small>${!lib ? motivo : f.titulo}</small>
+      </button>`;
+    }).join('');
     const nomesMons = [...new Set(fx.monstros)].map((id) => REGRAS.MONSTROS[id]?.nome || id).join(', ');
     const nomeMini = REGRAS.MONSTROS[fx.minichefe]?.nome || fx.minichefe;
     const nomeChefe = REGRAS.MONSTROS[fx.chefe]?.nome || fx.chefe;
-    const listaDungs = dungeons.map(([id, z]) => `
-      <button type="button" data-dung="${id}" class="btn-dung ${id === dungSel ? 'ativa' : ''}">
-        <b>☠ ${z.nome}</b><small>Tema: ${z.tema}</small>
-      </button>`).join('');
 
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2>☠ Dungeons &amp; Faixas</h2><small>Layout sempre aleatorizado · ${partyN > 1 ? `🤝 Party (${partyN} jogadores)` : 'Solo'}</small></div>
+        <div><h2>☠ ${zDung.nome}</h2><small>Porta da Dungeon · Layout aleatorizado · ${partyN > 1 ? `🤝 Party (${partyN})` : 'Solo'}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
-      <h3>1. Escolha a Faixa de Nível</h3>
+      <h3>Escolha a Faixa de Nível</h3>
+      <p class="nota">Complete o Chefe de uma faixa (e atinja o nível) para liberar a faixa seguinte.</p>
       <div class="faixa-pills">${botoesFaixa}</div>
       <div class="box-faixa-info" style="border-left:3px solid ${fx.cor}">
         <b>${fx.nome} · ${fx.titulo}</b>
         <small><b>Monstros:</b> ${nomesMons}</small>
         <small><b>Mini-chefe ★:</b> ${nomeMini} · <b>Chefe ☠:</b> ${nomeChefe}</small>
-        ${partyN > 1 ? `<small class="party-bonus">🤝 Party (${partyN}): monstros mais fortes · +${(partyN - 1) * 20}% XP e +${(partyN - 1) * 10}% sorte de drop!</small>` : ''}
+        ${partyN > 1 ? `<small class="party-bonus">🤝 Party (${partyN}): os aliados serão chamados da porta! +${(partyN - 1) * 20}% XP e +${(partyN - 1) * 10}% sorte.</small>` : ''}
       </div>
-      <h3>2. Escolha o Cenário da Dungeon</h3>
-      <div class="lista-dungs">${listaDungs}</div>
-      <button type="button" class="btn-entrar-dung" data-entrar-dung>Entrar na Dungeon (${fx.nome})</button>`;
+      <button type="button" class="btn-entrar-dung" data-entrar-dung>Entrar em ${zDung.nome} (${fx.nome})</button>`;
 
     painel.querySelector('.fechar').onclick = () => painel.remove();
-    painel.querySelectorAll('[data-faixa]').forEach((b) => b.onclick = () => { faixaSel = Number(b.dataset.faixa); desenhar(); });
-    painel.querySelectorAll('[data-dung]').forEach((b) => b.onclick = () => { dungSel = b.dataset.dung; desenhar(); });
+    painel.querySelectorAll('[data-faixa]:not([disabled])').forEach((b) => b.onclick = () => { faixaSel = Number(b.dataset.faixa); desenhar(); });
     painel.querySelector('[data-entrar-dung]').onclick = () => {
       painel.remove();
-      cena.atravessar({ para: dungSel, faixaTier: faixaSel });
+      cena.atravessar({ para: dungeonInicial, faixaTier: faixaSel });
     };
   };
   desenhar();

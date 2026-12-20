@@ -1621,6 +1621,7 @@ const REGRAS = (() => {
     if (!item) item = sortearEquipamentoMonstro(p, tipoMonstro, rnd, bonusSorte);
     if (!item) return null;
     if (!simular && p && p.inventario) {
+      if (itensNaMochila(p) >= MAX_MOCHILA) return null; // mochila cheia (30/30)
       p.inventario.itens = p.inventario.itens || [];
       p.inventario.itens.push(item);
     }
@@ -1818,6 +1819,11 @@ const REGRAS = (() => {
     for (const [m, q] of Object.entries(r.custo)) novoCusto[m] = Math.max(q + 1, Math.ceil(q * 1.5));
     r.custo = novoCusto;
   }
+  const MAX_MOCHILA = 30;
+  function itensNaMochila(p) {
+    const eq = new Set(Object.values((p && p.equipados) || {}));
+    return ((p && p.inventario && p.inventario.itens) || []).filter((i) => !eq.has(i.id)).length;
+  }
   const APRIMORAMENTO_MAX = 5;
 
   const NOME_ATRIBUTO = {
@@ -1894,7 +1900,8 @@ const REGRAS = (() => {
     if (r.oculta) return 'Receita fora de uso.';
     const bloq = motivoBloqueioEquip(p, r, true);
     if (bloq) return bloq;
-    // Profissões de craft não exigem nível: basta reunir os materiais (coleta via Minerador + drops)
+    // Profissões de craft não exigem nível: basta reunir os materiais e ter espaço na mochila (máx 30)
+    if (itensNaMochila(p) >= MAX_MOCHILA) return `Mochila cheia (${MAX_MOCHILA}/${MAX_MOCHILA}). Venda ou desmonte itens.`;
     if (!temMateriais(p, r.custo)) return 'Faltam materiais.';
     return null;
   }
@@ -3278,7 +3285,7 @@ const REGRAS = (() => {
   return {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
-    MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia,
+    MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
@@ -3372,11 +3379,23 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
+      case 'descobrirTeleporte': {
+        const zId = String(dados?.zona || '');
+        const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === zId);
+        if (!pt) return { erro: 'Ponto de teleporte inválido.' };
+        est.tps_desbloqueados = est.tps_desbloqueados || { clareira: true };
+        const novo = !est.tps_desbloqueados[zId];
+        est.tps_desbloqueados[zId] = true;
+        return { resposta: { zona: zId, nome: pt.nome, novo } };
+      }
+
       case 'teleporte': {
         const destId = String(dados?.zona || '');
         const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === destId);
         if (!pt || !ZONAS[destId]) return { erro: 'Destino de teleporte inválido.' };
         if (p.zona === destId) return { erro: 'Você já está nessa cidade.' };
+        const tps = est.tps_desbloqueados || { clareira: true };
+        if (destId !== 'clareira' && !tps[destId]) return { erro: `Visite ${pt.nome} a pé primeiro para liberar o teleporte.` };
         if ((p.nivel || 1) < pt.nivelMin) return { erro: `Precisa de nível ${pt.nivelMin} para teleportar para ${pt.nome}.` };
         const custo = REGRAS.custoTeleporte(p, destId);
         const moedas = (p.inventario && p.inventario.moedas) || 0;
@@ -3530,6 +3549,12 @@ const ACOES = (() => {
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
+        // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
+        if (ZONAS[c.zona]?.dungeon && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
+          const fxFeita = Math.max(1, Number(c.faixaTier) || 1);
+          est.dungeons_feitas = est.dungeons_feitas || {};
+          est.dungeons_feitas[fxFeita] = true;
+        }
         // Ao sair de combate, mantém a vida restante (e ganha +30% de fôlego ao subir de nível)
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
@@ -3597,6 +3622,13 @@ Deno.serve(async (req) => {
     if (!user) return responder({ erro: 'Sessão expirada. Entre de novo.' }, 401);
 
     const { acao, dados, personagem: pid } = await req.json();
+    // Excluir personagem do lobby (apenas o próprio dono da conta pode excluir)
+    if (acao === 'excluirPersonagem') {
+      if (!pid) return responder({ erro: 'Personagem inválido.' }, 400);
+      const { error: erroDel } = await admin.from('personagens').delete().eq('id', pid).eq('user_id', user.id);
+      if (erroDel) return responder({ erro: 'Não consegui excluir: ' + erroDel.message }, 500);
+      return responder({ resposta: { excluido: pid } });
+    }
     // a conta pode ter até 2 personagens: usa o escolhido no lobby (sempre da própria conta)
     let consulta = admin.from('personagens').select('*').eq('user_id', user.id);
     if (pid) consulta = consulta.eq('id', pid);

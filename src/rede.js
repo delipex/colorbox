@@ -158,11 +158,76 @@ function criarRede(sb, userId, personagem) {
       }
     });
   };
+  let timerBanco = null;
+  let timerPingBanco = null;
+  const corDeMatizes = (matizes) => {
+    if (!matizes || typeof matizes !== 'object') return 'neutro';
+    let best = 'neutro', max = 0;
+    for (const [k, v] of Object.entries(matizes)) {
+      if ((Number(v) || 0) > max) { max = Number(v); best = k; }
+    }
+    return best;
+  };
+  const gravarPresencaBanco = () => {
+    if (encerrado || !personagem?.id) return;
+    sb.from('personagens')
+      .update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona, visto_em: new Date().toISOString() })
+      .eq('id', personagem.id)
+      .then(() => {});
+  };
+  const sincronizarBanco = async () => {
+    if (encerrado) return;
+    try {
+      const limite = new Date(Date.now() - 40000).toISOString();
+      const { data, error } = await sb
+        .from('personagens')
+        .select('id, nome, classe, nivel, x, y, zona, aparencia, matizes, visto_em')
+        .gt('visto_em', limite)
+        .limit(40);
+      if (error || !Array.isArray(data)) return;
+      const vistosBanco = new Set();
+      for (const row of data) {
+        const sid = String(row.id || '');
+        if (!sid || sid === meuId) continue;
+        vistosBanco.add(sid);
+        const existente = jogadores.get(sid);
+        // Se o Realtime já trouxe dados mais recentes (< 4s), só atualiza se mudou de zona ou se está desatualizado
+        const dadosBanco = {
+          nome: row.nome || 'Portador',
+          classe: row.classe || 'lamina',
+          nivel: row.nivel || 1,
+          x: typeof row.x === 'number' ? row.x : 42,
+          y: typeof row.y === 'number' ? row.y : 42,
+          zona: row.zona || ZONA_PADRAO,
+          aparencia: row.aparencia || null,
+          cor: corDeMatizes(row.matizes),
+        };
+        if (!existente || Date.now() - (existente.vistoEm || 0) > 4000 || existente.zona !== dadosBanco.zona) {
+          registrarOutro(sid, dadosBanco);
+        }
+      }
+      const agora = Date.now();
+      for (const [id, d] of [...jogadores.entries()]) {
+        if (!vistosBanco.has(id) && (!d.vistoEm || agora - d.vistoEm > 45000)) {
+          jogadores.delete(id);
+          if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
+          ouvintes.saiu?.(id);
+          emitirOnline();
+        }
+      }
+    } catch (_) {}
+  };
+  gravarPresencaBanco();
+  setTimeout(sincronizarBanco, 600);
+  timerPingBanco = setInterval(gravarPresencaBanco, 8000);
+  timerBanco = setInterval(sincronizarBanco, 5000);
+
   assinarCanal();
   const aoVisibilidade = () => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible' && conectado) {
-      trackSeguro();
-      anunciarPresenca(true);
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      gravarPresencaBanco();
+      sincronizarBanco();
+      if (conectado) { trackSeguro(); anunciarPresenca(true); }
     }
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', aoVisibilidade);
@@ -201,10 +266,10 @@ function criarRede(sb, userId, personagem) {
       trackSeguro();
       clearTimeout(timerSalvar);
       timerSalvar = setTimeout(() => {
-        sb.from('personagens').update({ x, y, zona: meusDados.zona }).eq('id', personagem.id).then(({ error }) => {
+        sb.from('personagens').update({ x, y, zona: meusDados.zona, visto_em: new Date().toISOString() }).eq('id', personagem.id).then(({ error }) => {
           if (error) console.warn('Não salvou a posição:', error.message);
         });
-      }, 1200);
+      }, 900);
     },
     // O progresso é gravado pelo servidor; aqui só atualizamos o nível que os outros veem.
     atualizarNivel(nivel) {
@@ -219,8 +284,9 @@ function criarRede(sb, userId, personagem) {
       meusDados = { ...meusDados, zona, x, y };
       trackSeguro();
       emitirOnline();
-      sb.from('personagens').update({ x, y, zona }).eq('id', personagem.id).then(({ error }) => {
+      sb.from('personagens').update({ x, y, zona, visto_em: new Date().toISOString() }).eq('id', personagem.id).then(({ error }) => {
         if (error) console.warn('Não salvou a região:', error.message);
+        sincronizarBanco();
       });
     },
     // cor principal: muda o visual que os outros veem
@@ -279,6 +345,8 @@ function criarRede(sb, userId, personagem) {
       }
     },
     anunciarAgora() {
+      gravarPresencaBanco();
+      sincronizarBanco();
       trackSeguro();
       anunciarPresenca(true);
     },
@@ -287,9 +355,11 @@ function criarRede(sb, userId, personagem) {
       clearTimeout(timerSalvar);
       clearTimeout(timerReconn);
       clearInterval(timerPresenca);
+      clearInterval(timerBanco);
+      clearInterval(timerPingBanco);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', aoVisibilidade);
       if (party.size) this.sairDupla();
-      await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona }).eq('id', personagem.id);
+      await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona, visto_em: null }).eq('id', personagem.id);
       await canal.untrack();
       await sb.removeChannel(canal);
     },

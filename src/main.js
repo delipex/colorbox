@@ -185,6 +185,14 @@ class CenaMundo extends Phaser.Scene {
     // Atualiza barra de vida fora de combate conforme a regeneração natural de descanso
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (!this.emCombate) this.atualizarHud(); } });
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
+    // Descobre automaticamente o ponto de Teleporte ao visitar uma cidade pela primeira vez
+    const ptAqui = REGRAS.PONTOS_TELEPORTE?.find((t) => t.zona === this.zona);
+    const tpsAtuais = this.personagem?.estado_servidor?.tps_desbloqueados || { clareira: true };
+    if (ptAqui && this.zona !== 'clareira' && !tpsAtuais[this.zona]) {
+      SERVIDOR.acao(this, 'descobrirTeleporte', { zona: this.zona }).then((r) => {
+        if (r && !r.erro && r.resposta?.novo) this.mostrarAviso(`✦ Ponto de Teleporte de ${ptAqui.nome} desbloqueado!`, 3200);
+      });
+    }
   }
 
   // Todas as formas são desenhadas por código (arte provisória).
@@ -1314,7 +1322,6 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 'k') alternarPainelSkills(this);
       else if (k === 'm') HUD.alternarMapa();
       else if (k === 't' && typeof alternarTeleporte === 'function') alternarTeleporte(this);
-      else if (k === 'u' && typeof alternarSeletorDungeon === 'function') alternarSeletorDungeon(this);
       else if (k === 'b') alternarBolsa(this);
       else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
       else if (k === 'escape') { HUD.fecharMapa(); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
@@ -1392,7 +1399,21 @@ class CenaMundo extends Phaser.Scene {
 
   darPasso() {
     const portal = this.portais && this.portais.find((o) => o.x === this.pos.x && o.y === this.pos.y);
-    if (portal) { this.atravessar(portal); return; }
+    if (portal) {
+      // Na porta de uma Dungeon, abre o seletor de Faixas ali mesmo (não entra direto sem escolher)
+      if (ZONAS[portal.para]?.dungeon && typeof alternarSeletorDungeon === 'function') {
+        this.andando = false;
+        this.fila = [];
+        this.proximoAlvo = null;
+        this.marcasCaminho.clear(true, true);
+        VISUAL.parar(this.jogador);
+        this.rede?.parou(this.pos.x, this.pos.y);
+        alternarSeletorDungeon(this, portal.para);
+        return;
+      }
+      this.atravessar(portal);
+      return;
+    }
     if (this.proximoAlvo) {
       const novo = this.proximoAlvo;
       this.proximoAlvo = null;

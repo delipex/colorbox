@@ -155,10 +155,11 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
       const a = REGRAS.atributos(p);
       const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
-      return `<button type="button" class="vaga" data-jogar="${p.id}">
+      return `<div class="vaga-wrap"><button type="button" class="vaga" data-jogar="${p.id}">
         <img src="${p.aparencia ? VISUAL.imagemURL(p.classe, a.primaria || 'neutro', p.aparencia, Math.PI / 4) : retrato(p.classe, a.primaria || 'neutro', 'SE')}" alt="">
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
-        <span class="jogar">Jogar</span></button>`;
+        <span class="jogar">Jogar</span></button>
+        <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">🗑 Excluir</button></div>`;
     };
     el(`
       <div class="caixa caixa-entrada caixa-lobby">
@@ -169,6 +170,25 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       </div>`);
     tela.querySelectorAll('[data-jogar]').forEach((b) => b.onclick = () => entrar(user, lista.find((p) => p.id === b.dataset.jogar)));
     tela.querySelectorAll('[data-criar]').forEach((b) => b.onclick = () => mostrarCriacao(user, Number(b.dataset.criar), lista));
+    tela.querySelectorAll('[data-excluir]').forEach((b) => b.onclick = async () => {
+      const nomeC = b.dataset.nome || 'este personagem';
+      if (!confirm(`Tem certeza que deseja EXCLUIR permanentemente "${nomeC}"? Essa ação não pode ser desfeita.`)) return;
+      const dig = prompt(`Digite "${nomeC}" para confirmar a exclusão:`);
+      if (dig !== nomeC) { erro('Exclusão cancelada (nome não conferiu).'); return; }
+      b.disabled = true;
+      erro('Excluindo personagem...');
+      try {
+        const { data: ses } = await sb.auth.getSession();
+        const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/jogo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, Authorization: `Bearer ${ses?.session?.access_token || ''}` },
+          body: JSON.stringify({ acao: 'excluirPersonagem', personagem: b.dataset.excluir }),
+        });
+        const j = await resp.json();
+        if (!resp.ok || j.erro) { erro(j.erro || 'Erro ao excluir personagem.'); b.disabled = false; return; }
+        carregarPersonagem(user);
+      } catch (e) { erro('Falha de conexão ao excluir.'); b.disabled = false; }
+    });
     document.getElementById('sair-conta').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   }
 

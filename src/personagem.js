@@ -441,7 +441,7 @@ function alternarBolsa(cena) {
       </div>
       ${inspetor}
       ${blocoConjuntos}
-      <h3>Mochila <small>(${livresMochila.length} itens · passe o mouse ou toque)</small></h3>
+      <h3>Mochila <small>(${livresMochila.length}/${REGRAS.MAX_MOCHILA || 30} slots · passe o mouse ou toque)</small></h3>
       <div class="mochila-grid">${slotsMochilaHtml}</div>
       ${inspetorMochila}
       <h3>Materiais</h3>
