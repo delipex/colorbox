@@ -211,7 +211,8 @@ function etiquetaTipoEquipHtml(obj, classeJogador) {
 // Loja da Mercadora Ilsa: compra poções e materiais
 function abrirLoja(cena) {
   if (cena.emCombate) return;
-  document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
+  else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
   const painel = document.createElement('div');
   painel.id = 'painel-loja';
   painel.className = 'painel-lateral';
@@ -270,7 +271,8 @@ function abrirFerraria(cena) { abrirOficina(cena, 'ferreiro'); }
 
 function abrirOficina(cena, oficina = 'ferreiro') {
   if (cena.emCombate) return;
-  document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
+  else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
   const info = REGRAS.OFICINAS[oficina] || REGRAS.OFICINAS.ferreiro;
   const painel = document.createElement('div');
   painel.id = 'painel-ferraria';

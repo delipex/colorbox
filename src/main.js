@@ -886,11 +886,12 @@ class CenaMundo extends Phaser.Scene {
         this.fila = [];
         this.marcasCaminho?.clear(true, true);
       }
-      else if (k === 'p') alternarPainelPersonagem(this);
+      else if (k === 'p') alternarPainelPontos(this);
+      else if (k === 'k') alternarPainelSkills(this);
       else if (k === 'm') HUD.alternarMapa();
       else if (k === 'b') alternarBolsa(this);
       else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
-      else if (k === 'escape') { HUD.fecharMapa(); document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
+      else if (k === 'escape') { HUD.fecharMapa(); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
     const aoBlur = () => this.teclas.clear();
@@ -1027,7 +1028,7 @@ function iniciarJogo(personagem, rede) {
   botoes.style.display = 'block';
   document.getElementById('btn-personagem').onclick = () => {
     const cena = window.jogo.scene.getScene('mundo');
-    if (cena) alternarPainelPersonagem(cena);
+    if (cena) alternarPainelPontos(cena);
   };
   window.jogo = new Phaser.Game({
     // ?canvas no endereço força o desenho sem WebGL (útil em navegadores com placa de vídeo fraca)

@@ -28,14 +28,14 @@ const HUD = (() => {
     game.events.on('hud:aviso', aviso);
     // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
     game.events.on('hud:zona', (nome) => { if ($('hud-zona').textContent === nome && zonaMostrada) return; zonaMostrada = true; $('hud-zona').textContent = nome; aviso(nome, 1800); });
-    $('btn-habilidades').onclick = () => { const c = cena(); if (c) { alternarPainelPersonagem(c); setTimeout(() => document.querySelector('#painel-personagem .kit')?.scrollIntoView({ block: 'start' }), 50); } };
-    $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPersonagem(c); };
+    $('btn-habilidades').onclick = () => { const c = cena(); if (c) alternarPainelSkills(c); };
+    $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPontos(c); };
     $('btn-chat').onclick = () => { $('btn-chat').classList.remove('novo'); $('hud-chat').classList.toggle('aberto'); if ($('hud-chat').classList.contains('aberto')) $('hud-chat-texto').focus(); };
     $('btn-mapa').onclick = alternarMapa;
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
-    $('btn-historia').onclick = () => { const c = cena(); if (c) HISTORIA.abrir(c); };
-    $('btn-ranking').onclick = () => { const c = cena(); if (c) HISTORIA.abrirRanking(c); };
-    $('hud-missao').onclick = () => { const c = cena(); if (c) HISTORIA.abrir(c, 'missoes'); };
+    $('btn-historia').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c); } };
+    $('btn-ranking').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrirRanking(c); } };
+    $('hud-missao').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c, 'missoes'); } };
     document.querySelector('.hud-mapa').onclick = alternarMapa;
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
@@ -68,6 +68,7 @@ const HUD = (() => {
     const pontos = $('hud-pontos');
     pontos.hidden = !p.pontos_livres;
     pontos.textContent = `+${p.pontos_livres}`;
+    $('btn-personagem')?.classList.toggle('pronta', p.pontos_livres > 0);
     // rastreador de missão ativa + alerta dourado quando pronta para resgatar
     const prontas = REGRAS.missoesProntas(p);
     $('btn-historia')?.classList.toggle('pronta', prontas > 0);

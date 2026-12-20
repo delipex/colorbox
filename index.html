@@ -657,7 +657,7 @@
     .hud-missao small { font-size: 11px; color: var(--suave); }
     .hud-missao.pronta { box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; background: #2c2114f0; }
     .hud-missao.pronta small { color: #ffe7a8; }
-    #btn-historia.pronta::after { content: '!'; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; text-align: center; box-shadow: 0 0 0 1px #120c06; }
+    #btn-historia.pronta::after, #btn-personagem.pronta::after { content: '!'; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; text-align: center; box-shadow: 0 0 0 1px #120c06; }
     @media (max-height: 500px) and (orientation: landscape) { .hud-missao { display: none !important; } }
 
     .insp-hero { display: flex; justify-content: center; padding: 8px; margin-top: 8px; background: radial-gradient(ellipse at 50% 65%, #34291c, #14100b 72%); box-shadow: inset 0 0 0 1px #5a4628; }
@@ -736,6 +736,12 @@
     }
     .vazio-oficina b { color: #ffe7a8; font-size: 13px; }
     .vazio-oficina p { margin: 0; font-size: 12px; color: #cfc2a4; line-height: 1.4; }
+    /* Menu de Skills separado */
+    .barra-salvar-skills { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 6px; padding: 6px 8px; background: #1a1510; box-shadow: inset 0 0 0 1px #5a4628; }
+    .barra-salvar-skills .salvar-ativas { margin: 0 !important; padding: 4px 10px !important; font-size: 14px !important; }
+    .filtros-skills { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; }
+    .filtros-skills button { padding: 2px 7px !important; font-size: 13px !important; }
+    .filtros-skills button.ativa { border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important; }
   </style>
 </head>
 <body>
@@ -765,9 +771,9 @@
     </div>
     <div class="hud-barra moldura"><div class="slots" id="hud-slots"></div></div>
     <div class="hud-menu">
-      <button id="btn-personagem" title="Personagem (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/></svg><span>Personagem</span></button>
-      <button id="btn-habilidades" title="Habilidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Habilidades</span></button>
-      <button id="btn-bolsa" title="Bolsa (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 3H8z" opacity=".7"/><path d="M5 8h14l-1.5 12h-11z"/><rect x="10" y="11" width="4" height="3" rx=".6" fill="#1b1814"/></svg><span>Bolsa</span></button>
+      <button id="btn-personagem" title="Atributos e Pontos (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/></svg><span>Pontos</span></button>
+      <button id="btn-habilidades" title="Skills e Subclasses (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Skills</span></button>
+      <button id="btn-bolsa" title="Bolsa e Equipamentos (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 3H8z" opacity=".7"/><path d="M5 8h14l-1.5 12h-11z"/><rect x="10" y="11" width="4" height="3" rx=".6" fill="#1b1814"/></svg><span>Bolsa</span></button>
       <button id="btn-historia" title="Missões e História (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>Missões</span></button>
       <button id="btn-ranking" title="Ranking (Hall dos Portadores)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 7.3 14H7a4 4 0 0 1-4-4V7h3V4zm-1 5v1a2 2 0 0 0 2 2V9H5zm14 0h-2v3a2 2 0 0 0 2-2V9z"/></svg><span>Ranking</span></button>
       <button id="btn-mapa" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" opacity=".55"/><path d="M9 3v16l6 2V5z"/></svg><span>Mapa</span></button>
@@ -786,13 +792,13 @@
   <script src="src/acoes.js?v=b25"></script>
   <script src="src/servidor.js?v=b25"></script>
   <script src="src/historia.js?v=b25"></script>
-  <script src="src/hud.js?v=b25"></script>
+  <script src="src/hud.js?v=b26"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b25"></script>
+  <script src="src/main.js?v=b26"></script>
   <script src="src/combate.js?v=b25"></script>
-  <script src="src/personagem.js?v=b25"></script>
-  <script src="src/oficios.js?v=b25"></script>
+  <script src="src/personagem.js?v=b26"></script>
+  <script src="src/oficios.js?v=b26"></script>
   <script src="src/rede.js?v=b25"></script>
   <script src="src/conta.js?v=b25"></script>
 </body>
