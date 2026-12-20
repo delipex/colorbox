@@ -1498,24 +1498,24 @@ const REGRAS = (() => {
     armadura_prisma: { guardiao: 'armadura_prisma', lamina: 'gibao_prisma', atirador: 'gibao_prisma', tecelao: 'manto_prisma' },
     elmo_inquisidor: { guardiao: 'coroa_mare', lamina: 'capuz_inquisidor', atirador: 'capuz_inquisidor', tecelao: 'elmo_inquisidor' },
   };
-  // Regra estrita: monstros só dropam relíquias com nivelReq <= nível do monstro; Lendários e Míticos têm drop rate bem baixo!
+  // Regra estrita: monstros só dropam relíquias com nivelReq <= nível do monstro; Épicos, Lendários e Míticos são bem raros!
   const DROP_RELIQUIAS = {
-    guardiao_cinza:   [{ id: 'presa_lobo', chance: 0.06 }],
-    senhor_brasa:     [{ id: 'coracao_magma', chance: 0.07 }],
-    arauto:           [{ id: 'veu_arauto', chance: 0.07 }],
-    senhora_mare:     [{ id: 'coroa_mare', chance: 0.07 }],
-    cavaleiro_solar:  [{ id: 'egide_zenite', chance: 0.025 }],
-    grifo_dourado:    [{ id: 'botas_zenite', chance: 0.055 }, { id: 'aljava_zenite', chance: 0.045 }],
-    arconte_solar:    [{ id: 'egide_zenite', chance: 0.06 }, { id: 'botas_zenite', chance: 0.05 }, { id: 'aljava_zenite', chance: 0.05 }],
-    tecelao_sombrio:  [{ id: 'orbe_abismo', chance: 0.025 }],
-    hidra_esporos:    [{ id: 'manto_crepusculo', chance: 0.05 }, { id: 'botas_abismo', chance: 0.045 }],
-    lorde_crepusculo: [{ id: 'manto_crepusculo', chance: 0.065 }, { id: 'orbe_abismo', chance: 0.055 }, { id: 'botas_abismo', chance: 0.05 }],
-    gargula_prisma:   [{ id: 'botas_prisma', chance: 0.025 }],
-    tita_cristal:     [{ id: 'botas_prisma', chance: 0.025 }, { id: 'armadura_prisma', chance: 0.012, porClasse: 'armadura_prisma' }],
-    quimera_cores:    [{ id: 'anel_prisma', chance: 0.012 }],
-    cacador_cinzento: [{ id: 'anel_prisma', chance: 0.012 }, { id: 'elmo_inquisidor', chance: 0.010, porClasse: 'elmo_inquisidor' }],
-    inquisidor_cinza: [{ id: 'elmo_inquisidor', chance: 0.032, porClasse: 'elmo_inquisidor' }, { id: 'armadura_prisma', chance: 0.028, porClasse: 'armadura_prisma' }],
-    cinzento_devorador:[{ id: 'reliquia_caixa', chance: 0.015 }, { id: 'cetro_prisma', chance: 0.014, porClasse: 'arma_prisma' }],
+    guardiao_cinza:   [{ id: 'presa_lobo', chance: 0.035 }],
+    senhor_brasa:     [{ id: 'coracao_magma', chance: 0.025 }],
+    arauto:           [{ id: 'veu_arauto', chance: 0.025 }],
+    senhora_mare:     [{ id: 'coroa_mare', chance: 0.025 }],
+    cavaleiro_solar:  [{ id: 'egide_zenite', chance: 0.010 }],
+    grifo_dourado:    [{ id: 'botas_zenite', chance: 0.028 }, { id: 'aljava_zenite', chance: 0.018 }],
+    arconte_solar:    [{ id: 'egide_zenite', chance: 0.024 }, { id: 'botas_zenite', chance: 0.030 }, { id: 'aljava_zenite', chance: 0.020 }],
+    tecelao_sombrio:  [{ id: 'orbe_abismo', chance: 0.010 }],
+    hidra_esporos:    [{ id: 'manto_crepusculo', chance: 0.018 }, { id: 'botas_abismo', chance: 0.016 }],
+    lorde_crepusculo: [{ id: 'manto_crepusculo', chance: 0.024 }, { id: 'orbe_abismo', chance: 0.020 }, { id: 'botas_abismo', chance: 0.020 }],
+    gargula_prisma:   [{ id: 'botas_prisma', chance: 0.010 }],
+    tita_cristal:     [{ id: 'botas_prisma', chance: 0.010 }, { id: 'armadura_prisma', chance: 0.0045, porClasse: 'armadura_prisma' }],
+    quimera_cores:    [{ id: 'anel_prisma', chance: 0.0045 }],
+    cacador_cinzento: [{ id: 'anel_prisma', chance: 0.0045 }, { id: 'elmo_inquisidor', chance: 0.0035, porClasse: 'elmo_inquisidor' }],
+    inquisidor_cinza: [{ id: 'elmo_inquisidor', chance: 0.009, porClasse: 'elmo_inquisidor' }, { id: 'armadura_prisma', chance: 0.008, porClasse: 'armadura_prisma' }],
+    cinzento_devorador:[{ id: 'reliquia_caixa', chance: 0.0035 }, { id: 'cetro_prisma', chance: 0.0030, porClasse: 'arma_prisma' }],
   };
   function aplicarRollAleatorio(atrib, raridade, nvMon, rnd, p) {
     // Aleatoriza cada atributo (72%–132%) e adiciona afixo bônus conforme raridade para incentivar farmar bons rolls
@@ -1544,16 +1544,16 @@ const REGRAS = (() => {
     const mon = MONSTROS[tipoMonstro];
     if (!mon) return null;
     const nvMon = mon.nivel || 1;
-    // Taxa por tier do monstro: fracos (Nv 1–9) 18% comum, médios (Nv 10–24) 14% incomum/raro, difíceis/chefes 12–22% raro/épico
-    const chanceBase = mon.chefe ? 0.22 : mon.minichefe ? 0.16 : nvMon <= 9 ? 0.18 : nvMon <= 24 ? 0.14 : 0.11;
-    if (rnd() >= Math.min(0.45, chanceBase * (bonusSorte || 1))) return null;
+    // Taxa por tier do monstro: fracos (Nv 1–9) 18% comum, médios (Nv 10–24) 14% incomum/raro, difíceis/chefes 10–16% (épico bem raro)
+    const chanceBase = mon.chefe ? 0.16 : mon.minichefe ? 0.12 : nvMon <= 9 ? 0.18 : nvMon <= 24 ? 0.14 : 0.10;
+    if (rnd() >= Math.min(0.40, chanceBase * (bonusSorte || 1))) return null;
 
-    const raridade = mon.chefe ? (nvMon >= 20 ? 'epico' : 'raro')
-      : mon.minichefe ? (nvMon >= 18 ? 'epico' : 'raro')
+    const raridade = mon.chefe ? (nvMon >= 22 && rnd() < 0.25 ? 'epico' : 'raro')
+      : mon.minichefe ? (nvMon >= 20 && rnd() < 0.15 ? 'epico' : 'raro')
         : nvMon <= 9 ? 'comum'
           : nvMon <= 16 ? 'incomum'
-            : nvMon <= 24 ? (rnd() < 0.35 ? 'raro' : 'incomum')
-              : (rnd() < 0.25 ? 'epico' : 'raro');
+            : nvMon <= 24 ? (rnd() < 0.30 ? 'raro' : 'incomum')
+              : (rnd() < 0.06 ? 'epico' : 'raro');
     const multTier = raridade === 'comum' ? 0.68 : raridade === 'incomum' ? 0.92 : raridade === 'raro' ? 1.12 : 1.28;
     const prefixos = { comum: 'Gasto', incomum: 'Forjado', raro: 'Fino', epico: 'Supremo' };
     const classe = (p && p.classe) || 'guardiao';
@@ -1568,8 +1568,9 @@ const REGRAS = (() => {
     }
     const atrib = aplicarRollAleatorio(atribBase, raridade, nvMon, rnd, p);
     const usadas = p ? matizesUsadas(p).map(([m]) => m) : [];
+    const seqUnico = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
     const item = {
-      id: 'drp_' + Math.floor(rnd() * 1e9).toString(36),
+      id: 'drp_' + Date.now().toString(36) + '_' + seqUnico + '_' + Math.floor(rnd() * 1e9).toString(36),
       nome: `${baseRec.nome} (${prefixos[raridade] || 'Drop'})`,
       slot: baseRec.slot, tipoEquip: tipoEquipDe(baseRec), nivelReq: Math.min(nvMon, Math.max(1, nivelRequeridoEquip(baseRec))),
       raridade, oficina: baseRec.oficina, base: baseRec.base || 'ferro',
@@ -1606,8 +1607,9 @@ const REGRAS = (() => {
         }
         const atrib = aplicarRollAleatorio(atribBase, r.raridade, nvMon, rnd, p);
         const usadas = p ? matizesUsadas(p).map(([m]) => m) : [];
+        const seqRel = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
         item = {
-          id: 'rel_' + Math.floor(rnd() * 1e9).toString(36) + '_' + escolhida,
+          id: 'rel_' + Date.now().toString(36) + '_' + seqRel + '_' + Math.floor(rnd() * 1e9).toString(36) + '_' + escolhida,
           reliquia: escolhida, nome: r.nome, slot: r.slot, tipoEquip: tipoEquipDe(r), raridade: r.raridade, oficina: r.oficina, base: r.base,
           atributos: atrib, aprimoramento: 0, origem: r.origem,
         };
@@ -3507,7 +3509,8 @@ const ACOES = (() => {
         const bonusSorte = 1 + 0.1 * extrasParty;
         const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
         const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
-        let xpBase = 0, moedas = 0, reliquia = null;
+        let xpBase = 0, moedas = 0;
+        const reliquias = [];
         const drops = {};
         for (const tp of tipos) {
           xpBase += REGRAS.MONSTROS[tp].xp;
@@ -3515,9 +3518,13 @@ const ACOES = (() => {
           for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
           const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
           moedas += mn + Math.floor(rnd() * (mx - mn + 1));
-          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
+          if (REGRAS.sortearReliquia) {
+            const rel = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
+            if (rel) reliquias.push(rel);
+          }
           REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
         }
+        const reliquia = reliquias[0] || null;
         const xp = Math.round(xpBase * multGrupo * multDesafio * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
@@ -3527,7 +3534,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida, grupo: tipos.length } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, vida: est.vida, grupo: tipos.length } };
       }
 
       case 'comprar': {

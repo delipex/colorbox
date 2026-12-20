@@ -627,6 +627,11 @@ class CenaMundo extends Phaser.Scene {
       if (gm.barraRespFill && gm.barraRespFill.scene) gm.barraRespFill.width = Math.round(38 * frac);
       if (gm.rotulo && gm.rotulo.scene) gm.rotulo.setText(`⏳ ${faltam}s`);
       if (agora >= gm.respawnFim) {
+        // Nunca renasce em cima do jogador na dungeon (evita prender/travar o player): adia +4s se estiver a <= 2 casas
+        if (this.pos && hexDist(this.pos, gm.casa) <= 2) {
+          gm.respawnFim = agora + 4000;
+          continue;
+        }
         gm.respawnFim = 0;
         gm.respawnInicio = 0;
         if (gm.barraRespBg && gm.barraRespBg.scene) { gm.barraRespBg.destroy(); gm.barraRespBg = null; }
@@ -829,7 +834,24 @@ class CenaMundo extends Phaser.Scene {
       this.iniciandoCombate = false;
     }
     if (!this.sys || !this.sys.isActive() || this.atravessando) return;
-    if (!r || r.erro) { this.marcarAlvo(null); this.mostrarAviso((r && r.erro) || 'Não foi possível iniciar o combate.'); return; }
+    if (!r || r.erro) {
+      this.marcarAlvo(null);
+      // Se o servidor disse que o monstro ainda está em recarga, coloca-o em respawn visual no cliente para nunca travar em loop de aggro!
+      if (r && /ainda não voltou/i.test(r.erro || '') && m) {
+        m.vivo = false;
+        m.alertado = false;
+        const pCasa = isoParaTela(m.casa.x, m.casa.y);
+        m.pos = { ...m.casa };
+        m.respawnInicio = this.time.now;
+        m.respawnFim = this.time.now + 12000;
+        if (m.sprite && m.sprite.scene) m.sprite.setPosition(pCasa.x, pCasa.y + 4).setAlpha(0.28).setTint(0x7c8496).setVisible(true);
+        if (m.rotulo && m.rotulo.scene) m.rotulo.setPosition(pCasa.x, pCasa.y - alturaMonstro(m.tipo) - 10).setText('⏳ 12s').setAlpha(0.75).setVisible(true);
+        if (m.aura && m.aura.scene) m.aura.setVisible(false);
+        return;
+      }
+      this.mostrarAviso((r && r.erro) || 'Não foi possível iniciar o combate.');
+      return;
+    }
     this.emCombate = true;
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
     document.getElementById('modal-prologo')?.remove();
@@ -863,9 +885,18 @@ class CenaMundo extends Phaser.Scene {
     const lista = Array.isArray(grupo) ? grupo : [grupo];
     this.finalizandoCombate = true;
     this.emCombate = false;
+    this.iniciandoCombate = false;
+    this.andando = false;
+    this.fila = [];
+    this.proximoAlvo = null;
+    this.alvoCombate = null;
+    this.alvoInteracao = null;
+    this.minerando = false;
     this.scene.stop('combate');
     this.scene.resume();
     this.scene.wake('hud');
+    // Re-sincroniza outros jogadores online que se moveram enquanto a cena estava pausada no combate
+    this.sincronizarOutrosPosCombate?.();
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(true);
     // Não reexibe imediatamente os monstros derrotados antes do servidor confirmar (evita flicker e re-aggro!)
     if (resultado.fim !== 'vitoria') {
@@ -1008,9 +1039,9 @@ class CenaMundo extends Phaser.Scene {
     window.addEventListener('aviso-jogo', aoAviso);
     this.events.once('shutdown', () => window.removeEventListener('aviso-jogo', aoAviso));
     if (!this.rede) return;
-    this.rede.on('entrou', (id, d) => this.adicionarOutro(id, d));
+    this.rede.on('entrou', (id, d) => { if (!this.emCombate) this.adicionarOutro(id, d); });
     this.rede.on('saiu', (id) => this.removerOutro(id));
-    this.rede.on('passo', (id, x, y, zona) => { if (zona === this.zona) this.passoDoOutro(id, x, y); });
+    this.rede.on('passo', (id, x, y, zona) => { if (!this.emCombate && zona === this.zona) this.passoDoOutro(id, x, y); });
     this.rede.on('chat', (msg) => { HUD.chat(msg); if (msg.id) this.mostrarBalaoFala(msg.id, msg.texto, msg.cor); });
     this.rede.on('online', (lista) => {
       this.game.events.emit('hud:online', lista.length);
@@ -1051,6 +1082,26 @@ class CenaMundo extends Phaser.Scene {
     this.rede.parou(this.pos.x, this.pos.y);
     this.rede.anunciarAgora?.();
     this.atualizarOnline();
+  }
+
+  sincronizarOutrosPosCombate() {
+    if (!this.rede || !this.rede.onlineLista) return;
+    const lista = this.rede.onlineLista();
+    for (const d of lista) {
+      if (d.eu) continue;
+      if ((d.zona || ZONA_INICIAL) !== this.zona) { this.removerOutro(d.id); continue; }
+      if (!this.outros.has(d.id)) { this.adicionarOutro(d.id, d); continue; }
+      const o = this.outros.get(d.id);
+      if (o && o.sprite && o.sprite.scene) {
+        const pos = this.casaLivre(d.x, d.y);
+        const p = isoParaTela(pos.x, pos.y);
+        o.pos = pos; o.fila = []; o.andando = false;
+        this.tweens.killTweensOf(o.sprite);
+        o.sprite.setPosition(p.x, p.y + 6).setDepth(prof(pos.x, pos.y) + 0.4);
+        VISUAL.parar(o.sprite);
+      }
+    }
+    this.rede.anunciarAgora?.();
   }
 
   adicionarOutro(id, d) {

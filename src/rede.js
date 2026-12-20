@@ -19,20 +19,22 @@ function criarRede(sb, userId, personagem) {
     config: { presence: { key: String(userId) }, broadcast: { self: false, ack: false } },
   });
 
+  const meuId = String(userId);
   const emitirOnline = () => {
-    const lista = [{ id: userId, ...meusDados, eu: true }];
+    const lista = [{ id: meuId, ...meusDados, eu: true }];
     for (const [id, d] of jogadores) lista.push({ id, ...d, eu: false });
     ouvintes.online?.(lista);
   };
   const registrarOutro = (id, dados) => {
-    if (!id || id === userId || !dados) return;
+    const sid = String(id || '');
+    if (!sid || sid === meuId || !dados) return;
     const novo = { ...dados, vistoEm: Date.now() };
-    if (!jogadores.has(id)) {
-      jogadores.set(id, novo);
-      ouvintes.entrou?.(id, novo);
+    if (!jogadores.has(sid)) {
+      jogadores.set(sid, novo);
+      ouvintes.entrou?.(sid, novo);
     } else {
-      jogadores.set(id, novo);
-      ouvintes.atualizou?.(id, novo);
+      jogadores.set(sid, novo);
+      ouvintes.atualizou?.(sid, novo);
     }
     emitirOnline();
   };

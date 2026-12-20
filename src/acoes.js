@@ -212,7 +212,8 @@ const ACOES = (() => {
         const bonusSorte = 1 + 0.1 * extrasParty;
         const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
         const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
-        let xpBase = 0, moedas = 0, reliquia = null;
+        let xpBase = 0, moedas = 0;
+        const reliquias = [];
         const drops = {};
         for (const tp of tipos) {
           xpBase += REGRAS.MONSTROS[tp].xp;
@@ -220,9 +221,13 @@ const ACOES = (() => {
           for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
           const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
           moedas += mn + Math.floor(rnd() * (mx - mn + 1));
-          if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
+          if (REGRAS.sortearReliquia) {
+            const rel = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
+            if (rel) reliquias.push(rel);
+          }
           REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
         }
+        const reliquia = reliquias[0] || null;
         const xp = Math.round(xpBase * multGrupo * multDesafio * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
@@ -232,7 +237,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, vida: est.vida, grupo: tipos.length } };
+        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, vida: est.vida, grupo: tipos.length } };
       }
 
       case 'comprar': {
