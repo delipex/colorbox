@@ -460,6 +460,7 @@ class CenaCombate extends Phaser.Scene {
     const [a0, a1] = REGRAS.alcanceReal(j, h);
     const alcTxt = h.alvo === 'si' ? 'Em si' : h.alvo === 'area' ? `Área r=${h.raioArea || 1}` : h.alvo === 'zona' ? `Zona 7 casas (${a0}–${a1})` : (a0 === a1 ? `Alc ${a1}` : `Alc ${a0}–${a1}`);
     const tags = [`${h.custo} EN`, alcTxt];
+    if (h.alvo === 'area' || h.alvo === 'zona') tags.push('💥 AoE');
     if (h.recarga) tags.push(`Rec ${h.recarga}t`);
     if (h.linha) tags.push('↔ Linha');
     if (h.visao) tags.push('👁 Visão');

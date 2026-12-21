@@ -361,8 +361,9 @@ class CenaMundo extends Phaser.Scene {
         } else if (tipo === T.CASA) {
           if (templo && y === templo.y && Math.abs(x - templo.x) === 1) continue; // o templo ocupa as 3 casas
           const lista = ARTE_TEMA ? ARTE_TEMA.casa : ['casa_a', 'casa_b'];
-          const n = templo && x === templo.x && y === templo.y ? ARTE_TEMA.templo : lista[sorte < 0.55 ? 0 : 1], o = ARTE_CENARIO[n];
-          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(sorte < 0.3);
+          const ehTemplo = !!(templo && x === templo.x && y === templo.y);
+          const n = ehTemplo ? ARTE_TEMA.templo : lista[sorte < 0.55 ? 0 : 1], o = ARTE_CENARIO[n];
+          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.42 : 1.28).setFlipX(sorte < 0.3);
           this.arvores.push(casa);
         } else if (tipo === T.PEDRA) {
           const n = ARTE_TEMA ? ARTE_TEMA.pedra[0] : sorte < 0.5 ? 'pedra_a' : 'pedra_b', o = ARTE_CENARIO[n];
@@ -370,7 +371,7 @@ class CenaMundo extends Phaser.Scene {
         } else if (tipo === T.ARVORE) {
           const n = ARTE_TEMA ? ARTE_TEMA.arvore[0] : sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
           const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + this.sufixo)
-            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(rnd() < 0.5);
+            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.16).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && !emEstrada && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
           gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10]);

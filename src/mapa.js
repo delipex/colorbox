@@ -88,37 +88,37 @@ function hexRaio(c, raio) {
 // Cada região é um mapa 84 x 84. Saídas na borda levam à região vizinha; dungeons têm 6 salas, mini-chefe e chefe.
 const ZONAS = {
   clareira: { nome: 'Clareira Cinzenta', faixa: [1, 5], tema: 'campo', semente: 20261217, lagos: 6, florestas: 15, bigorna: true,
-    monstros: { semente: 4242, qtd: 32, tipos: (d, r) => d > 28 && r < 0.38 ? 'grande' : d > 20 && r < 0.55 ? 'borrao' : d > 11 && r < 0.52 ? 'corvo_cinza' : 'desbotado' },
+    monstros: { semente: 4242, qtd: 44, tipos: (d, r) => d > 28 && r < 0.38 ? 'grande' : d > 20 && r < 0.55 ? 'borrao' : d > 11 && r < 0.52 ? 'corvo_cinza' : 'desbotado' },
     veios: { semente: 9090, qtd: 72, tipos: (d, r) => d > 28 && r < 0.35 ? 'cristal' : d > 16 && r < 0.65 ? 'cobre' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }, { lado: 'oeste', para: 'brasaforte' }, { lado: 'norte', para: 'solaria' }] },
   bosque: { nome: 'Bosque das Cinzas', faixa: [3, 6], tema: 'bosque', semente: 3131, lagos: 2, florestas: 36,
-    monstros: { semente: 5353, qtd: 34, tipos: (d, r) => r < 0.25 ? 'grande' : r < 0.55 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'corvo_cinza' },
+    monstros: { semente: 5353, qtd: 48, tipos: (d, r) => r < 0.25 ? 'grande' : r < 0.55 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'corvo_cinza' },
     veios: { semente: 6161, qtd: 48, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 66, y: 18, para: 'cripta' } },
   margem: { nome: 'Margem Anil', faixa: [4, 7], tema: 'margem', semente: 7171, lagos: 15, florestas: 7,
-    monstros: { semente: 8383, qtd: 30, tipos: (d, r) => r < 0.24 ? 'espectro_tinta' : r < 0.52 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'grande' },
+    monstros: { semente: 8383, qtd: 44, tipos: (d, r) => r < 0.24 ? 'espectro_tinta' : r < 0.52 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'grande' },
     veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: as únicas partes do mundo que ainda têm cor
   brasaforte: { nome: 'Brasaforte', faixa: [4, 8], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11,
-    monstros: { semente: 4343, qtd: 28, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'golem_brasa' : r < 0.52 ? 'salamandra' : 'cao_brasa' },
+    monstros: { semente: 4343, qtd: 42, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'golem_brasa' : r < 0.52 ? 'salamandra' : 'cao_brasa' },
     veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'clareira' }], entrada: { x: 18, y: 18, para: 'fornalha' } },
   solaria: { nome: 'Solária', faixa: [5, 9], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
-    monstros: { semente: 5353, qtd: 28, longe: 15, tipos: (d, r) => r < 0.36 ? 'mariposa' : r < 0.68 ? 'falcao_solar' : 'sentinela' },
+    monstros: { semente: 5353, qtd: 42, longe: 15, tipos: (d, r) => r < 0.36 ? 'mariposa' : r < 0.68 ? 'falcao_solar' : 'sentinela' },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }, { lado: 'norte', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'cidadela_sol' } },
   marefunda: { nome: 'Maré Funda', faixa: [6, 10], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
-    monstros: { semente: 6363, qtd: 28, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'serpente_gelo' : r < 0.52 ? 'caranguejo' : 'espirito' },
+    monstros: { semente: 6363, qtd: 42, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'serpente_gelo' : r < 0.52 ? 'caranguejo' : 'espirito' },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }], entrada: { x: 64, y: 18, para: 'santuario' } },
   vesperia: { nome: 'Vespéria', faixa: [7, 11], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
-    monstros: { semente: 7373, qtd: 28, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
+    monstros: { semente: 7373, qtd: 42, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }], entrada: { x: 64, y: 64, para: 'abismo_vesp' } },
   // terras altas de alto nível (Nv 28–39): planalto prismático ao norte de Solária
   serra_prisma: { nome: 'Serra do Prisma', faixa: [28, 39], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
-    monstros: { semente: 8822, qtd: 32, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
+    monstros: { semente: 8822, qtd: 46, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'sul', para: 'solaria' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
@@ -286,7 +286,8 @@ function gerarCidade(cfg) {
     const d = dist(x, y);
     if (d > 11.2 || d < 4) continue;
     if (ruaDaCidade(x, y, c)) continue;
-    if (((y - c) & 1) === 1 && ((x - c) & 1) === 0 && rnd() < 0.88) mapa[y][x] = T.CASA;
+    // Menos casas amontoadas e mais espaçadas para destacar construções maiores e mais proporcionais
+    if (((y - c) & 1) === 1 && Math.abs(x - c) % 3 === 1 && rnd() < 0.46) mapa[y][x] = T.CASA;
   }
   // muro de rocha em volta, com portões nos quatro lados
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {

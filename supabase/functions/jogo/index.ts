@@ -93,37 +93,37 @@ function hexRaio(c, raio) {
 // Cada região é um mapa 84 x 84. Saídas na borda levam à região vizinha; dungeons têm 6 salas, mini-chefe e chefe.
 const ZONAS = {
   clareira: { nome: 'Clareira Cinzenta', faixa: [1, 5], tema: 'campo', semente: 20261217, lagos: 6, florestas: 15, bigorna: true,
-    monstros: { semente: 4242, qtd: 32, tipos: (d, r) => d > 28 && r < 0.38 ? 'grande' : d > 20 && r < 0.55 ? 'borrao' : d > 11 && r < 0.52 ? 'corvo_cinza' : 'desbotado' },
+    monstros: { semente: 4242, qtd: 44, tipos: (d, r) => d > 28 && r < 0.38 ? 'grande' : d > 20 && r < 0.55 ? 'borrao' : d > 11 && r < 0.52 ? 'corvo_cinza' : 'desbotado' },
     veios: { semente: 9090, qtd: 72, tipos: (d, r) => d > 28 && r < 0.35 ? 'cristal' : d > 16 && r < 0.65 ? 'cobre' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }, { lado: 'oeste', para: 'brasaforte' }, { lado: 'norte', para: 'solaria' }] },
   bosque: { nome: 'Bosque das Cinzas', faixa: [3, 6], tema: 'bosque', semente: 3131, lagos: 2, florestas: 36,
-    monstros: { semente: 5353, qtd: 34, tipos: (d, r) => r < 0.25 ? 'grande' : r < 0.55 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'corvo_cinza' },
+    monstros: { semente: 5353, qtd: 48, tipos: (d, r) => r < 0.25 ? 'grande' : r < 0.55 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'corvo_cinza' },
     veios: { semente: 6161, qtd: 48, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 66, y: 18, para: 'cripta' } },
   margem: { nome: 'Margem Anil', faixa: [4, 7], tema: 'margem', semente: 7171, lagos: 15, florestas: 7,
-    monstros: { semente: 8383, qtd: 30, tipos: (d, r) => r < 0.24 ? 'espectro_tinta' : r < 0.52 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'grande' },
+    monstros: { semente: 8383, qtd: 44, tipos: (d, r) => r < 0.24 ? 'espectro_tinta' : r < 0.52 ? 'lobo_desbotado' : r < 0.8 ? 'borrao' : 'grande' },
     veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: as únicas partes do mundo que ainda têm cor
   brasaforte: { nome: 'Brasaforte', faixa: [4, 8], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11,
-    monstros: { semente: 4343, qtd: 28, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'golem_brasa' : r < 0.52 ? 'salamandra' : 'cao_brasa' },
+    monstros: { semente: 4343, qtd: 42, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'golem_brasa' : r < 0.52 ? 'salamandra' : 'cao_brasa' },
     veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'clareira' }], entrada: { x: 18, y: 18, para: 'fornalha' } },
   solaria: { nome: 'Solária', faixa: [5, 9], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
-    monstros: { semente: 5353, qtd: 28, longe: 15, tipos: (d, r) => r < 0.36 ? 'mariposa' : r < 0.68 ? 'falcao_solar' : 'sentinela' },
+    monstros: { semente: 5353, qtd: 42, longe: 15, tipos: (d, r) => r < 0.36 ? 'mariposa' : r < 0.68 ? 'falcao_solar' : 'sentinela' },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }, { lado: 'norte', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'cidadela_sol' } },
   marefunda: { nome: 'Maré Funda', faixa: [6, 10], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
-    monstros: { semente: 6363, qtd: 28, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'serpente_gelo' : r < 0.52 ? 'caranguejo' : 'espirito' },
+    monstros: { semente: 6363, qtd: 42, longe: 15, tipos: (d, r) => d > 27 && r < 0.34 ? 'serpente_gelo' : r < 0.52 ? 'caranguejo' : 'espirito' },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }], entrada: { x: 64, y: 18, para: 'santuario' } },
   vesperia: { nome: 'Vespéria', faixa: [7, 11], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
-    monstros: { semente: 7373, qtd: 28, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
+    monstros: { semente: 7373, qtd: 42, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }], entrada: { x: 64, y: 64, para: 'abismo_vesp' } },
   // terras altas de alto nível (Nv 28–39): planalto prismático ao norte de Solária
   serra_prisma: { nome: 'Serra do Prisma', faixa: [28, 39], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
-    monstros: { semente: 8822, qtd: 32, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
+    monstros: { semente: 8822, qtd: 46, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'sul', para: 'solaria' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
@@ -291,7 +291,8 @@ function gerarCidade(cfg) {
     const d = dist(x, y);
     if (d > 11.2 || d < 4) continue;
     if (ruaDaCidade(x, y, c)) continue;
-    if (((y - c) & 1) === 1 && ((x - c) & 1) === 0 && rnd() < 0.88) mapa[y][x] = T.CASA;
+    // Menos casas amontoadas e mais espaçadas para destacar construções maiores e mais proporcionais
+    if (((y - c) & 1) === 1 && Math.abs(x - c) % 3 === 1 && rnd() < 0.46) mapa[y][x] = T.CASA;
   }
   // muro de rocha em volta, com portões nos quatro lados
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
@@ -628,11 +629,11 @@ const REGRAS = (() => {
     golpeEscudo: { nome: 'Golpe de escudo', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [7, 10], empurrar: 1, desc: 'Bate e empurra 1 casa.' },
     muralha:     { nome: 'Muralha',         custo: 3, alvo: 'si', escudo: [12, 16], desc: 'Escudo que absorve dano até seu próximo turno.' },
     desafio:     { nome: 'Desafio',         custo: 2, alvo: 'inimigo', alcance: [1, 3], visao: true, dano: [3, 5], lentidao: 3, desc: 'O alvo perde 3 de energia no próximo turno.' },
-    investida:   { nome: 'Investida',       custo: 4, alvo: 'inimigo', alcance: [2, 4], linha: true, dano: [8, 11], avancar: true, desc: 'Corre em linha reta até o alvo e bate.' },
+    investida:   { nome: 'Investida',       custo: 3, alvo: 'inimigo', alcance: [2, 4], linha: true, dano: [8, 11], avancar: true, desc: 'Corre em linha reta até o alvo e bate (3 EN).' },
     // Lâmina
-    corte:       { nome: 'Corte',           custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], desc: 'Golpe forte ao lado.' },
-    avanco:      { nome: 'Avanço',          custo: 2, alvo: 'casa', alcance: [2, 3], linha: true, desc: 'Salta 2 ou 3 casas em linha reta.' },
-    redemoinho:  { nome: 'Redemoinho',      custo: 5, alvo: 'area', dano: [9, 13], desc: 'Acerta todos ao redor, diagonais incluídas.' },
+    corte:       { nome: 'Corte',           custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], desc: 'Golpe forte ao lado. Pelas costas do inimigo ganha +18% dano e +15% crítico!' },
+    avanco:      { nome: 'Avanço',          custo: 2, alvo: 'casa', alcance: [2, 4], linha: true, desc: 'Salta 2 a 4 casas em linha reta (ótimo para cair nas costas do inimigo).' },
+    redemoinho:  { nome: 'Redemoinho',      custo: 4, alvo: 'area', dano: [9, 13], desc: 'AoE: acerta todos ao redor (4 EN).' },
     sangrar:     { nome: 'Sangrar',         custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [5, 7], sangramento: { dano: 5, turnos: 2 }, desc: 'Ferida que causa 5 de dano por 2 turnos.' },
     // Atirador
     flecha:      { nome: 'Flecha',          custo: 3, alvo: 'inimigo', alcance: [1, 5], visao: true, dano: [7, 10], desc: 'Tiro de média distância.' },
@@ -652,10 +653,10 @@ const REGRAS = (() => {
   };
 
   const CLASSES = {
-    guardiao: { nome: 'Guardião', vida: 60, habilidades: ['golpeEscudo', 'muralha', 'desafio', 'investida'] },
-    lamina:   { nome: 'Lâmina',   vida: 50, habilidades: ['corte', 'avanco', 'redemoinho', 'sangrar'] },
-    atirador: { nome: 'Atirador', vida: 48, habilidades: ['flecha', 'tiroPreciso', 'recuar', 'tiroImpacto'] },
-    tecelao:  { nome: 'Tecelão',  vida: 50, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
+    guardiao: { nome: 'Guardião', vida: 66, habilidades: ['golpeEscudo', 'muralha', 'desafio', 'investida'] },
+    lamina:   { nome: 'Lâmina',   vida: 54, habilidades: ['corte', 'avanco', 'redemoinho', 'sangrar'] },
+    atirador: { nome: 'Atirador', vida: 46, habilidades: ['flecha', 'tiroPreciso', 'recuar', 'tiroImpacto'] },
+    tecelao:  { nome: 'Tecelão',  vida: 48, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
   };
 
   // ---------- Subclasses Ramificadas: 2 Ramos livres no Nv 20 → Evolução + 2ª Cor no Nv 40 ----------
@@ -1340,9 +1341,10 @@ const REGRAS = (() => {
     const bonusRedSub = pas.baluarte ? 0.12 : 0;
     const multCuraSub = (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
     const multEscSub = (pas.baluarte ? 1.15 : 1) * (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
+    const enBaseMelee = (p.classe === 'guardiao' || p.classe === 'lamina') ? 11 : 10;
     return {
       vidaMax: Math.round(vida),
-      energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
+      energiaMax: enBaseMelee + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
       multNivel,
       multDano: multNivel * (1 + eq.dano + bonusDanoSub),
       danoEquip: eq.dano,
@@ -2383,7 +2385,8 @@ const REGRAS = (() => {
     oy -= oy & 1;
     const casas = [];
     for (let y = 0; y < ARENA; y++) casas.push(mapaMundo[oy + y].slice(ox, ox + ARENA));
-    const pj = { x: 3, y: meio };
+    const ehMelee = p.classe === 'guardiao' || p.classe === 'lamina';
+    const pj = { x: ehMelee ? 4 : 3, y: meio };
     const posMons = [
       { x: ARENA - 3, y: meio },
       { x: ARENA - 3, y: Math.max(1, meio - 2) },
@@ -2652,12 +2655,16 @@ const REGRAS = (() => {
     if (costas && atacante.primeiroGolpe) chance += 0.25 * costas;
     if (opc.distancia && pas(atacante, 'olhoFalcao')) chance += 0.15;
     if (atacante.focoCrit) { chance += atacante.focoCrit; atacante.focoCrit = 0; }
-    const flanco = !!(atacante.lado === 'jogador' && opc.perto && (atacante.passosTurno >= 2 || atacante.teleportou));
-    if (flanco) chance += 0.12;
+    // Costas reais: o monstro olha para a esquerda (lado do jogador); atacar estando atrás dele (x > alvo.x) ou após teleporte/salto ativa emboscada!
+    const pelasCostas = !!(atacante.lado === 'jogador' && alvo.lado === 'monstro' && opc.perto && (atacante.x > alvo.x || atacante.teleportou));
+    const flanco = !!(pelasCostas || (atacante.lado === 'jogador' && opc.perto && atacante.passosTurno >= 2));
+    if (pelasCostas && atacante.classe === 'lamina') chance += 0.15;
+    else if (flanco) chance += 0.12;
     const sorte = rnd();
     const critico = !!(h && (h.critico || (h.critSeTeleportou && atacante.teleportou))) || sorte < chance;
     const elem = fatorElemental(atacante, alvo, h);
-    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * (critico ? 1.5 : 1) * (opc.mult || 1);
+    const multCostas = (pelasCostas && atacante.classe === 'lamina') ? 1.18 : 1;
+    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * multCostas * (critico ? 1.5 : 1) * (opc.mult || 1);
     // Proteção de diferença de nível: impede que personagens de nível muito baixo derrotem monstros 10+ níveis acima via kiting
     if (atacante.lado === 'jogador' && alvo.lado === 'monstro' && alvo.nivel - atacante.nivel >= 6) {
       const diff = alvo.nivel - atacante.nivel;

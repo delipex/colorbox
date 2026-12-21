@@ -71,11 +71,11 @@ const REGRAS = (() => {
     golpeEscudo: { nome: 'Golpe de escudo', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [7, 10], empurrar: 1, desc: 'Bate e empurra 1 casa.' },
     muralha:     { nome: 'Muralha',         custo: 3, alvo: 'si', escudo: [12, 16], desc: 'Escudo que absorve dano até seu próximo turno.' },
     desafio:     { nome: 'Desafio',         custo: 2, alvo: 'inimigo', alcance: [1, 3], visao: true, dano: [3, 5], lentidao: 3, desc: 'O alvo perde 3 de energia no próximo turno.' },
-    investida:   { nome: 'Investida',       custo: 4, alvo: 'inimigo', alcance: [2, 4], linha: true, dano: [8, 11], avancar: true, desc: 'Corre em linha reta até o alvo e bate.' },
+    investida:   { nome: 'Investida',       custo: 3, alvo: 'inimigo', alcance: [2, 4], linha: true, dano: [8, 11], avancar: true, desc: 'Corre em linha reta até o alvo e bate (3 EN).' },
     // Lâmina
-    corte:       { nome: 'Corte',           custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], desc: 'Golpe forte ao lado.' },
-    avanco:      { nome: 'Avanço',          custo: 2, alvo: 'casa', alcance: [2, 3], linha: true, desc: 'Salta 2 ou 3 casas em linha reta.' },
-    redemoinho:  { nome: 'Redemoinho',      custo: 5, alvo: 'area', dano: [9, 13], desc: 'Acerta todos ao redor, diagonais incluídas.' },
+    corte:       { nome: 'Corte',           custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], desc: 'Golpe forte ao lado. Pelas costas do inimigo ganha +18% dano e +15% crítico!' },
+    avanco:      { nome: 'Avanço',          custo: 2, alvo: 'casa', alcance: [2, 4], linha: true, desc: 'Salta 2 a 4 casas em linha reta (ótimo para cair nas costas do inimigo).' },
+    redemoinho:  { nome: 'Redemoinho',      custo: 4, alvo: 'area', dano: [9, 13], desc: 'AoE: acerta todos ao redor (4 EN).' },
     sangrar:     { nome: 'Sangrar',         custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [5, 7], sangramento: { dano: 5, turnos: 2 }, desc: 'Ferida que causa 5 de dano por 2 turnos.' },
     // Atirador
     flecha:      { nome: 'Flecha',          custo: 3, alvo: 'inimigo', alcance: [1, 5], visao: true, dano: [7, 10], desc: 'Tiro de média distância.' },
@@ -95,10 +95,10 @@ const REGRAS = (() => {
   };
 
   const CLASSES = {
-    guardiao: { nome: 'Guardião', vida: 60, habilidades: ['golpeEscudo', 'muralha', 'desafio', 'investida'] },
-    lamina:   { nome: 'Lâmina',   vida: 50, habilidades: ['corte', 'avanco', 'redemoinho', 'sangrar'] },
-    atirador: { nome: 'Atirador', vida: 48, habilidades: ['flecha', 'tiroPreciso', 'recuar', 'tiroImpacto'] },
-    tecelao:  { nome: 'Tecelão',  vida: 50, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
+    guardiao: { nome: 'Guardião', vida: 66, habilidades: ['golpeEscudo', 'muralha', 'desafio', 'investida'] },
+    lamina:   { nome: 'Lâmina',   vida: 54, habilidades: ['corte', 'avanco', 'redemoinho', 'sangrar'] },
+    atirador: { nome: 'Atirador', vida: 46, habilidades: ['flecha', 'tiroPreciso', 'recuar', 'tiroImpacto'] },
+    tecelao:  { nome: 'Tecelão',  vida: 48, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
   };
 
   // ---------- Subclasses Ramificadas: 2 Ramos livres no Nv 20 → Evolução + 2ª Cor no Nv 40 ----------
@@ -783,9 +783,10 @@ const REGRAS = (() => {
     const bonusRedSub = pas.baluarte ? 0.12 : 0;
     const multCuraSub = (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
     const multEscSub = (pas.baluarte ? 1.15 : 1) * (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
+    const enBaseMelee = (p.classe === 'guardiao' || p.classe === 'lamina') ? 11 : 10;
     return {
       vidaMax: Math.round(vida),
-      energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
+      energiaMax: enBaseMelee + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
       multNivel,
       multDano: multNivel * (1 + eq.dano + bonusDanoSub),
       danoEquip: eq.dano,
@@ -1826,7 +1827,8 @@ const REGRAS = (() => {
     oy -= oy & 1;
     const casas = [];
     for (let y = 0; y < ARENA; y++) casas.push(mapaMundo[oy + y].slice(ox, ox + ARENA));
-    const pj = { x: 3, y: meio };
+    const ehMelee = p.classe === 'guardiao' || p.classe === 'lamina';
+    const pj = { x: ehMelee ? 4 : 3, y: meio };
     const posMons = [
       { x: ARENA - 3, y: meio },
       { x: ARENA - 3, y: Math.max(1, meio - 2) },
@@ -2095,12 +2097,16 @@ const REGRAS = (() => {
     if (costas && atacante.primeiroGolpe) chance += 0.25 * costas;
     if (opc.distancia && pas(atacante, 'olhoFalcao')) chance += 0.15;
     if (atacante.focoCrit) { chance += atacante.focoCrit; atacante.focoCrit = 0; }
-    const flanco = !!(atacante.lado === 'jogador' && opc.perto && (atacante.passosTurno >= 2 || atacante.teleportou));
-    if (flanco) chance += 0.12;
+    // Costas reais: o monstro olha para a esquerda (lado do jogador); atacar estando atrás dele (x > alvo.x) ou após teleporte/salto ativa emboscada!
+    const pelasCostas = !!(atacante.lado === 'jogador' && alvo.lado === 'monstro' && opc.perto && (atacante.x > alvo.x || atacante.teleportou));
+    const flanco = !!(pelasCostas || (atacante.lado === 'jogador' && opc.perto && atacante.passosTurno >= 2));
+    if (pelasCostas && atacante.classe === 'lamina') chance += 0.15;
+    else if (flanco) chance += 0.12;
     const sorte = rnd();
     const critico = !!(h && (h.critico || (h.critSeTeleportou && atacante.teleportou))) || sorte < chance;
     const elem = fatorElemental(atacante, alvo, h);
-    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * (critico ? 1.5 : 1) * (opc.mult || 1);
+    const multCostas = (pelasCostas && atacante.classe === 'lamina') ? 1.18 : 1;
+    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * multCostas * (critico ? 1.5 : 1) * (opc.mult || 1);
     // Proteção de diferença de nível: impede que personagens de nível muito baixo derrotem monstros 10+ níveis acima via kiting
     if (atacante.lado === 'jogador' && alvo.lado === 'monstro' && alvo.nivel - atacante.nivel >= 6) {
       const diff = alvo.nivel - atacante.nivel;
