@@ -1503,8 +1503,8 @@ const REGRAS = (() => {
       return pr.armas.includes(tipo) || pr.roupas.includes(tipo) || pr.secundarias.includes(tipo);
     });
   }
-  // Equipamentos craftáveis começam no Nv 5 (Nv 1–4 usa drops comuns dos monstros) e escalam até Nv 40
-  const NIVEL_REQ_TIER = { 1: 5, 2: 10, 3: 15, 4: 20, 5: 25, 6: 30, 7: 35, 8: 38, 9: 42 };
+  // Escada limpa de crafts de oficina: apenas Nv 5, 15, 25, 35 e 40 (removidos Nv 10, 20, 30, 38 e 42)
+  const NIVEL_REQ_TIER = { 1: 5, 2: 5, 3: 15, 4: 15, 5: 25, 6: 25, 7: 35, 8: 40, 9: 40 };
   const NIVEL_REQ_RARIDADE = { comum: 1, incomum: 8, raro: 12, epico: 18, lendario: 30, mitico: 45 };
   function nivelRequeridoEquip(obj) {
     if (!obj) return 1;
@@ -1730,7 +1730,8 @@ const REGRAS = (() => {
     botas: 'Botas',
     arma: 'Arma',
     secundaria: 'Mão secundária',
-    anel: 'Anel',
+    anel: 'Anel I',
+    anel2: 'Anel II',
     amuleto: 'Amuleto',
   };
 
@@ -2066,7 +2067,14 @@ const REGRAS = (() => {
     const item = p.inventario.itens.find((i) => i.id === itemId);
     if (!item) return false;
     if (motivoBloqueioEquip(p, item)) return false;
-    p.equipados = { ...p.equipados, [item.slot]: itemId };
+    let slotDestino = item.slot;
+    if (item.slot === 'anel') {
+      if (p.equipados?.anel === itemId || p.equipados?.anel2 === itemId) return true;
+      if (!p.equipados?.anel) slotDestino = 'anel';
+      else if (!p.equipados?.anel2) slotDestino = 'anel2';
+      else slotDestino = 'anel';
+    }
+    p.equipados = { ...p.equipados, [slotDestino]: itemId };
     return true;
   }
 

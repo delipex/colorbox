@@ -291,6 +291,7 @@ const SILHUETA_SLOT = {
   arma: '<path d="M17 4l3 3-9 9 2 2-1.5 1.5-2-2-2.5 2.5-2-2 2.5-2.5-2-2L8 12l2 2 9-9z"/>',
   secundaria: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/>',
   anel: '<circle cx="12" cy="14" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><polygon points="12,4 15,7.5 12,10 9,7.5"/>',
+  anel2: '<circle cx="12" cy="14" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><polygon points="12,4 15,7.5 12,10 9,7.5"/>',
   amuleto: '<path d="M7 4Q12 10 17 4" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="12,9 16.5,14.5 12,20 7.5,14.5"/>',
 };
 

@@ -562,12 +562,19 @@ const BONECO = (() => {
         for (const [ox, oy, oz] of ptsOrb) add_('x', bSub, p => sdEllipsoid(p, v(ox, oy, oz), v(1.15, 1.55, 1.15)));
       }
     }
-    // Aura sutil de equipamentos Lendários (#ffd166) e Míticos (#ff5ea8)
-    if (raridadeTopo === 'lendario' || raridadeTopo === 'mitico') {
-      const mAura = emissivo(raridadeTopo === 'mitico' ? '#ff5ea8' : '#ffd166');
+    // Brilho/aura 3D de acordo com a raridade topo equipada: Épico (#c882ff), Lendário (#ffd166) e Mítico (#ff5ea8)
+    if (raridadeTopo === 'epico' || raridadeTopo === 'lendario' || raridadeTopo === 'mitico') {
+      const corRar = raridadeTopo === 'mitico' ? '#ff5ea8' : raridadeTopo === 'lendario' ? '#ffd166' : '#c882ff';
+      const mAura = emissivo(corRar);
       add_('x', mAura, p => sdEllipsoid(p, v(-6.8, 24.5, -2.5), v(0.65, 0.65, 0.65)));
       add_('x', mAura, p => sdEllipsoid(p, v(6.8, 28.5, -2.5), v(0.65, 0.65, 0.65)));
-      if (raridadeTopo === 'mitico') add_('x', mAura, p => sdEllipsoid(p, v(0, 46.2, -1.8), v(0.85, 1.15, 0.85)));
+      if (raridadeTopo === 'lendario' || raridadeTopo === 'mitico') {
+        add_('x', mAura, p => sdEllipsoid(p, v(-5.6, 36.5, -3.0), v(0.72, 0.95, 0.72)));
+        add_('x', mAura, p => sdEllipsoid(p, v(5.6, 36.5, -3.0), v(0.72, 0.95, 0.72)));
+      }
+      if (raridadeTopo === 'mitico') {
+        add_('x', mAura, p => sdEllipsoid(p, v(0, 46.5, -1.6), v(0.95, 1.35, 0.95)));
+      }
     }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
     if (REFINO.ligado) {

@@ -337,7 +337,7 @@ function alternarBolsa(cena) {
   const ANGULOS = [0, 0.78, Math.PI, -0.78];
   const dicaSlotClasse = (classe, slot) => {
     if (slot === 'capa') return 'Capas · Artesã Lira (todas as classes)';
-    if (slot === 'anel' || slot === 'amuleto') return 'Joias · Joalheira Vera (todas as classes)';
+    if (slot === 'anel' || slot === 'anel2' || slot === 'amuleto') return 'Joias · Joalheira Vera (você pode equipar 2 anéis!)';
     const porClasse = {
       guardiao: { arma: 'Armas Pesadas · Ferreiro', secundaria: 'Escudos · Armoreiro Torin', elmo: 'Armadura Pesada · Armoreiro Torin', armadura: 'Armadura Pesada · Armoreiro Torin', botas: 'Botas Pesadas · Armoreiro Torin' },
       lamina:   { arma: 'Adagas · Ferreiro', secundaria: 'Orbes · Escultor Gael', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
@@ -419,7 +419,9 @@ function alternarBolsa(cena) {
     }).join('');
 
     const itemSel = livresMochila.find((i) => i.id === itemMochilaFoco);
-    const eqSlotSel = itemSel ? itemNoSlot(itemSel.slot) : null;
+    const eqSlotSel = itemSel
+      ? (itemSel.slot === 'anel' ? (!itemNoSlot('anel') || !itemNoSlot('anel2') ? null : itemNoSlot('anel')) : itemNoSlot(itemSel.slot))
+      : null;
     const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
     const inspetorMochila = itemSel
       ? `<div class="doll-inspetor mochila-inspetor ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
@@ -473,9 +475,9 @@ function alternarBolsa(cena) {
         ${desenharSlot('secundaria', 'sec')}
         ${desenharSlot('armadura', 'armadura')}
         ${desenharSlot('anel', 'anel')}
-        <div class="doll-giro" style="grid-area:esq"><button class="girar-esq" type="button" title="Girar para a esquerda" aria-label="Girar para a esquerda">◀</button></div>
+        ${desenharSlot('anel2', 'anel2')}
         ${desenharSlot('botas', 'botas')}
-        <div class="doll-giro" style="grid-area:dir"><button class="girar-dir" type="button" title="Girar para a direita" aria-label="Girar para a direita">▶</button></div>
+        <div class="doll-giro" style="grid-area:dir"><button class="girar-esq" type="button" title="Girar esquerda" aria-label="Girar esquerda">◀</button><button class="girar-dir" type="button" title="Girar direita" aria-label="Girar direita">▶</button></div>
       </div>
       ${inspetor}
       ${blocoConjuntos}
