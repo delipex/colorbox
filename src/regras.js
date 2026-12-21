@@ -1082,8 +1082,8 @@ const REGRAS = (() => {
     const multTier = raridade === 'comum' ? 0.72 : raridade === 'incomum' ? 1.02 : raridade === 'raro' ? 1.24 : 1.42;
     const prefixos = { comum: 'Gasto', incomum: 'Forjado', raro: 'Fino', epico: 'Supremo' };
     const classe = (p && p.classe) || 'guardiao';
-    // Filtra receitas compatíveis com a classe e nível <= nível do monstro
-    const cands = Object.entries(RECEITAS).filter(([, r]) => !r.oculta && !motivoBloqueioEquip(classe, r, true) && nivelRequeridoEquip(r) <= Math.max(1, nvMon));
+    // Filtra receitas compatíveis com a classe e nível <= nível do monstro (mínimo 5 para mobs Nv 1–4 poderem dropar itens iniciais)
+    const cands = Object.entries(RECEITAS).filter(([, r]) => !r.oculta && !motivoBloqueioEquip(classe, r, true) && nivelRequeridoEquip(r) <= Math.max(5, nvMon));
     if (!cands.length) return null;
     const [, baseRec] = cands[Math.floor(rnd() * cands.length)];
     const atribBase = {};
