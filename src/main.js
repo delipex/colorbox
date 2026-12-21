@@ -841,8 +841,19 @@ class CenaMundo extends Phaser.Scene {
           m.alertado = false;
         }
       }
-      if (Math.random() < 0.6 || m === this.alvoCombate) continue;
-      const n = hexVizinhos(m.pos)[Math.floor(Math.random() * 6)];
+      if(m===this.alvoCombate)continue;
+      let n;
+      if(!ehDungeon){
+        // Rota comum por janela de tempo sem enviar cada passo de NPC pela rede.
+        const viz=hexVizinhos(m.casa).filter(v=>dentroDoMapa(v.x,v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]) && this.mapa[v.y][v.x]!==T.SAIDA);
+        const fase=Math.floor(Date.now()/5200)+m.indice*7;
+        n=fase%2 && viz.length?viz[Math.floor(fase/2)%viz.length]:m.casa;
+        if(n.x===m.pos.x && n.y===m.pos.y)continue;
+        n={x:n.x,y:n.y};
+      }else{
+        if(Math.random()<0.6)continue;
+        n=hexVizinhos(m.pos)[Math.floor(Math.random()*6)];
+      }
       if (!dentroDoMapa(n.x, n.y) || BLOQUEIA.has(this.mapa[n.y][n.x]) || this.mapa[n.y][n.x] === T.SAIDA) continue;
       if (hexDist(n, m.casa) > 3) continue;
       if (n.x === this.pos.x && n.y === this.pos.y) continue;
@@ -1207,7 +1218,7 @@ class CenaMundo extends Phaser.Scene {
       const idx=Number(encontro.monstro.split(':').pop());
       const m=this.monstros.find(o=>o.indice===idx && o.vivo);
       if(m && encontro.zona===this.zona && (this.sementeDungeon||0)===(encontro.sementeRun||0)) this.iniciarCombate(m,{salaId:encontro.sala,centro:encontro.centro});
-      else this.mostrarConviteFlutuante({id:'px-retomar',titulo:'Party em andamento',desc:'Você está fora da arena. Encerrar a luta para todos?',txtSim:'Encerrar batalha',aoAceitar:()=>SOCIAL.pedir(this,{op:'cancelar',sala:encontro.sala})});
+      else this.mostrarConviteFlutuante({id:'px-retomar',titulo:'Party em andamento',desc:'Você está fora da arena. Sair da luta sem encerrar a Party?',txtSim:'Sair da luta',aoAceitar:()=>SOCIAL.pedir(this,{op:'cancelar',sala:encontro.sala})});
     });
     this.rede.on('combate', (ev) => {
       if(ev?.tipo==='troca'){

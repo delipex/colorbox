@@ -1,11 +1,56 @@
 // Comandos de sala são validados pela função jogo. Broadcast só serve de aviso.
 const SOCIAL = {
+  // O canal carrega apenas a versão. Estado, resultados e ofertas vêm da função jogo.
+  observar(c,sala,versao,avisar) {
+    const sb=c.rede.sb;
+    const canal=sb.channel('px-sala-'+sala,{config:{broadcast:{self:false}}});
+    let pronto=false,fechado=false,ping=0,timer,ultimo=0;
+    const ler=()=>{
+      if(fechado || document.hidden) return;
+      clearTimeout(timer);
+      timer=setTimeout(()=>{
+        ultimo=Date.now();
+        avisar();
+      },Math.max(90,650-(Date.now()-ultimo)));
+    };
+    function publicar(v) {
+      if(fechado)return;
+      if(!pronto){ping=Math.max(ping,v);return;}
+      canal.send({type:'broadcast',event:'v',payload:{v}}).catch(()=>{});
+    }
+    canal.on('broadcast',{event:'v'},({payload})=>{
+      if(Number.isSafeInteger(payload?.v) && payload.v>versao()) ler();
+    }).subscribe(status=>{
+      pronto=status==='SUBSCRIBED';
+      if(pronto && !fechado) {
+        if(ping){publicar(ping);ping=0;}
+        ler();
+      }
+    });
+    document.addEventListener('visibilitychange',ler);
+    window.addEventListener('online',ler);
+    function fechar(){
+      if(fechado)return;
+      fechado=true;
+      clearTimeout(timer);
+      window.removeEventListener('online',ler);
+      document.removeEventListener('visibilitychange',ler);
+      setTimeout(()=>sb.removeChannel(canal).catch(()=>{}),350);
+    }
+    return {publicar,fechar};
+  },
   async pedir(c,d) {
     try {
-      const {data,error}=await c.rede.sb.functions.invoke('jogo',{body:{acao:'sessaoPX',dados:d,personagem:c.personagem.id}});
+      const controle=new AbortController();
+      const prazo=setTimeout(()=>controle.abort(),12000);
+      const {data,error}=await c.rede.sb.functions.invoke('jogo',{signal:controle.signal,body:{acao:'sessaoPX',dados:d,personagem:c.personagem.id}}).finally(()=>clearTimeout(prazo));
       if(error) {
         let msg;
         try{msg=(await error.context.json()).erro;}catch{}
+        if(!d.repetiu && (msg?.includes('Progresso alterado')||!msg) && ['ler','entrar'].includes(d.op)) {
+          await new Promise(ok=>setTimeout(ok,400+Math.random()*400));
+          return this.pedir(c,{...d,repetiu:true});
+        }
         return {erro:msg||'Falha de conexão.'};
       }
       if(data.erro) return {erro:data.erro};
@@ -23,7 +68,7 @@ const SOCIAL = {
     if(!r.erro && !convite) c.rede.convidarCombateParty({salaId:r.sala,zona:c.zona,monstroIdx:batalha.monstro,centro:batalha.centro});
     while(!r.erro && !r.fim && !r.arena && c.sys.isActive()) {
       c.mostrarAviso('Party · '+Object.keys(r.membros).length+' na sala · aguardando convites ('+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s)',1800);
-      await new Promise(resolve=>setTimeout(resolve,1450));
+      await new Promise(resolve=>setTimeout(resolve,Math.min(3200,Math.max(400,r.ate-r.agora+150))));
       r=await this.pedir(c,{op:'ler',sala:r.sala,v:r.v});
     }
     if(r.fim && r.resultado)c.mostrarAviso('Batalha encerrada · '+r.fim,4000);
@@ -41,19 +86,28 @@ const SOCIAL = {
     if(r.erro||r.tipo!=='troca'){box.remove();c.mostrarAviso(r.erro||'Convite inválido.');return;}
     if(!convite)c.rede.convidarTroca(alvo,r.sala);
     const selecao=new Set();
-    let ocupado=false,timer;
-    function fechar(){clearInterval(timer);box.remove();}
+    let ocupado=false,timer,pendente=false;
+    const canal=SOCIAL.observar(c,r.sala,()=>r.v,()=>enviar('ler'));
+    if(r.mudou)canal.publicar(r.v);
+    const expira=Date.now()+Math.max(0,r.ate-r.agora);
+    function fechar(){clearInterval(timer);canal.fechar();box.remove();c.events.off('shutdown',fechar);}
     async function enviar(op){
-      if(ocupado)return;
+      if(!box.isConnected)return;
+      if(ocupado){if(op==='ler')pendente=true;return;}
       ocupado=true;
+      if(op!=='ler')box.querySelectorAll('button').forEach(b=>b.disabled=true);
       const a=await SOCIAL.pedir(c,{sala:r.sala,v:r.v,op,itens:[...selecao]});
       ocupado=false;
+      if(!box.isConnected)return;
+      if(pendente){pendente=false;setTimeout(()=>enviar('ler'),150);}
       if(a.erro) {
+        if(op!=='ler') {desenhar();setTimeout(()=>enviar('ler'),350);}
         if(a.erro.includes('expirada'))fechar();
         if(box.querySelector('output'))box.querySelector('output').textContent=a.erro;
         return;
       }
-      if(a.v!==r.v || a.fim){r=a;desenhar();}
+      if(a.mudou)canal.publicar(a.v);
+      if(a.v!==r.v || a.fim || op!=='ler'){r=a;desenhar();}
     }
     const criar=(tag,txt,pai=box)=>{
       const el=document.createElement(tag);el.textContent=txt;pai.append(el);return el;
@@ -85,13 +139,20 @@ const SOCIAL = {
         criar('button','Atualizar oferta').onclick=()=>enviar('ofertar');
         const ok=criar('button',r.ok[eu]?'Confirmado ✓':'Confirmar troca');
         ok.disabled=!!r.ok[eu]||!Object.keys(r.membros).every(k=>r.ofertas[k]?.length);
-        ok.onclick=()=>enviar('confirmar');
+        ok.onclick=()=>{
+          const enviada=r.ofertas[eu]||[];
+          if(enviada.length!==selecao.size||enviada.some(it=>!selecao.has(it.id))){
+            box.querySelector('output').textContent='Atualize sua oferta antes de confirmar.';return;
+          }
+          enviar('confirmar');
+        };
       }
       criar('button','Cancelar').onclick=()=>enviar('cancelar');
       criar('output','');
     }
     box.oncancel=e=>{e.preventDefault();enviar('cancelar');};
-    timer=setInterval(()=>enviar('ler'),2000);
+    timer=setInterval(()=>{if(!document.hidden)enviar('ler');},15000);
+    setTimeout(()=>enviar('ler'),Math.max(500,expira-Date.now()+200));
     c.events.once('shutdown',fechar);
     desenhar();
   }

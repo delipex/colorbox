@@ -3393,11 +3393,22 @@ const REGRAS = (() => {
   }
 
   function turnoMonstro(estado, rnd) {
-    const j = estado.atores.jogador;
+    const escolherAlvo=(m)=>{
+      const candidatos=vivos(estado).filter(a=>a.lado==='jogador');
+      const prioridade=a=>{
+        const perto=dist(m,a);
+        const guarda=a.guardaAtiva?(a.classe==='guardiao'?190:60):0;
+        const provocacao=a.provocou===estado.turno?1000:0;
+        return provocacao+guarda+Math.min(140,Math.sqrt(a.ameaca||0)*6)-perto*10-(a.invisivel?1500:0);
+      };
+      return candidatos.sort((a,b)=>prioridade(b)-prioridade(a))[0];
+    };
     const eventos = [];
     for (const m of monstrosVivos(estado)) {
       if (estado.fim || m.vida <= 0) break;
       const mid = m.id;
+      const j=escolherAlvo(m);
+      if(!j) break;
       const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
       // Fúria de mini-chefes e chefes abaixo de 50% de vida (ativa uma vez por luta)
       if (cfgM.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
@@ -3457,7 +3468,7 @@ const REGRAS = (() => {
           if (esp.trocar && j.vida > 0 && m.vida > 0) {
             const a = { x: m.x, y: m.y };
             m.x = j.x; m.y = j.y; j.x = a.x; j.y = a.y;
-            eventos.push({ tipo: 'troca', a: mid, b: 'jogador' });
+            eventos.push({ tipo: 'troca', a: mid, b: j.id });
             pisar(estado, m, eventos);
             pisar(estado, j, eventos);
           }

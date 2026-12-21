@@ -3991,11 +3991,22 @@ const REGRAS = (() => {
   }
 
   function turnoMonstro(estado, rnd) {
-    const j = estado.atores.jogador;
+    const escolherAlvo=(m)=>{
+      const candidatos=vivos(estado).filter(a=>a.lado==='jogador');
+      const prioridade=a=>{
+        const perto=dist(m,a);
+        const guarda=a.guardaAtiva?(a.classe==='guardiao'?190:60):0;
+        const provocacao=a.provocou===estado.turno?1000:0;
+        return provocacao+guarda+Math.min(140,Math.sqrt(a.ameaca||0)*6)-perto*10-(a.invisivel?1500:0);
+      };
+      return candidatos.sort((a,b)=>prioridade(b)-prioridade(a))[0];
+    };
     const eventos = [];
     for (const m of monstrosVivos(estado)) {
       if (estado.fim || m.vida <= 0) break;
       const mid = m.id;
+      const j=escolherAlvo(m);
+      if(!j) break;
       const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
       // Fúria de mini-chefes e chefes abaixo de 50% de vida (ativa uma vez por luta)
       if (cfgM.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
@@ -4055,7 +4066,7 @@ const REGRAS = (() => {
           if (esp.trocar && j.vida > 0 && m.vida > 0) {
             const a = { x: m.x, y: m.y };
             m.x = j.x; m.y = j.y; j.x = a.x; j.y = a.y;
-            eventos.push({ tipo: 'troca', a: mid, b: 'jogador' });
+            eventos.push({ tipo: 'troca', a: mid, b: j.id });
             pisar(estado, m, eventos);
             pisar(estado, j, eventos);
           }
@@ -4457,9 +4468,13 @@ function turnoPX(s,ctx) {
   const prox=vivos().find(id=>ordem.indexOf(id)>ordem.indexOf(s.ativo));
   REGRAS.passarTurno(e,!!prox);
   if(!prox && !e.fim && vivos().length) {
-    const lista=vivos();
-    heroiPX(e,lista[(e.turno-1)%lista.length]);
-    REGRAS.turnoMonstro(e,ctx.rnd);
+    // Guarda e ameaça são avaliadas por monstro, antes da IA escolher o ataque.
+    heroiPX(e,vivos()[0]);
+    const rodada=REGRAS.turnoMonstro(e,ctx.rnd);
+    for(const ev of rodada.eventos||[]) if(ev.tipo==='uso') {
+      (s.efeitos ||= []).push({de:ev.ator,x:ev.x,y:ev.y,nome:ev.nome||'Ataque',v:s.sequencia});
+    }
+    for(const a of Object.values(e.atores)) if(a.uid) a.ameaca=Math.round((a.ameaca||0)*0.60);
     if(!e.fim) REGRAS.passarTurno(e);
   }
   s.ativo=prox||vivos()[0];
@@ -4485,7 +4500,8 @@ async function sessaoPX(admin,p,d,ctx) {
       exigirPX(!prova.erro,prova.erro);
     }
   } else {
-    const {data}=await admin.from('prizmax_salas').select('*').eq('id',id).maybeSingle();
+    const {data,error:falhaSala}=await admin.from('prizmax_salas').select('*').eq('id',id).maybeSingle();
+    exigirPX(!falhaSala,'Falha de conexão.');
     exigirPX(data && Date.parse(data.expira)>agora,'Sala expirada.');
     s=data.dados; v=data.versao;
     exigirPX(s.convites.includes(u) && (!s.membros[u] || s.membros[u].id===p.id),'Convite inválido.');
@@ -4496,7 +4512,8 @@ async function sessaoPX(admin,p,d,ctx) {
       s.membros[u]=membro;
     } else gravar=false;
   }
-  const ids=s.convites.filter(x=>s.membros[x]);
+  if(s.saidas?.[u])return responder({resposta:{sala:id,v,fim:'abandono',resultado:s.saidas[u]},personagem:dadosPX(p)});
+  const ids=s.convites.filter(x=>s.membros[x]&&!s.saidas?.[x]);
   async function carregar(){
     const {data}=await admin.from('personagens').select('*').in('id',ids.map(x=>s.membros[x].id));
     return ids.map(x=>{
@@ -4570,7 +4587,22 @@ async function sessaoPX(admin,p,d,ctx) {
       else delete s.arena;
     } else if(s.arena) {
       const e=s.arena;
-      if(op==='cancelar'||agora>s.limite) {e.fim='abandono';gravar=true;}
+      s.sequencia=v+1;
+      if(agora>s.limite || (op==='cancelar' && ids.length===1)) {e.fim='abandono';gravar=true;}
+      else if(op==='cancelar') {
+        exigirPX(p.estado_servidor.combate?.sala===id,'Combate encerrado.');
+        const j=heroiPX(e,u);
+        const saida=ACOES.executar(p,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:{fim:'abandono',atores:{jogador:j}},rnd:ctx.rnd}});
+        exigirPX(!saida.erro,saida.erro);
+        (s.saidas ||= {})[u]=saida.resposta;
+        j.vida=0; j.saiu=true;
+        ids.splice(ids.indexOf(u),1);
+        fichas.push(p); gravar=true;
+        if(s.ativo===u) turnoPX(s,ctx);
+        else heroiPX(e,s.ativo);
+        s.ordem=s.ordem.filter(x=>x!==u);
+        if(!s.ordem.some(k=>Object.values(e.atores).some(a=>a.uid===k && a.vida>0))) e.fim='derrota';
+      }
       else if(agora>=s.ate) {turnoPX(s,ctx); gravar=true;}
       else if(op==='jogar') {
         exigirPX(s.ativo===u && d.v===v,'Aguarde a vez ou atualize a rodada.');
@@ -4579,16 +4611,26 @@ async function sessaoPX(admin,p,d,ctx) {
         gravar=true;
         if(a==='p') turnoPX(s,ctx);
         else {
+          const antes=e.stats.danoCausado, hp=j.vida;
           const r=a==='d'?REGRAS.usarDefesa(e,'jogador'):a==='po'?REGRAS.usarPocao(e,'jogador'):
             a==='m' && Number.isInteger(d.x) && Number.isInteger(d.y) && d.x>=0 && d.y>=0 && d.x<e.tamanho && d.y<e.tamanho?REGRAS.mover(e,'jogador',destino):
             a==='h' && j.habilidades.includes(d.hab)?REGRAS.usarHabilidade(e,'jogador',d.hab,destino,ctx.rnd):null;
           exigirPX(r && !r.erro,r?.erro);
+          const dano=Math.max(0,e.stats.danoCausado-antes);
+          j.ameaca=(j.ameaca||0)+dano+Math.max(0,j.vida-hp)*0.5;
+          if(a==='h' || a==='d' || a==='po'){
+            const hab=a==='h'?REGRAS.HABILIDADES[d.hab]:null;
+            if(hab?.nome==='Provocação ardente') j.provocou=e.turno;
+            (s.efeitos ||= []).push({de:u,x:hab?d.x:j.x,y:hab?d.y:j.y,nome:hab?.nome||(a==='po'?'Poção':'Guarda'),cor:hab?.cor,v:v+1});
+          }
           if(!e.fim && j.vida<=0) turnoPX(s,ctx);
         }
       }
       if(e.fim) {
-        s.fim=e.fim; s.resultados={}; fichas=await carregar();
-        for(const q of fichas) {
+        s.fim=e.fim; s.resultados={};
+        const restantes=await carregar();
+        fichas.push(...restantes);
+        for(const q of restantes) {
           exigirPX(q.estado_servidor.combate?.sala===id,'Combate encerrado.');
           heroiPX(e,q.id);
           const r=ACOES.executar(q,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:e,rnd:ctx.rnd}});
@@ -4597,13 +4639,14 @@ async function sessaoPX(admin,p,d,ctx) {
       }
     }
   }
+  if(s.efeitos) s.efeitos=s.efeitos.slice(-8);
   if(gravar) {await salvarPX(admin,id,v,s,fichas); v++;}
   const eu=fichas.find(q=>q.id===u)||p;
   if(s.arena) heroiPX(s.arena,u);
-  const resposta={sala:id,v,tipo:s.tipo,membros:s.membros,ate:s.ate,agora,ativo:s.ativo,
-    ofertas:s.ofertas,ok:s.ok,fim:s.fim,resultado:s.resultados?.[u],inicio:s.inicio,indices:s.b?.monstros,
+  const resposta={sala:id,v,mudou:gravar,efeitos:(s.efeitos||[]).filter(f=>f.v>(d.v??v)),tipo:s.tipo,membros:s.membros,ate:s.ate,agora,ativo:s.ativo,
+    ofertas:s.ofertas,ok:s.ok,fim:s.saidas?.[u]?'abandono':s.fim,resultado:s.saidas?.[u]||s.resultados?.[u],inicio:s.inicio?{...s.inicio,ordem:s.ordem}:undefined,indices:s.b?.monstros,
     arena:s.arena && (v!==d.v||s.fim||op==='entrar')?s.arena:undefined};
-  return responder({resposta,personagem:s.fim||fichas.length?dadosPX(eu):{}});
+  return responder({resposta,personagem:s.fim||fichas.length||s.arena && op==="entrar"?dadosPX(eu):{}});
 }
 
 Deno.serve(async (req) => {

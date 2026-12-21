@@ -201,7 +201,14 @@ class CenaCombate extends Phaser.Scene {
   }
 
   async sincronizarPX(cmd) {
-    if(this.pxOcupado || !this.sessaoPX || this.fimMostrado) return;
+    if(!this.sessaoPX || this.fimMostrado) return;
+    if(this.pxOcupado) {
+      if(!cmd)this.pxPendente=true;
+      else if(cmd.op==='cancelar'||this.pxLeitura)this.pxFila=cmd;
+      else this.mensagem('Aguardando confirmação da ação…');
+      return;
+    }
+    this.pxLeitura=!cmd;
     const s=this.sessaoPX;
     if(cmd && cmd.op!=='cancelar' && s.ativo!==this.meuIdCombate()) return;
     this.pxOcupado=true;
@@ -209,23 +216,66 @@ class CenaCombate extends Phaser.Scene {
       const r=await SOCIAL.pedir(this.dados.mundo,{sala:s.sala,v:s.v,op:cmd?'jogar':'ler',...cmd});
       if(!this.sys?.isActive()||this.sessaoPX!==s)return;
       if(r.erro) {
-        this.mensagem(r.erro);
+        this.errosPX=(this.errosPX||0)+1;
+        this.consultaPX=Date.now()+Math.min(30000,1500*2**Math.min(5,this.errosPX));
+        if(cmd)this.pxPendente=true;
+        this.mensagem(r.erro.includes('conexão')?'Reconectando à Party…':r.erro);
         if(r.erro.includes('expirada')) this.sairPX({fim:'abandono'});
         return;
       }
+      this.errosPX=0;
+      this.consultaPX=Date.now()+15000;
+      if(r.mudou)this.canalPX?.publicar(r.v);
       if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'});
       if(r.arena) {
         this.habSelecionada=null;
         this.aplicarPX(r);
       }
-    } finally {this.pxOcupado=false;}
+    } finally {
+      if(this.sessaoPX?.sala===s.sala){
+        this.pxOcupado=false;
+        const fila=this.pxFila, ler=this.pxPendente;
+        this.pxFila=null;this.pxPendente=false;
+        if((fila||ler)&&!this.fimMostrado)this.time.delayedCall(140,()=>this.sincronizarPX(fila));
+      }
+    }
   }
   sairPX(resultado){
     this.fimMostrado=true;
     clearInterval(this.timerPX);
     this.dados.aoTerminar({fim:resultado.fim,oficial:resultado});
   }
+  efeitosPartyPX(r,antes) {
+    const localizar=a=>this.sprites[a.id]||this.aliados.get(a.uid)?.sprite;
+    for(const a of Object.values(r.arena.atores)){
+      const old=antes.atores[a.id], sprite=localizar(a);
+      if(!old || !sprite)continue;
+      const delta=a.vida-old.vida;
+      if(delta)this.texto(sprite,(delta>0?'+':'')+delta,delta>0?'#82fbc3':'#ff9984',20,-48);
+      else if(a.escudo>old.escudo)this.texto(sprite,'+'+(a.escudo-old.escudo)+' 🛡','#9fd3ff',16,-48);
+      if(old.x!==a.x || old.y!==a.y){
+        const de=this.tela(old.x,old.y), x=sprite.x,y=sprite.y;
+        this.tweens.killTweensOf(sprite,'x,y');
+        sprite.setPosition(de.x,de.y+6);
+        this.tweens.add({targets:sprite,x,y,duration:240,ease:'Sine.easeOut'});
+      }
+    }
+    for(const f of r.efeitos||[]){
+      const a=Object.values(r.arena.atores).find(o=>o.uid===f.de||o.id===f.de);
+      if(!a)continue;
+      const de=this.tela(a.x,a.y),para=this.tela(f.x,f.y);
+      const cor=({rubro:0xff6548,anil:0x68cfff,aureo:0xffd86c,violeta:0xc399ff})[f.cor]||(a.uid?0x80f7d1:0xff8967);
+      const orbe=this.add.circle(de.x,de.y-22,6,cor,0.92).setDepth(65005);
+      this.tweens.add({targets:orbe,x:para.x,y:para.y-15,duration:210,onComplete:()=>{
+        orbe.destroy();
+        const aro=this.add.circle(para.x,para.y-10,9,cor,0.16).setStrokeStyle(2,cor).setDepth(65005);
+        this.tweens.add({targets:aro,scale:3.2,alpha:0,duration:270,onComplete:()=>aro.destroy()});
+      }});
+      this.registrarLog('sis',a.nome+' · '+f.nome);
+    }
+  }
   aplicarPX(r) {
+    const antes=this.estado;
     this.sessaoPX=r;
     this.estado=r.arena;
     this.turnoAtivoId=r.ativo;
@@ -246,18 +296,28 @@ class CenaCombate extends Phaser.Scene {
         o.nome.setPosition(pt.x,pt.y-88).setText(a.nome+' · '+a.vida+'/'+a.vidaMax).setVisible(a.vida>0);
       }
     }
+    if(antes && antes!==r.arena)this.efeitosPartyPX(r,antes);
     this.desenharChao();
     this.atualizarUi();
     this.mensagem((this.esperandoAliado?'Vez de '+r.membros[r.ativo].nome:'Sua vez')+' · '+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s');
   }
   iniciarPX(){
+    this.pxFila=null;this.pxPendente=false;this.errosPX=0;
+    this.consultaPX=Date.now()+15000;
     this.aplicarPX(this.sessaoPX);
+    this.canalPX=SOCIAL.observar(this.dados.mundo,this.sessaoPX.sala,()=>this.sessaoPX.v,()=>this.sincronizarPX());
+    if(this.sessaoPX.mudou)this.canalPX.publicar(this.sessaoPX.v);
     this.timerPX=setInterval(()=>{
       const t=this.ui?.querySelector('[data-turno]');
       if(t)t.textContent='Rodada '+this.estado.turno+' · '+Math.max(0,Math.ceil((this.prazoPX-Date.now())/1000))+'s';
-      if(this.esperandoAliado || Date.now()>=this.prazoPX || Date.now()-(this.consultaPX||0)>5000){this.consultaPX=Date.now();this.sincronizarPX();}
-    },1350);
-    this.events.once('shutdown',()=>clearInterval(this.timerPX));
+      const agora=Date.now();
+      if(document.hidden || this.pxOcupado)return;
+      if(agora>=this.consultaPX || (!this.errosPX && agora>=this.prazoPX+150+this.sessaoPX.inicio.ordem.indexOf(this.meuIdCombate())*380)){
+        this.consultaPX=agora+15000;
+        this.sincronizarPX();
+      }
+    },800);
+    this.events.once('shutdown',()=>{clearInterval(this.timerPX);this.canalPX?.fechar();});
   }
   iniciarPreparacao(segundos = 5) {
     this.emPreparacao = true;
@@ -474,7 +534,7 @@ class CenaCombate extends Phaser.Scene {
         setTimeout(() => { if (Date.now() - this.confirmarFugaEm >= 3100 && btnFugir.isConnected) { btnFugir.textContent = 'Fugir'; btnFugir.classList.remove('confirmar'); } }, 3250);
         return;
       }
-      if(this.sessaoPX){if(window.confirm('Fugir encerra a batalha para toda a Party. Confirmar?'))return this.sincronizarPX({op:'cancelar'});return;}
+      if(this.sessaoPX){if(window.confirm('Sair sem recompensas? Os demais jogadores continuam na batalha.'))return this.sincronizarPX({op:'cancelar'});return;}
       this.fimMostrado = true;
       clearInterval(this.relogio);
       this.relogio = null;

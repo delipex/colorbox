@@ -126,6 +126,8 @@ function criarRede(sb, userId, personagem) {
 
   canal.on('broadcast', { event: 'passo' }, ({ payload }) => {
     if (!payload || String(payload.id) === meuId) return;
+    const outro=jogadores.get(String(payload.id));
+    if(outro)Object.assign(outro,{x:payload.x,y:payload.y,zona:payload.zona||outro.zona,vistoEm:Date.now()});
     ouvintes.passo?.(String(payload.id), payload.x, payload.y, payload.zona || 'clareira');
   });
 
@@ -175,7 +177,7 @@ function criarRede(sb, userId, personagem) {
         setTimeout(() => anunciarPresenca(true), 1500);
         setTimeout(() => anunciarPresenca(false), 4000);
         clearInterval(timerPresenca);
-        timerPresenca = setInterval(() => anunciarPresenca(false), 12000);
+        timerPresenca = setInterval(()=>{if(!document.hidden)anunciarPresenca(false);},20000);
         emitirOnline();
       } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         conectado = false;
@@ -220,7 +222,8 @@ function criarRede(sb, userId, personagem) {
         if (!sid || sid === meuId) continue;
         vistosBanco.add(sid);
         const existente = jogadores.get(sid);
-        // Se o Realtime já trouxe dados mais recentes (< 4s), só atualiza se mudou de zona ou se está desatualizado
+        // Uma leitura atrasada do banco não deve desfazer um passo já recebido.
+        if(existente && existente.vistoEm>Date.parse(row.visto_em) && Date.now()-existente.vistoEm<20000)continue;
         const dadosBanco = {
           nome: row.nome || 'Portador',
           classe: row.classe || 'lamina',
@@ -251,8 +254,13 @@ function criarRede(sb, userId, personagem) {
   };
   gravarPresencaBanco();
   setTimeout(sincronizarBanco, 600);
-  timerPingBanco = setInterval(gravarPresencaBanco, 8000);
-  timerBanco = setInterval(sincronizarBanco, 5000);
+  timerPingBanco = setInterval(()=>{if(!document.hidden)gravarPresencaBanco();},16000);
+  let ultimaBusca=Date.now();
+  timerBanco = setInterval(()=>{
+    if(document.hidden || conectado && Date.now()-ultimaBusca<29000)return;
+    ultimaBusca=Date.now();
+    sincronizarBanco();
+  },7500);
 
   assinarCanal();
   const aoVisibilidade = () => {
