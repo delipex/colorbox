@@ -100,6 +100,15 @@ class CenaCombate extends Phaser.Scene {
     this.sprites = {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
     };
+    const apJogC = this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null;
+    const rarJogC = apJogC && apJogC.raridadeTopo;
+    if (rarJogC === 'epico' || rarJogC === 'lendario' || rarJogC === 'mitico') {
+      const corR = rarJogC === 'mitico' ? 0xff5ea8 : rarJogC === 'lendario' ? 0xffc842 : 0xb874ff;
+      const corB = rarJogC === 'mitico' ? 0xffd166 : rarJogC === 'lendario' ? 0xfff0a8 : 0xe6c8ff;
+      this.auraJogador = this.add.ellipse(0, 0, rarJogC === 'epico' ? 42 : 52, rarJogC === 'epico' ? 20 : 24, corR, 0.3)
+        .setStrokeStyle(2, corB, 0.92);
+      this.tweens.add({ targets: this.auraJogador, scaleX: 1.15, scaleY: 1.15, alpha: 0.55, duration: 820, yoyo: true, repeat: -1 });
+    }
     this.escudos = {
       jogador: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
     };
@@ -270,6 +279,9 @@ class CenaCombate extends Phaser.Scene {
     const p = this.tela(a.x, a.y);
     this.sprites[id].setPosition(p.x, p.y + 6).setDepth(prof(a.x, a.y) + 0.5);
     this.escudos[id].setPosition(p.x, p.y - 16).setDepth(prof(a.x, a.y) + 0.6);
+    if (id === 'jogador' && this.auraJogador && this.auraJogador.scene) {
+      this.auraJogador.setPosition(p.x, p.y + 4).setDepth(prof(a.x, a.y) - 0.1);
+    }
     if (this.aneisInimigos && this.aneisInimigos[id]) {
       this.aneisInimigos[id].setPosition(p.x, p.y + 4).setDepth(prof(a.x, a.y) - 0.1);
     }
@@ -990,6 +1002,7 @@ class CenaCombate extends Phaser.Scene {
       await this.tween({ targets: [s], x: p.x, y: p.y + 6, duration: dur,
         onUpdate: () => {
           this.escudos[id].setPosition(s.x, s.y - 22);
+          if (id === 'jogador' && this.auraJogador && this.auraJogador.scene) this.auraJogador.setPosition(s.x, s.y - 2).setDepth(prof(passo.x, passo.y) - 0.1);
           if (this.aneisInimigos && this.aneisInimigos[id]) this.aneisInimigos[id].setPosition(s.x, s.y - 2).setDepth(prof(passo.x, passo.y) - 0.1);
         } });
     }

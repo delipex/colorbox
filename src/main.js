@@ -483,6 +483,9 @@ class CenaMundo extends Phaser.Scene {
       }
     }
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
+    if (this.auraRaridade && this.auraRaridade.cont && this.auraRaridade.cont.scene) {
+      this.auraRaridade.cont.setPosition(this.jogador.x, this.jogador.y - 2).setDepth(this.jogador.depth - 0.2).setVisible(this.jogador.visible);
+    }
     if (this.haloImune && this.haloImune.scene) this.haloImune.setPosition(this.jogador.x, this.jogador.y - 2);
     for (const o of this.outros.values()) {
       o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
@@ -593,9 +596,74 @@ class CenaMundo extends Phaser.Scene {
     this.jogador = VISUAL.criar(this, p.x, p.y + 6, this.personagem.classe, VISUAL.corPrincipal(this.personagem), 'S', VISUAL.aparenciaDe(this.personagem));
     this.jogador.setDepth(prof(this.pos.x, this.pos.y) + 0.5);
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
+    this.atualizarAuraJogador();
     this.andando = false;
     this.fila = [];
     this.outros = new Map(); // id → { sprite, nome, pos, fila, andando }
+  }
+
+  atualizarAuraJogador() {
+    if (this.auraRaridade) {
+      this.auraRaridade.timer?.remove(false);
+      this.auraRaridade.cont?.destroy();
+      this.auraRaridade = null;
+    }
+    if (!this.jogador || !this.personagem) return;
+    const ap = VISUAL.aparenciaDe(this.personagem);
+    const rar = ap && ap.raridadeTopo;
+    if (rar !== 'epico' && rar !== 'lendario' && rar !== 'mitico') return;
+    const cfg = rar === 'mitico'
+      ? { c1: 0xff5ea8, c2: 0xffd166, r1: 56, r2: 40, a1: 0.34, part: 420 }
+      : rar === 'lendario'
+        ? { c1: 0xffc842, c2: 0xfff0a8, r1: 52, r2: 36, a1: 0.32, part: 520 }
+        : { c1: 0xb874ff, c2: 0xe6c8ff, r1: 42, r2: 30, a1: 0.22, part: 900 };
+    const anelExt = this.add.ellipse(0, 0, cfg.r1, cfg.r1 * 0.48, cfg.c1, cfg.a1)
+      .setStrokeStyle(2, cfg.c2, 0.92);
+    const anelInt = this.add.ellipse(0, 0, cfg.r2, cfg.r2 * 0.46, cfg.c2, 0.22)
+      .setStrokeStyle(1.4, 0xffffff, 0.78);
+    const filhos = [anelExt, anelInt];
+    if (rar === 'lendario' || rar === 'mitico') {
+      const pilar = this.add.rectangle(0, -34, rar === 'mitico' ? 28 : 22, 68, cfg.c1, rar === 'mitico' ? 0.16 : 0.12);
+      filhos.push(pilar);
+      this.tweens.add({ targets: pilar, alpha: 0.26, scaleX: 1.18, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    const cont = this.add.container(this.jogador.x, this.jogador.y - 2, filhos).setDepth(prof(this.pos.x, this.pos.y) + 0.1);
+    this.tweens.add({ targets: anelExt, scaleX: 1.16, scaleY: 1.16, alpha: cfg.a1 + 0.2, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: anelInt, scaleX: 0.92, scaleY: 0.92, alpha: 0.42, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // Faíscas luminosas subindo ao redor do boneco
+    const timer = this.time.addEvent({
+      delay: cfg.part, loop: true,
+      callback: () => {
+        if (!this.jogador || !this.jogador.visible || this.emCombate || !this.sys.isActive()) return;
+        const fx = this.jogador.x + (Math.random() - 0.5) * 34;
+        const fy = this.jogador.y - 4 - Math.random() * 14;
+        const corP = (rar === 'mitico' && Math.random() < 0.45) ? 0xffd166 : cfg.c2;
+        const sp = this.add.circle(fx, fy, rar === 'epico' ? 1.8 : 2.3, corP, 0.95).setDepth(this.jogador.depth + 0.3);
+        this.tweens.add({ targets: sp, y: fy - 38 - Math.random() * 18, x: fx + (Math.random() - 0.5) * 10, alpha: 0, scale: 0.25, duration: 760, onComplete: () => sp.destroy() });
+      },
+    });
+    this.auraRaridade = { cont, timer, rar };
+  }
+
+  soltarRastroConjunto(x, y) {
+    if (!this.personagem || !REGRAS.conjuntosAtivos) return;
+    const ativos = REGRAS.conjuntosAtivos(this.personagem).filter((c) => c.ativo);
+    if (!ativos.length) return;
+    const cj = ativos[0];
+    const completo = cj.qtd >= 3;
+    const COR_CJ = { rubro: 0xff5e3a, aureo: 0xffd166, anil: 0x5ebfff, violeta: 0xc882ff, neutro: 0xd8d2c4 };
+    const cor = COR_CJ[cj.cor] || 0xf2dc96;
+    const p = isoParaTela(x, y);
+    const halo = this.add.ellipse(p.x, p.y + 3, completo ? 30 : 22, completo ? 14 : 10, cor, completo ? 0.34 : 0.24)
+      .setStrokeStyle(completo ? 1.5 : 1, cor, 0.85).setDepth(-9350);
+    this.tweens.add({ targets: halo, scaleX: 1.35, scaleY: 1.35, alpha: 0, duration: 640, onComplete: () => halo.destroy() });
+    const nPart = completo ? 3 : 1;
+    for (let i = 0; i < nPart; i++) {
+      const sx = p.x + (Math.random() - 0.5) * 18;
+      const sy = p.y + (Math.random() - 0.5) * 8;
+      const pt = this.add.circle(sx, sy, completo ? 2.2 : 1.7, cor, 0.92).setDepth(prof(x, y) + 0.2);
+      this.tweens.add({ targets: pt, y: sy - 16 - Math.random() * 10, alpha: 0, scale: 0.2, duration: 560, onComplete: () => pt.destroy() });
+    }
   }
 
   // ---------- Monstros no mundo ----------
@@ -1055,6 +1123,7 @@ class CenaMundo extends Phaser.Scene {
     // a arma equipada aparece no boneco (e os outros jogadores veem)
     const ap = VISUAL.aparenciaDe(this.personagem);
     if (this.jogador && this.jogador.visual) VISUAL.trocarAparencia(this, this.jogador, ap);
+    this.atualizarAuraJogador();
     this.rede?.atualizarAparencia?.(ap);
     window.dispatchEvent(new CustomEvent('personagem-mudou', { detail: this.personagem }));
   }
@@ -1161,8 +1230,9 @@ class CenaMundo extends Phaser.Scene {
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
-    const aura = this.add.ellipse(p.x, p.y + 4, 34, 16, 0x78d8ff, 0.22)
-      .setStrokeStyle(1.5, 0xa8e8ff, 0.8).setDepth(prof(pos.x, pos.y) - 0.1);
+    const corAuraOutro = d.aparencia?.raridadeTopo === 'mitico' ? 0xff5ea8 : d.aparencia?.raridadeTopo === 'lendario' ? 0xffc842 : d.aparencia?.raridadeTopo === 'epico' ? 0xb874ff : 0x78d8ff;
+    const aura = this.add.ellipse(p.x, p.y + 4, d.aparencia?.raridadeTopo ? 46 : 34, d.aparencia?.raridadeTopo ? 22 : 16, corAuraOutro, d.aparencia?.raridadeTopo ? 0.32 : 0.22)
+      .setStrokeStyle(1.8, corAuraOutro, 0.9).setDepth(prof(pos.x, pos.y) - 0.1);
     const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro', 'S', d.aparencia || null).setDepth(prof(pos.x, pos.y) + 0.4);
     const nome = this.criarRotulo('◆ ' + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
     this.outros.set(id, { sprite, nome, aura, pos, dados: d, fila: [], andando: false });
@@ -1487,6 +1557,7 @@ class CenaMundo extends Phaser.Scene {
     const telaProx = isoParaTela(prox.x, prox.y);
     VISUAL.andar(this.jogador, telaProx.x - telaAtual.x, telaProx.y - telaAtual.y);
 
+    this.soltarRastroConjunto(this.pos.x, this.pos.y);
     this.pos = prox;
     this.jogador.setDepth(prof(prox.x, prox.y) + 0.5);
     this.atualizarHud();
