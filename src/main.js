@@ -142,10 +142,24 @@ class CenaMundo extends Phaser.Scene {
     this.rede = this.registry.get('rede');
     this.zona = ZONAS[this.personagem.zona] ? this.personagem.zona : ZONA_INICIAL;
     const ehDung = !!ZONAS[this.zona]?.dungeon;
-    this.sementeDungeon = ehDung ? (this.registry.get('sementeDungeon') || ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1) : 0;
-    this.faixaDungeon = ehDung ? (Number(this.registry.get('faixaDungeon')) || 0) : 0;
-    if (ehDung) { this.registry.set('sementeDungeon', this.sementeDungeon); this.registry.set('faixaDungeon', this.faixaDungeon); }
-    else { this.registry.set('sementeDungeon', 0); this.registry.set('faixaDungeon', 0); }
+    let seedSalva = 0, faixaSalva = 0;
+    if (ehDung) {
+      try {
+        const st = JSON.parse(sessionStorage.getItem('prizmax_dung') || 'null');
+        if (st && st.zona === this.zona && st.semente) { seedSalva = Number(st.semente) || 0; faixaSalva = Number(st.faixa) || 0; }
+      } catch (_) {}
+    }
+    this.sementeDungeon = ehDung ? (this.registry.get('sementeDungeon') || seedSalva || ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) || 1) : 0;
+    this.faixaDungeon = ehDung ? (Number(this.registry.get('faixaDungeon')) || faixaSalva || 0) : 0;
+    if (ehDung) {
+      this.registry.set('sementeDungeon', this.sementeDungeon);
+      this.registry.set('faixaDungeon', this.faixaDungeon);
+      try { sessionStorage.setItem('prizmax_dung', JSON.stringify({ zona: this.zona, semente: this.sementeDungeon, faixa: this.faixaDungeon })); } catch (_) {}
+    } else {
+      this.registry.set('sementeDungeon', 0);
+      this.registry.set('faixaDungeon', 0);
+      try { sessionStorage.removeItem('prizmax_dung'); } catch (_) {}
+    }
     const zona = gerarZona(this.zona, this.sementeDungeon);
     this.mapa = zona.mapa;
     this.portais = zona.portais;
@@ -1159,19 +1173,15 @@ class CenaMundo extends Phaser.Scene {
         const alvoM = (this.monstros || []).find((x) => x.indice === ev.monstroIdx && x.vivo)
           || (this.monstros || []).find((x) => x.vivo);
         if (!alvoM) return;
-        document.getElementById('convite-combate')?.remove();
-        const box = document.createElement('div');
-        box.id = 'convite-combate';
-        box.className = 'convite-combate';
-        box.innerHTML = `<div><b>⚔ ${ev.nome} entrou em combate!</b><small>Junte-se na mesma arena com a Party</small></div>
-          <div class="cc-acoes"><button type="button" data-cc-sim>Entrar junto</button><button type="button" data-cc-nao>×</button></div>`;
-        document.body.appendChild(box);
-        const timer = setTimeout(() => box.remove(), 10000);
-        box.querySelector('[data-cc-nao]').onclick = () => { clearTimeout(timer); box.remove(); };
-        box.querySelector('[data-cc-sim]').onclick = () => {
-          clearTimeout(timer); box.remove();
-          this.iniciarCombate(alvoM, ev);
-        };
+        this.mostrarConviteFlutuante({
+          id: 'convite-combate',
+          classe: 'combate',
+          titulo: `⚔ ${ev.nome} entrou em combate!`,
+          desc: 'Junte-se na mesma arena em turnos sequenciais com a Party',
+          txtSim: 'Entrar junto',
+          ms: 15000,
+          aoAceitar: () => this.iniciarCombate(alvoM, ev),
+        });
       }
     });
     this.rede.on('chat', (msg) => { HUD.chat(msg); if (msg.id) this.mostrarBalaoFala(msg.id, msg.texto, msg.cor); });
@@ -1181,21 +1191,44 @@ class CenaMundo extends Phaser.Scene {
     });
     this.rede.on('dupla', (ev) => {
       if (ev.tipo === 'convite') {
-        if (confirm(`${ev.nome} (Nv ${ev.nivel || 1}) convidou você para a Party! Aceitar?`)) {
-          this.rede.aceitarDupla(ev.de, ev.nome, ev.nivel, ev.classe);
-          this.mostrarAviso(`🤝 Você entrou na Party com ${ev.nome}! Batalhas em grupo no mundo e dungeons dão +20% XP e +10% sorte por parceiro.`, 4200);
-        }
+        HUD.sistema?.(`🤝 ${ev.nome} (Nv ${ev.nivel || 1}) convidou você para a Party!`);
+        this.mostrarConviteFlutuante({
+          id: `convite-party-${ev.de}`,
+          classe: 'party',
+          titulo: `🤝 Convite de Party · ${ev.nome}`,
+          desc: `Nível ${ev.nivel || 1} · Até 4 jogadores (+20% XP e +10% sorte por aliado)`,
+          txtSim: 'Aceitar',
+          ms: 22000,
+          aoAceitar: () => {
+            this.rede.aceitarDupla(ev.de, ev.nome, ev.nivel, ev.classe);
+            this.mostrarAviso(`🤝 Você entrou na Party com ${ev.nome}!`, 3600);
+            HUD.sistema?.(`🤝 Você entrou na Party com ${ev.nome}. Use /p para falar só com o grupo!`);
+            this.atualizarMarcadoresParty();
+          },
+        });
       } else if (ev.tipo === 'aceite') {
         this.mostrarAviso(`🤝 ${ev.nome} entrou na sua Party!`, 3500);
+        HUD.sistema?.(`🤝 ${ev.nome} entrou na sua Party!`);
+      } else if (ev.tipo === 'sync_party') {
+        this.atualizarMarcadoresParty();
       } else if (ev.tipo === 'sair') {
-        this.mostrarAviso('Um membro saiu da Party.', 2400);
+        this.mostrarAviso(`${ev.nome || 'Um membro'} saiu da Party.`, 2400);
+        HUD.sistema?.(`🤝 ${ev.nome || 'Um membro'} saiu da Party.`);
       } else if (ev.tipo === 'dungeon' && ev.zona && ZONAS[ev.zona]?.dungeon && !this.emCombate) {
         const nomeD = ZONAS[ev.zona].nome;
         const fxNome = ev.faixaTier && FAIXAS_DUNGEON[ev.faixaTier] ? ` (${FAIXAS_DUNGEON[ev.faixaTier].nome})` : '';
-        if (confirm(`🤝 ${ev.nome} entrou na dungeon ${nomeD}${fxNome}. Ir junto com a Party?`)) {
-          this.atravessar({ para: ev.zona, sementeDungeon: ev.sementeDungeon, faixaTier: ev.faixaTier || 0 });
-        }
+        HUD.sistema?.(`☠ ${ev.nome} chamou a Party para ${nomeD}${fxNome}!`);
+        this.mostrarConviteFlutuante({
+          id: 'convite-dungeon',
+          classe: 'dungeon',
+          titulo: `☠ Chamado para Dungeon · ${nomeD}${fxNome}`,
+          desc: `${ev.nome} entrou com a Party — entre junto na mesma instância!`,
+          txtSim: 'Ir junto',
+          ms: 25000,
+          aoAceitar: () => this.atravessar({ para: ev.zona, sementeDungeon: ev.sementeDungeon, faixaTier: ev.faixaTier || 0 }),
+        });
       }
+      this.atualizarMarcadoresParty();
       this.game.events.emit('hud:dupla', this.rede.partyLista ? this.rede.partyLista() : []);
     });
     this.rede.on('atualizou', (id, d) => {
@@ -1204,7 +1237,7 @@ class CenaMundo extends Phaser.Scene {
       const o = this.outros.get(id);
       if (o) {
         o.dados = d;
-        o.nome.setText('◆ ' + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
+        this.aplicarEstiloNomeOutro(id, o);
       }
       // Corrige a posição quando ele para, se algum passo se perdeu
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
@@ -1236,6 +1269,62 @@ class CenaMundo extends Phaser.Scene {
     this.rede.anunciarAgora?.();
   }
 
+  mostrarConviteFlutuante({ id, classe = 'party', titulo, desc, txtSim = 'Aceitar', ms = 20000, aoAceitar }) {
+    let stack = document.getElementById('stack-convites');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'stack-convites';
+      document.body.appendChild(stack);
+    }
+    document.getElementById(id)?.remove();
+    const box = document.createElement('div');
+    box.id = id;
+    box.className = `convite-card ${classe}`;
+    const bTxt = document.createElement('div');
+    const bTit = document.createElement('b');
+    bTit.textContent = titulo;
+    const bDesc = document.createElement('small');
+    bDesc.textContent = desc;
+    bTxt.append(bTit, bDesc);
+    const acoes = document.createElement('div');
+    acoes.className = 'cc-acoes';
+    const btnSim = document.createElement('button');
+    btnSim.type = 'button';
+    btnSim.textContent = txtSim;
+    const btnNao = document.createElement('button');
+    btnNao.type = 'button';
+    btnNao.dataset.ccNao = '1';
+    btnNao.textContent = '×';
+    acoes.append(btnSim, btnNao);
+    box.append(bTxt, acoes);
+    stack.appendChild(box);
+    const timer = setTimeout(() => box.remove(), ms);
+    btnNao.onclick = () => { clearTimeout(timer); box.remove(); };
+    btnSim.onclick = () => { clearTimeout(timer); box.remove(); aoAceitar?.(); };
+  }
+
+  estaNaParty(id) {
+    const lista = this.rede?.partyLista ? this.rede.partyLista() : [];
+    return lista.some((m) => String(m.id) === String(id));
+  }
+
+  aplicarEstiloNomeOutro(id, o) {
+    if (!o || !o.nome || !o.nome.scene) return;
+    const d = o.dados || {};
+    const naParty = this.estaNaParty(id);
+    o.nome.setText((naParty ? '🤝 ' : '◆ ') + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
+    o.nome.setColor(naParty ? '#7ef5b5' : '#b8ecff');
+    if (o.aura && o.aura.scene && !d.aparencia?.raridadeTopo) {
+      o.aura.setFillStyle(naParty ? 0x4ae092 : 0x78d8ff, naParty ? 0.30 : 0.22);
+      o.aura.setStrokeStyle(1.6, naParty ? 0x8ef8c0 : 0x78d8ff, 0.9);
+    }
+  }
+
+  atualizarMarcadoresParty() {
+    if (!this.outros) return;
+    for (const [id, o] of this.outros.entries()) this.aplicarEstiloNomeOutro(id, o);
+  }
+
   adicionarOutro(id, d) {
     if (this.outros.has(id) || (d.zona || ZONA_INICIAL) !== this.zona) return;
     const pos = this.casaLivre(d.x, d.y);
@@ -1246,7 +1335,8 @@ class CenaMundo extends Phaser.Scene {
       .setStrokeStyle(1.8, corAuraOutro, 0.9).setDepth(prof(pos.x, pos.y) - 0.1);
     const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro', 'S', d.aparencia || null).setDepth(prof(pos.x, pos.y) + 0.4);
     const nome = this.criarRotulo('◆ ' + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
-    this.outros.set(id, { sprite, nome, aura, pos, dados: d, fila: [], andando: false });
+    this.outros.set(id, { sprite, nome, aura, pos, dados: { ...d, id }, fila: [], andando: false });
+    this.aplicarEstiloNomeOutro(id, this.outros.get(id));
     this.atualizarOnline();
   }
 

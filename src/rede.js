@@ -92,30 +92,53 @@ function criarRede(sb, userId, personagem) {
   });
 
   canal.on('broadcast', { event: 'dupla' }, ({ payload }) => {
-    if (!payload || payload.de === userId) return;
-    if (payload.para && payload.para !== userId) return;
+    if (!payload || String(payload.de) === meuId) return;
+    if (payload.para && String(payload.para) !== meuId) return;
+    const deId = String(payload.de);
     if (payload.tipo === 'aceite') {
       if (party.size < 3) {
-        const j = jogadores.get(payload.de) || {};
-        party.set(payload.de, { id: payload.de, nome: payload.nome || j.nome || 'Parceiro', nivel: payload.nivel || j.nivel || 1, classe: payload.classe || j.classe || 'lamina', zona: payload.zona || j.zona || 'clareira' });
+        const j = jogadores.get(deId) || {};
+        party.set(deId, { id: deId, nome: payload.nome || j.nome || 'Parceiro', nivel: payload.nivel || j.nivel || 1, classe: payload.classe || j.classe || 'lamina', zona: payload.zona || j.zona || 'clareira' });
+        // Propaga a lista completa da Party (até 4 jogadores) para todos os membros se enxergarem
+        const listaCompleta = [
+          { id: meuId, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona },
+          ...[...party.values()],
+        ];
+        for (const mid of party.keys()) {
+          canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sync_party', de: meuId, para: mid, membros: listaCompleta } });
+        }
+      }
+    } else if (payload.tipo === 'sync_party' && Array.isArray(payload.membros)) {
+      for (const m of payload.membros) {
+        const sid = String(m.id || '');
+        if (!sid || sid === meuId || party.size >= 3) continue;
+        const j = jogadores.get(sid) || {};
+        party.set(sid, { id: sid, nome: m.nome || j.nome || 'Parceiro', nivel: m.nivel || j.nivel || 1, classe: m.classe || j.classe || 'lamina', zona: m.zona || j.zona || 'clareira' });
       }
     } else if (payload.tipo === 'sair') {
-      party.delete(payload.de);
-    } else if (payload.tipo === 'dungeon' && party.has(payload.de)) {
-      const m = party.get(payload.de);
-      party.set(payload.de, { ...m, zona: payload.zona });
+      party.delete(deId);
+    } else if (payload.tipo === 'dungeon' && party.has(deId)) {
+      const m = party.get(deId);
+      party.set(deId, { ...m, zona: payload.zona });
     }
     ouvintes.dupla?.(payload);
   });
 
   canal.on('broadcast', { event: 'passo' }, ({ payload }) => {
-    if (!payload || payload.id === userId) return;
-    ouvintes.passo?.(payload.id, payload.x, payload.y, payload.zona || 'clareira');
+    if (!payload || String(payload.id) === meuId) return;
+    ouvintes.passo?.(String(payload.id), payload.x, payload.y, payload.zona || 'clareira');
   });
 
   canal.on('broadcast', { event: 'chat' }, ({ payload }) => {
-    if (!payload || payload.id === userId || typeof payload.texto !== 'string') return;
-    ouvintes.chat?.({ id: payload.id, nome: String(payload.nome || '?').slice(0, 16), texto: payload.texto.slice(0, 120), cor: String(payload.cor || 'neutro') });
+    if (!payload || String(payload.id) === meuId || typeof payload.texto !== 'string') return;
+    if (payload.canal === 'party' && !party.has(String(payload.id))) return;
+    ouvintes.chat?.({
+      id: String(payload.id),
+      nome: String(payload.nome || '?').slice(0, 16),
+      texto: payload.texto.slice(0, 120),
+      cor: String(payload.cor || 'neutro'),
+      canal: payload.canal === 'party' ? 'party' : 'global',
+    });
   });
 
   canal.on('broadcast', { event: 'nivel' }, ({ payload }) => {
@@ -255,8 +278,8 @@ function criarRede(sb, userId, personagem) {
       for (const [id, d] of jogadores) lista.push({ id, ...d, eu: false });
       return lista;
     },
-    enviarChat(texto) {
-      canal.send({ type: 'broadcast', event: 'chat', payload: { id: userId, nome: meusDados.nome, cor: meusDados.cor || 'neutro', texto: String(texto).slice(0, 120) } });
+    enviarChat(texto, canalChat = 'global') {
+      canal.send({ type: 'broadcast', event: 'chat', payload: { id: meuId, nome: meusDados.nome, cor: meusDados.cor || 'neutro', texto: String(texto).slice(0, 120), canal: canalChat } });
     },
     enviarDestino(x, y) {
       meusDados = { ...meusDados, x, y };
@@ -329,20 +352,22 @@ function criarRede(sb, userId, personagem) {
     },
     duplaAtual() { const l = this.partyLista(); return l.length ? l[0] : null; },
     convidarDupla(paraId) {
-      if (!paraId || paraId === userId || party.size >= 3) return;
-      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'convite', de: userId, para: paraId, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
+      const alvo = String(paraId || '');
+      if (!alvo || alvo === meuId || party.size >= 3) return;
+      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'convite', de: meuId, para: alvo, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
     },
     aceitarDupla(deId, nome, nivel = 1, classe = 'lamina') {
-      if (party.size >= 3) return;
-      const j = jogadores.get(deId) || {};
-      party.set(deId, { id: deId, nome: nome || j.nome || 'Parceiro', nivel: nivel || j.nivel || 1, classe: classe || j.classe || 'lamina', zona: j.zona || meusDados.zona });
-      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'aceite', de: userId, para: deId, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
+      const de = String(deId || '');
+      if (!de || party.size >= 3) return;
+      const j = jogadores.get(de) || {};
+      party.set(de, { id: de, nome: nome || j.nome || 'Parceiro', nivel: nivel || j.nivel || 1, classe: classe || j.classe || 'lamina', zona: j.zona || meusDados.zona });
+      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'aceite', de: meuId, para: de, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
       ouvintes.dupla?.({ tipo: 'atualizou' });
     },
     sairDupla() {
       if (!party.size) return;
       for (const id of [...party.keys()]) {
-        canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: userId, para: id, nome: meusDados.nome } });
+        canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: meuId, para: String(id), nome: meusDados.nome } });
       }
       party.clear();
       ouvintes.dupla?.({ tipo: 'atualizou' });

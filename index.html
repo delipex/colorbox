@@ -1127,6 +1127,40 @@
     .barra-ordem-party .ord-chip.mons.ativo {
       background: #401717; border-color: #ff6b6b; color: #ffe0e0; box-shadow: 0 0 8px #ff5e5e88;
     }
+    /* Cards flutuantes empilháveis para convites de Party, Dungeon e Combate */
+    #stack-convites {
+      position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 60;
+      display: flex; flex-direction: column; gap: 8px; max-width: 94vw; pointer-events: none;
+    }
+    .convite-card {
+      pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 9px 13px;
+      background: linear-gradient(180deg, #271e14f7, #15100bf7);
+      box-shadow: 0 0 0 2px #120c06, inset 0 0 0 1px #ffd166, 0 8px 24px #000c;
+      animation: conviteEntra .22s ease-out;
+    }
+    .convite-card.party { box-shadow: 0 0 0 2px #0b1812, inset 0 0 0 1.5px #5ef2a0, 0 8px 24px #000c; }
+    .convite-card.dungeon { box-shadow: 0 0 0 2px #180c1c, inset 0 0 0 1.5px #d48cff, 0 8px 24px #000c; }
+    .convite-card b { display: block; font: 400 18px/1.05 'Jersey 15', monospace; color: #ffe7a8; }
+    .convite-card.party b { color: #9effc8; }
+    .convite-card.dungeon b { color: #eabaff; }
+    .convite-card small { display: block; font-size: 11px; color: #d4c6a6; margin-top: 2px; }
+    .convite-card .cc-acoes { display: flex; gap: 6px; margin-left: auto; flex: none; }
+    .convite-card button {
+      border: 4px solid transparent; border-image: url(arte/ui/botao-ativo.png?v=b16) 3 fill / 4px stretch;
+      background: none; color: #fff3c4; font: 400 15px/1 'Jersey 15', monospace; padding: 4px 10px; cursor: pointer;
+    }
+    .convite-card [data-cc-nao] { border-image-source: url(arte/ui/botao.png?v=b16); padding: 4px 7px; }
+    @keyframes conviteEntra { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .tag-na-party {
+      font-size: 10px; font-weight: 700; color: #8ef8c0; background: #123324;
+      border: 1px solid #3ec88488; padding: 1px 5px; border-radius: 3px;
+    }
+    .hp-mem .hp-ver {
+      background: none; border: 0; color: #a8dcff; cursor: pointer; font-size: 12px; padding: 0 2px; opacity: .85;
+    }
+    .hp-mem .hp-ver:hover { opacity: 1; transform: scale(1.1); }
+    .msg.party { background: #102a1d88; border-left: 2px solid #5ef2a0; padding-left: 5px; }
+    .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
   </style>
 </head>
 <body>
@@ -1201,14 +1235,14 @@
   <script src="src/acoes.js?v=b42"></script>
   <script src="src/servidor.js?v=b33"></script>
   <script src="src/historia.js?v=b36"></script>
-  <script src="src/hud.js?v=b48"></script>
+  <script src="src/hud.js?v=b51"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b48"></script>
+  <script src="src/main.js?v=b51"></script>
   <script src="src/combate.js?v=b50"></script>
   <script src="src/personagem.js?v=b49"></script>
   <script src="src/oficios.js?v=b50"></script>
-  <script src="src/rede.js?v=b48"></script>
+  <script src="src/rede.js?v=b51"></script>
   <script src="src/conta.js?v=b41"></script>
 </body>
 </html>

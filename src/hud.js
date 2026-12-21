@@ -41,11 +41,13 @@ const HUD = (() => {
       const itens = (lista || []).map((o) => {
         const nomeZ = (ZONAS[o.zona] && ZONAS[o.zona].nome) || o.zona || '';
         const corG = COR_MATIZ[o.cor] || COR_MATIZ.neutro;
+        const naParty = !o.eu && idsParty.has(String(o.id));
+        const tagParty = naParty ? '<span class="tag-na-party">🤝 Party</span>' : '';
         const btnVer = !o.eu ? `<button type="button" class="btn-dupla" data-ver-jog="${escapar(o.id)}" title="Ver equipamentos e perfil">👁</button>` : '';
-        const btnDup = (!o.eu && !idsParty.has(o.id) && listaParty.length < 3)
+        const btnDup = (!o.eu && !naParty && listaParty.length < 3)
           ? `<button type="button" class="btn-dupla" data-conv-dupla="${escapar(o.id)}" title="Convidar para Party (até 4 jogadores)">🤝</button>`
           : '';
-        return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnVer}${btnDup}</div>`;
+        return `<div class="on-item ${o.eu ? 'eu' : ''} ${naParty ? 'na-party' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b>${tagParty}<small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnVer}${btnDup}</div>`;
       }).join('');
       box.innerHTML = cabDupla + (itens || '<small class="on-vazio">Apenas você online.</small>');
       box.querySelector('[data-sair-dupla]')?.addEventListener('click', (ev) => { ev.stopPropagation(); c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
@@ -63,14 +65,23 @@ const HUD = (() => {
           aviso('Convite de Party enviado!', 2200);
         };
       });
-      // Atualiza também o mini-card de Party na HUD principal
+      // Atualiza também o mini-card de Party na HUD principal (com ícone de classe, zona e inspeção)
       const hudP = $('hud-party');
       if (hudP) {
         hudP.hidden = !listaParty.length;
         if (listaParty.length) {
-          hudP.innerHTML = `<div class="hp-topo"><b>🤝 Party (${listaParty.length + 1}/4)</b><button type="button" id="btn-sair-party-hud">×</button></div>`
-            + listaParty.map((m) => `<div class="hp-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 13) : ''}<span>${escapar(m.nome)}</span><small>Nv ${m.nivel}</small></div>`).join('');
+          hudP.innerHTML = `<div class="hp-topo"><b>🤝 Party (${listaParty.length + 1}/4)</b><button type="button" id="btn-sair-party-hud" title="Sair da Party">×</button></div>`
+            + listaParty.map((m) => {
+              const nmZ = (ZONAS[m.zona] && ZONAS[m.zona].nome) || '';
+              return `<div class="hp-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 13) : ''}<span>${escapar(m.nome)}</span><small>Nv ${m.nivel}${nmZ ? ' · ' + escapar(nmZ.split(' ')[0]) : ''}</small><button type="button" class="hp-ver" data-hp-ver="${escapar(m.id)}" title="Ver itens de ${escapar(m.nome)}">👁</button></div>`;
+            }).join('');
           $('btn-sair-party-hud')?.addEventListener('click', () => { c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
+          hudP.querySelectorAll('[data-hp-ver]').forEach((b) => {
+            b.onclick = () => {
+              const alvo = (lista || []).find((x) => String(x.id) === b.dataset.hpVer) || listaParty.find((x) => String(x.id) === b.dataset.hpVer);
+              if (alvo && typeof abrirInspecaoJogador === 'function') abrirInspecaoJogador(alvo, c);
+            };
+          });
         }
       }
     });
@@ -274,7 +285,11 @@ const HUD = (() => {
     };
     const lista = c.monstros ? (Array.isArray(c.monstros) ? c.monstros : [...c.monstros.values()]) : [];
     for (const m of lista) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2.2);
-    if (c.outros) for (const o of c.outros.values()) ponto(o.pos.x, o.pos.y, '#f4efe6', 2.4);
+    const idsP = new Set((c.rede?.partyLista ? c.rede.partyLista() : []).map((m) => String(m.id)));
+    if (c.outros) for (const [id, o] of c.outros.entries()) {
+      const ehP = idsP.has(String(id));
+      ponto(o.pos.x, o.pos.y, ehP ? '#5ef2a0' : '#f4efe6', ehP ? 3.2 : 2.4);
+    }
     ponto(c.pos.x, c.pos.y, '#f2c14e', 3.4);
   }
 
@@ -297,8 +312,9 @@ const HUD = (() => {
       linha.innerHTML = `<time>${horaAgora()}</time><span>✦ ${escapar(msg.texto)}</span>`;
     } else {
       const corGem = COR_MATIZ[msg.cor] || COR_MATIZ.neutro;
-      linha.className = 'msg' + (msg.meu ? ' minha' : '');
-      linha.innerHTML = `<time>${horaAgora()}</time><i class="gem" style="--c:${corGem}"></i><b>${escapar(msg.nome)}</b><span>${escapar(msg.texto)}</span>`;
+      const ehParty = msg.canal === 'party';
+      linha.className = 'msg' + (msg.meu ? ' minha' : '') + (ehParty ? ' party' : '');
+      linha.innerHTML = `<time>${horaAgora()}</time>${ehParty ? '<em class="tag-chat-party">[Party]</em>' : `<i class="gem" style="--c:${corGem}"></i>`}<b>${escapar(msg.nome)}</b><span>${escapar(msg.texto)}</span>`;
     }
     box.appendChild(linha);
     while (box.children.length > 50) box.firstChild.remove();
@@ -327,9 +343,13 @@ const HUD = (() => {
     if (textoPronto === undefined) campo.value = '';
     const c = cena();
     const cor = (typeof VISUAL !== 'undefined' && personagem) ? VISUAL.corPrincipal(personagem) : 'neutro';
-    c?.rede?.enviarChat(texto);
-    c?.mostrarBalaoFala?.('eu', texto, cor);
-    chat({ nome: personagem ? personagem.nome : 'Você', texto, cor, meu: true });
+    const ehParty = /^\/p\s+/i.test(texto);
+    const corpo = ehParty ? texto.replace(/^\/p\s+/i, '').trim() : texto;
+    if (!corpo) return;
+    if (ehParty && !(c?.rede?.partyLista?.().length)) { aviso('Você não está em uma Party para usar /p.'); return; }
+    c?.rede?.enviarChat(corpo, ehParty ? 'party' : 'global');
+    c?.mostrarBalaoFala?.('eu', corpo, cor);
+    chat({ nome: personagem ? personagem.nome : 'Você', texto: corpo, cor, meu: true, canal: ehParty ? 'party' : 'global' });
     $('hud-chat')?.classList.remove('minimizado');
     if ($('btn-chat-min')) $('btn-chat-min').textContent = '▾';
     limparNaoLidas();
@@ -416,7 +436,11 @@ const HUD = (() => {
       if (c.escultor) ponto(c.escultor.x, c.escultor.y, '#8ab8e6', 3);
       if (c.artesa) ponto(c.artesa.x, c.artesa.y, '#d49ce8', 3);
       for (const m of c.monstros || []) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2);
-      if (c.outros) for (const o of c.outros.values()) ponto(o.pos.x, o.pos.y, '#f4efe6', 2);
+      const idsP = new Set((c.rede?.partyLista ? c.rede.partyLista() : []).map((m) => String(m.id)));
+      if (c.outros) for (const [id, o] of c.outros.entries()) {
+        const ehP = idsP.has(String(id));
+        ponto(o.pos.x, o.pos.y, ehP ? '#5ef2a0' : '#f4efe6', ehP ? 3 : 2);
+      }
       const pisca = Math.floor(Date.now() / 400) % 2;
       ponto(c.pos.x, c.pos.y, pisca ? '#f2c14e' : '#fff3c4', 4);
     };
