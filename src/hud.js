@@ -41,13 +41,21 @@ const HUD = (() => {
       const itens = (lista || []).map((o) => {
         const nomeZ = (ZONAS[o.zona] && ZONAS[o.zona].nome) || o.zona || '';
         const corG = COR_MATIZ[o.cor] || COR_MATIZ.neutro;
+        const btnVer = !o.eu ? `<button type="button" class="btn-dupla" data-ver-jog="${escapar(o.id)}" title="Ver equipamentos e perfil">👁</button>` : '';
         const btnDup = (!o.eu && !idsParty.has(o.id) && listaParty.length < 3)
           ? `<button type="button" class="btn-dupla" data-conv-dupla="${escapar(o.id)}" title="Convidar para Party (até 4 jogadores)">🤝</button>`
           : '';
-        return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnDup}</div>`;
+        return `<div class="on-item ${o.eu ? 'eu' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b><small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnVer}${btnDup}</div>`;
       }).join('');
       box.innerHTML = cabDupla + (itens || '<small class="on-vazio">Apenas você online.</small>');
       box.querySelector('[data-sair-dupla]')?.addEventListener('click', (ev) => { ev.stopPropagation(); c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
+      box.querySelectorAll('[data-ver-jog]').forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          const alvo = (lista || []).find((x) => String(x.id) === b.dataset.verJog);
+          if (alvo && typeof abrirInspecaoJogador === 'function') abrirInspecaoJogador(alvo, c);
+        };
+      });
       box.querySelectorAll('[data-conv-dupla]').forEach((b) => {
         b.onclick = (ev) => {
           ev.stopPropagation();

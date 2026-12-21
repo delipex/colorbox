@@ -150,6 +150,7 @@ class CenaMundo extends Phaser.Scene {
     this.mapa = zona.mapa;
     this.portais = zona.portais;
     this.inicioZona = zona.inicio;
+    this.alcancaveis = typeof casasAlcancaveis === 'function' ? casasAlcancaveis(this.mapa, this.inicioZona) : null;
     this.tema = zona.cfg.tema;
     // só as cidades das cores (e suas dungeons) têm cor; o resto do mundo é desbotado
     this.sufixo = (zona.cfg.cidade || zona.cfg.colorida) ? '' : '_cinza';
@@ -518,11 +519,21 @@ class CenaMundo extends Phaser.Scene {
     }
   }
 
-  // Casa livre mais próxima (caso a posição salva tenha ficado bloqueada)
+  // Casa livre e alcançável mais próxima (impede qualquer personagem de nascer ou parar em água, casa, pedra ou ilha isolada)
   casaLivre(x, y) {
     const c = this.inicioZona || { x: Math.floor(MAP_SIZE / 2), y: Math.floor(MAP_SIZE / 2) };
-    if (!dentroDoMapa(x, y) || BLOQUEIA.has(this.mapa[y][x]) || this.mapa[y][x] === T.SAIDA) return { x: c.x, y: c.y };
-    return { x, y };
+    const valida = (tx, ty) => dentroDoMapa(tx, ty)
+      && !BLOQUEIA.has(this.mapa[ty][tx])
+      && this.mapa[ty][tx] !== T.SAIDA
+      && (!this.alcancaveis || this.alcancaveis.has(`${tx},${ty}`));
+    if (valida(x, y)) return { x, y };
+    for (let r = 1; r <= 6; r++) {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (valida(x + dx, y + dy)) return { x: x + dx, y: y + dy };
+      }
+    }
+    return { x: c.x, y: c.y };
   }
 
   // zoom em passos de 0.5 com limite de afastamento (zoom out) para o mapa não ficar distante demais
@@ -1299,12 +1310,14 @@ class CenaMundo extends Phaser.Scene {
   passoDoOutro(id, x, y) {
     const o = this.outros.get(id);
     if (!o) return;
-    const d = hexDist(o.pos, { x, y });
+    const dest = this.casaLivre(x, y);
+    const d = hexDist(o.pos, dest);
+    if (d === 0) return;
     if (d > 1) {
-      const cam = acharCaminho(this.mapa, o.pos, { x, y });
-      o.fila = cam && cam.length ? cam : [{ x, y }];
+      const cam = acharCaminho(this.mapa, o.pos, dest);
+      o.fila = cam && cam.length ? cam : [dest];
     } else {
-      o.fila.push({ x, y });
+      o.fila.push(dest);
     }
     if (!o.andando) this.andarOutro(o);
   }
@@ -1392,7 +1405,7 @@ class CenaMundo extends Phaser.Scene {
       if (this.time.now - (this.pincaEm || -9999) < 500) return;
       const alvo = telaParaIso(ptr.worldX, ptr.worldY);
       const outro = this.outroEm(alvo.x, alvo.y);
-      if (outro && typeof abrirInspecaoJogador === 'function') { abrirInspecaoJogador(outro.dados); return; }
+      if (outro && typeof abrirInspecaoJogador === 'function') { abrirInspecaoJogador({ ...outro.dados, id: outro.dados?.id }, this); return; }
       // Primeiro testa clique direto no corpo de monstros ou objetos/NPCs (mais preciso para sprites altos)
       const monstroHit = this.monstroNoPonto(ptr.worldX, ptr.worldY);
       if (monstroHit) { this.alvoInteracao = null; this.atacarMonstro(monstroHit); return; }
@@ -1466,7 +1479,7 @@ class CenaMundo extends Phaser.Scene {
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len;
     const candidatos = hexVizinhos(this.pos)
-      .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]))
+      .filter((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(this.mapa[v.y][v.x]) && (!this.alcancaveis || this.alcancaveis.has(`${v.x},${v.y}`)))
       .map((v) => {
         const p = isoParaTela(v.x, v.y);
         const vx = p.x - o.x, vy = (p.y - o.y) * (TILE_W / TILE_H);

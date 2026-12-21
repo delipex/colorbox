@@ -208,8 +208,11 @@ function criarRede(sb, userId, personagem) {
           aparencia: row.aparencia || null,
           cor: corDeMatizes(row.matizes),
         };
-        if (!existente || Date.now() - (existente.vistoEm || 0) > 4000 || existente.zona !== dadosBanco.zona) {
+        if (!existente || Date.now() - (existente.vistoEm || 0) > 4000 || existente.zona !== dadosBanco.zona || existente.x !== dadosBanco.x || existente.y !== dadosBanco.y) {
           registrarOutro(sid, dadosBanco);
+          if (existente && existente.zona === dadosBanco.zona && (existente.x !== dadosBanco.x || existente.y !== dadosBanco.y)) {
+            ouvintes.passo?.(sid, dadosBanco.x, dadosBanco.y, dadosBanco.zona);
+          }
         }
       }
       const agora = Date.now();

@@ -525,8 +525,8 @@ function alternarBolsa(cena) {
   desenhar();
 }
 
-// ---------- Inspecionar outro jogador online (0 chamadas ao banco: usa dados já recebidos via Presence) ----------
-function abrirInspecaoJogador(d) {
+// ---------- Inspecionar outro jogador online (carrega os 9 slots reais de equipamento do banco!) ----------
+async function abrirInspecaoJogador(d, cena = null) {
   if (!d) return;
   document.getElementById('painel-inspecao')?.remove();
   document.getElementById('painel-ranking')?.remove();
@@ -539,30 +539,68 @@ function abrirInspecaoJogador(d) {
   const cor = d.cor || 'neutro';
   const nomeCor = REGRAS.INFO_MATIZ[cor] ? REGRAS.INFO_MATIZ[cor].nome : 'Sem cor';
   const img = VISUAL.imagemURL(classe, cor, d.aparencia || null, 0);
-  const eq = (d.aparencia && d.aparencia.equip) || {};
-  const pecas = [
-    ['elmo', 'Elmo'], ['peitoral', 'Armadura'], ['capa', 'Capa'],
-    ['botas', 'Botas'], ['arma', 'Arma'], ['secundaria', 'Mão secundária'],
-  ].map(([esp, nomeEsp]) => {
-    const v = eq[esp] || (esp === 'arma' && d.aparencia && d.aparencia.arma);
-    const info = v && BONECO.ITENS[esp] && BONECO.ITENS[esp][v.id];
-    const corHex = v ? (COR_ICONE[v.cor] || '#c9c4bc') : '#4a3f31';
-    return `<div class="insp-peca ${info ? '' : 'vazia'}" style="--c:${corHex}">
-      ${info ? `<span class="icone-equip" style="--c:${corHex}"><img src="arte/equip/item-${v.id}.png" alt=""></span>` : iconeSlotVazioHtml(esp === 'peitoral' ? 'armadura' : esp, nomeEsp)}
-      <div class="txt"><small>${nomeEsp}</small><b>${info ? info.nome : 'Kit da classe'}</b></div>
-    </div>`;
-  }).join('');
 
-  painel.innerHTML = `
-    <div class="cabeca">
-      <div><h2></h2><small>${REGRAS.CLASSES[classe].nome} · Nível ${d.nivel || 1} · ${nomeCor}</small></div>
-      <button class="fechar" aria-label="Fechar">×</button>
-    </div>
-    <div class="insp-hero">
-      <img src="${img}" alt="">
-    </div>
-    <h3>Equipamento visível</h3>
-    <div class="insp-grade">${pecas}</div>`;
-  painel.querySelector('h2').textContent = d.nome || 'Portador';
-  painel.querySelector('.fechar').onclick = () => painel.remove();
+  const renderizar = (dadosBanco) => {
+    const pReal = dadosBanco ? REGRAS.normalizar(dadosBanco) : null;
+    const eqMap = (pReal && pReal.equipados) || {};
+    const itensReal = (pReal && pReal.inventario && pReal.inventario.itens) || [];
+    const subs = pReal ? REGRAS.subclassesDe(pReal.classe, pReal.nivel, pReal) : [];
+    const subAt = subs.length ? subs[subs.length - 1] : null;
+    const icoCl = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAt ? subAt.id : classe, 16) : '';
+    const imgFinal = pReal ? VISUAL.imagemURL(pReal.classe, VISUAL.corPrincipal(pReal), VISUAL.aparenciaDe(pReal), 0) : img;
+
+    const slotsOrdem = [
+      ['arma', 'Arma'], ['secundaria', 'Secundária'], ['elmo', 'Elmo'],
+      ['armadura', 'Armadura'], ['capa', 'Capa'], ['botas', 'Botas'],
+      ['anel', 'Anel I'], ['anel2', 'Anel II'], ['amuleto', 'Amuleto'],
+    ];
+    const pecas = slotsOrdem.map(([sl, nomeSl]) => {
+      const it = eqMap[sl] ? itensReal.find((i) => i.id === eqMap[sl]) : null;
+      const rar = it && it.raridade && REGRAS.RARIDADES?.[it.raridade];
+      const corB = (rar && rar.cor) || (it ? corItemHex(it) : '#4a3f31');
+      const tagRar = rar ? ` <span class="tag-raridade ${it.raridade}" style="--rc:${rar.cor}">★ ${rar.nome}</span>` : '';
+      return `<div class="insp-peca ${it ? (it.raridade || '') : 'vazia'}" style="--c:${corB}">
+        ${it ? iconeEquipamentoHtml(it) : iconeSlotVazioHtml(sl, nomeSl)}
+        <div class="txt">
+          <small>${nomeSl}${tagRar}</small>
+          <b>${it ? `${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}` : 'Vazio'}</b>
+          ${it ? `<small class="insp-stats">${REGRAS.descreverItem(it)}</small>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    const podeParty = cena?.rede && d.id && String(d.id) !== String(cena.rede.userId);
+    painel.innerHTML = `
+      <div class="cabeca">
+        <div><h2 class="linha-ico-cl">${icoCl} <span></span></h2><small>${subAt ? `${subAt.nome} (${REGRAS.CLASSES[classe].nome})` : REGRAS.CLASSES[classe].nome} · Nível ${pReal?.nivel || d.nivel || 1} · ${nomeCor}</small></div>
+        <button class="fechar" aria-label="Fechar">×</button>
+      </div>
+      <div class="insp-hero">
+        <img src="${imgFinal}" alt="">
+      </div>
+      ${podeParty ? '<button type="button" class="btn-entrar-dung" data-insp-party style="margin:6px 0">🤝 Convidar para Party</button>' : ''}
+      <h3>Equipamentos Vestidos (9 slots)</h3>
+      <div class="insp-grade">${dadosBanco === undefined ? '<p class="nota">Carregando itens do jogador...</p>' : pecas}</div>`;
+    painel.querySelector('h2 span').textContent = (pReal && pReal.nome) || d.nome || 'Portador';
+    painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelector('[data-insp-party]')?.addEventListener('click', () => {
+      cena.rede.convidarDupla(d.id);
+      cena.mostrarAviso(`Convite de Party enviado para ${d.nome}!`, 2400);
+    });
+  };
+
+  renderizar(undefined);
+  const sb = cena?.rede?.sb || window.jogo?.registry?.get('rede')?.sb;
+  if (sb && d.id) {
+    try {
+      const { data } = await sb.from('personagens')
+        .select('id, nome, classe, nivel, matizes, equipados, inventario, aparencia, estado_servidor')
+        .eq('id', d.id).single();
+      if (document.body.contains(painel)) renderizar(data || null);
+    } catch (_) {
+      if (document.body.contains(painel)) renderizar(null);
+    }
+  } else {
+    renderizar(null);
+  }
 }
