@@ -724,11 +724,12 @@ async function abrirInspecaoJogador(d, cena = null) {
       <div class="insp-hero">
         <img src="${imgFinal}" alt="">
       </div>
-      ${podeParty ? '<button type="button" class="btn-entrar-dung" data-insp-party style="margin:6px 0">🤝 Convidar para Party</button>' : ''}
+      ${podeParty ? '<button type="button" class="btn-entrar-dung" data-insp-party style="margin:6px 0">🤝 Convidar para Party</button><button type="button" class="btn-entrar-dung" data-troca>⇄ Trocar equipamentos</button>' : ''}
       <h3>Equipamentos Vestidos (9 slots)</h3>
       <div class="insp-grade">${dadosBanco === undefined ? '<p class="nota">Carregando itens do jogador...</p>' : pecas}</div>`;
     painel.querySelector('h2 span').textContent = (pReal && pReal.nome) || d.nome || 'Portador';
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelector('[data-troca]')?.addEventListener('click',()=>SOCIAL.troca(cena,d.id));
     painel.querySelector('[data-insp-party]')?.addEventListener('click', () => {
       cena.rede.convidarDupla(d.id);
       cena.mostrarAviso(`Convite de Party enviado para ${d.nome}!`, 2400);

@@ -183,7 +183,7 @@ const ACOES = (() => {
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) || 0;
         const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));
-        const partyTam = Math.max(1, Math.min(4, Math.floor(Number(dados.partyTam) || (dados.emDupla ? 2 : 1))));
+        const partyTam = ctx.participantes || 1;
         const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
           ? dados.monstros
@@ -235,7 +235,7 @@ const ACOES = (() => {
         if (!c) return { erro: 'Nenhuma luta em andamento.' };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
-        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
+        const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);

@@ -572,6 +572,11 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });
   }
+  const campo={serra_prisma:['andarilho_vidro','mae_prisma'],planalto_astral:['errante_astral','leviata_celeste'],fronteira_eclipse:['espreita_eclipse','sol_negro']}[id];
+  if(campo) {
+    const opcoes=lista.filter(m=>!m.tipo.includes('elite')).sort((a,b)=>hexDist(b,{x:c,y:c})-hexDist(a,{x:c,y:c}));
+    if(opcoes.length>=3) { opcoes[0].tipo=campo[1]; opcoes[1].tipo=opcoes[2].tipo=campo[0]; }
+  }
   return lista;
 }
 
@@ -1330,6 +1335,21 @@ const REGRAS = (() => {
                       ataque: { nome: 'Lâmina da criação', custo: 3, alcance: [1, 4], visao: true, dano: [75, 100] },
                       especial: { nome: 'Convergência do Eclipse', custo: 4, alcance: [1, 5], visao: false, dano: [78, 104], ignoraEscudo: true, corrosao: 2, escudoSi: 260, regen: { valor: 90, turnos: 2 }, recarga: 2 } },
   };
+
+  // Os encontros de campo usam os modelos e ataques já carregados pelo cliente.
+  for(const [id,base,nome,nivel,vida,raid,tint] of [
+    ['andarilho_vidro','tita_cristal_elite','Andarilho de Vidro',41,1850,false,0x78fbe6],
+    ['mae_prisma','gargula_prisma_elite','Matriarca do Prisma',44,4900,true,0xffac68],
+    ['errante_astral','quimera_astral','Errante Astral',53,2850,false,0xa3bfff],
+    ['leviata_celeste','soberano_obsidiana','Leviatã Celeste',55,7400,true,0x93ecff],
+    ['espreita_eclipse','inquisidor_eclipse_elite','Espreita do Eclipse',58,3650,false,0xc187fc],
+    ['sol_negro','arquiteto_eclipse','Soberano do Sol Negro',60,9200,true,0xff77a6]
+  ]) {
+    const m=MONSTROS[base];
+    MONSTROS[id]={...m,nome,nivel,vida,raid,minPartyRaid:3,chefe:raid,minichefe:!raid,
+      campo:true,tint,baseTipo:m.baseTipo||base,escala:raid?1.48:1.15,focoDrop:null,xp:Math.round(m.xp*(raid?1.5:1))};
+    MOEDAS_MONSTRO[id]=[nivel*4,nivel*7];
+  }
 
   // ---------- Progressão ----------
 
@@ -2243,9 +2263,9 @@ const REGRAS = (() => {
         reliquias.push(it);
       }
       if(garantido || (nv>=10 && reliquias.length<vagas && rnd()<(mon.chefe?0.65:mon.variante?0.35:0.12)*sorte)) peca(foco,garantido);
-      if(garantido) {
+      if(garantido || mon.campo) {
         adicionar(escolher(Object.keys(RUNAS_ITEM)));
-        if(mon.raid || rnd()<0.25) reliquias.push(criar(escolher(GENERALISTAS),mon.raid?'mitico':'lendario'));
+        if(mon.raid || rnd()<(mon.campo?0.40:0.25)) reliquias.push(criar(escolher(GENERALISTAS),mon.raid?'mitico':'lendario'));
         if(foco && rnd()<0.3 && reliquias.length<vagas) peca(null,false);
       }
       const antigo=sortearReliquia(p,tp,rnd,true,sorte,zona);
@@ -3077,7 +3097,7 @@ const REGRAS = (() => {
 
   function verificarFim(estado) {
     if (monstrosVivos(estado).length === 0) estado.fim = 'vitoria';
-    else if (estado.atores.jogador.vida <= 0) estado.fim = 'derrota';
+    else if (!vivos(estado).some(a=>a.lado==='jogador')) estado.fim = 'derrota';
     return estado.fim;
   }
 
@@ -3762,7 +3782,7 @@ const REGRAS = (() => {
   }
 
   // Passa a vez. No começo do turno de cada um: efeitos acabam, venenos e fogo ferem, regeneração cura.
-  function passarTurno(estado) {
+  function passarTurno(estado, parcial=false) {
     if (estado.fim) return { eventos: [] };
     const anterior = estado.atores[estado.vez];
     if (anterior && anterior.lado === 'jogador' && !anterior.atacouTurno && anterior.combo > 0) {
@@ -3786,6 +3806,7 @@ const REGRAS = (() => {
       }
       a.imovelPX=veste(a,19) && parado;
     }
+    if(parcial) { verificarFim(estado); return {eventos}; }
     // Fim do turno do jogador: Totens e Sentinelas invocados disparam no inimigo mais próximo!
     if (proximo === 'monstro') {
       const vivos = monstrosVivos(estado);
@@ -3820,7 +3841,7 @@ const REGRAS = (() => {
       }
       eventos.push({ tipo: 'chao' });
     }
-    const alvosTurno = proximo === 'jogador' ? [estado.atores.jogador] : monstrosVivos(estado);
+    const alvosTurno = proximo === 'jogador' ? vivos(estado).filter(a=>a.lado==='jogador') : monstrosVivos(estado);
     for (const ator of alvosTurno) {
       if (!ator || ator.vida <= 0) continue;
       ator.escudo = 0; ator.reflexo = 0; ator.gelarAtacante = 0; ator.invisivel = false; ator.pacto = 0;
@@ -4276,7 +4297,7 @@ const ACOES = (() => {
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) || 0;
         const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));
-        const partyTam = Math.max(1, Math.min(4, Math.floor(Number(dados.partyTam) || (dados.emDupla ? 2 : 1))));
+        const partyTam = ctx.participantes || 1;
         const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
           ? dados.monstros
@@ -4328,7 +4349,7 @@ const ACOES = (() => {
         if (!c) return { erro: 'Nenhuma luta em andamento.' };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
-        const { estado, rnd } = refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
+        const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
@@ -4408,6 +4429,183 @@ function responder(corpo, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
 
+// Sessões privadas. O cliente envia apenas intenção e versão observada.
+function dadosPX(p, pos=false) {
+  return Object.fromEntries(ACOES.CAMPOS.filter(k=>pos||!['zona','x','y'].includes(k)).map(k=>[k,p[k]]));
+}
+async function salvarPX(admin,id,v,s,fichas,pos=false) {
+  const {error}=await admin.rpc('px_salvar',{sala:id,versao_atual:v,conteudo:s,
+    fichas:fichas.map(p=>({id:p.id,user_id:p.user_id,revisao_px:p.revisao_px,...dadosPX(p,pos)}))});
+  if(error) throw Error('Progresso alterado em outra ação. Atualize e tente novamente.');
+}
+function exigirPX(ok,msg='Pedido inválido.') { if(!ok) throw Error(msg); }
+function heroiPX(e,id) {
+  const atual=e.atores.jogador;
+  if(atual.uid===id) return atual;
+  const novo=e.atores[id];
+  exigirPX(novo?.uid===id);
+  atual.id=atual.uid;
+  e.atores[atual.id]=atual;
+  delete e.atores[id];
+  novo.id='jogador';
+  e.atores.jogador=novo;
+  return novo;
+}
+function turnoPX(s,ctx) {
+  const e=s.arena, ordem=s.ordem;
+  const vivos=()=>ordem.filter(id=>Object.values(e.atores).some(a=>a.uid===id && a.vida>0));
+  const prox=vivos().find(id=>ordem.indexOf(id)>ordem.indexOf(s.ativo));
+  REGRAS.passarTurno(e,!!prox);
+  if(!prox && !e.fim && vivos().length) {
+    const lista=vivos();
+    heroiPX(e,lista[(e.turno-1)%lista.length]);
+    REGRAS.turnoMonstro(e,ctx.rnd);
+    if(!e.fim) REGRAS.passarTurno(e);
+  }
+  s.ativo=prox||vivos()[0];
+  if(!s.ativo && !e.fim) e.fim='derrota';
+  if(!e.fim) heroiPX(e,s.ativo);
+  s.ate=ctx.agora+45000;
+}
+async function sessaoPX(admin,p,d,ctx) {
+  const u=p.id, agora=ctx.agora, op=d.op;
+  const nova=['party','troca'].includes(op);
+  const id=nova?crypto.randomUUID():d.sala;
+  let v=0,s,gravar=true,fichas=[];
+  const membro={id:p.id,nome:p.nome};
+  if(nova) {
+    const convites=[...new Set([u,...(Array.isArray(d.destinos)?d.destinos:[])])];
+    exigirPX(convites.length>=2 && convites.length<=(op==='troca'?2:4) && convites.every(x=>typeof x==='string' && /^[a-f0-9-]{36}$/i.test(x)));
+    s={tipo:op,convites,membros:{[u]:membro},ate:agora+(op==='troca'?120000:20000),ofertas:{},ok:{}};
+    if(op==='party') {
+      const b=d.batalha;
+      exigirPX(b && typeof b.zona==='string' && b.zona===p.zona && Array.isArray(b.monstros) && b.monstros.length<=3,'Zona da Party desatualizada.');
+      s.b={zona:b.zona,monstros:b.monstros.map(Number),centro:{x:Number(b.centro?.x),y:Number(b.centro?.y)},sementeDungeon:Number(b.sementeDungeon)||0,faixaTier:Number(b.faixaTier)||0};
+      const prova=ACOES.executar(structuredClone(p),'iniciarCombate',s.b,{...ctx,participantes:convites.length});
+      exigirPX(!prova.erro,prova.erro);
+    }
+  } else {
+    const {data}=await admin.from('prizmax_salas').select('*').eq('id',id).maybeSingle();
+    exigirPX(data && Date.parse(data.expira)>agora,'Sala expirada.');
+    s=data.dados; v=data.versao;
+    exigirPX(s.convites.includes(u) && (!s.membros[u] || s.membros[u].id===p.id),'Convite inválido.');
+    if(op==='entrar') exigirPX(s.tipo===d.tipo,'Tipo de convite inválido.');
+    if(!s.membros[u]) {
+      exigirPX(op==='entrar' && !s.fim && !s.arena && agora<s.ate,'Convite encerrado.');
+      if(s.tipo==='party') exigirPX(s.b.zona===p.zona && s.b.sementeDungeon===(Number(d.sementeDungeon)||0) && s.b.faixaTier===(Number(d.faixaTier)||0),'Entre na mesma zona e faixa da Party.');
+      s.membros[u]=membro;
+    } else gravar=false;
+  }
+  const ids=s.convites.filter(x=>s.membros[x]);
+  async function carregar(){
+    const {data}=await admin.from('personagens').select('*').in('id',ids.map(x=>s.membros[x].id));
+    return ids.map(x=>{
+      const linha=data?.find(q=>q.id===s.membros[x].id);
+      exigirPX(linha,'Personagem indisponível.');
+      return REGRAS.normalizar(linha);
+    });
+  }
+  if(!s.fim && op==='cancelar' && !s.arena) {s.fim='Cancelado'; gravar=true;}
+  if(!s.fim && s.tipo==='troca') {
+    const livre=(q,it)=>it && !Object.values(q.equipados).includes(it.id) && !it.vinculado && !it.intransferivel && !it.missao;
+    if(agora>s.ate) {s.fim='Troca expirada'; gravar=true;}
+    else if(['ofertar','confirmar'].includes(op)) {
+      exigirPX(ids.length===2 && d.v===v,'A oferta mudou. Confira os itens.');
+      gravar=true;
+      if(op==='ofertar') {
+        const itens=[...new Set(d.itens)].map(k=>p.inventario.itens.find(it=>it.id===k));
+        exigirPX(itens.length<=6 && itens.every(it=>livre(p,it)),'Selecione até seis equipamentos livres.');
+        s.ofertas[u]=itens; s.ok={};
+      } else {
+        exigirPX(ids.every(x=>s.ofertas[x]?.length),'Os dois precisam oferecer itens.');
+        s.ok[u]=true;
+        if(ids.every(x=>s.ok[x])) {
+          fichas=await carregar();
+          for(const q of fichas) {
+            exigirPX(!q.estado_servidor.combate,'Termine a batalha antes da troca.');
+            const sair=s.ofertas[q.id], entrar=s.ofertas[ids.find(x=>x!==q.id)];
+            for(const it of sair) {
+              const real=q.inventario.itens.find(a=>a.id===it.id);
+              exigirPX(livre(q,real) && JSON.stringify(real)===JSON.stringify(it),'Item alterado. Refazer oferta.');
+            }
+            exigirPX(REGRAS.itensNaMochila(q)-sair.length+entrar.length<=REGRAS.MAX_MOCHILA,'Falta espaço na mochila.');
+            q.inventario.itens=q.inventario.itens.filter(i=>!sair.some(a=>a.id===i.id));
+            for(const it of entrar) q.inventario.itens.push({...it,id:crypto.randomUUID()});
+          }
+          s.fim='Troca concluída';
+        }
+      }
+    }
+  }
+  if(!s.fim && s.tipo==='party') {
+    if(!s.arena && (ids.length===s.convites.length || agora>=s.ate)) {
+      gravar=true;
+      const grupo=await carregar();
+      if(grupo.length<2 || new Set(grupo.map(q=>q.user_id)).size!==grupo.length) s.fim='Faltam participantes de contas diferentes.';
+      s.ordem=ids; s.ativo=ids[0];
+      for(const [i,q] of grupo.entries()) {
+        if(s.fim) break;
+        if(q.zona!==s.b.zona || q.estado_servidor.combate?.sala && q.estado_servidor.combate.inicio>agora-1800000) {s.fim='Participante indisponível.';break;}
+        const r=ACOES.executar(q,'iniciarCombate',s.b,{...ctx,participantes:ids.length});
+        if(r.erro) {s.fim=r.erro;break;}
+        const c=q.estado_servidor.combate;
+        c.sala=id;
+        if(!i) s.inicio=r.resposta;
+        if(c.monstros.join()!==s.inicio.indices?.join() && i) {s.fim='Os monstros já foram derrotados por um participante.';break;}
+        if(!i) {s.inicio.indices=c.monstros; s.b.monstros=c.monstros.map(k=>Number(k.split(':').pop()));}
+        c.semente=s.inicio.semente;
+        const mapa=ZONAS[c.zona].dungeon?gerarZona(c.zona,c.sementeRun).mapa:ctx.zonas[c.zona].mapa;
+        const e=REGRAS.criarCombate(mapa,c.centro,q,c.tipos,c.semente,c.vidaInicio,ids.length);
+        const j=e.atores.jogador;
+        j.uid=q.id;
+        if(!i) s.arena=e;
+        else {
+          j.id=q.id; j.x=3; j.y+=[0,-1,1,-2][i];
+          s.arena.casas[j.y][j.x]=0;
+          s.arena.casas[j.y][4]=0;
+          s.arena.atores[q.id]=j;
+        }
+      }
+      if(!s.fim) {s.inicio.ordem=ids; fichas=grupo; s.ate=agora+45000; s.limite=agora+1500000;}
+      else delete s.arena;
+    } else if(s.arena) {
+      const e=s.arena;
+      if(op==='cancelar'||agora>s.limite) {e.fim='abandono';gravar=true;}
+      else if(agora>=s.ate) {turnoPX(s,ctx); gravar=true;}
+      else if(op==='jogar') {
+        exigirPX(s.ativo===u && d.v===v,'Aguarde a vez ou atualize a rodada.');
+        const a=d.acao, destino={x:d.x,y:d.y};
+        const j=heroiPX(e,u);
+        gravar=true;
+        if(a==='p') turnoPX(s,ctx);
+        else {
+          const r=a==='d'?REGRAS.usarDefesa(e,'jogador'):a==='po'?REGRAS.usarPocao(e,'jogador'):
+            a==='m' && Number.isInteger(d.x) && Number.isInteger(d.y) && d.x>=0 && d.y>=0 && d.x<e.tamanho && d.y<e.tamanho?REGRAS.mover(e,'jogador',destino):
+            a==='h' && j.habilidades.includes(d.hab)?REGRAS.usarHabilidade(e,'jogador',d.hab,destino,ctx.rnd):null;
+          exigirPX(r && !r.erro,r?.erro);
+          if(!e.fim && j.vida<=0) turnoPX(s,ctx);
+        }
+      }
+      if(e.fim) {
+        s.fim=e.fim; s.resultados={}; fichas=await carregar();
+        for(const q of fichas) {
+          exigirPX(q.estado_servidor.combate?.sala===id,'Combate encerrado.');
+          heroiPX(e,q.id);
+          const r=ACOES.executar(q,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:e,rnd:ctx.rnd}});
+          exigirPX(!r.erro,r.erro); s.resultados[q.id]=r.resposta;
+        }
+      }
+    }
+  }
+  if(gravar) {await salvarPX(admin,id,v,s,fichas); v++;}
+  const eu=fichas.find(q=>q.id===u)||p;
+  if(s.arena) heroiPX(s.arena,u);
+  const resposta={sala:id,v,tipo:s.tipo,membros:s.membros,ate:s.ate,agora,ativo:s.ativo,
+    ofertas:s.ofertas,ok:s.ok,fim:s.fim,resultado:s.resultados?.[u],inicio:s.inicio,indices:s.b?.monstros,
+    arena:s.arena && (v!==d.v||s.fim||op==='entrar')?s.arena:undefined};
+  return responder({resposta,personagem:s.fim||fichas.length?dadosPX(eu):{}});
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -4428,6 +4626,9 @@ Deno.serve(async (req) => {
     const { acao, dados, personagem: pid } = await req.json();
     // Excluir personagem do lobby (apenas o próprio dono da conta pode excluir)
     if (acao === 'excluirPersonagem') {
+      const {data:alvo}=await admin.from('personagens').select('estado_servidor').eq('id',pid).eq('user_id',user.id).maybeSingle();
+      const partida=alvo?.estado_servidor?.combate;
+      if(partida?.sala && partida.inicio>Date.now()-1800000) return responder({erro:'Termine a Party antes de excluir.'},400);
       if (!pid) return responder({ erro: 'Personagem inválido.' }, 400);
       const { error: erroDel } = await admin.from('personagens').delete().eq('id', pid).eq('user_id', user.id);
       if (erroDel) return responder({ erro: 'Não consegui excluir: ' + erroDel.message }, 500);
@@ -4441,18 +4642,23 @@ Deno.serve(async (req) => {
     if (erroLer || !linha) return responder({ erro: 'Personagem não encontrado.' }, 404);
 
     const p = REGRAS.normalizar(linha);
-    const r = ACOES.executar(p, acao, dados || {}, {
+    const ctx = {
       zonas: ZONAS_DADOS,
       agora: Date.now(), rnd: Math.random,
       novaSemente: () => crypto.getRandomValues(new Uint32Array(1))[0],
-    });
+    };
+    if(acao==='sessaoPX') return await sessaoPX(admin,p,dados||{},ctx);
+    const luta=p.estado_servidor.combate;
+    if(luta?.sala) {
+      if(luta.inicio>ctx.agora-1800000) return responder({erro:'Batalha de Party em andamento.'},400);
+      delete p.estado_servidor.combate;
+    }
+    const r = ACOES.executar(p, acao, dados || {}, ctx);
     if (r.erro) return responder({ erro: r.erro }, 400);
 
     const atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
-    const { error: erroGravar } = await admin.from('personagens').update(atualizar).eq('id', linha.id).eq('user_id', user.id);
-    if (erroGravar) return responder({ erro: 'Não consegui salvar: ' + erroGravar.message }, 500);
-
+    await salvarPX(admin,null,0,null,[p],true);
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
     return responder({ erro: 'Erro no servidor: ' + (e?.message || String(e)) }, 500);

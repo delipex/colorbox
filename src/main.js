@@ -781,7 +781,7 @@ class CenaMundo extends Phaser.Scene {
     if (info.tint) sprite.setTint(info.tint);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
-    const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
+    const rotuloTxt = info.raid ? `⚔ RAID 3+ · ${info.nome} · Nv ${info.nivel}` : info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
     const corRotulo = info.chefe ? '#ffd166' : info.minichefe ? '#9fd8ff' : info.nivel > this.personagem.nivel + 2 ? '#ff9a9a' : '#d0d0d6';
     const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, rotuloTxt, {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: corRotulo,
@@ -921,6 +921,7 @@ class CenaMundo extends Phaser.Scene {
   // A luta só começa depois que o servidor sorteia a semente (assim ele consegue refazê-la depois).
   async iniciarCombate(m, conviteParty = null) {
     if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
+    if(document.getElementById('px-troca')) return;
     this.iniciandoCombate = true;
     this.alvoCombate = null;
     this.alvoInteracao = null;
@@ -942,14 +943,19 @@ class CenaMundo extends Phaser.Scene {
       .filter((o) => o !== m && o.vivo && (hexDist(o.pos, m.pos) <= 3 || (o.alertado && hexDist(o.pos, this.pos) <= 5)) && (ehChefeAlvo || !(REGRAS.MONSTROS[o.tipo] && REGRAS.MONSTROS[o.tipo].chefe)))
       .sort((a, b) => hexDist(a.pos, m.pos) - hexDist(b.pos, m.pos))
       .slice(0, 2);
-    const grupo = [m, ...extras];
+    let grupo = [m, ...extras.filter(o=>!REGRAS.MONSTROS[o.tipo]?.raid)];
     const partyTam = this.rede?.partyTamanho ? this.rede.partyTamanho(this.zona) : 1;
-    const salaId = conviteParty?.salaId || (partyTam > 1 ? `cmb_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e5)}` : null);
+    let salaId = null;
     this.mostrarAviso((partyTam > 1 ? `🤝 Party (${partyTam}) · ` : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
     const centro = conviteParty?.centro || { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     let r;
     try {
-      r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona, sementeDungeon: this.sementeDungeon || 0, faixaTier: this.faixaDungeon || 0, partyTam });
+      const batalha={monstro:m.indice,monstros:grupo.map(x=>x.indice),centro,zona:this.zona,sementeDungeon:this.sementeDungeon||0,faixaTier:this.faixaDungeon||0};
+      r=conviteParty||partyTam>1 ? await SOCIAL.reunir(this,batalha,conviteParty) : await SERVIDOR.acao(this,'iniciarCombate',batalha);
+      if(r.resposta?.sessao){
+        salaId=r.resposta.sessao.sala;
+        grupo=r.resposta.sessao.indices.map(i=>this.monstros.find(o=>o.indice===i)).filter(Boolean);
+      }
     } finally {
       this.iniciandoCombate = false;
     }
@@ -979,9 +985,6 @@ class CenaMundo extends Phaser.Scene {
       this.mostrarAviso((r && r.erro) || 'Não foi possível iniciar o combate.');
       return;
     }
-    if (salaId && !conviteParty) {
-      this.rede?.convidarCombateParty?.({ salaId, zona: this.zona, monstroIdx: m.indice, centro: r.resposta.centro, partyTam });
-    }
     this.emCombate = true;
     document.getElementById('convite-combate')?.remove();
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
@@ -1008,7 +1011,7 @@ class CenaMundo extends Phaser.Scene {
       zona:this.zona, partyTam: r.resposta.partyTam || 1,
       salaId,
       rede: this.rede,
-      aliadoInicial: conviteParty || null,
+      mundo:this,sessaoPX:r.resposta.sessao, aliadoInicial: conviteParty || null,
       aoTerminar: (resultado) => this.terminarCombate(grupo, resultado),
     });
   }
@@ -1043,7 +1046,7 @@ class CenaMundo extends Phaser.Scene {
     this.aplicarImunidadeAggro(6000);
     let r;
     try {
-      r = await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
+      r = resultado.oficial ? {resposta:resultado.oficial} : await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
     } finally {
       this.finalizandoCombate = false;
     }
@@ -1055,6 +1058,7 @@ class CenaMundo extends Phaser.Scene {
       return;
     }
     const res = r.resposta;
+    if(resultado.oficial) this.mostrarAviso(res.fim==='vitoria'?'Vitória da Party · +'+res.xp+' XP · '+res.moedas+' moedas · '+(res.reliquias||[]).map(i=>i.nome).join(', '):'Party · '+res.fim,6500);
     if (res.fim === 'vitoria') {
       const ehDung = !!ZONAS[this.zona]?.dungeon;
       for (const gm of lista) {
@@ -1198,7 +1202,19 @@ class CenaMundo extends Phaser.Scene {
     this.rede.on('entrou', (id, d) => { if (!this.emCombate) this.adicionarOutro(id, d); });
     this.rede.on('saiu', (id) => this.removerOutro(id));
     this.rede.on('passo', (id, x, y, zona) => { if (!this.emCombate && zona === this.zona) this.passoDoOutro(id, x, y); });
+    const encontro=this.personagem.estado_servidor?.combate;
+    if(encontro?.sala && encontro.inicio>Date.now()-1800000) this.time.delayedCall(600,()=>{
+      const idx=Number(encontro.monstro.split(':').pop());
+      const m=this.monstros.find(o=>o.indice===idx && o.vivo);
+      if(m && encontro.zona===this.zona && (this.sementeDungeon||0)===(encontro.sementeRun||0)) this.iniciarCombate(m,{salaId:encontro.sala,centro:encontro.centro});
+      else this.mostrarConviteFlutuante({id:'px-retomar',titulo:'Party em andamento',desc:'Você está fora da arena. Encerrar a luta para todos?',txtSim:'Encerrar batalha',aoAceitar:()=>SOCIAL.pedir(this,{op:'cancelar',sala:encontro.sala})});
+    });
     this.rede.on('combate', (ev) => {
+      if(ev?.tipo==='troca'){
+        if(!this.emCombate && !this.iniciandoCombate)this.mostrarConviteFlutuante({id:'px-convite',titulo:'Trocar equipamentos?',desc:String(ev.nome).replace(/[^a-zA-ZÀ-ÿ0-9_ ]/g,'').slice(0,16)+' quer abrir uma oferta.',txtSim:'Ver oferta',aoAceitar:()=>SOCIAL.troca(this,ev.de,ev.sala)});
+        return;
+      }
+      if(ev?.tipo==='convite' && !this.estaNaParty(ev.de))return;
       if (!ev) return;
       if (this.emCombate) {
         this.scene.getScene('combate')?.receberEventoParty?.(ev);

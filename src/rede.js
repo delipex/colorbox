@@ -378,6 +378,9 @@ function criarRede(sb, userId, personagem) {
         canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'dungeon', de: meuId, para: id, nome: meusDados.nome, zona, sementeDungeon, faixaTier } });
       }
     },
+    convidarTroca(para,sala) {
+      canal.send({type:'broadcast',event:'combate',payload:{tipo:'troca',de:meuId,para,sala,nome:meusDados.nome}});
+    },
     convidarCombateParty(dados) {
       if (!party.size) return;
       for (const id of party.keys()) {

@@ -738,6 +738,21 @@ const REGRAS = (() => {
                       especial: { nome: 'Convergência do Eclipse', custo: 4, alcance: [1, 5], visao: false, dano: [78, 104], ignoraEscudo: true, corrosao: 2, escudoSi: 260, regen: { valor: 90, turnos: 2 }, recarga: 2 } },
   };
 
+  // Os encontros de campo usam os modelos e ataques já carregados pelo cliente.
+  for(const [id,base,nome,nivel,vida,raid,tint] of [
+    ['andarilho_vidro','tita_cristal_elite','Andarilho de Vidro',41,1850,false,0x78fbe6],
+    ['mae_prisma','gargula_prisma_elite','Matriarca do Prisma',44,4900,true,0xffac68],
+    ['errante_astral','quimera_astral','Errante Astral',53,2850,false,0xa3bfff],
+    ['leviata_celeste','soberano_obsidiana','Leviatã Celeste',55,7400,true,0x93ecff],
+    ['espreita_eclipse','inquisidor_eclipse_elite','Espreita do Eclipse',58,3650,false,0xc187fc],
+    ['sol_negro','arquiteto_eclipse','Soberano do Sol Negro',60,9200,true,0xff77a6]
+  ]) {
+    const m=MONSTROS[base];
+    MONSTROS[id]={...m,nome,nivel,vida,raid,minPartyRaid:3,chefe:raid,minichefe:!raid,
+      campo:true,tint,baseTipo:m.baseTipo||base,escala:raid?1.48:1.15,focoDrop:null,xp:Math.round(m.xp*(raid?1.5:1))};
+    MOEDAS_MONSTRO[id]=[nivel*4,nivel*7];
+  }
+
   // ---------- Progressão ----------
 
   // Curva de progressão pensada para PvE longo: cada faixa exige uma nova etapa de exploração.
@@ -1650,9 +1665,9 @@ const REGRAS = (() => {
         reliquias.push(it);
       }
       if(garantido || (nv>=10 && reliquias.length<vagas && rnd()<(mon.chefe?0.65:mon.variante?0.35:0.12)*sorte)) peca(foco,garantido);
-      if(garantido) {
+      if(garantido || mon.campo) {
         adicionar(escolher(Object.keys(RUNAS_ITEM)));
-        if(mon.raid || rnd()<0.25) reliquias.push(criar(escolher(GENERALISTAS),mon.raid?'mitico':'lendario'));
+        if(mon.raid || rnd()<(mon.campo?0.40:0.25)) reliquias.push(criar(escolher(GENERALISTAS),mon.raid?'mitico':'lendario'));
         if(foco && rnd()<0.3 && reliquias.length<vagas) peca(null,false);
       }
       const antigo=sortearReliquia(p,tp,rnd,true,sorte,zona);
@@ -2484,7 +2499,7 @@ const REGRAS = (() => {
 
   function verificarFim(estado) {
     if (monstrosVivos(estado).length === 0) estado.fim = 'vitoria';
-    else if (estado.atores.jogador.vida <= 0) estado.fim = 'derrota';
+    else if (!vivos(estado).some(a=>a.lado==='jogador')) estado.fim = 'derrota';
     return estado.fim;
   }
 
@@ -3169,7 +3184,7 @@ const REGRAS = (() => {
   }
 
   // Passa a vez. No começo do turno de cada um: efeitos acabam, venenos e fogo ferem, regeneração cura.
-  function passarTurno(estado) {
+  function passarTurno(estado, parcial=false) {
     if (estado.fim) return { eventos: [] };
     const anterior = estado.atores[estado.vez];
     if (anterior && anterior.lado === 'jogador' && !anterior.atacouTurno && anterior.combo > 0) {
@@ -3193,6 +3208,7 @@ const REGRAS = (() => {
       }
       a.imovelPX=veste(a,19) && parado;
     }
+    if(parcial) { verificarFim(estado); return {eventos}; }
     // Fim do turno do jogador: Totens e Sentinelas invocados disparam no inimigo mais próximo!
     if (proximo === 'monstro') {
       const vivos = monstrosVivos(estado);
@@ -3227,7 +3243,7 @@ const REGRAS = (() => {
       }
       eventos.push({ tipo: 'chao' });
     }
-    const alvosTurno = proximo === 'jogador' ? [estado.atores.jogador] : monstrosVivos(estado);
+    const alvosTurno = proximo === 'jogador' ? vivos(estado).filter(a=>a.lado==='jogador') : monstrosVivos(estado);
     for (const ator of alvosTurno) {
       if (!ator || ator.vida <= 0) continue;
       ator.escudo = 0; ator.reflexo = 0; ator.gelarAtacante = 0; ator.invisivel = false; ator.pacto = 0;

@@ -32,7 +32,8 @@ class CenaCombate extends Phaser.Scene {
     this.rnd = mulberry32(dados.semente);
     this.jogadas = [];
     const tipos = Array.isArray(dados.tipos) && dados.tipos.length ? dados.tipos : [dados.tipo];
-    this.estado = REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio, dados.partyTam || (dados.emDupla ? 2 : 1));
+    this.sessaoPX=dados.sessaoPX; this.pxOcupado=false;
+    this.estado = this.sessaoPX?.arena || REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio, dados.partyTam || (dados.emDupla ? 2 : 1));
     this.monstrosIds = REGRAS.monstrosDe(this.estado).map((m) => m.id);
     this.alvoFoco = this.monstrosIds[0] || 'monstro';
     this.habSelecionada = null;
@@ -152,7 +153,7 @@ class CenaCombate extends Phaser.Scene {
     this.virarPara('jogador', this.alvoFoco);
     this.realces = this.add.group();
     // Se estiver em sala de combate em grupo (Party), anuncia presença e renderiza aliados na mesma arena
-    if (this.salaId) {
+    if (this.salaId && !this.sessaoPX) {
       if (this.dados.aliadoInicial) this.adicionarAliadoArena(this.dados.aliadoInicial);
       this.rede?.enviarCombate?.(this.salaId, 'entrou', { x: j.x, y: j.y, vida: j.vida, vidaMax: j.vidaMax, pedir: true });
     }
@@ -196,9 +197,68 @@ class CenaCombate extends Phaser.Scene {
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
     const nomesM = this.monstrosIds.map((id) => `${e.atores[id].nome} (Nv ${e.atores[id].nivel})`).join(', ');
     this.registrarLog('sis', `Combate iniciado contra ${nomesM}. Preparação (5s)...`);
-    this.iniciarPreparacao(5);
+    if(this.sessaoPX)this.iniciarPX(); else this.iniciarPreparacao(5);
   }
 
+  async sincronizarPX(cmd) {
+    if(this.pxOcupado || !this.sessaoPX || this.fimMostrado) return;
+    const s=this.sessaoPX;
+    if(cmd && cmd.op!=='cancelar' && s.ativo!==this.meuIdCombate()) return;
+    this.pxOcupado=true;
+    try {
+      const r=await SOCIAL.pedir(this.dados.mundo,{sala:s.sala,v:s.v,op:cmd?'jogar':'ler',...cmd});
+      if(!this.sys?.isActive()||this.sessaoPX!==s)return;
+      if(r.erro) {
+        this.mensagem(r.erro);
+        if(r.erro.includes('expirada')) this.sairPX({fim:'abandono'});
+        return;
+      }
+      if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'});
+      if(r.arena) {
+        this.habSelecionada=null;
+        this.aplicarPX(r);
+      }
+    } finally {this.pxOcupado=false;}
+  }
+  sairPX(resultado){
+    this.fimMostrado=true;
+    clearInterval(this.timerPX);
+    this.dados.aoTerminar({fim:resultado.fim,oficial:resultado});
+  }
+  aplicarPX(r) {
+    this.sessaoPX=r;
+    this.estado=r.arena;
+    this.turnoAtivoId=r.ativo;
+    this.esperandoAliado=r.ativo!==this.meuIdCombate();
+    this.ocupado=false;
+    this.emPreparacao=false;
+    this.prazoPX=Date.now()+r.ate-r.agora;
+    for(const a of Object.values(this.estado.atores)){
+      if(this.sprites[a.id]){
+        this.posicionar(a.id);
+        this.sprites[a.id].setVisible(a.vida>0);
+      }else if(a.uid){
+        if(!this.aliados.has(a.uid))this.adicionarAliadoArena({...a,de:a.uid});
+        const o=this.aliados.get(a.uid), pt=this.tela(a.x,a.y);
+        o.x=a.x;o.y=a.y;
+        o.sprite.setPosition(pt.x,pt.y+6).setVisible(a.vida>0).setDepth(prof(a.x,a.y)+0.45);
+        o.aura.setPosition(pt.x,pt.y+4).setVisible(a.vida>0);
+        o.nome.setPosition(pt.x,pt.y-88).setText(a.nome+' · '+a.vida+'/'+a.vidaMax).setVisible(a.vida>0);
+      }
+    }
+    this.desenharChao();
+    this.atualizarUi();
+    this.mensagem((this.esperandoAliado?'Vez de '+r.membros[r.ativo].nome:'Sua vez')+' · '+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s');
+  }
+  iniciarPX(){
+    this.aplicarPX(this.sessaoPX);
+    this.timerPX=setInterval(()=>{
+      const t=this.ui?.querySelector('[data-turno]');
+      if(t)t.textContent='Rodada '+this.estado.turno+' · '+Math.max(0,Math.ceil((this.prazoPX-Date.now())/1000))+'s';
+      if(this.esperandoAliado || Date.now()>=this.prazoPX || Date.now()-(this.consultaPX||0)>5000){this.consultaPX=Date.now();this.sincronizarPX();}
+    },1350);
+    this.events.once('shutdown',()=>clearInterval(this.timerPX));
+  }
   iniciarPreparacao(segundos = 5) {
     this.emPreparacao = true;
     this.ocupado = true;
@@ -414,6 +474,7 @@ class CenaCombate extends Phaser.Scene {
         setTimeout(() => { if (Date.now() - this.confirmarFugaEm >= 3100 && btnFugir.isConnected) { btnFugir.textContent = 'Fugir'; btnFugir.classList.remove('confirmar'); } }, 3250);
         return;
       }
+      if(this.sessaoPX){if(window.confirm('Fugir encerra a batalha para toda a Party. Confirmar?'))return this.sincronizarPX({op:'cancelar'});return;}
       this.fimMostrado = true;
       clearInterval(this.relogio);
       this.relogio = null;
@@ -720,6 +781,7 @@ class CenaCombate extends Phaser.Scene {
 
   meuIdCombate() { return String(this.rede?.userId || 'eu'); }
   ordemTurnosParty() {
+    if(this.sessaoPX)return this.sessaoPX.inicio.ordem;
     const ids = [this.meuIdCombate(), ...this.aliados.keys()];
     return [...new Set(ids)].sort();
   }
@@ -841,6 +903,7 @@ class CenaCombate extends Phaser.Scene {
   }
 
   async encerrarTurno() {
+    if(this.sessaoPX)return this.sincronizarPX({acao:'p'});
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado || this.esperandoAliado) return;
     this.ocupado = true;
@@ -978,6 +1041,7 @@ class CenaCombate extends Phaser.Scene {
   }
 
   async usarDefesa() {
+    if(this.sessaoPX)return this.sincronizarPX({acao:'d'});
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
     const r = REGRAS.usarDefesa(e, 'jogador');
@@ -1000,6 +1064,7 @@ class CenaCombate extends Phaser.Scene {
   }
 
   async beberPocao() {
+    if(this.sessaoPX)return this.sincronizarPX({acao:'po'});
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
     const r = REGRAS.usarPocao(e, 'jogador');
@@ -1022,6 +1087,11 @@ class CenaCombate extends Phaser.Scene {
   }
 
   async clicouCasa(c) {
+    if(this.sessaoPX){
+      const alvo=REGRAS.monstrosVivos(this.estado).find(a=>a.x===c.x&&a.y===c.y);
+      if(!this.habSelecionada && alvo){this.alvoFoco=alvo.id;this.atualizarUi();return;}
+      return this.sincronizarPX({acao:this.habSelecionada?'h':'m',hab:this.habSelecionada,x:c.x,y:c.y});
+    }
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
     if (this.esperandoAliado || (this.salaId && !this.ehMinhaVezSequencial())) {
@@ -1086,6 +1156,7 @@ class CenaCombate extends Phaser.Scene {
   }
 
   receberEventoParty(ev) {
+    if(this.sessaoPX)return;
     if (!this.sys || !this.sys.isActive() || !this.salaId || ev.salaId !== this.salaId) return;
     const id = String(ev.de || '');
     if (ev.tipo === 'entrou') {
