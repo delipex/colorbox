@@ -941,6 +941,14 @@ class CenaCombate extends Phaser.Scene {
       sa.setDepth(prof(a.x, a.y) + 0.5); sb.setDepth(prof(b.x, b.y) + 0.5);
       this.virarPara('jogador', 'monstro');
       this.virarPara('monstro', 'jogador');
+    } else if (ev.tipo === 'tiroInvocacao') {
+      const alvoS = this.sprites[ev.alvo];
+      if (!alvoS || !ev.de) return;
+      const p0 = this.tela(ev.de.x, ev.de.y);
+      const corHex = ev.cor === 'rubro' ? 0xff6e4a : 0x72c8ff;
+      const bola = this.add.circle(p0.x, p0.y - 26, 6, corHex, 0.95).setStrokeStyle(2, 0xffffff, 0.9).setDepth(62000);
+      await this.tween({ targets: bola, x: alvoS.x, y: alvoS.y - 22, duration: 220 });
+      bola.destroy();
     } else if (ev.tipo === 'explosao') {
       const s = this.sprites[ev.alvo];
       if (!s) return;
@@ -1097,6 +1105,20 @@ class CenaCombate extends Phaser.Scene {
       if (c.armadilha && c.armadilha.lado === 'jogador') { g.lineStyle(2, 0xc0e8a0, 0.95); g.strokeCircle(p.x, p.y, 7); g.lineBetween(p.x - 5, p.y - 5, p.x + 5, p.y + 5); g.lineBetween(p.x + 5, p.y - 5, p.x - 5, p.y + 5); }
       if (c.mina && c.mina.lado === 'jogador') { g.fillStyle(0x2a2420, 1); g.fillCircle(p.x, p.y, 6); g.fillStyle(0xffa040, 1); g.fillCircle(p.x, p.y - 2, 2); }
       if (c.estandarte) { g.lineStyle(3, 0x6a4a30, 1); g.lineBetween(p.x, p.y + 2, p.x, p.y - 44); g.fillStyle(0xf2dc96, 1); g.fillTriangle(p.x, p.y - 44, p.x + 18, p.y - 38, p.x, p.y - 30); }
+      if (c.invocacao) {
+        const corI = c.invocacao.cor === 'rubro' ? 0xff6242 : 0x64bfff;
+        const claroI = c.invocacao.cor === 'rubro' ? 0xffd2a8 : 0xd8f4ff;
+        g.fillStyle(corI, 0.25); g.fillEllipse(p.x, p.y + 2, 34, 16);
+        g.lineStyle(1.5, claroI, 0.9); g.strokeEllipse(p.x, p.y + 2, 32, 15);
+        g.fillStyle(0x2a2434, 1); g.fillRoundedRect(p.x - 6, p.y - 26, 12, 26, 3);
+        g.lineStyle(1.4, claroI, 0.9); g.strokeRoundedRect(p.x - 6, p.y - 26, 12, 26, 3);
+        g.fillStyle(corI, 1);
+        g.fillPoints([
+          new Phaser.Geom.Point(p.x, p.y - 39), new Phaser.Geom.Point(p.x + 8, p.y - 29),
+          new Phaser.Geom.Point(p.x, p.y - 19), new Phaser.Geom.Point(p.x - 8, p.y - 29),
+        ], true);
+        g.fillStyle(0xffffff, 0.85); g.fillCircle(p.x, p.y - 29, 2.5);
+      }
       if (c.runa) {
         const estiloR = c.runa === 'poder'
           ? { cor: 0xff4e3a, claro: 0xffcfb0, meio: 0xff8a4c, tipo: 'poder' }

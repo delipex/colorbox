@@ -958,6 +958,16 @@ class CenaMundo extends Phaser.Scene {
         const m0 = lista[0];
         this.droparLootNoChao(m0.pos.x, m0.pos.y, itens, res.reliquia);
       }
+      // Anúncio no Chat Global quando dropar item Épico, Lendário ou Mítico!
+      const todosDrops = Array.isArray(res.reliquias) && res.reliquias.length ? res.reliquias : (res.reliquia ? [res.reliquia] : []);
+      for (const dr of todosDrops) {
+        if (dr && (dr.raridade === 'epico' || dr.raridade === 'lendario' || dr.raridade === 'mitico')) {
+          const nmRar = REGRAS.RARIDADES?.[dr.raridade]?.nome || dr.raridade;
+          const msgGl = `★ DROP ${nmRar.toUpperCase()}: ${this.personagem.nome} obteve [${dr.nome}]!`;
+          this.rede?.enviarChat?.(msgGl);
+          HUD.sistema(msgGl);
+        }
+      }
       this.mostrarAviso((res.subiu
         ? `Vitória${grpTxt}! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra Pontos (P) e distribua.`
         : `Vitória${grpTxt}! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);

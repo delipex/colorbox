@@ -319,21 +319,22 @@ const BONECO = (() => {
     },
     elmo: {
       elmoFerro: { nome: 'Elmo de ferro', nivel: 'comum', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 38.6, -0.3), v(5.7, 5.4, 5.5)), -sdEllipsoid(p, v(0, 35.5, 4.95), v(3.65, 3.55, 3.15))));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.5, 5.15), v(0.28, 1.55, 0.26), 0.12));
-        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 43.2, -0.5), v(0.58, 0.95, 4.35)));
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.5, 4.35), v(0.58, 0.58, 0.28)));
+        // Perfil mais angular/esculpido (menos redondo) com protetores laterais e crista marcada
+        a('x', M.metal, p => Math.max(sdRoundBox(p, v(0, 38.4, -0.2), v(4.2, 4.1, 4.1), 1.35), -sdRoundBox(p, v(0, 35.6, 4.6), v(2.85, 2.55, 2.4), 0.5)));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.8, 4.95), v(0.32, 1.85, 0.28), 0.1));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 42.9, -0.4), v(0.55, 1.15, 3.85), 0.2));
+        a('x', M.brilho, p => sdRoundBox(p, v(0, 40.9, 4.3), v(2.6, 0.28, 0.28), 0.1));
       } },
       capuz: { nome: 'Capuz', nivel: 'comum', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.pano, p => Math.max(sdEllipsoid(p, v(0, 38.2, -0.55), v(5.9, 5.85, 5.75)), -sdEllipsoid(p, v(0, 36.2, 4.8), v(3.9, 4.3, 3.7))));
-        a('x', M.pano, p => sdRoundCone(p, v(0, 40.9, -3.5), v(0, 36.3, -7.3), 1.55, 0.38));
-        // gola envolvente no pescoço (sem cobrir o queixo como barba falsa)
+        // Capuz pontudo e angular atrás, sem parecer bolinha
+        a('x', M.pano, p => Math.max(sdRoundBox(p, v(0, 38.1, -0.6), v(4.35, 4.4, 4.45), 1.65), -sdRoundBox(p, v(0, 36.0, 4.65), v(3.05, 3.25, 2.8), 0.8)));
+        a('x', M.pano, p => sdRoundCone(p, v(0, 41.2, -3.2), v(0, 35.8, -8.2), 1.85, 0.32));
         a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 32.1, 0.05), v(4.0, 1.35, 3.65)));
       } },
       elmoChifres: { nome: 'Elmo de chifres', nivel: 'épico', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 38.7, -0.3), v(5.8, 5.5, 5.6)), -sdEllipsoid(p, v(0, 35.2, 5.05), v(3.55, 3.25, 3.1))));
-        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.6, 5.2), v(0.32, 1.65, 0.26), 0.12));
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.4, 4.6), v(0.65, 0.65, 0.28)));
+        a('x', M.metal, p => Math.max(sdRoundBox(p, v(0, 38.5, -0.2), v(4.3, 4.2, 4.2), 1.35), -sdRoundBox(p, v(0, 35.4, 4.7), v(2.85, 2.45, 2.4), 0.5)));
+        a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.8, 5.0), v(0.34, 1.85, 0.28), 0.1));
+        a('x', M.brilho, p => sdRoundBox(p, v(0, 41.1, 4.4), v(2.9, 0.34, 0.28), 0.1));
         for (const s of [-1, 1]) {
           a('x', M.osso, p => sdRoundCone(p, v(s * 4.8, 40.5, -0.2), v(s * 8, 43.5, -1.4), 1.15, 0.68));
           a('x', M.osso, p => sdRoundCone(p, v(s * 8, 43.5, -1.4), v(s * 8.6, 48.2, -3), 0.68, 0.2));
@@ -540,23 +541,24 @@ const BONECO = (() => {
     if (subclasse) {
       const MS = materiais(corSub, cabelo.cor, pele);
       const bSub = MS.brilho;
-      if (subclasse === 'vanguarda' || subclasse === 'colosso') {
+      if (subclasse === 'vanguarda' || subclasse === 'colosso' || subclasse === 'baluarte' || subclasse === 'destruidor') {
+        const topo40 = subclasse === 'colosso' || subclasse === 'destruidor';
         for (const s of [-1, 1]) {
-          add_('x', bSub, p => sdRoundCone(p, v(s * 5.2, 31.8, -1.6), v(s * (subclasse === 'colosso' ? 8.2 : 6.8), subclasse === 'colosso' ? 37.5 : 35.0, -3.2), 0.72, 0.22));
+          add_('x', bSub, p => sdRoundCone(p, v(s * 5.2, 31.8, -1.6), v(s * (topo40 ? 8.2 : 6.8), topo40 ? 37.5 : 35.0, -3.2), 0.72, 0.22));
         }
-        if (subclasse === 'colosso') add_('x', bSub, p => sdEllipsoid(p, v(0, 35.2, -3.8), v(2.2, 1.4, 0.55)));
-      } else if (subclasse === 'duelista' || subclasse === 'ceifadora') {
+        if (topo40) add_('x', bSub, p => sdEllipsoid(p, v(0, 35.2, -3.8), v(2.2, 1.4, 0.55)));
+      } else if (subclasse === 'duelista' || subclasse === 'ceifadora' || subclasse === 'mestreLaminas' || subclasse === 'sombra') {
         add_('x', bSub, p => sdRoundCone(p, v(-3.8, 25.0, -3.6), v(4.5, 34.5, -5.2), 0.52, 0.16));
-        if (subclasse === 'ceifadora') add_('x', bSub, p => sdRoundCone(p, v(3.8, 25.0, -3.6), v(-4.5, 34.5, -5.2), 0.52, 0.16));
-      } else if (subclasse === 'batedor' || subclasse === 'olhoFalcao') {
+        if (subclasse === 'ceifadora' || subclasse === 'mestreLaminas') add_('x', bSub, p => sdRoundCone(p, v(3.8, 25.0, -3.6), v(-4.5, 34.5, -5.2), 0.52, 0.16));
+      } else if (subclasse === 'batedor' || subclasse === 'olhoFalcao' || subclasse === 'cacador' || subclasse === 'guardiaoCaca') {
         CABECA = true;
         add_('x', bSub, p => sdRoundCone(p, v(4.8, 40.2, -0.8), v(7.4, 45.2, -2.6), 0.65, 0.18));
-        if (subclasse === 'olhoFalcao') add_('x', bSub, p => sdRoundCone(p, v(-4.8, 40.2, -0.8), v(-7.4, 45.2, -2.6), 0.65, 0.18));
+        if (subclasse === 'olhoFalcao' || subclasse === 'guardiaoCaca') add_('x', bSub, p => sdRoundCone(p, v(-4.8, 40.2, -0.8), v(-7.4, 45.2, -2.6), 0.65, 0.18));
         CABECA = false;
-      } else if (subclasse === 'arcanista' || subclasse === 'arquimago') {
-        const ptsOrb = subclasse === 'arquimago'
+      } else if (subclasse === 'arcanista' || subclasse === 'arquimago' || subclasse === 'clerigo' || subclasse === 'sumoArcanista' || subclasse === 'invocador') {
+        const ptsOrb = (subclasse === 'arquimago' || subclasse === 'sumoArcanista')
           ? [[-7.2, 34.5, -3.8], [0, 44.5, -4.4], [7.2, 34.5, -3.8]]
-          : [[6.6, 35.0, -3.6]];
+          : [[6.6, 35.0, -3.6], [-6.6, 35.0, -3.6]];
         for (const [ox, oy, oz] of ptsOrb) add_('x', bSub, p => sdEllipsoid(p, v(ox, oy, oz), v(1.15, 1.55, 1.15)));
       }
     }

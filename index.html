@@ -994,6 +994,13 @@
     .comp-down { color: #ff8686; font-weight: 700; }
     .comp-eq { color: #c8bfa8; }
     .mochila-slot.incomum, .receita.incomum { box-shadow: inset 0 0 0 1px #6ed888; }
+    .ramos-grid { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 6px; }
+    .ramo-card { background: #1a1510; box-shadow: inset 0 0 0 1px #4e3c24; padding: 8px 9px; display: flex; flex-direction: column; gap: 4px; }
+    .ramo-card.ativo { background: #261e13; box-shadow: inset 0 0 0 1.5px #ffd166; }
+    .ramo-card.fechado { opacity: .52; }
+    .ramo-resumo { color: #d8c8a2; font-size: 11px; }
+    .ramo-etapa { font-size: 11px; color: #cfc2a4; line-height: 1.3; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .btn-escolher-ramo { margin-top: 4px; align-self: flex-start; padding: 4px 10px !important; font-size: 13px !important; border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important; }
   </style>
 </head>
 <body>
@@ -1062,19 +1069,19 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="src/mapa.js?v=b41"></script>
-  <script src="src/regras.js?v=b41"></script>
-  <script src="src/boneco.js?v=b38"></script>
-  <script src="src/visual.js?v=b38"></script>
-  <script src="src/acoes.js?v=b41"></script>
+  <script src="src/regras.js?v=b42"></script>
+  <script src="src/boneco.js?v=b42"></script>
+  <script src="src/visual.js?v=b42"></script>
+  <script src="src/acoes.js?v=b42"></script>
   <script src="src/servidor.js?v=b33"></script>
   <script src="src/historia.js?v=b36"></script>
   <script src="src/hud.js?v=b41"></script>
   <script src="src/monstros-arte.js?v=b25"></script>
   <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b41"></script>
-  <script src="src/combate.js?v=b41"></script>
-  <script src="src/personagem.js?v=b41"></script>
-  <script src="src/oficios.js?v=b41"></script>
+  <script src="src/main.js?v=b42"></script>
+  <script src="src/combate.js?v=b42"></script>
+  <script src="src/personagem.js?v=b42"></script>
+  <script src="src/oficios.js?v=b42"></script>
   <script src="src/rede.js?v=b41"></script>
   <script src="src/conta.js?v=b41"></script>
 </body>

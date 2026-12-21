@@ -227,6 +227,15 @@ const SVG_CLASSE_SUB = {
   olhoFalcao: { cor: '#ffd166', svg: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>' },
   arcanista:  { cor: '#88c8ff', svg: '<polygon points="12,3 20,17 4,17" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="12,21 20,7 4,7" fill="none" stroke="currentColor" stroke-width="1.6"/>' },
   arquimago:  { cor: '#ff88e8', svg: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8l3 3M19 5l-3 3m-8 8l-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+  baluarte:      { cor: '#78b8ff', svg: '<path d="M12 2l9 4v6c0 5-4 9-9 10-5-1-9-5-9-10V6l9-4z" fill="currentColor"/><path d="M12 6v12M7 11h10" stroke="#18120c" stroke-width="2"/>' },
+  destruidor:    { cor: '#ff6e52', svg: '<polygon points="12,2 21,9 17,21 7,21 3,9" fill="currentColor"/><path d="M8 9l8 8M16 9l-8 8" stroke="#18120c" stroke-width="2"/>' },
+  mestreLaminas: { cor: '#ffd166', svg: '<path d="M4 20L19 5l1 1L5 21zM20 20L5 5l-1 1 15 15z" fill="currentColor"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>' },
+  sombra:        { cor: '#c888ff', svg: '<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/><circle cx="15" cy="9" r="2" fill="#fff"/>' },
+  cacador:       { cor: '#82d896', svg: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.8"/>' },
+  guardiaoCaca:  { cor: '#58e2a8', svg: '<polygon points="12,2 20,8 17,20 7,20 4,8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>' },
+  clerigo:       { cor: '#ffe48a', svg: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.5"/>' },
+  sumoArcanista: { cor: '#fff0a8', svg: '<polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="#18120c"/>' },
+  invocador:     { cor: '#ff8a5e', svg: '<polygon points="12,3 19,14 12,21 5,14" fill="currentColor"/><circle cx="12" cy="13" r="2.5" fill="#fff"/>' },
 };
 
 function iconeClasseHtml(id, tamanho = 16) {

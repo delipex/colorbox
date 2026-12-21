@@ -56,7 +56,12 @@ const ACOES = (() => {
     switch (acao) {
       case 'investir': {
         const n = REGRAS.investir(p, dados.matiz, dados.qtd || 1);
-        return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz.' };
+        return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz (limite de cores ativas atingido).' };
+      }
+
+      case 'escolherRamo': {
+        const r = REGRAS.escolherRamo(p, String(dados?.ramo || ''));
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'ativas':

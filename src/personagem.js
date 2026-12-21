@@ -56,11 +56,14 @@ function alternarPainelPontos(cena) {
 
     const prof = (id, nome) => { const pr = p.profissoes[id] || { nivel: 1, xp: 0 }; return `<div class="linha"><div class="txt"><b>${nome} · nível ${pr.nivel}</b><small>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div></div>`; };
 
-    let notaMatiz = 'Cada ponto dá +3% de força nas habilidades dessa cor e +1% nas neutras (via cor principal). Até 2 cores; vizinhas dão +8% nas duas.';
+    const maxCores = REGRAS.maxCoresAtivas ? REGRAS.maxCoresAtivas(p) : 1;
+    let notaMatiz = maxCores === 1
+      ? '🎨 Modo Monocor (Nv 1–39): escolha 1 cor principal (+3%/ponto nessa cor e +1% nas neutras). No Nv 40 (2ª Ascensão) você libera a 2ª cor!'
+      : '🌈 Fusão Prismática (2 cores liberadas!): +3%/ponto em cada cor; cores vizinhas dão +8% de sinergia nas duas.';
     if (usadas.length === 2) {
       notaMatiz = a.sinergia
-        ? `Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+8% de força nas duas).`
-        : 'Cores opostas: sem bônus de sinergia, mas cobre mais fraquezas dos monstros.';
+        ? `🌈 Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+8% de força nas duas).`
+        : '🌈 2 cores opostas: sem sinergia, mas cobre mais fraquezas dos monstros.';
     }
     const eq = a.eq || {};
     const resumoForca = [
@@ -170,11 +173,15 @@ function alternarPainelSkills(cena) {
       </div>`;
     }).join('');
 
-    const subsDesbl = new Set(REGRAS.subclassesDe(p.classe, p.nivel, p).map((s) => s.id));
-    const habilidades = listaKit.map(([nv, id, cor, sub]) => {
+    const aprendidasSet = new Set(REGRAS.aprendidas(p.classe, p.nivel, p));
+    const coresAtivas = REGRAS.matizesUsadas(p).map(([m]) => m);
+    const ramoAtual = p.estado_servidor?.ramo || null;
+    const ramosClasse = REGRAS.RAMOS_SUBCLASSE?.[p.classe] || {};
+    const habilidades = listaKit.map(([nv, id, cor, sub, ramo]) => {
       const h = REGRAS.HABILIDADES[id];
-      const scObj = sub ? (REGRAS.SUBCLASSES[p.classe] || [])[sub - 1] : null;
-      const tem = p.nivel >= nv && (!scObj || subsDesbl.has(scObj.id));
+      const rObj = ramo && ramosClasse[ramo];
+      const scObj = rObj ? (sub === 2 ? rObj.sub2 : rObj.sub1) : null;
+      const tem = aprendidasSet.has(id);
       const marcada = selecionadas.has(id);
       const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
       const fc = a.forcaCor[cor] || a.forcaCor.neutra || 1;
@@ -186,26 +193,45 @@ function alternarPainelSkills(cena) {
       const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
       const desabilitada = !tem || (!marcada && ordemAtivas.length >= REGRAS.MAX_ATIVAS);
       const tagSub = scObj ? ` <small class="tag-sub">★ ${scObj.nome}</small>` : '';
-      const motivoTranca = scObj ? `requer Nv ${nv} + Missão ${scObj.nome}` : `aprende no nível ${nv}`;
+      let motivoTranca = `aprende no nível ${nv}`;
+      if (p.nivel >= nv) {
+        if (ramo && ramoAtual && ramo !== ramoAtual) motivoTranca = `exclusiva do outro ramo (${scObj?.nome || ramo})`;
+        else if (ramo && !ramoAtual) motivoTranca = `escolha o ramo ${scObj?.nome || ramo} no Nv 20`;
+        else if (sub && !REGRAS.temMissaoSubclasse(p, sub)) motivoTranca = `requer Prova da ${sub}ª Subclasse`;
+        else if (coresAtivas.length > 0 && cor !== 'neutra' && !coresAtivas.includes(cor)) motivoTranca = `fora da sua cor ativa (${coresAtivas.map((c) => NOME_COR[c]).join('/')})`;
+      }
       return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
         <input type="checkbox" data-ativa="${id}" ${marcada ? 'checked' : ''} ${desabilitada ? 'disabled' : ''}>
         ${icone}<span><b>${h.nome}</b> <small class="tagcor">${NOME_COR[cor]}</small>${tagSub}<small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : motivoTranca}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
     }).join('') || '<p class="nota">Nenhuma habilidade neste filtro.</p>';
 
-    const subclasses = (REGRAS.SUBCLASSES[p.classe] || []).map((sc, idx) => {
-      const mId = idx === 0 ? 'despertar_sub1' : 'despertar_sub2';
-      const miss = REGRAS.MISSOES.find((m) => m.id === mId);
-      const stM = miss ? REGRAS.progressoMissao(p, miss) : null;
-      const tem = subsDesbl.has(sc.id);
-      const icoSc = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(sc.id, 18) : '';
-      const blocoMiss = !tem && miss && stM
-        ? `<div class="sub-missao">
-            <small>📜 <b>${miss.nome}:</b> ${miss.desc} (${stM.atual}/${stM.meta}${!stM.okNivel ? ` · falta Nv ${sc.nivel}` : ''})</small>
-            ${stM.pronta ? `<button type="button" class="btn-resgatar-sub" data-resgatar-sub="${mId}">★ Desbloquear ${sc.nome}</button>` : ''}
-          </div>`
-        : '';
-      return `<li class="${tem ? '' : 'trancada'}"><div class="sub-linha-ico">${icoSc}<b>${sc.nome}</b> <small>nível ${sc.nivel}${tem ? ' · ativa' : ' · requer missão'}</small></div><span>Passiva ${sc.passiva}: ${sc.desc}</span>${blocoMiss}</li>`;
+    const m1 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub1');
+    const m2 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub2');
+    const st1 = m1 ? REGRAS.progressoMissao(p, m1) : null;
+    const st2 = m2 ? REGRAS.progressoMissao(p, m2) : null;
+    const prova1Feita = !!st1?.feita;
+    const prova2Feita = !!st2?.feita;
+    const bannerProvas = `
+      ${!prova1Feita && m1 && st1 ? `<div class="sub-missao"><small>📜 <b>${m1.nome} (Nv 20):</b> ${m1.desc} (${st1.atual}/${st1.meta}${!st1.okNivel ? ' · falta Nv 20' : ''})</small>${st1.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub1">★ Concluir Prova Nv 20</button>' : ''}</div>` : ''}
+      ${prova1Feita && !prova2Feita && m2 && st2 ? `<div class="sub-missao"><small>📜 <b>${m2.nome} (Nv 40 · libera 2ª Cor):</b> ${m2.desc} (${st2.atual}/${st2.meta}${!st2.okNivel ? ' · falta Nv 40' : ''})</small>${st2.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub2">★ Concluir Prova Nv 40 (+2ª Cor)</button>' : ''}</div>` : ''}`;
+
+    const cardsRamos = ['A', 'B'].map((cod) => {
+      const r = ramosClasse[cod];
+      if (!r) return '';
+      const escolhido = ramoAtual === cod;
+      const outroEscolhido = ramoAtual && ramoAtual !== cod;
+      const ico1 = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(r.sub1.id, 18) : '';
+      const ico2 = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(r.sub2.id, 18) : '';
+      const podeEscolher = prova1Feita && !ramoAtual;
+      return `<div class="ramo-card ${escolhido ? 'ativo' : ''} ${outroEscolhido ? 'fechado' : ''}">
+        <div class="sub-linha-ico">${ico1}<b>Ramo ${cod}: ${r.sub1.nome}</b> <small>${escolhido ? '✓ Ativo' : outroEscolhido ? 'Fechado' : 'Nv 20'}</small></div>
+        <small class="ramo-resumo">${r.resumo}</small>
+        <div class="ramo-etapa"><b>Nv 20 · ${r.sub1.nome}:</b> ${r.sub1.passiva} — ${r.sub1.desc}</div>
+        <div class="ramo-etapa">${ico2} <b>Nv 40 · ${r.sub2.nome}:</b> ${r.sub2.passiva} — ${r.sub2.desc}</div>
+        ${podeEscolher ? `<button type="button" class="btn-escolher-ramo" data-escolher-ramo="${cod}">★ Escolher ${r.sub1.nome}</button>` : ''}
+      </div>`;
     }).join('');
+    const subclasses = `${bannerProvas}<div class="ramos-grid">${cardsRamos}</div>`;
 
     const mudou = ordemAtivas.length > 0 && ordemAtivas.join() !== ativasSalvas.join();
 
@@ -225,8 +251,8 @@ function alternarPainelSkills(cena) {
       </div>
       <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} habilidades e use ▲/▼ para definir a ordem na barra de combate.</p>
       <div class="kit">${habilidades}</div>
-      <h3>Subclasses e Passivas</h3>
-      <ul class="habs">${subclasses}</ul>`;
+      <h3>Subclasses · 2 Ramos (Nv 20 → Nv 40)</h3>
+      <div class="habs-ramos">${subclasses}</div>`;
 
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelectorAll('[data-fcor]').forEach((b) => b.onclick = () => { filtroCor = b.dataset.fcor; desenhar(); });
@@ -252,6 +278,18 @@ function alternarPainelSkills(cena) {
       }
       desenhar();
     }));
+    painel.querySelectorAll('[data-escolher-ramo]').forEach((b) => {
+      b.onclick = async () => {
+        const cod = b.dataset.escolherRamo;
+        if (!confirm('Confirmar escolha deste ramo de subclasse? (Você pode trocar futuramente resetando pontos no NPC da cidade.)')) return;
+        b.disabled = true;
+        const r = await SERVIDOR.acao(cena, 'escolherRamo', { ramo: cod });
+        if (r.erro) cena.mostrarAviso(r.erro);
+        else cena.mostrarAviso(`★ Subclasse escolhida: ${r.resposta.nome}! Suas novas skills foram liberadas.`, 4200);
+        cena.salvarProgresso(); cena.atualizarHud();
+        if (document.body.contains(painel)) desenhar();
+      };
+    });
     painel.querySelectorAll('[data-resgatar-sub]').forEach((b) => {
       b.onclick = async () => {
         b.disabled = true;

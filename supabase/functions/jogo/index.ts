@@ -644,6 +644,11 @@ const REGRAS = (() => {
     restaurar:   { nome: 'Restaurar',       custo: 3, alvo: 'si', cura: [11, 15], desc: 'Recupera vida.' },
     enredar:     { nome: 'Enredar',         custo: 4, alvo: 'inimigo', alcance: [1, 5], visao: true, dano: [4, 6], lentidao: 3, desc: 'Prende: o alvo perde 3 de energia no próximo turno.' },
     drenar:      { nome: 'Drenar',          custo: 4, alvo: 'inimigo', alcance: [1, 3], visao: true, dano: [6, 9], curaPct: 0.5, desc: 'Causa dano e cura metade.' },
+    // Novas habilidades exclusivas de Ramo do Tecelão (Clérigo vs Invocador)
+    bencaoPrisma:     { nome: 'Bênção Prismática',  custo: 4, alvo: 'si', cura: [16, 22], regeneracao: { cura: 6, turnos: 2 }, purificar: true, recarga: 2, icone: 'restaurar_aureo', desc: 'Cura 16–22, regenera 6/t por 2 turnos e purifica efeitos ruins.' },
+    santuarioLuz:     { nome: 'Santuário de Luz',   custo: 5, alvo: 'si', escudo: [22, 28], cura: [14, 18], recarga: 3, icone: 'sub_convergencia_vital', desc: 'Escudo massivo (22–28) + cura imediata (14–18).' },
+    invocarTotem:     { nome: 'Totem Prismático',   custo: 4, alvo: 'casa', alcance: [1, 4], recarga: 2, icone: 'sub_pulso_arcano', invocar: { nome: 'Totem Prismático', dano: [10, 14], alcance: 4, turnos: 3, cor: 'anil' }, desc: 'Invoca um Totem por 3 turnos que dispara 10–14 de dano no inimigo próximo (alc 4) a cada turno.' },
+    invocarSentinela: { nome: 'Sentinela Elemental',custo: 5, alvo: 'casa', alcance: [1, 4], recarga: 3, icone: 'sub_cataclismo_prismatico', invocar: { nome: 'Sentinela Elemental', dano: [15, 20], alcance: 5, turnos: 3, cor: 'rubro', queimadura: { dano: 5, turnos: 2 } }, desc: 'Invoca uma Sentinela por 3 turnos que dispara 15–20 de dano + Queimadura (5/t) a cada turno.' },
   };
 
   const CLASSES = {
@@ -653,26 +658,64 @@ const REGRAS = (() => {
     tecelao:  { nome: 'Tecelão',  vida: 50, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
   };
 
-  // ---------- Subclasses: a primeira no nível 20, a segunda no nível 40 ----------
+  // ---------- Subclasses Ramificadas: 2 Ramos livres no Nv 20 → Evolução + 2ª Cor no Nv 40 ----------
   const OPOSTA = { rubro: 'anil', anil: 'rubro', aureo: 'violeta', violeta: 'aureo' };
   const MAX_ATIVAS = 6;
+  const RAMOS_SUBCLASSE = {
+    guardiao: {
+      A: {
+        codigo: 'A', titulo: 'Caminho da Defesa', resumo: 'Tanque puro: escudos reforçados, redução de dano e resistência inabalável.',
+        sub1: { id: 'baluarte', nome: 'Baluarte', nivel: 20, passiva: 'Muralha Viva', desc: 'Recebe 12% menos dano e seus escudos são 15% maiores.' },
+        sub2: { id: 'colosso', nome: 'Colosso Prismático', nivel: 40, passiva: 'Inabalável', desc: '+20% de vida máxima, imune a empurrão/puxão e libera 2ª cor.' },
+      },
+      B: {
+        codigo: 'B', titulo: 'Caminho da Fúria', resumo: 'Lutador ofensivo: pressão corpo a corpo, impacto brutal e execução.',
+        sub1: { id: 'vanguarda', nome: 'Vanguarda', nivel: 20, passiva: 'Linha de frente', desc: '+12% de dano corpo a corpo e recebe 10% menos dano ao lado de inimigos.' },
+        sub2: { id: 'destruidor', nome: 'Destruidor', nivel: 40, passiva: 'Quebra-cerco', desc: '+25% de dano contra alvos abaixo de 40% de vida e libera 2ª cor.' },
+      },
+    },
+    lamina: {
+      A: {
+        codigo: 'A', titulo: 'Caminho da Precisão', resumo: 'Duelista ágil: combos diretos, crítico elevado e sustento em combate.',
+        sub1: { id: 'duelista', nome: 'Duelista', nivel: 20, passiva: 'Primeiro sangue', desc: 'O primeiro golpe de cada turno causa +20% de dano.' },
+        sub2: { id: 'mestreLaminas', nome: 'Mestre das Lâminas', nivel: 40, passiva: 'Dança Letal', desc: '+8% de crítico, +12% roubo de vida e libera 2ª cor.' },
+      },
+      B: {
+        codigo: 'B', titulo: 'Caminho das Sombras', resumo: 'Assassino de desgaste: veneno, sangramento, mobilidade e execução.',
+        sub1: { id: 'sombra', nome: 'Sombra', nivel: 20, passiva: 'Corte Venenoso', desc: '+20% de dano em efeitos contínuos e +8% de crítico.' },
+        sub2: { id: 'ceifadora', nome: 'Ceifador do Vazio', nivel: 40, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida e libera 2ª cor.' },
+      },
+    },
+    atirador: {
+      A: {
+        codigo: 'A', titulo: 'Caminho da Caça', resumo: 'Armadilheiro tático: controle de arena, armadilhas e zona.',
+        sub1: { id: 'cacador', nome: 'Caçador', nivel: 20, passiva: 'Terreno Preparado', desc: '+10% de dano em habilidades de controle/armadilha e +10% vida.' },
+        sub2: { id: 'guardiaoCaca', nome: 'Guardião da Caça', nivel: 40, passiva: 'Mestre da Emboscada', desc: '+12% dano geral, +10% crítico e libera 2ª cor.' },
+      },
+      B: {
+        codigo: 'B', titulo: 'Caminho do Sniper', resumo: 'Atirador de Elite: alcance ampliado e disparos críticos devastadores.',
+        sub1: { id: 'batedor', nome: 'Atirador de Elite', nivel: 20, passiva: 'Olhos atentos', desc: '+1 de alcance em todas as habilidades à distância.' },
+        sub2: { id: 'olhoFalcao', nome: 'Olho de Falcão', nivel: 40, passiva: 'Mira certeira', desc: '+15% de chance de crítico à distância e libera 2ª cor.' },
+      },
+    },
+    tecelao: {
+      A: {
+        codigo: 'A', titulo: 'Caminho da Luz', resumo: 'Healer e Suporte forte: curas potentes, regeneração, purificação e escudos.',
+        sub1: { id: 'clerigo', nome: 'Clérigo', nivel: 20, passiva: 'Mão Serena', desc: '+25% de cura e escudos mágicos.' },
+        sub2: { id: 'sumoArcanista', nome: 'Sumo Arcanista', nivel: 40, passiva: 'Fluxo Sagrado', desc: '+1 de energia por turno, +15% cura/escudo e libera 2ª cor.' },
+      },
+      B: {
+        codigo: 'B', titulo: 'Caminho das Invocações', resumo: 'Invocador ofensivo: invoca Totens e Sentinelas na arena que atacam todo turno!',
+        sub1: { id: 'invocador', nome: 'Invocador', nivel: 20, passiva: 'Vínculo Prismático', desc: 'Suas invocações (Totens/Sentinelas) causam +25% de dano.' },
+        sub2: { id: 'arquimago', nome: 'Arquimago Invocador', nivel: 40, passiva: 'Domínio Arcano', desc: '+15% dano mágico, invocações duram +1 turno e libera 2ª cor.' },
+      },
+    },
+  };
   const SUBCLASSES = {
-    guardiao: [
-      { id: 'vanguarda', nome: 'Vanguarda', nivel: 20, passiva: 'Linha de frente', desc: 'Recebe 10% menos dano quando está ao lado de um inimigo.' },
-      { id: 'colosso', nome: 'Colosso', nivel: 40, passiva: 'Inabalável', desc: '+20% de vida máxima e não pode ser empurrado nem puxado.' },
-    ],
-    lamina: [
-      { id: 'duelista', nome: 'Duelista', nivel: 20, passiva: 'Primeiro sangue', desc: 'O primeiro golpe de cada turno causa +20% de dano.' },
-      { id: 'ceifadora', nome: 'Ceifadora', nivel: 40, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida.' },
-    ],
-    atirador: [
-      { id: 'batedor', nome: 'Batedor', nivel: 20, passiva: 'Olhos atentos', desc: '+1 de alcance em todas as habilidades à distância.' },
-      { id: 'olhoFalcao', nome: 'Olho de Falcão', nivel: 40, passiva: 'Mira certeira', desc: '+15% de chance de crítico à distância.' },
-    ],
-    tecelao: [
-      { id: 'arcanista', nome: 'Arcanista', nivel: 20, passiva: 'Fluxo', desc: '+1 de energia por turno.' },
-      { id: 'arquimago', nome: 'Arquimago', nivel: 40, passiva: 'Domínio', desc: 'Suas magias causam e curam 15% a mais.' },
-    ],
+    guardiao: [RAMOS_SUBCLASSE.guardiao.A.sub1, RAMOS_SUBCLASSE.guardiao.A.sub2],
+    lamina:   [RAMOS_SUBCLASSE.lamina.A.sub1, RAMOS_SUBCLASSE.lamina.A.sub2],
+    atirador: [RAMOS_SUBCLASSE.atirador.B.sub1, RAMOS_SUBCLASSE.atirador.B.sub2],
+    tecelao:  [RAMOS_SUBCLASSE.tecelao.A.sub1, RAMOS_SUBCLASSE.tecelao.B.sub2],
   };
   // variantes: [habilidade 1..4 transformadas, assinatura]. Campos herdados da habilidade base.
   const VARIANTES = {
@@ -892,63 +935,84 @@ const REGRAS = (() => {
   Object.assign(HABILIDADES, HABS_SUBCLASSE);
 
   // ---------- Kit de cada classe: [nível, habilidade, cor, subclasse (1 = nível 20, 2 = nível 40)] ----------
-  // Progressão enxuta até o Nv 19 (10 habilidades essenciais) + habilidades exclusivas e úteis ao despertar Subclasse I (Nv 20) e II (Nv 40).
+  // Progressão enxuta até o Nv 19 (10 habilidades essenciais) + habilidades exclusivas por Ramo (A ou B) no Nv 20 e Nv 40.
+  // Formato: [nivel, id, cor, subOrdem (0|1|2), ramo ('A'|'B'|null)]
   const KITS = {
     guardiao: [
       [1, 'golpeEscudo', 'neutra'], [1, 'muralha', 'neutra'], [1, 'golpeEscudo_rubro', 'rubro'], [1, 'golpeEscudo_anil', 'anil'],
       [3, 'desafio', 'neutra'], [5, 'muralha_aureo', 'aureo'], [8, 'investida', 'neutra'],
       [11, 'golpeEscudo_ambar', 'rubro'], [14, 'desafio_anil', 'anil'], [17, 'investida_violeta', 'violeta'],
-      // Subclasse I — Vanguarda (Nv 20)
-      [20, 'sub_bastiao_vanguarda', 'aureo', 1], [20, 'sub_falange', 'anil', 1],
-      [20, 'investida_ambar', 'rubro', 1], [20, 'golpeEscudo_violeta', 'violeta', 1],
-      // Subclasse II — Colosso (Nv 40)
-      [40, 'sub_terremoto_colosso', 'rubro', 2], [40, 'sub_vontade_inabalavel', 'aureo', 2],
-      [40, 'assin_guardiao_anil', 'anil', 2], [40, 'muralha_violeta', 'violeta', 2],
+      // Ramo A — Baluarte → Colosso Prismático
+      [20, 'sub_bastiao_vanguarda', 'neutra', 1, 'A'], [20, 'sub_falange', 'neutra', 1, 'A'],
+      [40, 'sub_vontade_inabalavel', 'neutra', 2, 'A'], [40, 'assin_guardiao_anil', 'anil', 2, 'A'],
+      // Ramo B — Vanguarda → Destruidor
+      [20, 'investida_ambar', 'neutra', 1, 'B'], [20, 'golpeEscudo_violeta', 'neutra', 1, 'B'],
+      [40, 'sub_terremoto_colosso', 'neutra', 2, 'B'], [40, 'muralha_violeta', 'violeta', 2, 'B'],
     ],
     lamina: [
       [1, 'corte', 'neutra'], [1, 'avanco', 'neutra'], [1, 'corte_rubro', 'rubro'], [1, 'sangrar_anil', 'anil'],
       [3, 'sangrar', 'neutra'], [5, 'avanco_aureo', 'aureo'], [8, 'redemoinho', 'neutra'],
       [11, 'corte_ambar', 'rubro'], [14, 'avanco_violeta', 'violeta'], [17, 'sangrar_aureo', 'aureo'],
-      // Subclasse I — Duelista (Nv 20)
-      [20, 'sub_estocada_duelista', 'aureo', 1], [20, 'sub_esquiva_relampago', 'violeta', 1],
-      [20, 'redemoinho_ambar', 'rubro', 1], [20, 'redemoinho_anil', 'anil', 1],
-      // Subclasse II — Ceifadora (Nv 40)
-      [40, 'sub_foice_ceifadora', 'violeta', 2], [40, 'sub_danca_carmesim', 'rubro', 2],
-      [40, 'assin_lamina_anil', 'anil', 2], [40, 'assin_lamina_aureo', 'aureo', 2],
+      // Ramo A — Duelista → Mestre das Lâminas
+      [20, 'sub_estocada_duelista', 'neutra', 1, 'A'], [20, 'redemoinho_ambar', 'neutra', 1, 'A'],
+      [40, 'sub_danca_carmesim', 'neutra', 2, 'A'], [40, 'assin_lamina_aureo', 'aureo', 2, 'A'],
+      // Ramo B — Sombra → Ceifador do Vazio
+      [20, 'sub_esquiva_relampago', 'neutra', 1, 'B'], [20, 'redemoinho_anil', 'neutra', 1, 'B'],
+      [40, 'sub_foice_ceifadora', 'neutra', 2, 'B'], [40, 'assin_lamina_anil', 'anil', 2, 'B'],
     ],
     atirador: [
       [1, 'flecha', 'neutra'], [1, 'recuar', 'neutra'], [1, 'flecha_ambar', 'rubro'], [1, 'flecha_anil', 'anil'],
       [3, 'tiroPreciso', 'neutra'], [5, 'flecha_aureo', 'aureo'], [8, 'tiroImpacto', 'neutra'],
       [11, 'flecha_verdete', 'violeta'], [14, 'tiroImpacto_anil', 'anil'], [17, 'tiroPreciso_ambar', 'rubro'],
-      // Subclasse I — Batedor (Nv 20)
-      [20, 'sub_disparo_marcador', 'aureo', 1], [20, 'sub_armadilha_batedor', 'violeta', 1],
-      [20, 'recuar_ambar', 'rubro', 1], [20, 'tiroImpacto_verdete', 'anil', 1],
-      // Subclasse II — Olho de Falcão (Nv 40)
-      [40, 'sub_flecha_horizonte', 'aureo', 2], [40, 'sub_rajada_precisa', 'violeta', 2],
-      [40, 'assin_atirador_ambar', 'rubro', 2], [40, 'assin_atirador_anil', 'anil', 2],
+      // Ramo A — Caçador → Guardião da Caça
+      [20, 'sub_armadilha_batedor', 'neutra', 1, 'A'], [20, 'tiroImpacto_verdete', 'neutra', 1, 'A'],
+      [40, 'assin_atirador_anil', 'neutra', 2, 'A'], [40, 'assin_atirador_ambar', 'rubro', 2, 'A'],
+      // Ramo B — Atirador de Elite → Olho de Falcão
+      [20, 'sub_disparo_marcador', 'neutra', 1, 'B'], [20, 'recuar_ambar', 'neutra', 1, 'B'],
+      [40, 'sub_flecha_horizonte', 'neutra', 2, 'B'], [40, 'sub_rajada_precisa', 'neutra', 2, 'B'],
     ],
     tecelao: [
       [1, 'fio', 'neutra'], [1, 'restaurar', 'neutra'], [1, 'fio_ambar', 'rubro'], [1, 'fio_anil', 'anil'],
       [3, 'enredar', 'neutra'], [5, 'restaurar_aureo', 'aureo'], [8, 'drenar', 'neutra'],
       [11, 'fio_verdete', 'violeta'], [14, 'drenar_rubro', 'rubro'], [17, 'enredar_anil', 'anil'],
-      // Subclasse I — Arcanista (Nv 20)
-      [20, 'sub_pulso_arcano', 'anil', 1], [20, 'sub_barreira_prismatica', 'aureo', 1],
-      [20, 'fio_rubro', 'rubro', 1], [20, 'enredar_violeta', 'violeta', 1],
-      // Subclasse II — Arquimago (Nv 40)
-      [40, 'sub_cataclismo_prismatico', 'rubro', 2], [40, 'sub_convergencia_vital', 'aureo', 2],
-      [40, 'assin_tecelao_anil', 'anil', 2], [40, 'assin_tecelao_violeta', 'violeta', 2],
+      // Ramo A — Clérigo → Sumo Arcanista (Healer e Suporte forte)
+      [20, 'bencaoPrisma', 'neutra', 1, 'A'], [20, 'sub_barreira_prismatica', 'neutra', 1, 'A'],
+      [40, 'santuarioLuz', 'neutra', 2, 'A'], [40, 'sub_convergencia_vital', 'neutra', 2, 'A'],
+      // Ramo B — Invocador → Arquimago Invocador (Totens/Sentinelas + Dano mágico)
+      [20, 'invocarTotem', 'neutra', 1, 'B'], [20, 'sub_pulso_arcano', 'neutra', 1, 'B'],
+      [40, 'invocarSentinela', 'neutra', 2, 'B'], [40, 'sub_cataclismo_prismatico', 'neutra', 2, 'B'],
     ],
   };
-  for (const [classe, lista] of Object.entries(KITS)) for (const [nivel, id, cor, sub] of lista) {
-    Object.assign(HABILIDADES[id], { cor, nivel, sub: sub || 0, classe, icone: HABILIDADES[id].icone || id });
+  for (const [classe, lista] of Object.entries(KITS)) for (const [nivel, id, cor, sub, ramo] of lista) {
+    Object.assign(HABILIDADES[id], { cor, nivel, sub: sub || 0, ramo: ramo || null, classe, icone: HABILIDADES[id].icone || id });
   }
   function temMissaoSubclasse(personagem, ordemSub) {
     if (!personagem) return true;
     const feitas = personagem?.estado_servidor?.missoes?.feitas || {};
     return ordemSub === 1 ? !!feitas.despertar_sub1 : ordemSub === 2 ? !!feitas.despertar_sub2 : true;
   }
+  function maxCoresAtivas(p) {
+    if (!p) return 2;
+    return ((p.nivel || 1) >= 40 && temMissaoSubclasse(p, 2)) ? 2 : 1;
+  }
+  function escolherRamo(p, ramo) {
+    if (ramo !== 'A' && ramo !== 'B') return { erro: 'Ramo inválido.' };
+    if ((p.nivel || 1) < 20 || !temMissaoSubclasse(p, 1)) return { erro: 'Conclua a Prova da 1ª Subclasse (Nv 20) primeiro.' };
+    const est = p.estado_servidor = p.estado_servidor || {};
+    if (est.ramo && est.ramo !== ramo) return { erro: 'Você já escolheu um ramo. Resete seus pontos no NPC da cidade para trocar de ramo.' };
+    est.ramo = ramo;
+    const rObj = RAMOS_SUBCLASSE[p.classe]?.[ramo];
+    return { ramo, nome: rObj?.sub1?.nome || ramo };
+  }
   function subclassesDe(classe, nivel, personagem = null) {
-    return (SUBCLASSES[classe] || []).filter((s, i) => (nivel || 1) >= s.nivel && temMissaoSubclasse(personagem, i + 1));
+    if (!personagem) return (SUBCLASSES[classe] || []).filter((s) => (nivel || 1) >= s.nivel);
+    const ramo = personagem?.estado_servidor?.ramo;
+    const rObj = ramo && RAMOS_SUBCLASSE[classe]?.[ramo];
+    if (!rObj) return [];
+    const res = [];
+    if ((nivel || 1) >= 20 && temMissaoSubclasse(personagem, 1)) res.push(rObj.sub1);
+    if ((nivel || 1) >= 40 && temMissaoSubclasse(personagem, 2)) res.push(rObj.sub2);
+    return res;
   }
   function passivasDe(classe, nivel, personagem = null) {
     const out = {};
@@ -956,8 +1020,16 @@ const REGRAS = (() => {
     return out;
   }
   function aprendidas(classe, nivel, personagem = null) {
+    const coresAtivas = personagem ? matizesUsadas(personagem).map(([m]) => m) : null;
+    const ramoAtual = personagem?.estado_servidor?.ramo || null;
     return (KITS[classe] || [])
-      .filter(([n, , , sub]) => (nivel || 1) >= n && (!sub || temMissaoSubclasse(personagem, sub)))
+      .filter(([n, , cor, sub, ramo]) => {
+        if ((nivel || 1) < n) return false;
+        if (sub && !temMissaoSubclasse(personagem, sub)) return false;
+        if (personagem && ramo && ramo !== ramoAtual) return false;
+        if (personagem && coresAtivas && coresAtivas.length > 0 && cor && cor !== 'neutra' && !coresAtivas.includes(cor)) return false;
+        return true;
+      })
       .map(([, id]) => id);
   }
   // as 6 habilidades que vão para o combate (escolhidas no menu; sem escolha, as 6 primeiras)
@@ -1194,7 +1266,7 @@ const REGRAS = (() => {
   function podeInvestir(p, matiz) {
     if (p.pontos_livres <= 0 || !MATIZES.includes(matiz)) return false;
     const usadas = matizesUsadas(p).map(([m]) => m);
-    return usadas.includes(matiz) || usadas.length < 2; // limite de 2 matizes
+    return usadas.includes(matiz) || usadas.length < maxCoresAtivas(p); // 1 cor até Nv 39, 2 cores no Nv 40+
   }
 
   function investir(p, matiz, qtd = 1) {
@@ -1218,6 +1290,7 @@ const REGRAS = (() => {
     p.inventario.moedas = moedas - custo;
     p.matizes = {};
     p.pontos_livres += total;
+    if (p.estado_servidor && p.estado_servidor.ramo) delete p.estado_servidor.ramo;
     return { custo, devolvidos: total };
   }
 
@@ -1256,19 +1329,26 @@ const REGRAS = (() => {
     // Habilidades neutras também escalam com +1% por ponto na cor principal
     forcaCor.neutra = 1 + 0.01 * (prim ? prim[1] : 0);
     const multNivel = 1 + 0.03 * (p.nivel - 1);
-    const vidaBase = (CLASSES[p.classe].vida + 9 * (p.nivel - 1)) * (pas.colosso ? 1.2 : 1);
-    const vidaEquip = eq.vida * (pas.colosso ? 1.2 : 1);
+    const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.1 : 1);
+    const vidaBase = (CLASSES[p.classe].vida + 9 * (p.nivel - 1)) * multVidaSub;
+    const vidaEquip = eq.vida * multVidaSub;
     const vida = vidaBase + vidaEquip;
     const critNivel = Math.floor((p.nivel - 1) / 2) * 0.004;
     const redNivel = Math.min(0.10, Math.floor((p.nivel - 1) / 4) * 0.01);
+    const bonusDanoSub = (pas.vanguarda ? 0.12 : 0) + (pas.guardiaoCaca ? 0.12 : 0) + (pas.cacador ? 0.06 : 0);
+    const bonusCritSub = (pas.mestreLaminas ? 0.08 : 0) + (pas.sombra ? 0.08 : 0) + (pas.guardiaoCaca ? 0.10 : 0);
+    const bonusRedSub = pas.baluarte ? 0.12 : 0;
+    const multCuraSub = (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
+    const multEscSub = (pas.baluarte ? 1.15 : 1) * (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
     return {
       vidaMax: Math.round(vida),
-      energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + (pas.arcanista ? 1 : 0) + (eq.energia || 0),
+      energiaMax: 10 + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
       multNivel,
-      multDano: multNivel * (1 + eq.dano),
+      multDano: multNivel * (1 + eq.dano + bonusDanoSub),
       danoEquip: eq.dano,
-      roubo: 0, critico: 0.05 + critNivel + eq.critico, multCura: multNivel, multEscudo: multNivel,
-      reducao: Math.min(0.45, redNivel + eq.reducao), alcanceExtra: 0, multEfeito: 1, forcaCor,
+      roubo: pas.mestreLaminas ? 0.12 : 0, critico: 0.05 + critNivel + eq.critico + bonusCritSub,
+      multCura: multNivel * multCuraSub, multEscudo: multNivel * multEscSub,
+      reducao: Math.min(0.50, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
       matizesEfetivas: m,
       eq: { vida: Math.round(vidaEquip), dano: eq.dano, critico: eq.critico, reducao: eq.reducao, energia: eq.energia || 0, matiz: matizEq },
       primaria: prim ? prim[0] : null, pontosPrim: prim ? prim[1] : 0,
@@ -1423,7 +1503,8 @@ const REGRAS = (() => {
       return pr.armas.includes(tipo) || pr.roupas.includes(tipo) || pr.secundarias.includes(tipo);
     });
   }
-  const NIVEL_REQ_TIER = { 1: 1, 2: 3, 3: 5, 4: 8, 5: 12, 6: 16, 7: 22 };
+  // Equipamentos craftáveis começam no Nv 5 (Nv 1–4 usa drops comuns dos monstros) e escalam até Nv 40
+  const NIVEL_REQ_TIER = { 1: 5, 2: 10, 3: 15, 4: 20, 5: 25, 6: 30, 7: 35, 8: 38, 9: 42 };
   const NIVEL_REQ_RARIDADE = { comum: 1, incomum: 8, raro: 12, epico: 18, lendario: 30, mitico: 45 };
   function nivelRequeridoEquip(obj) {
     if (!obj) return 1;
@@ -2852,6 +2933,32 @@ const REGRAS = (() => {
       if (h.estandarte) {
         porNoChao(estado, alvoPos.x, alvoPos.y, 'estandarte', { turnos: h.estandarte, lado: ator.lado });
         eventos.push({ tipo: 'chao' });
+      } else if (h.invocar) {
+        // Invoca Totem/Sentinela na casa livre (máx 2 invocações simultâneas)
+        const invs = [];
+        for (const [ck, cv] of Object.entries(estado.chao)) {
+          if (cv.invocacao && cv.invocacao.lado === ator.lado) invs.push({ k: ck, ord: cv.invocacao.ord || 0 });
+        }
+        invs.sort((a, b) => a.ord - b.ord);
+        while (invs.length >= 2) {
+          const velha = invs.shift();
+          if (estado.chao[velha.k]) {
+            delete estado.chao[velha.k].invocacao;
+            if (!Object.keys(estado.chao[velha.k]).length) delete estado.chao[velha.k];
+          }
+        }
+        estado._ordInv = (estado._ordInv || 0) + 1;
+        const durExtra = pas(ator, 'arquimago') ? 1 : 0;
+        const multInv = pas(ator, 'invocador') ? 1.25 : 1;
+        const d0 = Math.round(h.invocar.dano[0] * (ator.atrib?.multDano || 1) * multInv);
+        const d1 = Math.round(h.invocar.dano[1] * (ator.atrib?.multDano || 1) * multInv);
+        porNoChao(estado, alvoPos.x, alvoPos.y, 'invocacao', {
+          nome: h.invocar.nome, dano: [d0, d1], alcance: h.invocar.alcance || 4,
+          turnos: (h.invocar.turnos || 3) + durExtra, cor: h.invocar.cor || 'anil',
+          queimadura: h.invocar.queimadura || null, lado: ator.lado, ord: estado._ordInv,
+        });
+        eventos.push({ tipo: 'chao' });
+        eventos.push({ tipo: 'status', alvo: atorId, texto: `✦ ${h.invocar.nome}` });
       } else {
         const origem = { x: ator.x, y: ator.y };
         const passos = h.caminhoMax ? caminho(estado, ator, alvoPos) : [alvoPos];
@@ -3029,13 +3136,35 @@ const REGRAS = (() => {
       if (anterior.combo === 0) anterior.ultimaCor = null;
     }
     const proximo = estado.vez === 'jogador' ? 'monstro' : 'jogador';
+    const eventos = [];
+    // Fim do turno do jogador: Totens e Sentinelas invocados disparam no inimigo mais próximo!
+    if (proximo === 'monstro') {
+      const vivos = monstrosVivos(estado);
+      if (vivos.length) {
+        for (const [k, c] of Object.entries(estado.chao)) {
+          if (!c.invocacao || c.invocacao.lado !== 'jogador') continue;
+          const [ix, iy] = k.split(',').map(Number);
+          const alvoM = vivos.filter((m) => m.vida > 0 && dist({ x: ix, y: iy }, m) <= c.invocacao.alcance)
+            .sort((a, b) => dist({ x: ix, y: iy }, a) - dist({ x: ix, y: iy }, b))[0];
+          if (alvoM) {
+            const danoInv = Math.round((c.invocacao.dano[0] + c.invocacao.dano[1]) / 2);
+            eventos.push({ tipo: 'tiroInvocacao', de: { x: ix, y: iy }, alvo: alvoM.id, cor: c.invocacao.cor });
+            aplicarDano(estado, alvoM, danoInv, eventos, { fogo: !!c.invocacao.queimadura });
+            if (alvoM.vida > 0 && c.invocacao.queimadura) {
+              alvoM.queimadura = { ...c.invocacao.queimadura };
+            }
+          }
+        }
+        if (estado.fim) return { eventos };
+      }
+    }
     estado.vez = proximo;
-    const eventos = [{ tipo: 'turno', vez: proximo }];
+    eventos.push({ tipo: 'turno', vez: proximo });
     if (proximo === 'jogador') {
       estado.turno += 1;
       // efeitos de chão contam por rodada
       for (const [k, c] of Object.entries(estado.chao)) {
-        for (const tipo of ['chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte', 'armadilha', 'mina']) {
+        for (const tipo of ['chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte', 'armadilha', 'mina', 'invocacao']) {
           if (c[tipo] && typeof c[tipo].turnos === 'number' && --c[tipo].turnos <= 0) delete c[tipo];
         }
         if (!Object.keys(c).length) delete estado.chao[k];
@@ -3295,7 +3424,7 @@ const REGRAS = (() => {
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
-    OPOSTA, SUBCLASSES, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas,
+    OPOSTA, SUBCLASSES, RAMOS_SUBCLASSE, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas, maxCoresAtivas, escolherRamo, temMissaoSubclasse,
     mover, usarHabilidade, passarTurno, turnoMonstro,
   };
 })();
@@ -3360,7 +3489,12 @@ const ACOES = (() => {
     switch (acao) {
       case 'investir': {
         const n = REGRAS.investir(p, dados.matiz, dados.qtd || 1);
-        return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz.' };
+        return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz (limite de cores ativas atingido).' };
+      }
+
+      case 'escolherRamo': {
+        const r = REGRAS.escolherRamo(p, String(dados?.ramo || ''));
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'ativas':
