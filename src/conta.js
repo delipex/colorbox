@@ -24,7 +24,7 @@ const REGRAS_CONTA = {
   ],
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b16`;
-const VAGAS = 2; // personagens por conta
+const VAGAS = 4; // personagens por conta (até 4 classes)
 // logo: brasão em pixel, nome dourado e a faixa 'o reino sem cores'
 const logo = (sub) => `<div class="logo"><img class="brasao" src="arte/logo/brasao.png?v=b16" alt=""><h1>PRIZMAX</h1><div class="faixa-logo"><span>O reino sem cores</span></div><p>${sub}</p><span class="beta">beta</span></div>`;
 const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${retrato(k.id, k.cor, 'SE')}" alt="">`).join('')}</div>`;
