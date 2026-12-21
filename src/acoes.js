@@ -185,6 +185,11 @@ const ACOES = (() => {
           const m = Z.monstros[idx];
           if (!m) continue;
           const k = Z.chave(idx);
+          const cfgMonstro = REGRAS.MONSTROS[m.tipo];
+          if (cfgMonstro?.raid) {
+            const minimo = cfgMonstro.minPartyRaid || 3;
+            if (partyTam < minimo) return { erro: `Boss Raid: esta luta exige uma Party com ${minimo} jogadores.` };
+          }
           const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
           if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
             if (selecionados.length === 0) return { erro: 'Esse monstro ainda não voltou.' };
@@ -225,15 +230,14 @@ const ACOES = (() => {
         const chaves = Array.isArray(c.monstros) && c.monstros.length ? c.monstros : [c.monstro];
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
-        const multParty = 1 + 0.2 * extrasParty;
+        const multParty = 1 + 0.10 * extrasParty;
         const bonusSorte = 1 + 0.1 * extrasParty;
-        const maiorNvM = Math.max(...tipos.map((t) => (REGRAS.MONSTROS[t] && REGRAS.MONSTROS[t].nivel) || 1));
-        const multDesafio = maiorNvM > (p.nivel || 1) ? 1.15 : 1;
         let xpBase = 0, moedas = 0;
         const reliquias = [];
         const drops = {};
         for (const tp of tipos) {
-          xpBase += REGRAS.MONSTROS[tp].xp;
+          const mon = REGRAS.MONSTROS[tp];
+          xpBase += REGRAS.xpMonstro(p, mon);
           const d = REGRAS.sortearDrops(tp, rnd);
           for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
           const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
@@ -245,7 +249,7 @@ const ACOES = (() => {
           REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
         }
         const reliquia = reliquias[0] || null;
-        const xp = Math.round(xpBase * multGrupo * multDesafio * multParty);
+        const xp = Math.round(xpBase * multGrupo * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;

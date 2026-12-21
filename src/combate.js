@@ -2,16 +2,25 @@
 // A barra de ações é HTML (#ui-combate), para funcionar bem no celular.
 
 // imagens dos monstros (arte/monstros.js); o ponto de origem fica nos pés
-const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => 'mon_' + String(tipo) });
+const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => {
+  const cfg = REGRAS.MONSTROS[String(tipo)];
+  const visual = cfg?.baseTipo || String(tipo);
+  return 'mon_' + visual;
+}});
 const ESCALA_MONSTRO = {
   cinzento_devorador: 1.45, lorde_crepusculo: 1.38, arconte_solar: 1.36,
   senhor_brasa: 1.34, senhora_mare: 1.34, arauto: 1.32,
   tita_cristal: 1.32, quimera_cores: 1.28, golem_brasa: 1.28,
   gargula_prisma: 1.22, grande: 1.22, sentinela: 1.20,
   serpente_gelo: 1.18, cacador_cinzento: 1.18, espectro_tinta: 1.15,
+  gargula_prisma_elite: 1.34, tita_cristal_elite: 1.46, cacador_cinzento_elite: 1.40,
 };
 const escalaMonstro = (tipo) => ESCALA_MONSTRO[tipo] || 1;
-const origemMonstro = (tipo) => { const a = ARTE_MONSTROS[tipo] || { ox: 0.5, oy: 1, h: 40 }; return a; };
+const origemMonstro = (tipo) => {
+  const cfg = REGRAS.MONSTROS[tipo];
+  const visual = cfg?.baseTipo || tipo;
+  return ARTE_MONSTROS[visual] || { ox: 0.5, oy: 1, h: 40 };
+};
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
 class CenaCombate extends Phaser.Scene {
@@ -882,6 +891,10 @@ class CenaCombate extends Phaser.Scene {
   selecionar(habId) {
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
+    if (this.esperandoAliado || (this.salaId && !this.ehMinhaVezSequencial())) {
+      this.mensagem('Aguardando a vez deste aliado na sequência da Party.');
+      return;
+    }
     if (habId && e.atores.jogador.recargas[habId] > 0) { this.mensagem('Em recarga.'); return; }
     if (habId && e.atores.jogador.energia < REGRAS.HABILIDADES[habId].custo) {
       this.mensagem('Energia insuficiente.');
@@ -1007,6 +1020,10 @@ class CenaCombate extends Phaser.Scene {
   async clicouCasa(c) {
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
+    if (this.esperandoAliado || (this.salaId && !this.ehMinhaVezSequencial())) {
+      this.mensagem('Aguardando a vez deste aliado na sequência da Party.');
+      return;
+    }
     let r;
     if (this.habSelecionada) {
       r = REGRAS.usarHabilidade(e, 'jogador', this.habSelecionada, c, this.rnd);
@@ -1468,13 +1485,11 @@ class CenaCombate extends Phaser.Scene {
     if (!this.ui) return true;
     const monsLuta = REGRAS.monstrosDe(e);
     const multGrupo = monsLuta.length >= 3 ? 1.4 : monsLuta.length === 2 ? 1.2 : 1;
-    const maiorNvM = Math.max(...monsLuta.map((m) => m.nivel || 1));
-    const multDesafio = maiorNvM > (this.dados.personagem?.nivel || 1) ? 1.15 : 1;
     let xpBase = 0, moedas = 0, reliquia = null;
     const drops = {};
     if (vitoria) {
       for (const m of monsLuta) {
-        xpBase += REGRAS.MONSTROS[m.tipo].xp;
+        xpBase += REGRAS.xpMonstro(this.dados.personagem, REGRAS.MONSTROS[m.tipo]);
         const d = REGRAS.sortearDrops(m.tipo, this.rnd);
         for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
         const [mn, mx] = REGRAS.MOEDAS_MONSTRO[m.tipo] || [1, 2];
@@ -1482,7 +1497,7 @@ class CenaCombate extends Phaser.Scene {
         if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(this.dados.personagem, m.tipo, this.rnd, true);
       }
     }
-    const xp = vitoria ? Math.round(xpBase * multGrupo * multDesafio) : 0;
+    const xp = vitoria ? Math.round(xpBase * multGrupo) : 0;
     const textoDrops = Object.entries(drops).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m].nome}`).join(', ');
     const rarInfo = reliquia && REGRAS.RARIDADES && REGRAS.RARIDADES[reliquia.raridade];
     const relHtml = reliquia ? `<div class="drop-reliquia" style="--rc:${rarInfo ? rarInfo.cor : '#ffd166'}">★ RELÍQUIA ${rarInfo ? rarInfo.nome.toUpperCase() : ''}: <b>${reliquia.nome}</b><br><small>${REGRAS.descreverItem(reliquia)}</small></div>` : '';
