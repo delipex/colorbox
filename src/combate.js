@@ -80,6 +80,8 @@ class CenaCombate extends Phaser.Scene {
       this.ui = null;
       clearInterval(this.relogio);
       this.relogio = null;
+      clearTimeout(this.timerEsperaAliado);
+      this.timerEsperaAliado = null;
       this.tweens?.killAll();
       for (const o of this.runasVis || []) if (o && o.scene) o.destroy();
       this.runasVis = [];
@@ -96,6 +98,10 @@ class CenaCombate extends Phaser.Scene {
     this.salaId = this.dados.salaId || null;
     this.rede = this.dados.rede || null;
     this.aliados = new Map();
+    this.turnoAtivoId = null;
+    this.esperandoAliado = false;
+    this.timerEsperaAliado = null;
+    this.rodadaParty = 1;
     const j = e.atores.jogador;
     this.sprites = {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
@@ -197,7 +203,15 @@ class CenaCombate extends Phaser.Scene {
       clearInterval(this.relogio);
       this.emPreparacao = false;
       banner.remove();
-      this.comecarTurnoJogador();
+      if (this.aliados && this.aliados.size > 0) {
+        const ord = this.ordemTurnosParty();
+        this.turnoAtivoId = ord[0];
+        this.atualizarOrdemTurnosUi();
+        if (this.ehMinhaVezSequencial()) this.comecarTurnoJogador();
+        else this.aguardarTurnoAliado(ord[0]);
+      } else {
+        this.comecarTurnoJogador();
+      }
     };
     banner.querySelector('[data-skip-prep]')?.addEventListener('click', finalizarPrep);
     const segEl = banner.querySelector('[data-prep-seg]');
@@ -341,6 +355,7 @@ class CenaCombate extends Phaser.Scene {
           <button class="ver-perigo" data-perigo title="Mostrar onde o monstro te alcança no próximo turno (R)">Alcance dele (R)</button>
         </div>
       </div>
+      <div class="barra-ordem-party" data-ordem-party hidden></div>
       <div class="log-combate moldura" data-log-painel hidden>
         <div class="log-topo"><b>Registro &amp; Dados</b><button type="button" data-log-fechar>×</button></div>
         <div class="log-stats" data-log-stats></div>
@@ -389,6 +404,8 @@ class CenaCombate extends Phaser.Scene {
       this.fimMostrado = true;
       clearInterval(this.relogio);
       this.relogio = null;
+      clearTimeout(this.timerEsperaAliado);
+      this.timerEsperaAliado = null;
       btnFugir.disabled = true;
       this.dados.aoTerminar({ fim: 'abandono', xp: 0, drops: {}, jogadas: this.jogadas });
     });
@@ -598,8 +615,12 @@ class CenaCombate extends Phaser.Scene {
       if (a.roubo > 0) itens.push(`🩸 ${Math.round(a.roubo * 100)}%`);
       fichaEl.textContent = itens.join(' · ');
     }
-    const minhaVez = e.vez === 'jogador' && !e.fim;
-    ui.querySelector('[data-vez]').textContent = e.fim ? '' : (minhaVez ? 'Seu turno' : 'Turno do monstro');
+    const minhaVez = e.vez === 'jogador' && !e.fim && !this.esperandoAliado;
+    const vezTxt = e.fim ? '' : (this.esperandoAliado
+      ? `⏳ Turno de ${this.aliados?.get(this.turnoAtivoId)?.nomeTxt || 'Aliado'}`
+      : (minhaVez ? 'Seu turno' : 'Turno do monstro'));
+    ui.querySelector('[data-vez]').textContent = vezTxt;
+    this.atualizarOrdemTurnosUi();
     const tEl = ui.querySelector('[data-turno]');
     if (tEl) tEl.textContent = `Turno ${e.turno || 1}`;
     const dEl = ui.querySelector('[data-dist]');
@@ -682,16 +703,118 @@ class CenaCombate extends Phaser.Scene {
 
   mensagem(txt) { this.ui.querySelector('[data-msg]').textContent = txt || ''; }
 
-  // ---------- Turnos ----------
+  // ---------- Turnos (Solo ou Sequencial até 4 jogadores na Party) ----------
+
+  meuIdCombate() { return String(this.rede?.userId || 'eu'); }
+  ordemTurnosParty() {
+    const ids = [this.meuIdCombate(), ...this.aliados.keys()];
+    return [...new Set(ids)].sort();
+  }
+  ehMinhaVezSequencial() {
+    if (!this.aliados || this.aliados.size === 0) return true;
+    const ord = this.ordemTurnosParty();
+    const ativo = this.turnoAtivoId || ord[0];
+    return ativo === this.meuIdCombate();
+  }
+  atualizarOrdemTurnosUi() {
+    const box = this.ui?.querySelector('[data-ordem-party]');
+    if (!box) return;
+    if (!this.aliados || this.aliados.size === 0) { box.hidden = true; return; }
+    box.hidden = false;
+    const ord = this.ordemTurnosParty();
+    const meuId = this.meuIdCombate();
+    const ativo = this.estado?.vez === 'monstro' ? 'monstros' : (this.turnoAtivoId || ord[0]);
+    const chips = ord.map((id, idx) => {
+      const eu = id === meuId;
+      const nome = eu ? (this.estado?.atores?.jogador?.nome || 'Você') : (this.aliados.get(id)?.nomeTxt || 'Aliado');
+      return `<span class="ord-chip ${ativo === id ? 'ativo' : ''} ${eu ? 'eu' : ''}">${idx + 1}. ${nome}${eu ? ' (Você)' : ''}</span>`;
+    });
+    chips.push(`<span class="ord-chip mons ${ativo === 'monstros' ? 'ativo' : ''}">☠ Monstros</span>`);
+    box.innerHTML = `<span class="ord-lbl">Ordem (${ord.length}/4):</span>${chips.join('<span class="ord-sep">→</span>')}`;
+  }
+  aguardarTurnoAliado(alvoId) {
+    if (!this.sys || !this.sys.isActive() || this.estado.fim) return;
+    this.turnoAtivoId = alvoId;
+    this.esperandoAliado = true;
+    this.ocupado = true;
+    clearInterval(this.relogio);
+    this.relogio = null;
+    clearTimeout(this.timerEsperaAliado);
+    this.limparRealces();
+    this.habSelecionada = null;
+    const nomeAl = this.aliados.get(alvoId)?.nomeTxt || 'Aliado';
+    if (this.ui) this.ui.querySelector('[data-relogio]').textContent = '⏳';
+    this.atualizarUi();
+    this.mensagem(`🤝 Aguardando o turno de ${nomeAl} na sequência...`);
+    // Proteção anti-travamento caso o aliado caia/feche a aba sem avisar (65s)
+    this.timerEsperaAliado = setTimeout(() => {
+      if (!this.sys || !this.sys.isActive() || this.estado.fim || !this.esperandoAliado) return;
+      if (this.turnoAtivoId === alvoId) {
+        this.registrarLog?.('sis', `⏳ Tempo limite de ${nomeAl} esgotado. Avançando sequência...`);
+        this.avancarSequenciaApos(alvoId);
+      }
+    }, 65000);
+  }
+  avancarSequenciaApos(idAnterior) {
+    const ord = this.ordemTurnosParty();
+    const idx = ord.indexOf(idAnterior);
+    const prox = (idx >= 0 && idx + 1 < ord.length) ? ord[idx + 1] : 'monstros';
+    if (prox === 'monstros') this.executarTurnoMonstrosParty();
+    else if (prox === this.meuIdCombate()) {
+      this.turnoAtivoId = prox;
+      this.comecarTurnoJogador();
+      this.registrarLog?.('sis', '⚔ Sua vez na sequência de turnos!');
+    } else this.aguardarTurnoAliado(prox);
+  }
+  async executarTurnoMonstrosParty() {
+    const e = this.estado;
+    if (e.fim) return;
+    clearTimeout(this.timerEsperaAliado);
+    this.timerEsperaAliado = null;
+    this.esperandoAliado = false;
+    this.ocupado = true;
+    this.turnoAtivoId = 'monstros';
+    this.limparRealces();
+    this.habSelecionada = null;
+    this.atualizarUi();
+    try {
+      let r = REGRAS.passarTurno(e);
+      this.atualizarUi();
+      for (const ev of r.eventos) await this.animar(ev);
+      if (await this.checarFim()) return;
+      await this.esperar(320);
+      r = REGRAS.turnoMonstro(e, this.rnd);
+      for (const ev of r.eventos) await this.animar(ev);
+      if (await this.checarFim()) return;
+      r = REGRAS.passarTurno(e);
+      for (const ev of r.eventos) await this.animar(ev);
+      if (await this.checarFim()) return;
+      this.rodadaParty++;
+      const ord = this.ordemTurnosParty();
+      this.turnoAtivoId = ord[0];
+      if (!this.aliados.size || ord[0] === this.meuIdCombate()) this.comecarTurnoJogador();
+      else this.aguardarTurnoAliado(ord[0]);
+    } catch (err) {
+      console.error('Erro na rodada dos monstros (Party):', err);
+      if (!this.sys || !this.sys.isActive()) return;
+      if (e.fim) { await this.checarFim(); return; }
+      if (e.vez === 'monstro') REGRAS.passarTurno(e);
+      this.comecarTurnoJogador();
+    }
+  }
 
   comecarTurnoJogador() {
+    clearTimeout(this.timerEsperaAliado);
+    this.timerEsperaAliado = null;
+    this.esperandoAliado = false;
+    this.turnoAtivoId = this.meuIdCombate();
     this.restante = REGRAS.TEMPO_TURNO;
     clearInterval(this.relogio);
     const rel = this.ui.querySelector('[data-relogio]');
     rel.textContent = this.restante + 's';
     rel.classList.remove('acabando');
     this.relogio = setInterval(() => {
-      if (this.estado.vez !== 'jogador' || this.estado.fim) return;
+      if (this.estado.vez !== 'jogador' || this.estado.fim || this.esperandoAliado) return;
       this.restante -= 1;
       rel.textContent = Math.max(0, this.restante) + 's';
       rel.classList.toggle('acabando', this.restante <= 5);
@@ -706,7 +829,7 @@ class CenaCombate extends Phaser.Scene {
 
   async encerrarTurno() {
     const e = this.estado;
-    if (e.vez !== 'jogador' || e.fim || this.ocupado) return;
+    if (e.vez !== 'jogador' || e.fim || this.ocupado || this.esperandoAliado) return;
     this.ocupado = true;
     clearInterval(this.relogio);
     this.relogio = null;
@@ -715,8 +838,22 @@ class CenaCombate extends Phaser.Scene {
     if (this.ui) this.ui.querySelector('[data-relogio]').textContent = '';
     this.mensagem('');
     this.jogadas.push({ a: 'p' });
+    // Modo Grupo (até 4 jogadores): passa o turno em sequência para o próximo aliado; após o último, os monstros agem!
+    if (this.salaId && this.aliados && this.aliados.size > 0) {
+      const ord = this.ordemTurnosParty();
+      const meuId = this.meuIdCombate();
+      const idx = ord.indexOf(meuId);
+      const prox = (idx >= 0 && idx + 1 < ord.length) ? ord[idx + 1] : 'monstros';
+      this.rede?.enviarCombate?.(this.salaId, 'fim_turno', { rodada: this.rodadaParty, proximoId: prox });
+      if (prox !== 'monstros') {
+        this.aguardarTurnoAliado(prox);
+        return;
+      }
+      await this.executarTurnoMonstrosParty();
+      return;
+    }
     try {
-      // Vez do monstro
+      // Vez do monstro (Solo)
       let r = REGRAS.passarTurno(e);
       this.atualizarUi();
       for (const ev of r.eventos) await this.animar(ev);
@@ -924,6 +1061,7 @@ class CenaCombate extends Phaser.Scene {
     }).setOrigin(0.5, 1).setDepth(65000).setResolution(2);
     this.aliados.set(id, { id, nomeTxt: ev.nome || 'Aliado', x: ax, y: ay, sprite, nome, aura });
     this.registrarLog?.('sis', `🤝 ${ev.nome || 'Aliado'} juntou-se à sua arena!`);
+    this.atualizarOrdemTurnosUi();
   }
 
   receberEventoParty(ev) {
@@ -935,12 +1073,32 @@ class CenaCombate extends Phaser.Scene {
         const j = this.estado.atores.jogador;
         this.rede?.enviarCombate?.(this.salaId, 'entrou', { x: j.x, y: j.y, vida: j.vida, vidaMax: j.vidaMax, pedir: false });
       }
+      this.atualizarOrdemTurnosUi();
     } else if (ev.tipo === 'saiu') {
       const al = this.aliados.get(id);
       if (al) {
+        const eraVezDele = this.esperandoAliado && this.turnoAtivoId === id;
         al.sprite?.destroy(); al.nome?.destroy(); al.aura?.destroy();
         this.aliados.delete(id);
         this.registrarLog?.('sis', `🤝 ${al.nomeTxt} saiu da arena.`);
+        this.atualizarOrdemTurnosUi();
+        if (eraVezDele) {
+          if (this.aliados.size === 0) this.comecarTurnoJogador();
+          else this.avancarSequenciaApos(id);
+        }
+      }
+    } else if (ev.tipo === 'fim_turno') {
+      if (this.estado.fim) return;
+      const prox = ev.proximoId;
+      this.registrarLog?.('sis', `⏭ ${ev.nome || 'Aliado'} encerrou o turno.`);
+      if (prox === 'monstros') {
+        this.executarTurnoMonstrosParty();
+      } else if (prox === this.meuIdCombate()) {
+        this.turnoAtivoId = prox;
+        this.comecarTurnoJogador();
+        this.registrarLog?.('sis', '⚔ Sua vez na sequência de turnos!');
+      } else if (prox) {
+        this.aguardarTurnoAliado(prox);
       }
     } else if (ev.tipo === 'acao') {
       if (!this.aliados.has(id)) this.adicionarAliadoArena(ev);
