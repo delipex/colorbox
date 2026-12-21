@@ -808,7 +808,7 @@ class CenaMundo extends Phaser.Scene {
   }
 
   // A luta só começa depois que o servidor sorteia a semente (assim ele consegue refazê-la depois).
-  async iniciarCombate(m) {
+  async iniciarCombate(m, conviteParty = null) {
     if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.iniciandoCombate = true;
     this.alvoCombate = null;
@@ -833,8 +833,9 @@ class CenaMundo extends Phaser.Scene {
       .slice(0, 2);
     const grupo = [m, ...extras];
     const partyTam = this.rede?.partyTamanho ? this.rede.partyTamanho(this.zona) : 1;
+    const salaId = conviteParty?.salaId || (partyTam > 1 ? `cmb_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e5)}` : null);
     this.mostrarAviso((partyTam > 1 ? `🤝 Party (${partyTam}) · ` : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
-    const centro = { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
+    const centro = conviteParty?.centro || { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     let r;
     try {
       r = await SERVIDOR.acao(this, 'iniciarCombate', { monstro: m.indice, monstros: grupo.map((x) => x.indice), centro, zona: this.zona, sementeDungeon: this.sementeDungeon || 0, faixaTier: this.faixaDungeon || 0, partyTam });
@@ -860,7 +861,11 @@ class CenaMundo extends Phaser.Scene {
       this.mostrarAviso((r && r.erro) || 'Não foi possível iniciar o combate.');
       return;
     }
+    if (salaId && !conviteParty) {
+      this.rede?.convidarCombateParty?.({ salaId, zona: this.zona, monstroIdx: m.indice, centro: r.resposta.centro, partyTam });
+    }
     this.emCombate = true;
+    document.getElementById('convite-combate')?.remove();
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
     document.getElementById('modal-prologo')?.remove();
     document.getElementById('ui-combate')?.remove();
@@ -883,6 +888,9 @@ class CenaMundo extends Phaser.Scene {
       tipo: m.tipo,
       tipos: r.resposta.tipos || grupo.map((x) => x.tipo),
       partyTam: r.resposta.partyTam || 1,
+      salaId,
+      rede: this.rede,
+      aliadoInicial: conviteParty || null,
       aoTerminar: (resultado) => this.terminarCombate(grupo, resultado),
     });
   }
@@ -1060,6 +1068,31 @@ class CenaMundo extends Phaser.Scene {
     this.rede.on('entrou', (id, d) => { if (!this.emCombate) this.adicionarOutro(id, d); });
     this.rede.on('saiu', (id) => this.removerOutro(id));
     this.rede.on('passo', (id, x, y, zona) => { if (!this.emCombate && zona === this.zona) this.passoDoOutro(id, x, y); });
+    this.rede.on('combate', (ev) => {
+      if (!ev) return;
+      if (this.emCombate) {
+        this.scene.getScene('combate')?.receberEventoParty?.(ev);
+        return;
+      }
+      if (ev.tipo === 'convite' && !this.iniciandoCombate && ev.zona === this.zona) {
+        const alvoM = (this.monstros || []).find((x) => x.indice === ev.monstroIdx && x.vivo)
+          || (this.monstros || []).find((x) => x.vivo);
+        if (!alvoM) return;
+        document.getElementById('convite-combate')?.remove();
+        const box = document.createElement('div');
+        box.id = 'convite-combate';
+        box.className = 'convite-combate';
+        box.innerHTML = `<div><b>⚔ ${ev.nome} entrou em combate!</b><small>Junte-se na mesma arena com a Party</small></div>
+          <div class="cc-acoes"><button type="button" data-cc-sim>Entrar junto</button><button type="button" data-cc-nao>×</button></div>`;
+        document.body.appendChild(box);
+        const timer = setTimeout(() => box.remove(), 10000);
+        box.querySelector('[data-cc-nao]').onclick = () => { clearTimeout(timer); box.remove(); };
+        box.querySelector('[data-cc-sim]').onclick = () => {
+          clearTimeout(timer); box.remove();
+          this.iniciarCombate(alvoM, ev);
+        };
+      }
+    });
     this.rede.on('chat', (msg) => { HUD.chat(msg); if (msg.id) this.mostrarBalaoFala(msg.id, msg.texto, msg.cor); });
     this.rede.on('online', (lista) => {
       this.game.events.emit('hud:online', lista.length);

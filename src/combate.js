@@ -85,9 +85,17 @@ class CenaCombate extends Phaser.Scene {
       this.runasVis = [];
       this.perigo = null;
       this.espada = null;
+      if (this.salaId) this.rede?.enviarCombate?.(this.salaId, 'saiu', {});
+      for (const al of (this.aliados?.values() || [])) {
+        al.sprite?.destroy(); al.nome?.destroy(); al.aura?.destroy();
+      }
+      this.aliados?.clear();
       const botoes = document.getElementById('botoes');
       if (botoes) botoes.style.visibility = '';
     });
+    this.salaId = this.dados.salaId || null;
+    this.rede = this.dados.rede || null;
+    this.aliados = new Map();
     const j = e.atores.jogador;
     this.sprites = {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
@@ -115,6 +123,11 @@ class CenaCombate extends Phaser.Scene {
     }
     this.virarPara('jogador', this.alvoFoco);
     this.realces = this.add.group();
+    // Se estiver em sala de combate em grupo (Party), anuncia presença e renderiza aliados na mesma arena
+    if (this.salaId) {
+      if (this.dados.aliadoInicial) this.adicionarAliadoArena(this.dados.aliadoInicial);
+      this.rede?.enviarCombate?.(this.salaId, 'entrou', { x: j.x, y: j.y, vida: j.vida, vidaMax: j.vidaMax, pedir: true });
+    }
 
 
     // arrastar move a arena (no celular ela não cabe inteira)
@@ -855,6 +868,14 @@ class CenaCombate extends Phaser.Scene {
       if (!r.erro) this.jogadas.push({ a: 'm', x: c.x, y: c.y });
     }
     if (r.erro) { this.mensagem(r.erro); return; }
+    // Transmite ação para aliados da Party na mesma arena
+    if (this.salaId) {
+      const jA = e.atores.jogador;
+      const habNm = this.habSelecionada ? (REGRAS.HABILIDADES[this.habSelecionada]?.nome || this.habSelecionada) : null;
+      const danoEv = (r.eventos || []).filter((x) => x.tipo === 'dano' && x.alvo !== 'jogador').reduce((s, x) => s + (x.valor || 0), 0);
+      const curaEv = (r.eventos || []).filter((x) => x.tipo === 'cura' && x.alvo === 'jogador').reduce((s, x) => s + (x.valor || 0), 0);
+      this.rede?.enviarCombate?.(this.salaId, 'acao', { x: jA.x, y: jA.y, alvoX: c.x, alvoY: c.y, habNome: habNm, dano: danoEv, cura: curaEv, vida: jA.vida, vidaMax: jA.vidaMax });
+    }
     this.ocupado = true;
     this.limparRealces();
     this.atualizarUi();
@@ -870,6 +891,67 @@ class CenaCombate extends Phaser.Scene {
     this.mostrarRealces();
     this.atualizarUi();
     this.mensagem(e.atores.jogador.energia === 0 ? 'Sem energia. Passe o turno.' : '');
+  }
+
+  // ---------- Aliados da Party na mesma arena (Realtime Broadcast) ----------
+  adicionarAliadoArena(ev) {
+    const id = String(ev.de || '');
+    if (!id || this.aliados.has(id)) return;
+    const j = this.estado.atores.jogador;
+    const offY = this.aliados.size % 2 === 0 ? -1 : 1;
+    const ax = Math.max(0, Math.min(this.estado.tamanho - 1, (typeof ev.x === 'number' ? ev.x : j.x) - (this.aliados.size === 0 ? 0 : 1)));
+    const ay = Math.max(0, Math.min(this.estado.tamanho - 1, (typeof ev.y === 'number' ? ev.y : j.y) + offY));
+    const p = this.tela(ax, ay);
+    const classe = CORES_CLASSE[ev.classe] ? ev.classe : 'lamina';
+    const aura = this.add.ellipse(p.x, p.y + 4, 38, 18, 0x56d896, 0.24)
+      .setStrokeStyle(1.8, 0x8ef2be, 0.9).setDepth(prof(ax, ay) - 0.1);
+    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, ev.cor || 'neutro', 'E', ev.aparencia || null).setDepth(prof(ax, ay) + 0.45);
+    const nome = this.add.text(p.x, p.y - 88, `🤝 ${ev.nome || 'Aliado'} · Nv ${ev.nivel || 1}`, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9ef5c8', stroke: '#111114', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(65000).setResolution(2);
+    this.aliados.set(id, { id, nomeTxt: ev.nome || 'Aliado', x: ax, y: ay, sprite, nome, aura });
+    this.registrarLog?.('sis', `🤝 ${ev.nome || 'Aliado'} juntou-se à sua arena!`);
+  }
+
+  receberEventoParty(ev) {
+    if (!this.sys || !this.sys.isActive() || !this.salaId || ev.salaId !== this.salaId) return;
+    const id = String(ev.de || '');
+    if (ev.tipo === 'entrou') {
+      this.adicionarAliadoArena(ev);
+      if (ev.pedir) {
+        const j = this.estado.atores.jogador;
+        this.rede?.enviarCombate?.(this.salaId, 'entrou', { x: j.x, y: j.y, vida: j.vida, vidaMax: j.vidaMax, pedir: false });
+      }
+    } else if (ev.tipo === 'saiu') {
+      const al = this.aliados.get(id);
+      if (al) {
+        al.sprite?.destroy(); al.nome?.destroy(); al.aura?.destroy();
+        this.aliados.delete(id);
+        this.registrarLog?.('sis', `🤝 ${al.nomeTxt} saiu da arena.`);
+      }
+    } else if (ev.tipo === 'acao') {
+      if (!this.aliados.has(id)) this.adicionarAliadoArena(ev);
+      const al = this.aliados.get(id);
+      if (!al || !al.sprite || !al.sprite.scene) return;
+      if (typeof ev.x === 'number' && typeof ev.y === 'number' && (ev.x !== al.x || ev.y !== al.y)) {
+        al.x = ev.x; al.y = ev.y;
+        const p = this.tela(ev.x, ev.y);
+        al.sprite.setDepth(prof(ev.x, ev.y) + 0.45);
+        this.tweens.add({ targets: al.sprite, x: p.x, y: p.y + 6, duration: 180 });
+        this.tweens.add({ targets: al.nome, x: p.x, y: p.y - 88, duration: 180 });
+        if (al.aura) this.tweens.add({ targets: al.aura, x: p.x, y: p.y + 4, duration: 180 });
+      }
+      if (typeof ev.vida === 'number' && typeof ev.vidaMax === 'number') {
+        al.nome.setText(`🤝 ${al.nomeTxt} · ${ev.vida}/${ev.vidaMax}`);
+      }
+      if (ev.habNome) {
+        const pt = (typeof ev.alvoX === 'number' && typeof ev.alvoY === 'number') ? this.tela(ev.alvoX, ev.alvoY) : { x: al.sprite.x + 30, y: al.sprite.y - 20 };
+        const bola = this.add.circle(al.sprite.x, al.sprite.y - 24, 5, 0x7ef2b8, 0.95).setStrokeStyle(1.5, 0xffffff).setDepth(64000);
+        this.tweens.add({ targets: bola, x: pt.x, y: pt.y - 18, duration: 220, onComplete: () => bola.destroy() });
+        const det = ev.dano > 0 ? ` (-${ev.dano})` : ev.cura > 0 ? ` (+${ev.cura} HP)` : '';
+        this.registrarLog?.('sis', `🤝 ${al.nomeTxt} usou ${ev.habNome}${det}.`);
+      }
+    }
   }
 
   // ---------- Animações ----------

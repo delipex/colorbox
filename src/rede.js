@@ -4,7 +4,7 @@
 function criarRede(sb, userId, personagem) {
   const ZONA_PADRAO = typeof ZONA_INICIAL !== 'undefined' ? ZONA_INICIAL : 'clareira';
   const jogadores = new Map(); // id → { nome, classe, x, y, zona, nivel, cor, aparencia, vistoEm }
-  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null, dupla: null };
+  const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null, dupla: null, combate: null };
   let meusDados = { nome: personagem.nome, classe: personagem.classe, nivel: personagem.nivel || 1, x: personagem.x ?? 42, y: personagem.y ?? 42, zona: personagem.zona || ZONA_PADRAO, aparencia: (typeof VISUAL !== 'undefined' && VISUAL.aparenciaDe(personagem)) || personagem.aparencia || null,
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
@@ -127,6 +127,12 @@ function criarRede(sb, userId, personagem) {
       ouvintes.atualizou?.(payload.id, novo);
       emitirOnline();
     }
+  });
+
+  canal.on('broadcast', { event: 'combate' }, ({ payload }) => {
+    if (!payload || String(payload.de) === meuId) return;
+    if (payload.para && String(payload.para) !== meuId) return;
+    ouvintes.combate?.(payload);
   });
 
   const assinarCanal = async () => {
@@ -341,8 +347,34 @@ function criarRede(sb, userId, personagem) {
     enviarDuplaDungeon(zona, sementeDungeon, faixaTier = 0) {
       if (!party.size) return;
       for (const id of party.keys()) {
-        canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'dungeon', de: userId, para: id, nome: meusDados.nome, zona, sementeDungeon, faixaTier } });
+        canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'dungeon', de: meuId, para: id, nome: meusDados.nome, zona, sementeDungeon, faixaTier } });
       }
+    },
+    convidarCombateParty(dados) {
+      if (!party.size) return;
+      for (const id of party.keys()) {
+        canal.send({
+          type: 'broadcast', event: 'combate',
+          payload: {
+            tipo: 'convite', de: meuId, para: id,
+            nome: meusDados.nome, classe: meusDados.classe, nivel: meusDados.nivel,
+            cor: meusDados.cor || 'neutro', aparencia: meusDados.aparencia || null,
+            ...dados,
+          },
+        });
+      }
+    },
+    enviarCombate(salaId, tipo, dados = {}) {
+      if (!salaId) return;
+      canal.send({
+        type: 'broadcast', event: 'combate',
+        payload: {
+          salaId, tipo, de: meuId,
+          nome: meusDados.nome, classe: meusDados.classe, nivel: meusDados.nivel,
+          cor: meusDados.cor || 'neutro', aparencia: meusDados.aparencia || null,
+          ...dados,
+        },
+      });
     },
     anunciarAgora() {
       gravarPresencaBanco();
