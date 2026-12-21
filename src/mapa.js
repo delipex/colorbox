@@ -116,9 +116,9 @@ const ZONAS = {
     monstros: { semente: 7373, qtd: 42, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }], entrada: { x: 64, y: 64, para: 'abismo_vesp' } },
-  // terras altas de alto nível (Nv 28–39): planalto prismático ao norte de Solária
-  serra_prisma: { nome: 'Serra do Prisma', faixa: [28, 39], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
-    monstros: { semente: 8822, qtd: 46, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
+  // terras altas de alto nível (Nv 30–40): planalto prismático ao norte de Solária
+  serra_prisma: { nome: 'Serra do Prisma', faixa: [30, 40], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
+    monstros: { semente: 8822, qtd: 54, longe: 9, tipos: (d, r) => d > 27 && r < 0.38 ? 'cacador_cinzento' : d > 20 && r < 0.55 ? 'quimera_cores' : r < 0.54 ? 'tita_cristal' : 'gargula_prisma' },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'sul', para: 'solaria' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
@@ -500,10 +500,11 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const fx = FAIXAS_DUNGEON[Number(faixaTier) || 0] || null;
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
+      const qtdSala = fx && fx.id >= 4 ? 5 : 4;
       const listaSala = fx
-        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length]]
+        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length], ...(fx.id >= 4 ? [fx.monstros[3 % fx.monstros.length]] : [])]
           : i === 5 ? []
-            : Array.from({ length: 4 }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
+            : Array.from({ length: qtdSala }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
         : (porSala[i] || []);
       for (const tipo of listaSala) {
         for (let t = 0; t < 250; t++) {

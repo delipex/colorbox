@@ -121,9 +121,9 @@ const ZONAS = {
     monstros: { semente: 7373, qtd: 42, longe: 15, tipos: (d, r) => r < 0.35 ? 'cogumelo_esporo' : r < 0.68 ? 'sombra' : 'aranha' },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }], entrada: { x: 64, y: 64, para: 'abismo_vesp' } },
-  // terras altas de alto nível (Nv 28–39): planalto prismático ao norte de Solária
-  serra_prisma: { nome: 'Serra do Prisma', faixa: [28, 39], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
-    monstros: { semente: 8822, qtd: 46, longe: 9, tipos: (d, r) => d > 29 && r < 0.35 ? 'cacador_cinzento' : d > 22 && r < 0.5 ? 'quimera_cores' : r < 0.52 ? 'tita_cristal' : 'gargula_prisma' },
+  // terras altas de alto nível (Nv 30–40): planalto prismático ao norte de Solária
+  serra_prisma: { nome: 'Serra do Prisma', faixa: [30, 40], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
+    monstros: { semente: 8822, qtd: 54, longe: 9, tipos: (d, r) => d > 27 && r < 0.38 ? 'cacador_cinzento' : d > 20 && r < 0.55 ? 'quimera_cores' : r < 0.54 ? 'tita_cristal' : 'gargula_prisma' },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'sul', para: 'solaria' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
@@ -505,10 +505,11 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const fx = FAIXAS_DUNGEON[Number(faixaTier) || 0] || null;
     const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
     salas.forEach((s, i) => {
+      const qtdSala = fx && fx.id >= 4 ? 5 : 4;
       const listaSala = fx
-        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length]]
+        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length], ...(fx.id >= 4 ? [fx.monstros[3 % fx.monstros.length]] : [])]
           : i === 5 ? []
-            : Array.from({ length: 4 }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
+            : Array.from({ length: qtdSala }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
         : (porSala[i] || []);
       for (const tipo of listaSala) {
         for (let t = 0; t < 250; t++) {
@@ -632,7 +633,7 @@ const REGRAS = (() => {
     investida:   { nome: 'Investida',       custo: 3, alvo: 'inimigo', alcance: [2, 4], linha: true, dano: [8, 11], avancar: true, desc: 'Corre em linha reta até o alvo e bate (3 EN).' },
     // Lâmina
     corte:       { nome: 'Corte',           custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], desc: 'Golpe forte ao lado. Pelas costas do inimigo ganha +18% dano e +15% crítico!' },
-    avanco:      { nome: 'Avanço',          custo: 2, alvo: 'casa', alcance: [2, 4], linha: true, desc: 'Salta 2 a 4 casas em linha reta (ótimo para cair nas costas do inimigo).' },
+    avanco:      { nome: 'Avanço',          custo: 2, alvo: 'inimigo', alcance: [1, 4], teleAdj: 'costas', dano: [5, 8], desc: 'Teleporta para as costas do inimigo (alc 1–4), causando 5–8 de dano com Flanco (+18% dano, +15% crit) e deixando você atrás dele!' },
     redemoinho:  { nome: 'Redemoinho',      custo: 4, alvo: 'area', dano: [9, 13], desc: 'AoE: acerta todos ao redor (4 EN).' },
     sangrar:     { nome: 'Sangrar',         custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [5, 7], sangramento: { dano: 5, turnos: 2 }, desc: 'Ferida que causa 5 de dano por 2 turnos.' },
     // Atirador
@@ -767,7 +768,7 @@ const REGRAS = (() => {
     lamina: {
       rubro: [
         { nome: 'Corte faminto', rouboPct: 0.25, desc: '10 a 14 de dano e rouba 25% como vida.' },
-        { nome: 'Salto da presa', proximoBonus: 0.3, desc: 'Salta 2 ou 3 casas. O próximo golpe causa +30%.' },
+        { nome: 'Salto da presa', proximoBonus: 0.3, desc: 'Teleporta para as costas do inimigo (5–8 de dano com Flanco). O próximo golpe causa +30%.' },
         { nome: 'Redemoinho rubro', dano: [8, 12], sangramento: { dano: 3, turnos: 2 }, desc: '8 a 12 de dano em todos ao redor e faz sangrar (3 por turno, 2 turnos).' },
         { nome: 'Hemorragia', sangramento: { dano: 5, turnos: 2, acumula: 3 }, desc: '5 a 7 de dano. O sangramento acumula até 3 vezes (5 por turno cada).' },
         { nome: 'Banquete', custo: 5, alvo: 'inimigo', alcance: [1, 1], dano: [4, 6], banquete: true, desc: '4 a 6 de dano e consome o sangramento do alvo: o que faltava sai de uma vez, +50%, e você cura metade.' },
@@ -781,7 +782,7 @@ const REGRAS = (() => {
       ],
       aureo: [
         { nome: 'Corte justo', bonusMarcado: 1.25, desc: '10 a 14 de dano, +25% no marcado.' },
-        { nome: 'Passo da lei', escudoSi: 6, desc: 'Salta 2 ou 3 casas e ganha 6 de escudo.' },
+        { nome: 'Passo da lei', escudoSi: 6, desc: 'Teleporta para as costas do inimigo (5–8 de dano com Flanco) e ganha 6 de escudo.' },
         { nome: 'Círculo do juízo', dano: [8, 12], curaPorAlvo: 4, desc: '8 a 12 de dano em todos ao redor e cura 4 para cada inimigo atingido.' },
         { nome: 'Ferida marcada', marcar: true, desc: '5 a 7 de dano, ferida de 5 por turno por 2 turnos e marca o alvo.' },
         { nome: 'Cumprir a sentença', custo: 5, alvo: 'inimigo', alcance: [1, 1], dano: [12, 16], executar: 0.25, desc: '12 a 16 de dano. Se o alvo estiver abaixo de 25% de vida, cai na hora.' },
@@ -795,14 +796,14 @@ const REGRAS = (() => {
       ],
       anil: [
         { nome: 'Corte da maré', empurrar: 1, seguir: true, desc: '10 a 14 de dano, empurra 1 e você avança junto.' },
-        { nome: 'Deslizar no gelo', alcance: [2, 4], geloPartida: 2, desc: 'Salta 2 a 4 casas e congela a casa de partida (quem começar o turno nela perde 2 de energia).' },
+        { nome: 'Deslizar no gelo', alcance: [1, 4], geloPartida: 2, desc: 'Teleporta para as costas do inimigo (5–8 de dano) e congela a casa de partida (-2 EN).' },
         { nome: 'Redemoinho de espuma', dano: [8, 12], empurrar: 1, desc: '8 a 12 de dano em todos ao redor e empurra todos 1 casa.' },
         { nome: 'Corte gelado', sangramento: null, lentidao: 3, desc: '5 a 7 de dano e o alvo perde 3 de energia no próximo turno.' },
         { nome: 'Arpão de gelo', custo: 4, alvo: 'inimigo', alcance: [2, 4], linha: true, dano: [8, 11], puxar: 10, congelar: true, recarga: 3, desc: '8 a 11 de dano, puxa o alvo até você e ele perde o próximo turno. Recarga de 3 turnos.' },
       ],
       violeta: [
         { nome: 'Corte das sombras', critSeTeleportou: true, desc: '10 a 14 de dano. Crítico garantido se você se teleportou neste turno.' },
-        { nome: 'Passo sombrio', alcance: [2, 4], linha: false, teleporte: true, desc: 'Teleporta 2 a 4 casas, atravessando obstáculos.' },
+        { nome: 'Passo sombrio', alvo: 'casa', alcance: [2, 4], linha: false, teleAdj: null, dano: null, teleporte: true, desc: 'Teleporta 2 a 4 casas livres, atravessando obstáculos.' },
         { nome: 'Dança das sombras', dano: [8, 12], invisivel: true, desc: '8 a 12 de dano ao redor. Até o seu próximo turno, ataques à distância não te acham.' },
         { nome: 'Maldição da ferida', sangramento: { dano: 5, turnos: 3 }, desc: '5 a 7 de dano e uma ferida que não fecha: 5 por turno por 3 turnos.' },
         { nome: 'Assassinato', custo: 5, alvo: 'inimigo', alcance: [1, 3], teleAdj: 'costas', dano: [14, 18], critico: true, recarga: 3, desc: 'Teleporta para as costas do alvo: 14 a 18 de dano com crítico garantido. Recarga de 3 turnos.' },
@@ -1050,26 +1051,26 @@ const REGRAS = (() => {
   // res: negativo = fraqueza (+dano recebido), positivo = resistência (-dano recebido)
   const MONSTROS = {
     // Mundo cinza (Nv 1–14)
-    desbotado:      { nome: 'Desbotado',          nivel: 1,  vida: 45,   energia: 8,  xp: 22,  ia: 'corpo',
+    desbotado:      { nome: 'Desbotado',          nivel: 1,  vida: 42,   energia: 8,  xp: 26,  ia: 'corpo',
                       res: { aureo: -0.25, violeta: 0.15 },
-                      ataque: { nome: 'Mordida', custo: 3, alcance: [1, 1], dano: [7, 11] } },
-    corvo_cinza:    { nome: 'Corvo das Cinzas',   nivel: 2,  vida: 46,   energia: 9,  xp: 30,  ia: 'distancia',
+                      ataque: { nome: 'Mordida', custo: 3, alcance: [1, 1], dano: [6, 10] } },
+    corvo_cinza:    { nome: 'Corvo das Cinzas',   nivel: 2,  vida: 44,   energia: 9,  xp: 36,  ia: 'distancia',
                       res: { rubro: -0.30, anil: 0.20 },
                       ataque: { nome: 'Rasante', custo: 3, alcance: [1, 3], visao: true, dano: [6, 9] },
                       especial: { nome: 'Grito cinzento', custo: 4, alcance: [1, 4], visao: true, dano: [5, 8], lentidao: 2, recarga: 3 } },
-    borrao:         { nome: 'Borrão',             nivel: 3,  vida: 62,   energia: 8,  xp: 40,  ia: 'distancia',
+    borrao:         { nome: 'Borrão',             nivel: 3,  vida: 58,   energia: 8,  xp: 48,  ia: 'distancia',
                       res: { aureo: -0.30, violeta: 0.25 },
-                      ataque: { nome: 'Cuspe cinza', custo: 4, alcance: [2, 4], visao: true, dano: [9, 12] },
+                      ataque: { nome: 'Cuspe cinza', custo: 4, alcance: [2, 4], visao: true, dano: [8, 11] },
                       especial: { nome: 'Mancha pegajosa', custo: 4, alcance: [1, 4], visao: true, dano: [6, 9], lentidao: 2, recarga: 3 } },
-    lobo_desbotado: { nome: 'Lobo Desbotado',     nivel: 4,  vida: 80,   energia: 9,  xp: 56,  ia: 'corpo',
+    lobo_desbotado: { nome: 'Lobo Desbotado',     nivel: 4,  vida: 74,   energia: 9,  xp: 66,  ia: 'corpo',
                       res: { rubro: -0.30, violeta: 0.20 },
-                      ataque: { nome: 'Presas cinzas', custo: 3, alcance: [1, 1], dano: [9, 13] },
-                      especial: { nome: 'Mordida dilacerante', custo: 4, alcance: [1, 1], dano: [8, 12], sangramento: { dano: 4, turnos: 2 }, recarga: 3 } },
-    grande:         { nome: 'Desbotado Grande',   nivel: 5,  vida: 105,  energia: 8,  xp: 78,  ia: 'corpo',
+                      ataque: { nome: 'Presas cinzas', custo: 3, alcance: [1, 1], dano: [8, 12] },
+                      especial: { nome: 'Mordida dilacerante', custo: 4, alcance: [1, 1], dano: [8, 11], sangramento: { dano: 4, turnos: 2 }, recarga: 3 } },
+    grande:         { nome: 'Desbotado Grande',   nivel: 5,  vida: 98,   energia: 8,  xp: 92,  ia: 'corpo',
                       res: { anil: -0.25, aureo: -0.20, rubro: 0.20 },
-                      ataque: { nome: 'Esmagar', custo: 3, alcance: [1, 1], dano: [10, 15] },
-                      especial: { nome: 'Impacto brutal', custo: 4, alcance: [1, 1], dano: [12, 17], empurrar: 2, recarga: 3 } },
-    espectro_tinta: { nome: 'Espectro de Tinta',  nivel: 6,  vida: 112,  energia: 8,  xp: 100, ia: 'distancia',
+                      ataque: { nome: 'Esmagar', custo: 3, alcance: [1, 1], dano: [9, 14] },
+                      especial: { nome: 'Impacto brutal', custo: 4, alcance: [1, 1], dano: [11, 15], empurrar: 2, recarga: 3 } },
+    espectro_tinta: { nome: 'Espectro de Tinta',  nivel: 6,  vida: 108,  energia: 8,  xp: 118, ia: 'distancia',
                       res: { aureo: -0.35, violeta: 0.30 },
                       ataque: { nome: 'Lança de tinta', custo: 4, alcance: [2, 4], visao: true, dano: [11, 15] },
                       especial: { nome: 'Dreno sombrio', custo: 4, alcance: [1, 4], visao: true, dano: [9, 13], curaPct: 0.4, lentidao: 2, recarga: 3 } },
@@ -1165,31 +1166,31 @@ const REGRAS = (() => {
                       res: { aureo: -0.45, violeta: 0.45, anil: 0.20 },
                       ataque: { nome: 'Foice sombria', custo: 3, alcance: [1, 3], visao: false, dano: [27, 36] },
                       especial: { nome: 'Eclipse Venenoso', custo: 4, alcance: [1, 5], visao: false, dano: [28, 38], corrosao: 2, veneno: 3, escudoSi: 55, recarga: 2 } },
-    // Serra do Prisma & Coração do Cinzento (Endgame Nv 30–50)
-    gargula_prisma: { nome: 'Gárgula Prismática', nivel: 30, vida: 540,  energia: 10, xp: 820, ia: 'distancia',
+    // Serra do Prisma & Coração do Cinzento (Endgame Nv 30–50 — desafio reforçado para solo forte ou Party até 4!)
+    gargula_prisma: { nome: 'Gárgula Prismática', nivel: 31, vida: 700,  energia: 10, xp: 1080, ia: 'distancia',
                       res: { rubro: -0.35, violeta: -0.20, anil: 0.30, aureo: 0.25 },
-                      ataque: { nome: 'Estilhaço prismático', custo: 3, alcance: [2, 5], visao: true, dano: [26, 35] },
-                      especial: { nome: 'Vendaval de cristal', custo: 4, alcance: [1, 4], visao: true, dano: [26, 36], empurrar: 2, lentidao: 2, recarga: 3 } },
-    tita_cristal:   { nome: 'Titã de Cristal',    nivel: 34, vida: 760,  energia: 9,  xp: 1120, ia: 'corpo',
+                      ataque: { nome: 'Estilhaço prismático', custo: 3, alcance: [2, 5], visao: true, dano: [31, 42] },
+                      especial: { nome: 'Vendaval de cristal', custo: 4, alcance: [1, 4], visao: true, dano: [32, 44], empurrar: 2, lentidao: 2, recarga: 3 } },
+    tita_cristal:   { nome: 'Titã de Cristal',    nivel: 35, vida: 1020, energia: 10, xp: 1480, ia: 'corpo',
                       res: { anil: -0.35, violeta: -0.30, rubro: 0.35, aureo: 0.30 },
-                      ataque: { nome: 'Colapso cristalino', custo: 3, alcance: [1, 2], dano: [30, 40] },
-                      especial: { nome: 'Armadura de prismas', custo: 4, alcance: [1, 2], dano: [28, 38], escudoSi: 70, reflexo: 0.35, recarga: 3 } },
-    quimera_cores:  { nome: 'Quimera das Cores',  nivel: 37, vida: 820,  energia: 10, xp: 1380, ia: 'tatico',
+                      ataque: { nome: 'Colapso cristalino', custo: 3, alcance: [1, 2], dano: [36, 48] },
+                      especial: { nome: 'Armadura de prismas', custo: 4, alcance: [1, 2], dano: [34, 46], escudoSi: 95, reflexo: 0.35, recarga: 3 } },
+    quimera_cores:  { nome: 'Quimera das Cores',  nivel: 38, vida: 1120, energia: 11, xp: 1850, ia: 'tatico',
                       res: { aureo: -0.35, anil: -0.25, rubro: 0.30, violeta: 0.30 },
-                      ataque: { nome: 'Presas cromáticas', custo: 3, alcance: [1, 2], dano: [33, 44] },
-                      especial: { nome: 'Sopro das Quatro Cores', custo: 4, alcance: [1, 4], visao: true, dano: [32, 43], chamasAlvo: { turnos: 2, raio: 1 }, lentidao: 2, brasas: 2, recarga: 2 } },
-    cacador_cinzento:{ nome: 'Caçador do Cinzento', nivel: 39, vida: 860, energia: 11, xp: 1580, ia: 'corpo',
+                      ataque: { nome: 'Presas cromáticas', custo: 3, alcance: [1, 2], dano: [40, 53] },
+                      especial: { nome: 'Sopro das Quatro Cores', custo: 4, alcance: [1, 4], visao: true, dano: [38, 52], chamasAlvo: { turnos: 2, raio: 1 }, lentidao: 2, brasas: 2, recarga: 2 } },
+    cacador_cinzento:{ nome: 'Caçador do Cinzento', nivel: 40, vida: 1180, energia: 11, xp: 2150, ia: 'corpo',
                       res: { aureo: -0.40, rubro: -0.25, violeta: 0.35, anil: 0.20 },
-                      ataque: { nome: 'Garras da fenda', custo: 3, alcance: [1, 1], dano: [35, 46] },
-                      especial: { nome: 'Gancho devorador', custo: 4, alcance: [2, 5], visao: true, dano: [32, 42], puxar: 3, sangramento: { dano: 12, turnos: 2 }, recarga: 2 } },
-    inquisidor_cinza:{ nome: 'Inquisidor sem Cor', nivel: 45, vida: 1450, energia: 11, xp: 3400, minichefe: true, ia: 'tatico', furia: 0.25,
+                      ataque: { nome: 'Garras da fenda', custo: 3, alcance: [1, 1], dano: [42, 56] },
+                      especial: { nome: 'Gancho devorador', custo: 4, alcance: [2, 5], visao: true, dano: [38, 50], puxar: 3, sangramento: { dano: 15, turnos: 2 }, recarga: 2 } },
+    inquisidor_cinza:{ nome: 'Inquisidor sem Cor', nivel: 45, vida: 1950, energia: 12, xp: 4500, minichefe: true, ia: 'tatico', furia: 0.25,
                       res: { aureo: -0.40, anil: -0.25, violeta: 0.35, rubro: 0.25 },
-                      ataque: { nome: 'Lâmina da anulação', custo: 3, alcance: [1, 2], dano: [40, 52] },
-                      especial: { nome: 'Sentença do Cinza', custo: 4, alcance: [1, 4], visao: false, dano: [42, 56], ignoraEscudo: true, escudoSi: 90, lentidao: 3, recarga: 2 } },
-    cinzento_devorador:{ nome: 'O Cinzento Devorador', nivel: 50, vida: 2350, energia: 12, xp: 6800, chefe: true, ia: 'tatico', furia: 0.3,
+                      ataque: { nome: 'Lâmina da anulação', custo: 3, alcance: [1, 2], dano: [48, 63] },
+                      especial: { nome: 'Sentença do Cinza', custo: 4, alcance: [1, 4], visao: false, dano: [50, 68], ignoraEscudo: true, escudoSi: 120, lentidao: 3, recarga: 2 } },
+    cinzento_devorador:{ nome: 'O Cinzento Devorador', nivel: 50, vida: 3200, energia: 12, xp: 8800, chefe: true, ia: 'tatico', furia: 0.3,
                       res: { aureo: -0.35, rubro: -0.25, anil: -0.25, violeta: 0.35 },
-                      ataque: { nome: 'Garra do Vazio', custo: 3, alcance: [1, 3], visao: false, dano: [46, 62] },
-                      especial: { nome: 'Devorar as Cores', custo: 4, alcance: [1, 5], visao: false, dano: [48, 64], curaPct: 0.35, corrosao: 2, lentidao: 2, escudoSi: 110, chamasAlvo: { turnos: 2, raio: 1 }, recarga: 2 } },
+                      ataque: { nome: 'Garra do Vazio', custo: 3, alcance: [1, 3], visao: false, dano: [55, 74] },
+                      especial: { nome: 'Devorar as Cores', custo: 4, alcance: [1, 5], visao: false, dano: [58, 78], curaPct: 0.35, corrosao: 2, lentidao: 2, escudoSi: 150, chamasAlvo: { turnos: 2, raio: 1 }, recarga: 2 } },
   };
 
   // ---------- Progressão ----------
@@ -1561,20 +1562,20 @@ const REGRAS = (() => {
     botas_zenite:    { nome: 'Botas do Vento Solar',   slot: 'botas',      tipoEquip: 'couro',       raridade: 'raro',     nivelReq: 19, oficina: 'alfaiate',  base: 'ambar',    visual: { id: 'botasCouro', cor: 'aureo' }, atributos: { vida: [22, 32], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
     aljava_zenite:   { nome: 'Aljava do Zênite',       slot: 'secundaria', tipoEquip: 'aljava',      raridade: 'epico',    nivelReq: 19, oficina: 'alfaiate',  base: 'ambar',    visual: { id: 'aljava', cor: 'aureo' }, atributos: { dano: [0.09, 0.14], critico: [0.05, 0.08], energia: [1, 1] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
     orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', tipoEquip: 'orbe',        raridade: 'epico',    nivelReq: 22, oficina: 'escultor',  base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde (Nv 22+)' },
-    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'mantoMago', cor: 'violeta' }, atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
-    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'botasTecido', cor: 'violeta' }, atributos: { vida: [28, 40], matiz: [4, 7], energia: [1, 1] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
-    botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      tipoEquip: 'pesada',      raridade: 'epico',    nivelReq: 30, oficina: 'armoreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'anil' }, atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã (Nv 30+)' },
-    armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   tipoEquip: 'pesada',      raridade: 'lendario', nivelReq: 34, oficina: 'armoreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'aureo' }, atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
-    gibao_prisma:    { nome: 'Gibão do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'gibao', cor: 'aureo' }, atributos: { vida: [52, 68], dano: [0.12, 0.16], critico: [0.06, 0.09] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
-    manto_prisma:    { nome: 'Manto do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'mantoMago', cor: 'aureo' }, atributos: { vida: [48, 64], dano: [0.12, 0.16], matiz: [7, 10] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
-    anel_prisma:     { nome: 'Anel do Prisma Partido', slot: 'anel',       tipoEquip: 'livre',       raridade: 'lendario', nivelReq: 37, oficina: 'joalheiro', base: 'cristal',  cor: 'aureo',   atributos: { dano: [0.10, 0.14], critico: [0.06, 0.09], energia: [1, 1] }, origem: 'Serra do Prisma · Quimera/Caçador (Nv 37+)' },
-    elmo_inquisidor: { nome: 'Coroa do Inquisidor',    slot: 'elmo',       tipoEquip: 'tecido',      raridade: 'lendario', nivelReq: 39, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'coroaAlada', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.06, 0.09] }, origem: 'Coração do Cinzento · Caçador/Inquisidor (Nv 39+)' },
-    capuz_inquisidor:{ nome: 'Capuz do Inquisidor',    slot: 'elmo',       tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 39, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'capuz', cor: 'rubro' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.07, 0.10] }, origem: 'Coração do Cinzento · Caçador/Inquisidor (Nv 39+)' },
-    reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'mitico',   nivelReq: 48, oficina: 'joalheiro', base: 'cristal',  cor: 'violeta', atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
-    cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       tipoEquip: 'arma_pesada', raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'montante', cor: 'aureo' }, atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
-    adagas_prisma:   { nome: 'Adagas do Prisma Eterno',slot: 'arma',       tipoEquip: 'adagas',      raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'adagas', cor: 'violeta' }, atributos: { dano: [0.26, 0.34], critico: [0.09, 0.12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
-    arco_prisma:     { nome: 'Arco do Prisma Eterno',  slot: 'arma',       tipoEquip: 'arco',        raridade: 'mitico',   nivelReq: 48, oficina: 'escultor',  base: 'cristal',  visual: { id: 'arco', cor: 'aureo' }, atributos: { dano: [0.27, 0.35], critico: [0.08, 0.11], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
-    cajado_prisma:   { nome: 'Cajado do Prisma Eterno',slot: 'arma',       tipoEquip: 'cajado',      raridade: 'mitico',   nivelReq: 48, oficina: 'escultor',  base: 'cristal',  visual: { id: 'cajado', cor: 'anil' }, atributos: { dano: [0.26, 0.34], matiz: [8, 12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'mantoArcano', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
+    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'botasTecido', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [28, 40], matiz: [4, 7], energia: [1, 1] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
+    botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      tipoEquip: 'pesada',      raridade: 'epico',    nivelReq: 30, oficina: 'armoreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'epico' }, atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã (Nv 30+)' },
+    armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   tipoEquip: 'pesada',      raridade: 'lendario', nivelReq: 34, oficina: 'armoreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'lendario' }, atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
+    gibao_prisma:    { nome: 'Gibão do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'gibaoEpico', cor: 'lendario' }, atributos: { vida: [52, 68], dano: [0.12, 0.16], critico: [0.06, 0.09] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
+    manto_prisma:    { nome: 'Manto do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'mantoArcano', cor: 'lendario' }, atributos: { vida: [48, 64], dano: [0.12, 0.16], matiz: [7, 10] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
+    anel_prisma:     { nome: 'Anel do Prisma Partido', slot: 'anel',       tipoEquip: 'livre',       raridade: 'lendario', nivelReq: 37, oficina: 'joalheiro', base: 'cristal',  cor: 'lendario', atributos: { dano: [0.10, 0.14], critico: [0.06, 0.09], energia: [1, 1] }, origem: 'Serra do Prisma · Quimera/Caçador (Nv 37+)' },
+    elmo_inquisidor: { nome: 'Coroa do Inquisidor',    slot: 'elmo',       tipoEquip: 'tecido',      raridade: 'lendario', nivelReq: 39, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'coroaAlada', cor: 'lendario' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.06, 0.09] }, origem: 'Coração do Cinzento · Caçador/Inquisidor (Nv 39+)' },
+    capuz_inquisidor:{ nome: 'Capuz do Inquisidor',    slot: 'elmo',       tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 39, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'capuzInquisidor', cor: 'lendario' }, atributos: { vida: [44, 58], dano: [0.09, 0.13], critico: [0.07, 0.10] }, origem: 'Coração do Cinzento · Caçador/Inquisidor (Nv 39+)' },
+    reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'mitico',   nivelReq: 48, oficina: 'joalheiro', base: 'cristal',  cor: 'mitico',   atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       tipoEquip: 'arma_pesada', raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'montante', cor: 'mitico' }, atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    adagas_prisma:   { nome: 'Adagas do Prisma Eterno',slot: 'arma',       tipoEquip: 'adagas',      raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'adagasPrismas', cor: 'mitico' }, atributos: { dano: [0.26, 0.34], critico: [0.09, 0.12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    arco_prisma:     { nome: 'Arco do Prisma Eterno',  slot: 'arma',       tipoEquip: 'arco',        raridade: 'mitico',   nivelReq: 48, oficina: 'escultor',  base: 'cristal',  visual: { id: 'arcoZenite', cor: 'mitico' }, atributos: { dano: [0.27, 0.35], critico: [0.08, 0.11], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    cajado_prisma:   { nome: 'Cajado do Prisma Eterno',slot: 'arma',       tipoEquip: 'cajado',      raridade: 'mitico',   nivelReq: 48, oficina: 'escultor',  base: 'cristal',  visual: { id: 'cajadoPrisma', cor: 'mitico' }, atributos: { dano: [0.26, 0.34], matiz: [8, 12], energia: [1, 1] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
   };
   const RELIQUIA_CLASSE = {
     arma_prisma:     { guardiao: 'cetro_prisma', lamina: 'adagas_prisma', atirador: 'arco_prisma', tecelao: 'cajado_prisma' },
@@ -1665,18 +1666,30 @@ const REGRAS = (() => {
     const tipoE = tipoEquipDe(baseRec);
     const poolNomes = (NOMES_DROP_SLOT[baseRec.slot] && (NOMES_DROP_SLOT[baseRec.slot][tipoE] || NOMES_DROP_SLOT[baseRec.slot].livre)) || ['Relíquia'];
     const nomeBaseDrop = poolNomes[Math.floor(rnd() * poolNomes.length)];
+    // Conjunto de Cor baseado na cor do monstro! Monstros multicores/sem cor sorteiam qualquer uma das 4 cores.
+    const MAPA_COR_CONJ = { rubro: 'brasa', aureo: 'solaria', anil: 'mare', violeta: 'sombra' };
+    const corMon = (mon.cor && MAPA_COR_CONJ[mon.cor]) ? mon.cor : MATIZES[Math.floor(rnd() * MATIZES.length)];
+    const conjCor = MAPA_COR_CONJ[corMon] || 'brasa';
+    const sufCor = { rubro: 'de Brasaforte', aureo: 'de Solária', anil: 'da Maré', violeta: 'de Vespéria' }[corMon] || '';
+    const VIS_ALTO_TIPO = {
+      adagas: 'adagasPrismas', arco: 'arcoZenite', cajado: 'cajadoPrisma',
+      couro: baseRec.slot === 'elmo' ? 'capuzInquisidor' : baseRec.slot === 'armadura' ? 'gibaoEpico' : null,
+      tecido: baseRec.slot === 'armadura' ? 'mantoArcano' : baseRec.slot === 'elmo' ? 'coroaAlada' : null,
+      pesada: baseRec.slot === 'armadura' ? 'placasEpicas' : baseRec.slot === 'elmo' ? 'elmoChifres' : null,
+    };
+    const visIdDrop = ((raridade === 'raro' || raridade === 'epico') && VIS_ALTO_TIPO[tipoE]) || (baseRec.visual && baseRec.visual.id) || null;
     const seqUnico = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
     const item = {
       id: 'drp_' + Date.now().toString(36) + '_' + seqUnico + '_' + Math.floor(rnd() * 1e9).toString(36),
-      nome: `${nomeBaseDrop} ${sufRar[raridade] || ''}`.trim(),
+      nome: `${nomeBaseDrop} ${sufCor} ${raridade === 'epico' ? 'Supremo' : ''}`.trim(),
       slot: baseRec.slot, tipoEquip: tipoE, nivelReq: Math.min(nvMon, Math.max(1, nivelRequeridoEquip(baseRec))),
       raridade, oficina: baseRec.oficina, base: baseRec.base || 'ferro',
+      conjunto: conjCor, cor: corMon,
       atributos: atrib, aprimoramento: 0, origem: `Drop · ${mon.nome} (Nv ${nvMon})`,
     };
     if (baseRec.classe) item.classe = baseRec.classe;
-    if (baseRec.visual) item.visual = { ...baseRec.visual };
-    if (baseRec.cor) item.cor = baseRec.cor;
-    if (atrib.matiz) item.matiz = usadas[0] || MATIZES[Math.floor(rnd() * MATIZES.length)];
+    if (visIdDrop) item.visual = { id: visIdDrop, cor: corMon };
+    if (atrib.matiz) item.matiz = corMon;
     return item;
   }
 
@@ -1712,6 +1725,7 @@ const REGRAS = (() => {
         };
         if (r.visual) item.visual = { ...r.visual };
         if (r.cor) item.cor = r.cor;
+        if (r.conjunto) item.conjunto = r.conjunto;
         if (atrib.matiz) item.matiz = usadas[0] || MATIZES[Math.floor(rnd() * MATIZES.length)];
       }
     }
@@ -2543,13 +2557,17 @@ const REGRAS = (() => {
   }
   const cheb = (a, b) => hexDist(a, b);
   const vizinhas8 = (c) => hexVizinhos(c);
-  // casa livre ao lado do alvo para teleportar (de preferência atrás dele)
+  // casa livre ao lado do alvo para teleportar (quando costas=true, prioriza as costas reais do monstro: x > alvo.x!)
   function casaAoLado(estado, ator, alvo, costas) {
     const opcoes = hexVizinhos(alvo).filter((c) => livre(estado, c.x, c.y, ator.id));
     if (!opcoes.length) return null;
     if (costas) {
-      const atras = hexPasso(alvo, dirDe(ator, alvo));
-      const achou = opcoes.find((c) => c.x === atras.x && c.y === atras.y);
+      const atrasDir = opcoes.find((c) => c.x === alvo.x + 1 && c.y === alvo.y);
+      if (atrasDir) return atrasDir;
+      const atrasQualquer = opcoes.filter((c) => c.x > alvo.x);
+      if (atrasQualquer.length) return atrasQualquer[0];
+      const atrasLinha = hexPasso(alvo, dirDe(ator, alvo));
+      const achou = opcoes.find((c) => c.x === atrasLinha.x && c.y === atrasLinha.y);
       if (achou) return achou;
     }
     return opcoes.sort((a, b) => dist(a, ator) - dist(b, ator))[0];
@@ -3066,10 +3084,16 @@ const REGRAS = (() => {
       const alvo = atorEm(estado, alvoPos.x, alvoPos.y);
       if (!alvo) return { erro: 'Alvo inválido.' };
       if (h.teleAdj) {
+        const origemT = { x: ator.x, y: ator.y };
         const destino = casaAoLado(estado, ator, alvo, h.teleAdj === 'costas');
         if (!destino) return { erro: 'Sem espaço ao lado do alvo.' };
         ator.x = destino.x; ator.y = destino.y; ator.teleportou = true;
         eventos.push({ tipo: 'teleporte', ator: atorId, passos: [destino] });
+        if (h.chamasPartida) { porNoChao(estado, origemT.x, origemT.y, 'chamas', { turnos: h.chamasPartida }); eventos.push({ tipo: 'chao' }); }
+        if (h.geloPartida) { porNoChao(estado, origemT.x, origemT.y, 'gelo', { turnos: h.geloPartida, lado: ator.lado }); eventos.push({ tipo: 'chao' }); }
+        if (h.proximoBonus) ator.proximoBonus = h.proximoBonus;
+        if (h.proximoVeneno) ator.proximoVeneno = h.proximoVeneno;
+        if (h.escudoSi) { ator.escudo += h.escudoSi; eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
         pisar(estado, ator, eventos);
       }
       if (h.avancar) {

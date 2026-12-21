@@ -63,13 +63,16 @@ const BONECO = (() => {
   }
   const emissivo = c => ({ luz: c, base: c, sombra: c, linha: mix(c, '#ffffff', 0.25), brilho: null, emissivo: true });
 
-  // identidade das cores: paletas sóbrias, a cor forte só no brilho
+  // identidade das cores: 4 matizes vivas + neutro + 3 paletas nobres exclusivas (Épico, Lendário e Mítico)
   const CORES = {
-    rubro:   { nome: 'Rubro',   pano: '#6a2428', metal: '#5f5658', couro: '#46302a', brilho: '#e0503c' },
-    aureo:   { nome: 'Áureo',   pano: '#cfc3a4', metal: '#a4905c', couro: '#5a4632', brilho: '#f2dc96' },
-    anil:    { nome: 'Anil',    pano: '#24324f', metal: '#8f9bb0', couro: '#2e2b33', brilho: '#92c4f0' },
-    violeta: { nome: 'Violeta', pano: '#30243c', metal: '#6c6678', couro: '#2a2332', brilho: '#be96e6' },
-    neutro:  { nome: 'Sem cor', pano: '#57524a', metal: '#7c7872', couro: '#3e352d', brilho: '#d2cab8' },
+    rubro:    { nome: 'Rubro',    pano: '#7c2428', metal: '#8a403e', couro: '#542d26', brilho: '#ff5c44' },
+    aureo:    { nome: 'Áureo',    pano: '#d8c594', metal: '#c8a64c', couro: '#6a4e2c', brilho: '#ffe88a' },
+    anil:     { nome: 'Anil',     pano: '#243c64', metal: '#88a8cc', couro: '#2c3244', brilho: '#8cd4ff' },
+    violeta:  { nome: 'Violeta',  pano: '#42285c', metal: '#7e669c', couro: '#342444', brilho: '#d296ff' },
+    neutro:   { nome: 'Sem cor',  pano: '#5c564e', metal: '#858078', couro: '#42382f', brilho: '#d8d0be' },
+    epico:    { nome: 'Épico',    pano: '#3a2058', metal: '#6a5290', couro: '#2d1c42', brilho: '#d896ff' },
+    lendario: { nome: 'Lendário', pano: '#7a4f18', metal: '#e8bc4a', couro: '#523414', brilho: '#fff2a4' },
+    mitico:   { nome: 'Mítico',   pano: '#54204c', metal: '#e8e4f6', couro: '#3a2042', brilho: '#ff66b8' },
   };
   function materiais(cor, cabelo = '#4a3426', pele = '#e6bc98') {
     const C = CORES[cor] || CORES.neutro;
@@ -282,6 +285,36 @@ const BONECO = (() => {
         a('x', M.metal, caixa(v(-5.6, 42, -4.4), v(-5.6, 42.8, -3.2), 3, 2.5, 0.3, [1, 0, 0]));
         a('x', M.brilho, p => sdEllipsoid(p, v(-8.2, 40.7, -6.4), v(0.4, 1.3, 1.3)));
       } },
+      adagasPrismas: { nome: 'Adagas Prismáticas', nivel: 'épico', pose: 'adagas', poseE: 'adagas', f: (a, M, ctx = {}) => {
+        const sx = ctx.F ? 5.15 : 5.45;
+        for (const s of [-1, 1]) {
+          a('x', M.couro, p => sdRoundCone(p, v(s * sx, 19.6, 3.8), v(s * sx, 18.0, 2.3), 0.42, 0.38));
+          a('x', M.metal, caixa(v(s * (sx - 1.1), 19.8, 4.3), v(s * (sx + 1.1), 19.8, 4.3), 0.42, 0.32, 0.14, [0, 1, 0]));
+          a('x', M.lamina, gume(v(s * sx, 20.0, 4.4), v(s * (sx + 0.9), 22.8, 12.6), 0.92, 0.28, [0, 1, 0]));
+          a('x', M.brilho, caixa(v(s * sx, 20.4, 5.2), v(s * (sx + 0.65), 22.2, 10.8), 0.22, 0.32, 0.08, [0, 1, 0]));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * sx, 19.8, 4.5), v(0.45, 0.45, 0.45)));
+        }
+      } },
+      arcoZenite: { nome: 'Arco Alado do Zênite', nivel: 'épico', pose: 'baixo', poseE: 'arco', f: (a, M) => {
+        a('x', M.metal, p => sdRoundCone(p, v(5.9, 21.0, 4.2), v(6.1, 31.0, 5.6), 0.56, 0.44));
+        a('x', M.metal, p => sdRoundCone(p, v(6.1, 31.0, 5.6), v(6.1, 38.5, 2.2), 0.44, 0.22));
+        a('x', M.metal, p => sdRoundCone(p, v(5.9, 21.0, 4.2), v(6.1, 11.5, 5.4), 0.56, 0.44));
+        a('x', M.metal, p => sdRoundCone(p, v(6.1, 11.5, 5.4), v(6.1, 4.8, 2.2), 0.44, 0.22));
+        a('x', M.brilho, p => sdRoundCone(p, v(6.1, 37.8, 2.2), v(6.1, 5.2, 2.2), 0.14, 0.14));
+        a('x', M.brilho, p => sdEllipsoid(p, v(6.1, 31.0, 6.0), v(0.55, 1.35, 0.55)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(6.1, 11.5, 5.8), v(0.55, 1.35, 0.55)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(5.95, 21.2, 4.7), v(0.62, 0.62, 0.62)));
+      } },
+      cajadoPrisma: { nome: 'Cajado do Prisma', nivel: 'épico', pose: 'haste', f: (a, M) => {
+        a('x', M.metal, p => sdRoundCone(p, v(-6.7, 2.2, 3.2), v(-6.2, 41.2, 1.8), 0.58, 0.46));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(-6.2, 39.6, 1.8), v(1.3, 0.65, 1.3)));
+        for (const s of [-1, 1]) {
+          a('x', M.metal, p => sdRoundCone(p, v(-6.2 + s * 0.9, 40.2, 1.8), v(-6.2 + s * 2.5, 44.0, 1.8), 0.42, 0.24));
+          a('x', M.metal, p => sdRoundCone(p, v(-6.2 + s * 2.5, 44.0, 1.8), v(-6.2 + s * 1.1, 47.6, 1.8), 0.28, 0.14));
+        }
+        a('x', M.brilho, p => sdEllipsoid(p, v(-6.2, 44.2, 1.8), v(1.35, 2.45, 1.35)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(-6.2, 48.2, 1.8), v(0.6, 0.6, 0.6)));
+      } },
     },
     secundaria: {
       escudo: { nome: 'Escudo', nivel: 'comum', pose: 'escudo', f: (a, M, ctx = {}) => {
@@ -356,6 +389,14 @@ const BONECO = (() => {
         }
         a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.6, 4.95), v(0.72, 0.9, 0.34)));
       } },
+      capuzInquisidor: { nome: 'Capuz do Inquisidor', nivel: 'épico', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
+        a('x', M.pano, p => Math.max(sdRoundBox(p, v(0, 38.3, -0.5), v(4.45, 4.45, 4.55), 1.5), -sdRoundBox(p, v(0, 35.6, 4.75), v(2.95, 2.6, 2.6), 0.6)));
+        a('x', M.panoEsc, p => sdRoundCone(p, v(0, 41.8, -2.8), v(0, 36.2, -9.2), 2.0, 0.25));
+        a('x', M.metal, p => sdRoundBox(p, v(0, 40.4, 4.55), v(3.3, 0.55, 0.65), 0.16));
+        a('x', M.metal, p => sdRoundCone(p, v(0, 40.4, 4.85), v(0, 38.3, 5.35), 0.52, 0.16));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 40.7, 5.1), v(0.58, 0.72, 0.28)));
+        a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 32.1, 0.1), v(4.25, 1.25, 3.85)));
+      } },
     },
     peitoral: {
       gibao: { nome: 'Gibão de couro', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
@@ -422,6 +463,36 @@ const BONECO = (() => {
         a('x', M.panoEsc, casca(v(0, 31.4, -0.4), F ? v(3.85, 2.4, 3.6) : v(4.25, 2.6, 3.9), 0.6));
         a('x', M.brilho, caixa(v(0, 21.5, F ? 3.45 : 3.9), v(0, 6, F ? 5.95 : 6.18), 0.32, 0.22, 0.06, [1, 0, 0]));
         for (const s of [-1, 1]) a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 3.9 : 4.5), 30.2, 0.6), v(0.55, 0.55, 0.55)));
+      } },
+      gibaoEpico: { nome: 'Gibão do Caçador Épico', nivel: 'épico', manga: 'couro', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.couro, p => sdEllipsoid(p, v(0, 27.0, 0.2), F ? v(4.1, 4.15, 2.95) : v(4.9, 4.35, 3.35)));
+        if (F) a('x', M.couro, p => sdEllipsoid(p, v(0, 27.05, 1.32), v(3.32, 1.9, 2.08)));
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.7, 0), F ? v(2.95, 2.3, 2.3) : v(3.8, 2.35, 2.75)));
+        a('x', M.metal, caixa(v(F ? -3.1 : -3.7, 30.2, F ? 2.68 : 2.95), v(F ? 2.5 : 3.0, 22.4, F ? 2.62 : 3.05), 0.42, 0.22, 0.12, [0, 0, 1]));
+        for (const s of [-1, 1]) {
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.6 : 5.35), 30.1, 0), F ? v(2.15, 1.6, 2.25) : v(2.75, 1.95, 2.7)));
+          a('x', M.metalEsc, p => sdRoundCone(p, v(s * (F ? 5.0 : 5.8), 31.3, -0.3), v(s * (F ? 6.4 : 7.4), 33.8, -1.2), 0.52, 0.14));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 4.9 : 5.7), 30.3, 1.15), v(0.48, 0.48, 0.48)));
+        }
+        a('x', M.pano, p => sdRoundBox(p, v(0, 17.6, F ? 2.72 : 2.65), v(F ? 1.65 : 1.9, 3.8, 0.18), 0.2));
+        a('x', M.brilho, p => sdRoundBox(p, v(0, 22.4, F ? 2.62 : 3.02), v(0.85, 0.65, 0.24), 0.14));
+      } },
+      mantoArcano: { nome: 'Manto Arcano Real', nivel: 'épico', semPernas: true, manga: 'pano', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F;
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.2), F ? v(4.05, 4.1, 2.9) : v(4.8, 4.25, 3.3)));
+        if (F) a('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 1.3), v(3.3, 1.88, 2.05)));
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.6, 0), F ? v(3.0, 1.45, 2.38) : v(3.7, 1.45, 2.78)));
+        a('x', M.pano, p => sdRoundCone(p, v(0, 22.5, 0), v(0, 2.8, 0.2), F ? 3.25 : 3.75, F ? 6.35 : 6.65));
+        a('x', M.metal, p => sdRoundCone(p, v(0, 4.4, 0.2), v(0, 2.3, 0.2), F ? 6.25 : 6.55, F ? 6.65 : 6.95));
+        // Gola alta erguida + ombreiras rúnicas + cristal no peito
+        a('x', M.metal, casca(v(0, 32.8, -0.8), F ? v(4.6, 3.6, 4.1) : v(5.05, 3.85, 4.4), 0.72));
+        for (const s of [-1, 1]) {
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.55 : 5.25), 30.4, 0), F ? v(2.15, 1.55, 2.15) : v(2.65, 1.85, 2.6)));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 4.85 : 5.6), 31.1, 0.75), v(0.62, 0.62, 0.62)));
+        }
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.4, F ? 3.32 : 3.48), v(0.85, 1.25, 0.35)));
+        a('x', M.brilho, caixa(v(0, 21.5, F ? 3.55 : 4.02), v(0, 5.5, F ? 6.2 : 6.48), 0.42, 0.24, 0.08, [1, 0, 0]));
       } },
     },
     capa: {

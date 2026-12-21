@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b49');
+      worker = new Worker('src/boneco-worker.js?v=b52');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b19';
+  const VERSAO_ARTE = 'b20';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -168,13 +168,24 @@ const VISUAL = (() => {
   const ORDEM_RAR = { mitico: 4, lendario: 3, epico: 2, raro: 1 };
   function corPorAtributos(item, fallback = 'neutro') {
     if (!item) return fallback;
+    // 1) Respeita primeiro a cor própria do Conjunto de Cor / Monstro / Receita
+    const corConj = item.conjunto && typeof REGRAS !== 'undefined' && REGRAS.CONJUNTOS?.[item.conjunto]?.cor;
+    if (corConj && corConj !== 'neutro' && BONECO.CORES[corConj]) return corConj;
+    if (item.cor && item.cor !== 'neutro' && BONECO.CORES[item.cor]) return item.cor;
+    if (item.visual?.cor && item.visual.cor !== 'neutro' && BONECO.CORES[item.visual.cor]) return item.visual.cor;
     if (item.matiz && BONECO.CORES[item.matiz]) return item.matiz;
+    // 2) Paletas nobres exclusivas para Épicos, Lendários e Míticos sem cor fixa de conjunto
+    if (item.raridade === 'mitico' && BONECO.CORES.mitico) return 'mitico';
+    if (item.raridade === 'lendario' && BONECO.CORES.lendario) return 'lendario';
+    if (item.raridade === 'epico' && BONECO.CORES.epico) return 'epico';
+    // 3) Fallback por cor visual da receita ou atributo dominante
+    if (fallback && fallback !== 'neutro' && BONECO.CORES[fallback]) return fallback;
     const at = item.atributos || {};
     if (at.reducao > 0) return 'anil';
     if (at.critico >= 0.04) return 'violeta';
     if (at.dano > 0) return 'rubro';
     if (at.vida > 0) return 'aureo';
-    return fallback;
+    return 'neutro';
   }
   function aparenciaDe(p) {
     const ap = { ...(p.aparencia || {}) };
