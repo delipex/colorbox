@@ -373,7 +373,8 @@ function alternarBolsa(cena) {
       const corBorda = item ? corBordaItem(item) : '#4a3f31';
       const ativo = slotFoco === slot ? 'ativo' : '';
       const titulo = item ? `${item.nome}${item.aprimoramento ? ' +' + item.aprimoramento : ''} — ${REGRAS.descreverItem(item)}` : `${nomeSlot} (vazio) — ${dicaSlotClasse(p.classe, slot)}`;
-      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${item?.raridade || ''} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
+      const aprCls = item && (item.aprimoramento || 0) >= 5 ? 'aprim-5' : '';
+      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${item?.raridade || ''} ${aprCls} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
         ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
         ${item && item.aprimoramento ? `<em class="aprim">+${item.aprimoramento}</em>` : ''}
         <span class="rotulo-slot">${nomeSlot === 'Mão secundária' ? 'Secund.' : nomeSlot}</span>
@@ -410,7 +411,8 @@ function alternarBolsa(cena) {
       const ativo = itemMochilaFoco === it.id ? 'ativo' : '';
       const corB = corBordaItem(it);
       const req = REGRAS.nivelRequeridoEquip ? REGRAS.nivelRequeridoEquip(it) : 1;
-      return `<button type="button" class="mochila-slot ${it.raridade || ''} ${bloq ? 'incompativel' : ''} ${ativo}" data-mslot="${it.id}" style="--c:${corB}" title="${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''} (${REGRAS.descreverItem(it)})">
+      const aprCls = (it.aprimoramento || 0) >= 5 ? 'aprim-5' : '';
+      return `<button type="button" class="mochila-slot ${it.raridade || ''} ${aprCls} ${bloq ? 'incompativel' : ''} ${ativo}" data-mslot="${it.id}" style="--c:${corB}" title="${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''} (${REGRAS.descreverItem(it)})">
         ${iconeEquipamentoHtml(it)}
         ${it.aprimoramento ? `<em class="aprim">+${it.aprimoramento}</em>` : ''}
         <span class="mini-nv ${p.nivel < req ? 'bloq' : ''}">${req}</span>
@@ -559,7 +561,8 @@ async function abrirInspecaoJogador(d, cena = null) {
       const rar = it && it.raridade && REGRAS.RARIDADES?.[it.raridade];
       const corB = (rar && rar.cor) || (it ? corItemHex(it) : '#4a3f31');
       const tagRar = rar ? ` <span class="tag-raridade ${it.raridade}" style="--rc:${rar.cor}">★ ${rar.nome}</span>` : '';
-      return `<div class="insp-peca ${it ? (it.raridade || '') : 'vazia'}" style="--c:${corB}">
+      const aprCls = it && (it.aprimoramento || 0) >= 5 ? 'aprim-5' : '';
+      return `<div class="insp-peca ${it ? (it.raridade || '') : 'vazia'} ${aprCls}" style="--c:${corB}">
         ${it ? iconeEquipamentoHtml(it) : iconeSlotVazioHtml(sl, nomeSl)}
         <div class="txt">
           <small>${nomeSl}${tagRar}</small>

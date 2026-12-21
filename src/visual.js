@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b45');
+      worker = new Worker('src/boneco-worker.js?v=b49');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b18';
+  const VERSAO_ARTE = 'b19';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -73,7 +73,13 @@ const VISUAL = (() => {
   const SLOTS_VISUAIS = ['elmo', 'peitoral', 'capa', 'botas', 'arma', 'secundaria'];
   const textoAp = (ap) => {
     if (!ap) return '';
-    const eq = ap.equip ? SLOTS_VISUAIS.map((s) => (ap.equip[s] ? `${s}${ap.equip[s].id}${ap.equip[s].cor || ''}` : '')).filter(Boolean).join('-') : '';
+    const eq = ap.equip ? SLOTS_VISUAIS.map((s) => {
+      const e = ap.equip[s];
+      if (!e) return '';
+      const rTag = (e.rar === 'epico' || e.rar === 'lendario' || e.rar === 'mitico') ? e.rar[0] : '';
+      const aTag = (e.apr || 0) >= 5 ? '5' : (e.apr || 0) >= 3 ? '3' : '';
+      return `${s}${e.id}${e.cor || ''}${rTag}${aTag}`;
+    }).filter(Boolean).join('-') : '';
     return [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : '', eq, ap.subclasse || '', ap.raridadeTopo || ''].join('_').replace(/[^a-z0-9_-]/gi, '');
   };
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
@@ -184,7 +190,7 @@ const VISUAL = (() => {
       if (!id) continue;
       const item = itens.find((i) => i.id === id);
       const vis = item && (item.visual || (typeof REGRAS !== 'undefined' && REGRAS.RECEITAS[item.receita]?.visual));
-      if (vis) equip[slotBoneco] = { id: vis.id, cor: corPorAtributos(item, vis.cor || 'neutro') };
+      if (vis) equip[slotBoneco] = { id: vis.id, cor: corPorAtributos(item, vis.cor || 'neutro'), rar: item.raridade || '', apr: item.aprimoramento || 0 };
     }
     if (Object.keys(equip).length) ap.equip = equip;
     if (equip.arma) ap.arma = equip.arma;

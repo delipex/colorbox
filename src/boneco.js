@@ -507,10 +507,10 @@ const BONECO = (() => {
   function visualDaClasse(classe, cor, aparencia) {
     const k = KITS[classe] || KITS.guardiao, ap = aparencia || {};
     const equip = Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }]));
-    if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor };
+    if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor, rar: ap.arma.rar || '', apr: ap.arma.apr || 0 };
     if (ap.equip) {
       for (const [esp, v] of Object.entries(ap.equip)) {
-        if (v && ITENS[esp] && ITENS[esp][v.id]) equip[esp] = { id: v.id, cor: v.cor || cor };
+        if (v && ITENS[esp] && ITENS[esp][v.id]) equip[esp] = { id: v.id, cor: v.cor || cor, rar: v.rar || '', apr: v.apr || 0 };
       }
     }
     if (equip.arma && ITENS.arma[equip.arma.id]?.duasMaos) delete equip.secundaria;
@@ -522,7 +522,7 @@ const BONECO = (() => {
     const F = sexo === 'f';
     const M = materiaisBase(cabelo.cor, pele);
     const c = cena(), { add_ } = c;
-    const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor }));
+    const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor, rar: e.rar || '', apr: e.apr || 0 }));
     const escondidos = new Set(itens.flatMap(i => i.esconde || []));
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
     const peit = itens.find(i => i.espaco === 'peitoral');
@@ -535,7 +535,15 @@ const BONECO = (() => {
     CABECA = true;
     if (!escondidos.has('cabelo')) (CABELOS[cabelo.estilo] || CABELOS.curto)(add_, M);
     CABECA = false;
-    for (const it of itens) { CABECA = it.espaco === 'elmo'; it.f(add_, materiais(it.cor, cabelo.cor, pele), ctx); }
+    for (const it of itens) {
+      CABECA = it.espaco === 'elmo';
+      const temAura = it.rar === 'epico' || it.rar === 'lendario' || it.rar === 'mitico' || (it.apr || 0) >= 3;
+      const auraItem = temAura ? { rar: it.rar || '', apr: it.apr || 0, slot: it.espaco } : null;
+      const addItem = auraItem
+        ? (grupo, mat, f, fixo = false) => c.S.push({ grupo, mat, f, fixo, cabeca: CABECA, aura: auraItem })
+        : add_;
+      it.f(addItem, materiais(it.cor, cabelo.cor, pele), ctx);
+    }
     CABECA = false;
     // Ornamentos 3D exclusivos de Subclasse (Nv 20 e Nv 40): mudança visual clara no personagem!
     if (subclasse) {
@@ -562,19 +570,10 @@ const BONECO = (() => {
         for (const [ox, oy, oz] of ptsOrb) add_('x', bSub, p => sdEllipsoid(p, v(ox, oy, oz), v(1.15, 1.55, 1.15)));
       }
     }
-    // Brilho/aura 3D de acordo com a raridade topo equipada: Épico (#c882ff), Lendário (#ffd166) e Mítico (#ff5ea8)
-    if (raridadeTopo === 'epico' || raridadeTopo === 'lendario' || raridadeTopo === 'mitico') {
-      const corRar = raridadeTopo === 'mitico' ? '#ff5ea8' : raridadeTopo === 'lendario' ? '#ffd166' : '#c882ff';
-      const mAura = emissivo(corRar);
-      add_('x', mAura, p => sdEllipsoid(p, v(-6.8, 24.5, -2.5), v(0.65, 0.65, 0.65)));
-      add_('x', mAura, p => sdEllipsoid(p, v(6.8, 28.5, -2.5), v(0.65, 0.65, 0.65)));
-      if (raridadeTopo === 'lendario' || raridadeTopo === 'mitico') {
-        add_('x', mAura, p => sdEllipsoid(p, v(-5.6, 36.5, -3.0), v(0.72, 0.95, 0.72)));
-        add_('x', mAura, p => sdEllipsoid(p, v(5.6, 36.5, -3.0), v(0.72, 0.95, 0.72)));
-      }
-      if (raridadeTopo === 'mitico') {
-        add_('x', mAura, p => sdEllipsoid(p, v(0, 46.5, -1.6), v(0.95, 1.35, 0.95)));
-      }
+    // Coroa de cristal sutil no topo apenas para Mítico (a borda luminosa principal agora envolve cada peça no render!)
+    if (raridadeTopo === 'mitico') {
+      const mAura = emissivo('#ff5ea8');
+      add_('x', mAura, p => sdEllipsoid(p, v(0, 46.5, -1.6), v(0.85, 1.2, 0.85)));
     }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
     if (REFINO.ligado) {
@@ -603,15 +602,15 @@ const BONECO = (() => {
     S.limites = true;
   }
   function avaliar(S, p, lista = S) {
-    let dPele = 1e9, matPele = null, bd = 1e9, bm = null;
+    let dPele = 1e9, matPele = null, bd = 1e9, bm = null, ba = null;
     const b = S.bob || 0, pc = b ? [p[0], p[1] - b, p[2]] : p;
     for (let i = 0; i < lista.length; i++) {
       const s = lista[i], q = s.fixo ? p : pc;
       const d = s.f(q);
       if (s.grupo === 'pele') { dPele = smin(dPele, d, 1.2); matPele = s.mat; }
-      else if (d < bd) { bd = d; bm = s.mat; }
+      else if (d < bd) { bd = d; bm = s.mat; ba = s.aura || null; }
     }
-    return dPele < bd ? { d: dPele, mat: matPele } : { d: bd, mat: bm };
+    return dPele < bd ? { d: dPele, mat: matPele, aura: null } : { d: bd, mat: bm, aura: ba };
   }
   function normal(S, p, lista) {
     const e = 0.03, k = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]];
@@ -657,7 +656,7 @@ const BONECO = (() => {
       for (let i = 0; i < 120 && t < t1; i++) {
         const p = add(o, mul(d, t));
         const r = avaliar(S, local(p), lista);
-        if (r.d < 0.02) { hit = { p, mat: r.mat, t }; break; }
+        if (r.d < 0.02) { hit = { p, mat: r.mat, t, aura: r.aura || null }; break; }
         t += Math.max(r.d * 0.8, 0.02);
       }
       if (!hit) continue;
@@ -668,34 +667,104 @@ const BONECO = (() => {
         const dif = dot(n, LUZ);
         const d2 = dim.refino ? dif + (((px + py) & 1) ? 0.035 : -0.035) : dif;
         cor = d2 > 0.62 ? hit.mat.luz : d2 > 0.22 ? hit.mat.base : d2 > -0.18 ? mix(hit.mat.base, hit.mat.sombra, 0.55) : hit.mat.sombra;
-        if (hit.mat.brilho && dot(n, norm(add(LUZ, PARA_CAM))) > 0.95) cor = hit.mat.brilho;
+        const spec = dot(n, norm(add(LUZ, PARA_CAM)));
+        if (hit.mat.brilho && spec > 0.95) cor = hit.mat.brilho;
+        // Brilho metálico estilo MU Online na superfície da peça (raridade + aprimoramento +5)
+        if (hit.aura) {
+          const corRar = hit.aura.rar === 'mitico' ? '#ff6cb8' : hit.aura.rar === 'lendario' ? '#ffd966' : hit.aura.rar === 'epico' ? '#cf8eff' : null;
+          if (corRar) {
+            if (spec > 0.86) cor = mix(cor, '#fff9df', 0.55);
+            else if (d2 > 0.35) cor = mix(cor, corRar, 0.30);
+            else cor = mix(cor, corRar, 0.14);
+          }
+          if ((hit.aura.apr || 0) >= 5) {
+            // Brilho +5 (estilo MU +13/+15): reflexo cristalino branco-ciano vivo nas faces iluminadas
+            if (spec > 0.80) cor = mix(cor, '#ffffff', 0.78);
+            else if (d2 > 0.42) cor = mix(cor, '#9ef8ff', 0.44);
+            else if (d2 > 0.05) cor = mix(cor, '#6ee8ff', 0.20);
+          } else if ((hit.aura.apr || 0) >= 3) {
+            if (spec > 0.88) cor = mix(cor, '#fff3d0', 0.42);
+          }
+        }
       }
-      buf[py * W + px] = { cor, mat: hit.mat, t: hit.t };
+      buf[py * W + px] = { cor, mat: hit.mat, t: hit.t, aura: hit.aura };
     }
     const out = new Array(W * H).fill(null);
     const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : buf[y * W + x];
+    const corAuraDe = (a) => {
+      if (!a) return null;
+      if (a.rar === 'mitico') return '#ff5ea8';
+      if (a.rar === 'lendario') return '#ffd166';
+      if (a.rar === 'epico') return '#c882ff';
+      if ((a.apr || 0) >= 5) return '#7ef9ff';
+      return null;
+    };
+    const misturarPx = (dst, r, g, b, alpha) => {
+      if (!dst) return [r, g, b, alpha];
+      const a = alpha / 255;
+      return [
+        Math.min(255, Math.round(dst[0] * (1 - a) + r * a)),
+        Math.min(255, Math.round(dst[1] * (1 - a) + g * a)),
+        Math.min(255, Math.round(dst[2] * (1 - a) + b * a)),
+        Math.min(255, Math.max(dst[3], alpha)),
+      ];
+    };
     // sombra no chão
     const fx = W / 2, fy = centroY + (dim.alvo || v(0, 21, 0))[1] * CO / escala, [srx, sry] = dim.sombra || [8.5, 3.2];
     if (!dim.semSombra) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const dx = (x + 0.5 - fx) / srx, dy = (y + 0.5 - fy) / sry;
       if (dx * dx + dy * dy < 1 && !at(x, y)) out[y * W + x] = [20, 16, 26, 70];
     }
-    // halo de 1 pixel nas partes que brilham
+    // halo de 1-2 pixels nas partes emissivas e ao redor de peças Épicas/Lendárias/Míticas/+5 (estilo MU)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const c = at(x, y); if (!c || !c.mat.emissivo) continue;
-      const [r, g, b] = rgb(c.mat.base);
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const X = x + dx, Y = y + dy;
-        if (X >= 0 && Y >= 0 && X < W && Y < H && !at(X, Y)) out[Y * W + X] = [r, g, b, 110];
+      const c = at(x, y); if (!c) continue;
+      if (c.mat.emissivo) {
+        const [r, g, b] = rgb(c.mat.base);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const X = x + dx, Y = y + dy;
+          if (X >= 0 && Y >= 0 && X < W && Y < H && !at(X, Y)) out[Y * W + X] = misturarPx(out[Y * W + X], r, g, b, 115);
+        }
+      }
+      const hexAura = corAuraDe(c.aura);
+      if (hexAura) {
+        const ehP5 = (c.aura.apr || 0) >= 5;
+        const ehAlto = c.aura.rar === 'lendario' || c.aura.rar === 'mitico' || ehP5;
+        const [r, g, b] = rgb(hexAura);
+        const [r5, g5, b5] = [148, 248, 255];
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const X = x + dx, Y = y + dy;
+          if (X >= 0 && Y >= 0 && X < W && Y < H && !at(X, Y)) {
+            out[Y * W + X] = misturarPx(out[Y * W + X], r, g, b, ehAlto ? 165 : 120);
+            if (ehP5 && c.aura.rar) out[Y * W + X] = misturarPx(out[Y * W + X], r5, g5, b5, 95);
+          }
+        }
+        if (ehAlto) {
+          for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, -2], [0, 2]]) {
+            const X = x + dx, Y = y + dy;
+            if (X >= 0 && Y >= 0 && X < W && Y < H && !at(X, Y)) {
+              const al = (Math.abs(dx) + Math.abs(dy) === 2) ? 70 : 52;
+              out[Y * W + X] = misturarPx(out[Y * W + X], ehP5 && !c.aura.rar ? r5 : r, ehP5 && !c.aura.rar ? g5 : g, ehP5 && !c.aura.rar ? b5 : b, al);
+            }
+          }
+        }
       }
     }
-    // contorno: borda da silhueta escura; borda sobre o que está atrás em tom médio
+    // contorno: borda da silhueta escura; peças com aura/raridade ou +5 ganham borda luminosa ao redor do item!
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = at(x, y); if (!c) continue;
       let cor = c.cor;
       if (!c.mat.emissivo) {
         const viz = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
-        if (viz.some(n => !n)) cor = dim.refino && (!viz[0] || !viz[2]) && viz[1] && viz[3] ? mix(c.mat.sombra, c.mat.linha, 0.45) : c.mat.linha;
+        const hexAura = corAuraDe(c.aura);
+        const ehBordaExterna = viz.some(n => !n);
+        const ehBordaPeca = hexAura && viz.some(n => !n || n.aura !== c.aura || n.t > c.t + 1.4);
+        if (ehBordaPeca) {
+          const ehP5 = (c.aura.apr || 0) >= 5;
+          const corRim = ehP5
+            ? (((x + y) % 5 === 0) ? '#ffffff' : mix(hexAura, '#8ef8ff', c.aura.rar ? 0.42 : 0.7))
+            : mix(hexAura, '#fff8dc', c.aura.rar === 'lendario' || c.aura.rar === 'mitico' ? 0.32 : 0.18);
+          cor = ehBordaExterna ? corRim : mix(cor, corRim, 0.78);
+        } else if (ehBordaExterna) cor = dim.refino && (!viz[0] || !viz[2]) && viz[1] && viz[3] ? mix(c.mat.sombra, c.mat.linha, 0.45) : c.mat.linha;
         else if (viz.some(n => n.t > c.t + (dim.refino ? 1.6 : 2.2))) cor = mix(c.mat.linha, c.mat.sombra, dim.refino ? 0.2 : 0.4);
         else if (dim.refino && [viz[1], viz[3]].some(n => n && n.mat !== c.mat && !n.mat.emissivo && n.mat.base !== c.mat.base)) cor = mix(cor, c.mat.linha, 0.5);
       }

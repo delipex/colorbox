@@ -359,7 +359,10 @@ function iconeEquipamentoHtml(obj) {
     || (slot === 'arma' && SVG_EQUIP_ISOLADO.espada)
     || (slot === 'secundaria' && SVG_EQUIP_ISOLADO.escudo);
   if (fn) {
-    return `<span class="icone-equip svg" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true">${fn(cor)}</svg></span>`;
+    const rarCls = obj && obj.raridade ? ` rar-${obj.raridade}` : '';
+    const apr = (obj && obj.aprimoramento) || 0;
+    const aprCls = apr >= 5 ? ' aprim-5' : apr >= 3 ? ' aprim-3' : '';
+    return `<span class="icone-equip svg${rarCls}${aprCls}" style="--c:${cor}"><svg viewBox="0 0 24 24" aria-hidden="true">${fn(cor)}</svg></span>`;
   }
   return iconeSlotVazioHtml(slot);
 }

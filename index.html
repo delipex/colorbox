@@ -1018,6 +1018,64 @@
     .doll-slot.epico .icone-equip, .mochila-slot.epico { box-shadow: inset 0 0 0 1.5px #c882ff, 0 0 10px #c882ff77 !important; }
     .doll-slot.lendario .icone-equip, .mochila-slot.lendario { box-shadow: inset 0 0 0 1.5px #ffd166, 0 0 13px #ffd16699 !important; }
     .doll-slot.mitico .icone-equip, .mochila-slot.mitico { box-shadow: inset 0 0 0 1.5px #ff5ea8, 0 0 16px #ff5ea8aa !important; }
+    /* Borda luminosa estilo MU ao redor da silhueta do próprio item (SVG) + brilho especial +5 */
+    .icone-equip { overflow: hidden; }
+    .icone-equip.rar-epico svg {
+      filter: drop-shadow(0 0 1.5px #e6b8ff) drop-shadow(0 0 4px #c882ffdd) drop-shadow(0 0 7px #9f52ff99);
+    }
+    .icone-equip.rar-lendario svg {
+      filter: drop-shadow(0 0 1.5px #fff5b8) drop-shadow(0 0 4.5px #ffd166ee) drop-shadow(0 0 9px #ff9d00aa);
+      animation: muLendarioItem 2.4s ease-in-out infinite;
+    }
+    .icone-equip.rar-mitico svg {
+      filter: drop-shadow(0 0 1.5px #ffd4ee) drop-shadow(0 0 5px #ff5ea8f0) drop-shadow(0 0 10px #ffd166aa);
+      animation: muMiticoItem 2s ease-in-out infinite;
+    }
+    .icone-equip.aprim-3 svg {
+      filter: drop-shadow(0 0 1.5px #fff2cc) drop-shadow(0 1px 2px #000c);
+    }
+    .icone-equip.aprim-5 {
+      box-shadow: inset 0 0 10px #7ef9ff66, inset 0 0 0 1.5px #8ef8ff !important;
+    }
+    .icone-equip.aprim-5 svg {
+      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4px #7ef9ffee) drop-shadow(0 0 8px #38d6ffbb);
+      animation: muMaisCincoItem 1.8s ease-in-out infinite;
+    }
+    .icone-equip.rar-lendario.aprim-5 svg {
+      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4.5px #ffd166ff) drop-shadow(0 0 8px #7ef9ffdd);
+    }
+    .icone-equip.rar-mitico.aprim-5 svg {
+      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 5px #ff5ea8ff) drop-shadow(0 0 9px #7ef9ffdd);
+    }
+    .icone-equip.aprim-5::after {
+      content: "";
+      position: absolute; inset: -30% -60%;
+      background: linear-gradient(115deg, transparent 35%, #ffffffaa 48%, #7ef9ffdd 52%, transparent 65%);
+      transform: translateX(-110%) rotate(12deg);
+      animation: muBrilhoCincoSweep 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .doll-slot.aprim-5 .aprim, .mochila-slot.aprim-5 .aprim {
+      color: #dffeff !important;
+      background: #0a2230ee !important;
+      box-shadow: 0 0 6px #5ef2ffaa, inset 0 0 0 1px #7ef9ffaa;
+    }
+    @keyframes muLendarioItem {
+      0%, 100% { filter: drop-shadow(0 0 1.5px #fff5b8) drop-shadow(0 0 4.5px #ffd166ee) drop-shadow(0 0 8px #ff9d0099); }
+      50% { filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 6px #ffe07aff) drop-shadow(0 0 12px #ffaa00cc); }
+    }
+    @keyframes muMiticoItem {
+      0%, 100% { filter: drop-shadow(0 0 1.5px #ffd4ee) drop-shadow(0 0 5px #ff5ea8f0) drop-shadow(0 0 9px #ffd16699); }
+      50% { filter: drop-shadow(0 0 2.2px #ffffff) drop-shadow(0 0 7px #ff78beff) drop-shadow(0 0 13px #ffe280cc); }
+    }
+    @keyframes muMaisCincoItem {
+      0%, 100% { filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4px #7ef9ffdd) drop-shadow(0 0 7px #38d6ff99); }
+      50% { filter: drop-shadow(0 0 2.4px #ffffff) drop-shadow(0 0 7px #a8fcffff) drop-shadow(0 0 11px #52e0ffdd); }
+    }
+    @keyframes muBrilhoCincoSweep {
+      0%, 35% { transform: translateX(-115%) rotate(12deg); }
+      70%, 100% { transform: translateX(115%) rotate(12deg); }
+    }
     .doll-giro { display: flex; gap: 3px; }
   </style>
 </head>
@@ -1088,8 +1146,8 @@
   <script src="config.js"></script>
   <script src="src/mapa.js?v=b46"></script>
   <script src="src/regras.js?v=b46"></script>
-  <script src="src/boneco.js?v=b45"></script>
-  <script src="src/visual.js?v=b45"></script>
+  <script src="src/boneco.js?v=b49"></script>
+  <script src="src/visual.js?v=b49"></script>
   <script src="src/acoes.js?v=b42"></script>
   <script src="src/servidor.js?v=b33"></script>
   <script src="src/historia.js?v=b36"></script>
@@ -1098,8 +1156,8 @@
   <script src="src/cenario-arte.js?v=b25"></script>
   <script src="src/main.js?v=b48"></script>
   <script src="src/combate.js?v=b47"></script>
-  <script src="src/personagem.js?v=b48"></script>
-  <script src="src/oficios.js?v=b45"></script>
+  <script src="src/personagem.js?v=b49"></script>
+  <script src="src/oficios.js?v=b49"></script>
   <script src="src/rede.js?v=b48"></script>
   <script src="src/conta.js?v=b41"></script>
 </body>
