@@ -680,6 +680,9 @@
       font: 400 13px/1 'Jersey 15', monospace; font-style: normal;
       color: #ffe7a8; background: #120c06cc; padding: 1px 3px;
     }
+    #painel-bolsa .titulo-equipamento { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:10px 0 6px; }
+    #painel-bolsa .titulo-equipamento h3 { margin:0; }
+    #painel-bolsa [data-elmo-visual] { font-size:12px; padding:5px 10px; min-height:32px; }
     #painel-bolsa .doll-giro button { width: 38px; height: 28px; padding: 0; font-size: 14px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
     #painel-bolsa .doll-inspetor {
       display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px;
@@ -1197,7 +1200,7 @@
     .msg.party { background: #102a1d88; border-left: 2px solid #5ef2a0; padding-left: 5px; }
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
   </style>
-</head>
+<style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style></head>
 <body>
   <div id="jogo"></div>
   <div id="tela"></div>
@@ -1263,21 +1266,23 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b52"></script>
-  <script src="src/regras.js?v=b53"></script>
-  <script src="src/boneco.js?v=b52"></script>
-  <script src="src/visual.js?v=b52"></script>
-  <script src="src/acoes.js?v=b42"></script>
-  <script src="src/servidor.js?v=b33"></script>
-  <script src="src/historia.js?v=b36"></script>
-  <script src="src/hud.js?v=b51"></script>
-  <script src="src/monstros-arte.js?v=b25"></script>
-  <script src="src/cenario-arte.js?v=b25"></script>
-  <script src="src/main.js?v=b51"></script>
-  <script src="src/combate.js?v=b50"></script>
-  <script src="src/personagem.js?v=b49"></script>
-  <script src="src/oficios.js?v=b52"></script>
-  <script src="src/rede.js?v=b51"></script>
-  <script src="src/conta.js?v=b54"></script>
+  <script src="src/mapa.js?v=b60"></script>
+  <script src="src/regras.js?v=b60"></script>
+  <script src="src/boneco.js?v=b60"></script>
+  <script defer src="src/icones-colecoes.js?v=b60"></script>
+  <script src="src/colecoes.js?v=b60"></script>
+  <script src="src/visual.js?v=b60"></script>
+  <script src="src/acoes.js?v=b60"></script>
+  <script src="src/servidor.js?v=b60"></script>
+  <script src="src/historia.js?v=b60"></script>
+  <script src="src/hud.js?v=b60"></script>
+  <script src="src/monstros-arte.js?v=b60"></script>
+  <script src="src/cenario-arte.js?v=b60"></script>
+  <script src="src/main.js?v=b60"></script>
+  <script src="src/combate.js?v=b60"></script>
+  <script src="src/personagem.js?v=b60"></script>
+  <script src="src/oficios.js?v=b60"></script>
+  <script src="src/rede.js?v=b60"></script>
+  <script src="src/conta.js?v=b60"></script>
 </body>
 </html>

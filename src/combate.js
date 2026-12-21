@@ -8,14 +8,14 @@ const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => {
   return 'mon_' + visual;
 }});
 const ESCALA_MONSTRO = {
-  cinzento_devorador: 1.45, lorde_crepusculo: 1.38, arconte_solar: 1.36,
-  senhor_brasa: 1.34, senhora_mare: 1.34, arauto: 1.32,
-  tita_cristal: 1.32, quimera_cores: 1.28, golem_brasa: 1.28,
-  gargula_prisma: 1.22, grande: 1.22, sentinela: 1.20,
-  serpente_gelo: 1.18, cacador_cinzento: 1.18, espectro_tinta: 1.15,
-  gargula_prisma_elite: 1.34, tita_cristal_elite: 1.46, cacador_cinzento_elite: 1.40,
+  cinzento_devorador: 1.32, lorde_crepusculo: 1.28, arconte_solar: 1.26,
+  senhor_brasa: 1.24, senhora_mare: 1.24, arauto: 1.22,
+  tita_cristal: 1.22, quimera_cores: 1.18, golem_brasa: 1.18,
+  gargula_prisma: 1.14, grande: 1.14, sentinela: 1.12,
+  serpente_gelo: 1.12, cacador_cinzento: 1.12, espectro_tinta: 1.10,
+  gargula_prisma_elite: 1.22, tita_cristal_elite: 1.28, cacador_cinzento_elite: 1.26,
 };
-const escalaMonstro = (tipo) => ESCALA_MONSTRO[tipo] || 1;
+const escalaMonstro = (tipo) => REGRAS.MONSTROS[tipo]?.escala || ESCALA_MONSTRO[tipo] || 1;
 const origemMonstro = (tipo) => {
   const cfg = REGRAS.MONSTROS[tipo];
   const visual = cfg?.baseTipo || tipo;
@@ -120,9 +120,11 @@ class CenaCombate extends Phaser.Scene {
     if (rarJogC === 'epico' || rarJogC === 'lendario' || rarJogC === 'mitico') {
       const corR = rarJogC === 'mitico' ? 0xff5ea8 : rarJogC === 'lendario' ? 0xffc842 : 0xb874ff;
       const corB = rarJogC === 'mitico' ? 0xffd166 : rarJogC === 'lendario' ? 0xfff0a8 : 0xe6c8ff;
-      this.auraJogador = this.add.ellipse(0, 0, rarJogC === 'epico' ? 42 : 52, rarJogC === 'epico' ? 20 : 24, corR, 0.3)
-        .setStrokeStyle(2, corB, 0.92);
-      this.tweens.add({ targets: this.auraJogador, scaleX: 1.15, scaleY: 1.15, alpha: 0.55, duration: 820, yoyo: true, repeat: -1 });
+      const wAura = rarJogC === 'mitico' ? 40 : rarJogC === 'lendario' ? 36 : 31;
+      const hAura = rarJogC === 'mitico' ? 18 : rarJogC === 'lendario' ? 16 : 14;
+      this.auraJogador = this.add.ellipse(0, 0, wAura, hAura, corR, 0.25)
+        .setStrokeStyle(1.6, corB, 0.88);
+      this.tweens.add({ targets: this.auraJogador, scaleX: 1.10, scaleY: 1.10, alpha: 0.45, duration: 820, yoyo: true, repeat: -1 });
     }
     this.escudos = {
       jogador: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
@@ -131,7 +133,9 @@ class CenaCombate extends Phaser.Scene {
     for (const mid of this.monstrosIds) {
       const mo = e.atores[mid];
       const escM = escalaMonstro(mo.tipo);
+      const cfgMo = REGRAS.MONSTROS[mo.tipo];
       this.sprites[mid] = this.add.image(0, 0, TEXTURA_MONSTRO[mo.tipo]).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
+      if (cfgMo?.tint) this.sprites[mid].setTint(cfgMo.tint);
       this.escudos[mid] = this.add.ellipse(0, 0, 46 * escM, 54 * escM).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
       const anel = this.add.ellipse(0, 0, 44 * escM, 20 * escM, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
       this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });
@@ -1485,22 +1489,14 @@ class CenaCombate extends Phaser.Scene {
     if (!this.ui) return true;
     const monsLuta = REGRAS.monstrosDe(e);
     const multGrupo = monsLuta.length >= 3 ? 1.4 : monsLuta.length === 2 ? 1.2 : 1;
-    let xpBase = 0, moedas = 0, reliquia = null;
-    const drops = {};
-    if (vitoria) {
-      for (const m of monsLuta) {
-        xpBase += REGRAS.xpMonstro(this.dados.personagem, REGRAS.MONSTROS[m.tipo]);
-        const d = REGRAS.sortearDrops(m.tipo, this.rnd);
-        for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
-        const [mn, mx] = REGRAS.MOEDAS_MONSTRO[m.tipo] || [1, 2];
-        moedas += mn + Math.floor(this.rnd() * (mx - mn + 1));
-        if (!reliquia && REGRAS.sortearReliquia) reliquia = REGRAS.sortearReliquia(this.dados.personagem, m.tipo, this.rnd, true);
-      }
-    }
-    const xp = vitoria ? Math.round(xpBase * multGrupo) : 0;
-    const textoDrops = Object.entries(drops).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m].nome}`).join(', ');
-    const rarInfo = reliquia && REGRAS.RARIDADES && REGRAS.RARIDADES[reliquia.raridade];
-    const relHtml = reliquia ? `<div class="drop-reliquia" style="--rc:${rarInfo ? rarInfo.cor : '#ffd166'}">★ RELÍQUIA ${rarInfo ? rarInfo.nome.toUpperCase() : ''}: <b>${reliquia.nome}</b><br><small>${REGRAS.descreverItem(reliquia)}</small></div>` : '';
+    const multParty=1+0.1*Math.max(0,(this.dados.partyTam||1)-1);
+    const {xpBase,moedas,drops,reliquias}=REGRAS.premios(this.dados.personagem,vitoria?monsLuta.map(m=>m.tipo):[],this.rnd,multParty,this.dados.zona);
+    const xp=Math.round(xpBase*multGrupo*multParty);
+    const textoDrops=Object.entries(drops).map(([m,q])=>q+'x '+REGRAS.MATERIAIS[m].nome).join(', ');
+    const relHtml=reliquias.map(it=>{
+      const rar=REGRAS.RARIDADES[it.raridade];
+      return '<div class="drop-reliquia" style="--rc:'+rar.cor+'">★ '+rar.nome+' · <b>'+it.nome+'</b><br><small>'+REGRAS.descreverItem(it)+'</small></div>';
+    }).join('');
     const resumo = REGRAS.notaCombate ? REGRAS.notaCombate(e) : null;
     const rankHtml = resumo && vitoria ? `<div class="rank-luta rank-${resumo.nota}">Rank ${resumo.nota}</div>` : '';
     const statsHtml = resumo ? `<div class="stats-fim">

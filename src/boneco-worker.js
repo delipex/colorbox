@@ -1,6 +1,6 @@
 // Desenha as folhas de sprites dos personagens fora da linha principal do jogo (não trava a tela).
 // Manda primeiro o boneco parado (aparece em menos de 1 segundo) e depois a folha inteira, com o andar.
-importScripts('boneco.js' + self.location.search);
+importScripts('boneco.js' + self.location.search, 'colecoes.js' + self.location.search);
 onmessage = (ev) => {
   const { id, visual } = ev.data;
   try {

@@ -1,6 +1,6 @@
 // PRIZMAX: bonecos 3D feitos de formas (SDF) desenhados em pixel art, nas 8 direções (5 desenhadas + 3 espelhadas).
 // Proporção inspirada no Dofus; acabamento pixel com sombra em faixas. Roda no navegador (num Worker) e no Node (arte/).
-// Corpo-base igual para todos + equipamentos em peças (elmo, peitoral, capa, botas, arma, mão secundária).
+// Corpo proporcional à classe e subclasse + equipamentos em peças (elmo, peitoral, capa, botas, arma, mão secundária).
 
 const BONECO = (() => {
   // ---------- vetores e cores ----------
@@ -187,6 +187,7 @@ const BONECO = (() => {
         add_('x', M.couro, p => sdEllipsoid(p, v(s * px, 1.05 + e, 1.3 + f), F ? v(1.08, 0.95, 1.82) : v(1.22, 1.02, 1.98)), true);
       } else add_('x', M.couro, p => sdRoundBox(p, v(s * px, 2.3 + e, 0.9 + f), v(1.35, 1.95, 2.35), 0.85), true);
     }
+    if (o.anatomia) return; // Braços articulados em ajustarAnatomia.
     const manga = o.matManga || M.pano;
     for (const B of [o.bracoD || POSES_D.baixo, o.bracoE || POSES_E.livre]) {
       add_('x', manga, p => sdRoundCone(p, B.ombro, B.cotovelo, F ? 1.04 : 1.28, F ? 0.86 : 1.04));
@@ -352,20 +353,20 @@ const BONECO = (() => {
     },
     elmo: {
       elmoFerro: { nome: 'Elmo de ferro', nivel: 'comum', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        // Perfil mais angular/esculpido (menos redondo) com protetores laterais e crista marcada
-        a('x', M.metal, p => Math.max(sdRoundBox(p, v(0, 38.4, -0.2), v(4.2, 4.1, 4.1), 1.35), -sdRoundBox(p, v(0, 35.6, 4.6), v(2.85, 2.55, 2.4), 0.5)));
+        // Calota aberta com crista central
+        a('x', M.metal, p => Math.max(sdEllipsoid(p, v(0, 37.65, -0.2), v(5.74, 6.23, 5.92)), -sdRoundBox(p, v(0, 35.6, 4.6), v(2.85, 2.55, 2.4), 0.5)));
         a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.8, 4.95), v(0.32, 1.85, 0.28), 0.1));
         a('x', M.metalEsc, p => sdRoundBox(p, v(0, 42.9, -0.4), v(0.55, 1.15, 3.85), 0.2));
         a('x', M.brilho, p => sdRoundBox(p, v(0, 40.9, 4.3), v(2.6, 0.28, 0.28), 0.1));
       } },
       capuz: { nome: 'Capuz', nivel: 'comum', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
         // Capuz pontudo e angular atrás, sem parecer bolinha
-        a('x', M.pano, p => Math.max(sdRoundBox(p, v(0, 38.1, -0.6), v(4.35, 4.4, 4.45), 1.65), -sdRoundBox(p, v(0, 36.0, 4.65), v(3.05, 3.25, 2.8), 0.8)));
+        a('x', M.pano, p => Math.max(Math.min(sdEllipsoid(p, v(0, 37.3, -0.55), v(6.1, 6.3, 6.14)), sdRoundCone(p,v(0,38,-1),v(0,44.5,-4),4.8,.42)), -sdRoundBox(p, v(0, 36.0, 4.65), v(3.05, 3.25, 2.8), 0.8)));
         a('x', M.pano, p => sdRoundCone(p, v(0, 41.2, -3.2), v(0, 35.8, -8.2), 1.85, 0.32));
         a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 32.1, 0.05), v(4.0, 1.35, 3.65)));
       } },
       elmoChifres: { nome: 'Elmo de chifres', nivel: 'épico', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.metal, p => Math.max(sdRoundBox(p, v(0, 38.5, -0.2), v(4.3, 4.2, 4.2), 1.35), -sdRoundBox(p, v(0, 35.4, 4.7), v(2.85, 2.45, 2.4), 0.5)));
+        a('x', M.metal, p => Math.max(Math.min(sdEllipsoid(p,v(0,37.3,-.3),v(5.8,6.4,6)),sdRoundCone(p,v(0,39,0),v(0,45,0),4.85,.35)), -sdRoundBox(p, v(0, 35.4, 4.7), v(2.85, 2.45, 2.4), 0.5)));
         a('x', M.metalEsc, p => sdRoundBox(p, v(0, 37.8, 5.0), v(0.34, 1.85, 0.28), 0.1));
         a('x', M.brilho, p => sdRoundBox(p, v(0, 41.1, 4.4), v(2.9, 0.34, 0.28), 0.1));
         for (const s of [-1, 1]) {
@@ -374,7 +375,7 @@ const BONECO = (() => {
         }
       } },
       elmoColosso: { nome: 'Grande elmo do Colosso', nivel: 'colossal', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.metal, p => sdRoundBox(p, v(0, 38.1, 0.15), v(3.85, 4.2, 3.85), 1.55));
+        a('x', M.metal, p => Math.max(sdEllipsoid(p,v(0,37.7,0),v(6.18,6.92,5.56)),(Math.abs(p[0])+.48*Math.abs(p[1]-38)+.75*Math.abs(p[2])-7.32)*.66));
         a('x', M.metalEsc, p => sdRoundBox(p, v(0, 36.9, 5.45), v(2.95, 0.36, 0.24), 0.1));
         a('x', M.brilho, p => sdRoundBox(p, v(0, 36.9, 5.58), v(2.2, 0.19, 0.16), 0.05));
         a('x', M.metalEsc, p => sdRoundBox(p, v(0, 35.5, 5.48), v(0.34, 1.9, 0.22), 0.1));
@@ -390,7 +391,7 @@ const BONECO = (() => {
         a('x', M.brilho, p => sdEllipsoid(p, v(0, 41.6, 4.95), v(0.72, 0.9, 0.34)));
       } },
       capuzInquisidor: { nome: 'Capuz do Inquisidor', nivel: 'épico', esconde: ['cabelo', 'orelhas'], f: (a, M) => {
-        a('x', M.pano, p => Math.max(sdRoundBox(p, v(0, 38.3, -0.5), v(4.45, 4.45, 4.55), 1.5), -sdRoundBox(p, v(0, 35.6, 4.75), v(2.95, 2.6, 2.6), 0.6)));
+        a('x', M.pano, p => Math.max(Math.min(sdEllipsoid(p,v(0,37.3,-.55),v(6.14,6.2,6.1)),sdRoundCone(p,v(0,38,-1),v(0,46.55,-1.5),5.48,.5)), -sdRoundBox(p, v(0, 35.6, 4.75), v(2.95, 2.6, 2.6), 0.6)));
         a('x', M.panoEsc, p => sdRoundCone(p, v(0, 41.8, -2.8), v(0, 36.2, -9.2), 2.0, 0.25));
         a('x', M.metal, p => sdRoundBox(p, v(0, 40.4, 4.55), v(3.3, 0.55, 0.65), 0.16));
         a('x', M.metal, p => sdRoundCone(p, v(0, 40.4, 4.85), v(0, 38.3, 5.35), 0.52, 0.16));
@@ -573,81 +574,286 @@ const BONECO = (() => {
     escultor: { cabelo: { estilo: 'curto', cor: '#6b4a32' }, equip: { botas: 'botasCouro', peitoral: 'gibao', arma: 'cajado', secundaria: 'grimorio' } },
     artesa:   { cabelo: { estilo: 'longo', cor: '#7d3a58' }, equip: { botas: 'botasCouro', peitoral: 'mantoMago', capa: 'mantoPele', elmo: 'coroaAlada' } },
   };
+  // Proporções relativas ao molde das peças. A sola fica em y=0.
+  //                  perna tronco peito cintura base braço alcance inclinação cabeça
+  function perfil(perna, tronco, peito, cintura, base, braco, alcance, inclinacao, cranio) {
+    return { perna, tronco, peito, cintura, base, braco, alcance, inclinacao, cranio };
+  }
+  const ANATOMIA = {
+    guardiao:     perfil(1,    1.02, 1.19, 1.09, 1.14, 1.20, 1,     .4, 1.02),
+    baluarte:     perfil(.97,  1.03, 1.32, 1.21, 1.26, 1.34, 1.01,  .2, 1.04),
+    colosso:      perfil(1.11, 1.13, 1.51, 1.33, 1.40, 1.55, 1.05,  .6, 1.07),
+    vanguarda:    perfil(1.07, 1,    1.25,  .98, 1.12, 1.25,  .98, 1.9,  .99),
+    destruidor:   perfil(1.02, 1.06, 1.46, 1.09, 1.25, 1.56, 1.14, 3.1, 1.01),
+    lamina:       perfil(.98,   .95,  .96,  .86,  .98,  .96, 1.03, 1.9,  .98),
+    duelista:     perfil(1.07,  .98, 1.02,  .84,  .97, 1.04, 1.03,  .6,  .97),
+    mestreLaminas:perfil(1.12, 1.02, 1.12,  .85, 1.03, 1.23, 1.10,  .9,  .98),
+    sombra:       perfil(.92,   .92,  .89,  .81, 1.06,  .91, 1.09, 3.3,  .96),
+    ceifadora:    perfil(1.15, 1.03,  .91,  .78,  .91,  .94, 1.24, 3.6,  .94),
+    atirador:     perfil(1.09,  .98, 1.04,  .95, 1.06, 1.04, 1.06,  .8,  .99),
+    cacador:      perfil(1.04, 1.01, 1.14, 1.04, 1.18, 1.13, 1.02, 1.6, 1),
+    guardiaoCaca: perfil(1.08, 1.07, 1.30, 1.12, 1.29, 1.34, 1.09, 2.1, 1.03),
+    batedor:      perfil(1.15,  .99,  .97,  .89,  .97, 1.02, 1.12,  .2,  .98),
+    olhoFalcao:   perfil(1.22, 1.04, 1.08,  .88,  .96, 1.09, 1.17, -.3,  .95),
+    tecelao:      perfil(1.04, 1.06,  .93,  .91,  .94,  .93, 1.07,  .1, 1),
+    clerigo:      perfil(1,    1.04, 1.06, 1.03, 1.04, 1.01,  .99, -.3, 1.02),
+    sumoArcanista:perfil(1.13, 1.12, 1.17, 1,    1.08, 1.02, 1.02, -.7, 1.02),
+    invocador:    perfil(1.02, 1.09,  .88,  .82,  .88,  .89, 1.15, 1.9,  .97),
+    arquimago:    perfil(1.16, 1.12,  .87,  .79,  .86,  .88, 1.25, 2.3,  .94),
+  };
+
+  // Os volumes 3D são campos de distância. Convertemos a amostra para o
+  // molde original da região antes de avaliar a superfície e a iluminação.
+  function ajustarAnatomia(S, a, F, arma, membros) {
+    const sy = REFINO.ligado ? (F ? 1.04 : 1.08) : 1;
+    const kh = (REFINO.ligado ? (F ? .82 : .84) : 1) * a.cranio;
+    const quadril = 19 * a.perna;
+    const pescoco = quadril + 13.4 * a.tronco;
+    const altura = y => y < 19 ? y * a.perna : quadril + (y - 19) * a.tronco;
+    const avancar = y => a.inclinacao * Math.min(1, Math.max(0, (y - 19) / 13.4));
+    const interp = (x,y,t) => x + (y-x) * Math.min(1,Math.max(0,t));
+    const ombro = 1 + (a.peito - 1) * .92;
+    const palma = 1 + (a.braco - 1) * .58;
+    const abertura = 1 + (ombro - 1) * .78;
+    const maoNova = B => [
+      B.mao[0] * abertura,
+      altura(B.ombro[1]) + (B.mao[1] - B.ombro[1]) * a.alcance,
+      B.mao[2] + avancar(B.ombro[1]) + (a.braco - 1) * 1.2,
+    ];
+    // Translada cada objeto rígido pelo ponto de empunhadura.
+    function presa(B, tamanho) {
+      const origem = B.mao, alvo = maoNova(B);
+      // Evita que hastes longas atravessem o piso em poses baixas.
+      const k = Math.min(tamanho, alvo[1] / origem[1]);
+      return p => [origem[0]+(p[0]-alvo[0])/k, origem[1]+(p[1]/sy-alvo[1])/k, origem[2]+(p[2]-alvo[2])/k];
+    }
+    const [D,E] = membros;
+    const escalaArma = 1 + (palma - 1) * .32;
+    const direita = presa(D, escalaArma), esquerda = presa(E, escalaArma);
+    const armaLocal = arma?.pose === 'adagas' ? p => p[0]<0 ? direita(p) : esquerda(p)
+      : arma?.poseE === 'arco' ? esquerda : direita;
+    const secundaria = presa(E, 1 + (a.peito-1)*.33);
+    const cabeca = p => [p[0]/kh, 32.4+(p[1]/sy-pescoco)/kh, .3+(p[2]-a.inclinacao-.3)/kh];
+    const tronco = p => {
+      const y0 = p[1]/sy;
+      const y = y0 < quadril ? y0/a.perna : 19+(y0-quadril)/a.tronco;
+      const largura = y < 22 ? interp(a.base,a.cintura,(y-17)/5) : interp(a.cintura,a.peito,(y-22)/7);
+      return [p[0]/largura, y, (p[2]-avancar(y))/(1+(largura-1)*.69)];
+    };
+    const flexao = Math.max(0,a.inclinacao-.8)*.94;
+    const inferior = p => {
+      const y = p[1]/(sy*a.perna);
+      const joelho = Math.max(0,Math.min((y-4)/7,(19-y)/8));
+      return [p[0]/(a.base+flexao*.045*joelho),y,(p[2]-flexao*joelho)/(1+(a.base-1)*.69)];
+    };
+    const seguro = Math.min(1,a.perna,a.tronco,a.cintura,a.base,a.peito);
+    for (const s of S) {
+      const f = s.f;
+      const mapa = s.cabeca ? cabeca : s.slot === 'arma' ? armaLocal
+        : s.slot === 'secundaria' && s.modelo !== 'aljava' ? secundaria
+        : s.fixo || s.slot === 'botas' ? inferior : tronco;
+      const escala = s.cabeca ? kh : seguro;
+      s.f = p => f(mapa(p))*escala;
+    }
+    // Ombros e cotovelos são articulações, sem distorcer a arma ao inclinar o corpo.
+    for (const B of membros) {
+      const m = maoNova(B);
+      const ponto = (p,w) => [p[0]*w, (altura(B.ombro[1])+(p[1]-B.ombro[1])*a.alcance)*sy,
+        p[2]+avancar(B.ombro[1])+(a.braco-1)*1.2*(p===B.ombro?0:1)];
+      const o = ponto(B.ombro,ombro), e = ponto(B.cotovelo,(ombro+abertura)/2), u = ponto(B.pulso,abertura);
+      m[1]*=sy;
+      const raio = mul(F ? v(1.12,1.22,1.12) : v(1.32,1.4,1.32),palma);
+      const b = a.braco;
+      S.push({ grupo:'x', mat:B.manga, f:p=>sdRoundCone(p,o,e,(F?1.04:1.28)*b,(F ? .86:1.04)*b) },
+        { grupo:'x', mat:B.pele, f:p=>sdRoundCone(p,e,u,(F ? .86:1.02)*b,(F ? .76:.92)*palma) },
+        { grupo:'x', mat:B.pele, f:p=>sdEllipsoid(p,m,raio) });
+    }
+    S.raio = arma?.pose === 'ombro' || arma?.pose === 'adagas' ? 19.5 : 16.5;
+    S.alto = 61;
+  }
+
   // visual de um personagem: classe + cor principal (pode ser 'neutro')
   // aparencia: { sexo: 'm' | 'f', pele: '#hex', cabelo: { estilo, cor }, equip: { espaco: { id, cor } } } (opcional)
   function visualDaClasse(classe, cor, aparencia) {
     const k = KITS[classe] || KITS.guardiao, ap = aparencia || {};
     const equip = Object.fromEntries(Object.entries(k.equip).map(([esp, id]) => [esp, { id, cor }]));
-    if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor, rar: ap.arma.rar || '', apr: ap.arma.apr || 0 };
+    if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor, rar: ap.arma.rar || '', apr: ap.arma.apr || 0, runa: ap.arma.runa };
     if (ap.equip) {
       for (const [esp, v] of Object.entries(ap.equip)) {
-        if (v && ITENS[esp] && ITENS[esp][v.id]) equip[esp] = { id: v.id, cor: v.cor || cor, rar: v.rar || '', apr: v.apr || 0 };
+        if (v && ITENS[esp] && ITENS[esp][v.id]) equip[esp] = { id: v.id, cor: v.cor || cor, rar: v.rar || '', apr: v.apr || 0, runa: v.runa };
       }
     }
+    // Também remove o capuz do kit inicial, sem mudar os itens do personagem.
+    if (ap.ocultarElmo) delete equip.elmo;
     if (equip.arma && ITENS.arma[equip.arma.id]?.duasMaos) delete equip.secundaria;
-    return { cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip, subclasse: ap.subclasse || null, corSub: cor || 'neutro', raridadeTopo: ap.raridadeTopo || null };
+    return { classe, cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip, subclasse: ap.subclasse || null, corSub: cor || 'neutro', raridadeTopo: ap.raridadeTopo || null };
+  }
+
+  function marcasDaSubclasse(subclasse, add_) {
+    const k=subclasse;
+    const g=material('#efb24e');
+    const steel=material('#8ebed9');
+    const dark=material('#242039');
+    const fire=emissivo('#ff6732');
+    const ice=emissivo('#79f4ff');
+    const pur=emissivo('#be79ff');
+    const jade=material('#3c996c');
+    const light=emissivo('#ffdf8b');
+    const red=material('#bd233b');
+    const bone=material('#ffe3af');
+    const scar=material('#982424',{luz:'#b8342d',linha:'#61182c'});
+    const vio=material('#57358f');
+    const rod=(m,a,b,r,t=r)=>add_('x',m,p=>sdRoundCone(p,a,b,r,t));
+    const box=(m,x,y,z,w,h,d)=>add_('x',m,p=>sdRoundBox(p,v(x,y,z),v(w,h,d),.12));
+    const gem=(m,x,y,z,r)=>add_('x',m,p=>sdEllipsoid(p,v(x,y,z),v(r,r*1.35,r)));
+    function halo(m,x,y,z,r,th=.34) {add_('x',m,p=>Math.hypot(Math.hypot(p[0]-x,p[1]-y)-r,p[2]-z)-th)}
+    function disk(m,x,y,z,r) {add_('x',m,p=>sdEllipsoid(p,v(x,y,z),v(r,r,.34)))}
+    // Rosto e chifres seguem o mesmo encaixe do cabelo e do elmo.
+    CABECA=true;
+    for (const s of [-1,1]) {
+      const P=(x,y,z)=>v(s*x,y,z);
+      switch(k) {
+      case 'vanguarda':
+      case 'destruidor':
+        if (s===1) {
+          rod(scar,v(3.1,38.5,4.15),v(1.1,34.6,4.85),.32,.17);
+          rod(scar,v(2.7,35.1,4.32),v(1.45,35.65,4.94),.15);
+          rod(scar,v(2.15,37,4.98),v(3,38.7,4.22),.22);
+        }
+        if (k==='destruidor') {
+          rod(dark,P(4,39,0),P(9.4,41,1),2,1.3);
+          rod(bone,P(9.4,41,1),P(10.3,45,1.8),1.36,.85);
+          rod(bone,P(10.3,45,1.8),P(8,48,2),.9,.06);
+          rod(fire,P(7.6,40.4,.65),P(8,40.6,.7),1.62,1.58)}
+        break;
+      case 'baluarte':
+      case 'colosso':
+        rod(steel,P(.1,38.7,5),P(5.1,39.5,2.2),.55,.75);
+        rod(g,P(4.7,39,2.2),P(6,42,1),.8,.15);
+        if (k==='colosso') {rod(steel,P(4.7,39,1),P(8.3,43,-2),1.45,.95);
+          rod(ice,P(8.3,43,-2),P(8,47,-3),.96,.06)}
+        break;
+      case 'duelista':
+      case 'mestreLaminas':
+        rod(red,P(0,39,5.4),P(5.6,39,2),.76,.9);
+        gem(g,s*4.5,38.9,3.5,.47);
+        if (s===-1) {rod(red,P(5.5,39,1),P(8,36,-6),.8,.35);
+          rod(red,P(5.5,39,1),P(9,40,-5),.9,.3)}
+        break;
+      case 'sombra':
+      case 'ceifadora':
+        rod(dark,P(.05,33.9,5.1),P(3.5,34.6,3.4),1.53,1.15);
+        rod(vio,P(0,35.42,5.4),P(3.4,35.76,4.25),.23);
+        rod(k==='ceifadora'?bone:pur,P(1.95,34.7,5.35),P(.42,33,6.42),.25,.12);
+        if (k==='ceifadora') {rod(bone,P(2.75,35.25,5),P(1.57,31.75,6.5),.52,.05);
+          rod(vio,P(4,40,0),P(8.5,44,0),1.6,1.08);
+          rod(pur,P(8.5,44,0),P(6.5,48,1),.82,.05)}
+        break;
+      case 'batedor':
+      case 'olhoFalcao':
+        rod(dark,P(2,36.65,5.4),P(5.3,37,.15),.49);
+        disk(dark,s*2.04,36.6,5.18,1.94);
+        disk(material('#14869f'),s*2.04,36.6,5.56,1.59);
+        halo(g,s*2.04,36.6,5.67,1.63,.23);
+        rod(ice,P(1.5,37.52,5.86),P(2.46,37.03,5.95),.19);
+        if (k==='olhoFalcao') {for (let j=0;j<3;j++)rod(j===1?g:steel,P(4.9,36.6,1),P(7.2+j,43-j*2,-3),.83,.08)}
+        break;
+      case 'cacador':
+      case 'guardiaoCaca':
+        rod(jade,P(1.3,35.3,4.7),P(3.7,35.1,3.6),.32);
+        rod(jade,P(1.6,34.44,4.5),P(3.2,34,3.45),.23);
+        rod(bone,P(4,39.8,0),P(7.4,44,-1),1.12,.16);
+        if (k==='guardiaoCaca') {rod(bone,P(6.7,43,-1),P(11,45,-2),.78,.5);
+          rod(bone,P(11,45,-2),P(12,49,-2),.56,.05);
+          rod(bone,P(9,44,-1.6),P(8,48,-1),.58,.06)}
+        break;
+      }
+    }
+    if (['batedor','olhoFalcao'].includes(k))box(g,0,36.6,5.4,.6,.24,.28);
+    if (k==='olhoFalcao') {halo(ice,2.04,36.6,6,1.08,.1);
+      box(ice,2.04,36.6,6,.14,.14,.15)}
+    if (['baluarte','colosso'].includes(k))gem(ice,0,39,5.6,.72);
+    CABECA=false;
+    // Acessórios do tronco e auréolas dorsais.
+    for (const s of [-1,1]) {
+      const P=(x,y,z)=>v(s*x,y,z);
+      if (['baluarte','colosso'].includes(k)) {box(steel,s*5.6,30,0,2.15,1.55,2.35);
+        box(g,s*5.6,31.5,0,2.2,.24,2.4);
+        if (k==='colosso')box(ice,s*5.9,30.2,2.45,.38,1,.23)}
+      if (['vanguarda','destruidor'].includes(k)&&s===-1) {rod(red,P(3,31,1),P(7,28,2),1,1.5);if (k==='destruidor')for (let j=0;j<3;j++)rod(fire,P(5,30-j,0),P(10,34-2*j,-1),.86,.04)}
+      if (k==='mestreLaminas')for (let j=0;j<2;j++) {rod(g,P(4,25-j*2,-4),P(7+j,30-j*3,-4),.68);
+        rod(steel,P(7+j,30-j*3,-4),P(10+j*3,40-j*6,-5),1.03,.04)}
+      if (k==='guardiaoCaca'||k==='cacador')for (let i=0;i<3;i++)rod(jade,P(4,31,-1),P(6+i,24+i,-3),1.25,.05);
+      if (k==='sombra'||k==='ceifadora')rod(vio,P(3,31,-3),P(k==='sombra'?6:10,16,-7),1,.04);
+    }
+    if (['clerigo','sumoArcanista','invocador','arquimago'].includes(k)) {
+       const sol=k==='clerigo'||k==='sumoArcanista',top=k==='sumoArcanista'||k==='arquimago',cor=sol?light:pur,mat=sol?g:vio,R=top?9.8:7.65;
+       const pos=(t,r,z=-6.8)=>v(Math.sin(t)*r,32+Math.cos(t)*r,z);
+       if (sol) {halo(mat,0,32,-6.8,R,.66);
+        halo(cor,0,32,-6.1,R,.24)}
+       else {for (let j=0;j<6;j++) {const a=Math.PI*j/3;
+          rod(mat,pos(a,R),pos(a+2*Math.PI/3,R),.43);
+          rod(cor,pos(a,R,-6.3),pos(a+2*Math.PI/3,R,-6.3),.18)}
+      }
+       if (top||!sol)halo(cor,0,32,-6.8,sol?R-1.65:R+.84,.29);
+       for (let j=0;j<(sol?12:6);j++) {const t=j*Math.PI/(sol?6:3),p=pos(t,R);
+         if (top&&sol)rod(g,p,pos(t,R+(j%3?1.55:3.7)),.65,.04);
+         if (!sol||j%3===0)gem(cor,p[0],p[1],p[2],sol?.66:.86);
+         if (!sol&&top) {const q=pos(t,R+2.9);
+          gem(pur,q[0],q[1],q[2],.88)}
+         }
+       for (const s of [-1,1])rod(mat,v(s*3.6,30,2),v(0,26,3.4),.45);
+       gem(cor,0,26,3.7,.86);
+    }
   }
 
   // monta o boneco: base + itens equipados { espaco: { id, cor } } + ornamento 3D da subclasse e aura de raridade
-  function montar({ equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' }, sexo = 'm', pele, subclasse = null, corSub = 'neutro', raridadeTopo = null } = {}) {
+  function montar({ classe = null, equip = {}, cabelo = { estilo: 'curto', cor: '#4a3426' }, sexo = 'm', pele, subclasse = null, corSub = 'neutro', raridadeTopo = null } = {}) {
     const F = sexo === 'f';
     const M = materiaisBase(cabelo.cor, pele);
     const c = cena(), { add_ } = c;
-    const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor, rar: e.rar || '', apr: e.apr || 0 }));
+    const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor, rar: e.rar || '', apr: e.apr || 0, runa: e.runa }));
     const escondidos = new Set(itens.flatMap(i => i.esconde || []));
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
     const peit = itens.find(i => i.espaco === 'peitoral');
     const temCapa = itens.some(i => i.espaco === 'capa');
     const bracoD = bracoParaSexo(POSES_D[arma?.pose || 'baixo'], F);
-    const bracoE = bracoParaSexo(POSES_E[sec?.pose || arma?.poseE || 'livre'], F);
+    const bracoE = bracoParaSexo(POSES_E[arma?.poseE || sec?.pose || 'livre'], F);
     const matManga = peit ? materiais(peit.cor, cabelo.cor, pele)[peit.manga || 'pano'] : null;
-    const ctx = { F, bracoD, bracoE, temCapa, temPeitoral: !!peit };
-    corpo(M, { rosto: REFINO.ligado, feminino: F, bracoD, bracoE, matManga, temPeitoral: !!peit, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
+    const anatomia = Object.hasOwn(ANATOMIA,subclasse) ? ANATOMIA[subclasse]
+      : Object.hasOwn(ANATOMIA,classe) ? ANATOMIA[classe] : null;
+    const ctx = { F, passo: perna, bracoD, bracoE, temCapa, temPeitoral: !!peit };
+    corpo(M, { anatomia, rosto: REFINO.ligado, feminino: F, bracoD, bracoE, matManga, temPeitoral: !!peit, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
     CABECA = true;
     if (!escondidos.has('cabelo')) (CABELOS[cabelo.estilo] || CABELOS.curto)(add_, M);
     CABECA = false;
     for (const it of itens) {
       CABECA = it.espaco === 'elmo';
       const temAura = it.rar === 'epico' || it.rar === 'lendario' || it.rar === 'mitico' || (it.apr || 0) >= 3;
-      const auraItem = temAura ? { rar: it.rar || '', apr: it.apr || 0, slot: it.espaco } : null;
+      const runa = it.apr >= 5 && ['rubro','aureo','anil','violeta'].includes(it.runa) ? CORES[it.runa].brilho : null;
+      const auraItem = temAura ? { runa, rar: it.rar || '', apr: it.apr || 0, slot: it.espaco } : null;
       const addItem = auraItem
         ? (grupo, mat, f, fixo = false) => c.S.push({ grupo, mat, f, fixo, cabeca: CABECA, aura: auraItem })
         : add_;
+      const inicio = c.S.length;
       it.f(addItem, materiais(it.cor, cabelo.cor, pele), ctx);
-    }
-    CABECA = false;
-    // Ornamentos 3D exclusivos de Subclasse (Nv 20 e Nv 40): mudança visual clara no personagem!
-    if (subclasse) {
-      const MS = materiais(corSub, cabelo.cor, pele);
-      const bSub = MS.brilho;
-      if (subclasse === 'vanguarda' || subclasse === 'colosso' || subclasse === 'baluarte' || subclasse === 'destruidor') {
-        const topo40 = subclasse === 'colosso' || subclasse === 'destruidor';
-        for (const s of [-1, 1]) {
-          add_('x', bSub, p => sdRoundCone(p, v(s * 5.2, 31.8, -1.6), v(s * (topo40 ? 8.2 : 6.8), topo40 ? 37.5 : 35.0, -3.2), 0.72, 0.22));
-        }
-        if (topo40) add_('x', bSub, p => sdEllipsoid(p, v(0, 35.2, -3.8), v(2.2, 1.4, 0.55)));
-      } else if (subclasse === 'duelista' || subclasse === 'ceifadora' || subclasse === 'mestreLaminas' || subclasse === 'sombra') {
-        add_('x', bSub, p => sdRoundCone(p, v(-3.8, 25.0, -3.6), v(4.5, 34.5, -5.2), 0.52, 0.16));
-        if (subclasse === 'ceifadora' || subclasse === 'mestreLaminas') add_('x', bSub, p => sdRoundCone(p, v(3.8, 25.0, -3.6), v(-4.5, 34.5, -5.2), 0.52, 0.16));
-      } else if (subclasse === 'batedor' || subclasse === 'olhoFalcao' || subclasse === 'cacador' || subclasse === 'guardiaoCaca') {
-        CABECA = true;
-        add_('x', bSub, p => sdRoundCone(p, v(4.8, 40.2, -0.8), v(7.4, 45.2, -2.6), 0.65, 0.18));
-        if (subclasse === 'olhoFalcao' || subclasse === 'guardiaoCaca') add_('x', bSub, p => sdRoundCone(p, v(-4.8, 40.2, -0.8), v(-7.4, 45.2, -2.6), 0.65, 0.18));
-        CABECA = false;
-      } else if (subclasse === 'arcanista' || subclasse === 'arquimago' || subclasse === 'clerigo' || subclasse === 'sumoArcanista' || subclasse === 'invocador') {
-        const ptsOrb = (subclasse === 'arquimago' || subclasse === 'sumoArcanista')
-          ? [[-7.2, 34.5, -3.8], [0, 44.5, -4.4], [7.2, 34.5, -3.8]]
-          : [[6.6, 35.0, -3.6], [-6.6, 35.0, -3.6]];
-        for (const [ox, oy, oz] of ptsOrb) add_('x', bSub, p => sdEllipsoid(p, v(ox, oy, oz), v(1.15, 1.55, 1.15)));
+      for (let j=inicio; j<c.S.length; j++) {
+        c.S[j].slot = it.espaco;
+        c.S[j].modelo = it.baseVisual || it.id;
       }
     }
+    CABECA = false;
+    if (subclasse) marcasDaSubclasse(subclasse, add_);
     // Coroa de cristal sutil no topo apenas para Mítico (a borda luminosa principal agora envolve cada peça no render!)
     if (raridadeTopo === 'mitico') {
       const mAura = emissivo('#ff5ea8');
       add_('x', mAura, p => sdEllipsoid(p, v(0, 46.5, -1.6), v(0.85, 1.2, 0.85)));
     }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
-    if (REFINO.ligado) {
+    if (anatomia) {
+      const membros = [bracoD, bracoE].map(B => ({ ...B, manga: matManga || M.pano, pele: M.pele }));
+      ajustarAnatomia(c.S, anatomia, F, arma, membros);
+    } else if (REFINO.ligado) {
       const kh = F ? 0.82 : 0.84, sy = F ? 1.04 : 1.08, pc = [0, 32.4, 0.3];
       for (const s of c.S) {
         const f0 = s.f;
@@ -742,7 +948,7 @@ const BONECO = (() => {
         if (hit.mat.brilho && spec > 0.95) cor = hit.mat.brilho;
         // Brilho metálico estilo MU Online na superfície da peça (raridade + aprimoramento +5)
         if (hit.aura) {
-          const corRar = hit.aura.rar === 'mitico' ? '#ff6cb8' : hit.aura.rar === 'lendario' ? '#ffd966' : hit.aura.rar === 'epico' ? '#cf8eff' : null;
+          const corRar = hit.aura.runa || (hit.aura.rar === 'mitico' ? '#ff6cb8' : hit.aura.rar === 'lendario' ? '#ffd966' : hit.aura.rar === 'epico' ? '#cf8eff' : null);
           if (corRar) {
             if (spec > 0.86) cor = mix(cor, '#fff9df', 0.55);
             else if (d2 > 0.35) cor = mix(cor, corRar, 0.30);
@@ -751,8 +957,8 @@ const BONECO = (() => {
           if ((hit.aura.apr || 0) >= 5) {
             // Brilho +5 (estilo MU +13/+15): reflexo cristalino branco-ciano vivo nas faces iluminadas
             if (spec > 0.80) cor = mix(cor, '#ffffff', 0.78);
-            else if (d2 > 0.42) cor = mix(cor, '#9ef8ff', 0.44);
-            else if (d2 > 0.05) cor = mix(cor, '#6ee8ff', 0.20);
+            else if (d2 > 0.42) cor = mix(cor, hit.aura.runa || '#9ef8ff', 0.44);
+            else if (d2 > 0.05) cor = mix(cor, hit.aura.runa || '#6ee8ff', 0.20);
           } else if ((hit.aura.apr || 0) >= 3) {
             if (spec > 0.88) cor = mix(cor, '#fff3d0', 0.42);
           }
@@ -764,6 +970,7 @@ const BONECO = (() => {
     const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : buf[y * W + x];
     const corAuraDe = (a) => {
       if (!a) return null;
+      if (a.runa) return a.runa;
       if (a.rar === 'mitico') return '#ff5ea8';
       if (a.rar === 'lendario') return '#ffd166';
       if (a.rar === 'epico') return '#c882ff';
@@ -801,7 +1008,7 @@ const BONECO = (() => {
         const ehP5 = (c.aura.apr || 0) >= 5;
         const ehAlto = c.aura.rar === 'lendario' || c.aura.rar === 'mitico' || ehP5;
         const [r, g, b] = rgb(hexAura);
-        const [r5, g5, b5] = [148, 248, 255];
+        const [r5, g5, b5] = c.aura.runa ? [r,g,b] : [148, 248, 255];
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
           const X = x + dx, Y = y + dy;
           if (X >= 0 && Y >= 0 && X < W && Y < H && !at(X, Y)) {
@@ -832,7 +1039,7 @@ const BONECO = (() => {
         if (ehBordaPeca) {
           const ehP5 = (c.aura.apr || 0) >= 5;
           const corRim = ehP5
-            ? (((x + y) % 5 === 0) ? '#ffffff' : mix(hexAura, '#8ef8ff', c.aura.rar ? 0.42 : 0.7))
+            ? (((x + y) % 5 === 0) ? '#ffffff' : c.aura.runa ? mix(hexAura, '#ffffff', .18) : mix(hexAura, '#8ef8ff', c.aura.rar ? 0.42 : 0.7))
             : mix(hexAura, '#fff8dc', c.aura.rar === 'lendario' || c.aura.rar === 'mitico' ? 0.32 : 0.18);
           cor = ehBordaExterna ? corRim : mix(cor, corRim, 0.78);
         } else if (ehBordaExterna) cor = dim.refino && (!viz[0] || !viz[2]) && viz[1] && viz[3] ? mix(c.mat.sombra, c.mat.linha, 0.45) : c.mat.linha;
@@ -880,7 +1087,7 @@ const BONECO = (() => {
   const CORES_CABELO = ['#241b17', '#4a3426', '#7a3f24', '#b0743a', '#d8bf86', '#bdb8b0', '#e9e5dd'];
   const ESTILOS_CABELO = { curto: 'Curto', espetado: 'Espetado', rabo: 'Rabo de cavalo', longo: 'Longo', coque: 'Coque' };
   const FORMAS = { v, add, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, gume, casca, cena, material, emissivo };
-  return { REFINO, DIM_BASE, DIM_REFINO, FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
+  return { ANATOMIA, REFINO, DIM_BASE, DIM_REFINO, FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
 })();
 
 if (typeof module !== 'undefined') module.exports = BONECO;

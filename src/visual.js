@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b52');
+      worker = new Worker('src/boneco-worker.js?v=b59');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b20';
+  const VERSAO_ARTE = 'b24';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -78,9 +78,9 @@ const VISUAL = (() => {
       if (!e) return '';
       const rTag = (e.rar === 'epico' || e.rar === 'lendario' || e.rar === 'mitico') ? e.rar[0] : '';
       const aTag = (e.apr || 0) >= 5 ? '5' : (e.apr || 0) >= 3 ? '3' : '';
-      return `${s}${e.id}${e.cor || ''}${rTag}${aTag}`;
+      return `${s}${e.id}${e.cor || ''}${rTag}${aTag}${e.runa || ""}`;
     }).filter(Boolean).join('-') : '';
-    return [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : '', eq, ap.subclasse || '', ap.raridadeTopo || ''].join('_').replace(/[^a-z0-9_-]/gi, '');
+    return [ap.sexo || 'm', ap.pele || '', ap.cabelo ? ap.cabelo.estilo + ap.cabelo.cor : '', ap.arma ? ap.arma.id + ap.arma.cor : '', eq, ap.ocultarElmo ? 'semElmo' : '', ap.subclasse || '', ap.raridadeTopo || ''].join('_').replace(/[^a-z0-9_-]/gi, '');
   };
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
@@ -166,8 +166,13 @@ const VISUAL = (() => {
   // aparência completa de um personagem: corpo, pele, cabelo, subclasse, raridade e cores dos atributos dos equipamentos
   const MAPA_SLOT_BONECO = { elmo: 'elmo', armadura: 'peitoral', capa: 'capa', botas: 'botas', arma: 'arma', secundaria: 'secundaria' };
   const ORDEM_RAR = { mitico: 4, lendario: 3, epico: 2, raro: 1 };
+  function corDaRuna(item) {
+    const cor = typeof item.runa === 'string' ? item.runa.replace(/^runa_/, '') : item.runa?.cor;
+    return ['rubro','aureo','anil','violeta'].includes(cor) ? cor : '';
+  }
   function corPorAtributos(item, fallback = 'neutro') {
     if (!item) return fallback;
+    if (item.generalista) return corDaRuna(item) || 'neutro';
     // 1) Respeita primeiro a cor própria do Conjunto de Cor / Monstro / Receita
     const corConj = item.conjunto && typeof REGRAS !== 'undefined' && REGRAS.CONJUNTOS?.[item.conjunto]?.cor;
     if (corConj && corConj !== 'neutro' && BONECO.CORES[corConj]) return corConj;
@@ -187,8 +192,33 @@ const VISUAL = (() => {
     if (at.vida > 0) return 'aureo';
     return 'neutro';
   }
+  // Preferência visual por personagem. O inventário e os bônus não mudam.
+  const elmosDaSessao = new Map();
+  const chaveElmo = p => 'prizmax:ocultarElmo:' + (p.id ?? ('offline:' + p.classe));
+  function elmoOculto(p) {
+    const chave = chaveElmo(p);
+    if (elmosDaSessao.has(chave)) return elmosDaSessao.get(chave);
+    try { return localStorage.getItem(chave) === '1'; }
+    catch { return false; }
+  }
+  function definirElmoOculto(p, oculto) {
+    const chave = chaveElmo(p);
+    elmosDaSessao.set(chave, !!oculto);
+    try {
+      if (oculto) localStorage.setItem(chave, '1');
+      else localStorage.removeItem(chave);
+      elmosDaSessao.delete(chave);
+      return true;
+    } catch { return false; }
+  }
+
   function aparenciaDe(p) {
     const ap = { ...(p.aparencia || {}) };
+    // Nunca reutilize equipamento ou subclasse antigos do retrato salvo.
+    delete ap.subclasse;
+    delete ap.equip;
+    delete ap.arma;
+    delete ap.raridadeTopo;
     const equip = {};
     const itens = (p.inventario && p.inventario.itens) || [];
     let rarTopo = null;
@@ -201,10 +231,12 @@ const VISUAL = (() => {
       if (!id) continue;
       const item = itens.find((i) => i.id === id);
       const vis = item && (item.visual || (typeof REGRAS !== 'undefined' && REGRAS.RECEITAS[item.receita]?.visual));
-      if (vis) equip[slotBoneco] = { id: vis.id, cor: corPorAtributos(item, vis.cor || 'neutro'), rar: item.raridade || '', apr: item.aprimoramento || 0 };
+      if (vis) equip[slotBoneco] = { id: vis.id, cor: corPorAtributos(item, vis.cor || 'neutro'), rar: item.raridade || '', apr: item.aprimoramento || 0, runa: corDaRuna(item) };
     }
     if (Object.keys(equip).length) ap.equip = equip;
     if (equip.arma) ap.arma = equip.arma;
+    if (elmoOculto(p)) ap.ocultarElmo = true;
+    else delete ap.ocultarElmo;
     if (typeof REGRAS !== 'undefined' && p.classe) {
       const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
       if (subs.length) ap.subclasse = subs[subs.length - 1].id;
@@ -229,5 +261,5 @@ const VISUAL = (() => {
     return url;
   }
 
-  return { corPrincipal, garantir, criar, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
+  return { elmoOculto, definirElmoOculto, corPrincipal, garantir, criar, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
 })();

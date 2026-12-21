@@ -151,12 +151,13 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     const porVaga = [];
     for (let v = 1; v <= VAGAS; v++) porVaga.push(lista.find((p) => (p.slot || 1) === v) || (v > 1 ? lista.filter((p) => !p.slot || p.slot === 1)[1] : null) || null);
     const cartao = (p, v) => {
+      if (p) p = REGRAS.normalizar(p);
       if (!p) return `<button type="button" class="vaga vazia" data-criar="${v}"><span class="mais">+</span><strong>Criar personagem</strong><small>vaga ${v}</small></button>`;
       const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
       const a = REGRAS.atributos(p);
       const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
       return `<div class="vaga-wrap"><button type="button" class="vaga" data-jogar="${p.id}">
-        <img src="${p.aparencia ? VISUAL.imagemURL(p.classe, a.primaria || 'neutro', p.aparencia, Math.PI / 4) : retrato(p.classe, a.primaria || 'neutro', 'SE')}" alt="">
+        <img src="${VISUAL.imagemURL(p.classe, a.primaria || 'neutro', VISUAL.aparenciaDe(p), Math.PI / 4)}" alt="">
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
         <span class="jogar">Jogar</span></button>
         <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">🗑 Excluir</button></div>`;

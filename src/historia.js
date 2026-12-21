@@ -6,17 +6,22 @@ const HISTORIA = (() => {
     clareira: 'Ruínas de Lúmen, a antiga capital de Prisma. Aqui ficava a Caixa das Cores — agora vazia no centro do cinza.',
     bosque: 'Árvores esvaziadas pelo Desbotamento. Sob estas raízes cinzentas esconde-se a entrada da Cripta Desbotada.',
     margem: 'Estrada úmida e fria que liga o cinza ao sul congelado de Maré Funda. Borrões famintos rondam as margens.',
-    brasaforte: 'Refúgio do Rubro: cidade de forjas numa encosta de rocha quente, ruas de pedra escura, brasas e carvão vivo.',
-    solaria: 'Refúgio do Áureo: cidade de templos claros, campos de trigo dourado, sinos e pó de luz.',
-    marefunda: 'Refúgio do Anil: porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
-    vesperia: 'Refúgio do Violeta: cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e seda de sombra.',
+    brasaforte: 'Refúgio do Rubro (Nv 5–10): cidade de forjas numa encosta de rocha quente, ruas de pedra escura, brasas e carvão vivo.',
+    marefunda: 'Refúgio do Anil (Nv 10–15): porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
+    solaria: 'Refúgio do Áureo (Nv 15–21): cidade de templos claros, campos de trigo dourado, sinos e Cavaleiros Solares nas fronteiras.',
+    vesperia: 'Refúgio do Violeta (Nv 21–27): cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e Tecelões Sombrios.',
     cripta: 'O refúgio selado do Arauto Desbotado (Nv 9–14). Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
     fornalha: 'Fornalha Profunda sob Brasaforte (Nv 8–12): túneis de basalto, magma vivo e o trono do Senhor da Fornalha.',
-    santuario: 'Santuário Submerso sob Maré Funda (Nv 11–16): galerias de gelo eterno guardadas pela Senhora da Maré.',
-    cidadela_sol: 'Cidadela do Zênite sob Solária (Nv 16–22): salões dourados de mármore guardados pelo Grifo Dourado e pelo Arconte Solar.',
-    abismo_vesp: 'Fenda de Vespéria sob a cidade (Nv 21–28): cavernas venenosas do crepúsculo sob o domínio do Lorde do Crepúsculo.',
-    serra_prisma: 'Serra do Prisma ao norte de Solária (Nv 28–39): planalto cristalino onde as quatro cores colidem e Relíquias raras são guardadas.',
-    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma (Nv 38–50): o abismo final onde habita O Cinzento Devorador.',
+    santuario: 'Santuário Submerso sob Maré Funda (Nv 12–16): galerias de gelo eterno guardadas pela Senhora da Maré.',
+    cidadela_sol: 'Cidadela do Zênite sob Solária (Nv 17–22): salões dourados de mármore guardados pelo Grifo Dourado e pelo Arconte Solar.',
+    abismo_vesp: 'Fenda de Vespéria sob a cidade (Nv 23–28): cavernas venenosas do crepúsculo sob o domínio do Lorde do Crepúsculo.',
+    serra_prisma: 'Serra do Prisma ao norte de Solária (Nv 30–44): planalto cristalino com variantes elite ancestrais e caminhos para as fronteiras astrais.',
+    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma (Nv 40–50): o abismo onde habita O Cinzento Devorador.',
+    planalto_astral: 'Planalto Astral a oeste da Serra (Nv 50–55): falésias prismáticas suspensas com portais para a Bastilha de Obsidiana e o Claustro da Névoa.',
+    fronteira_eclipse: 'Fronteira do Eclipse a leste da Serra (Nv 55–60): horizonte rasgado entre luz e vazio que guarda o Arsenal do Eclipse.',
+    bastilha_obsidiana: 'Bastilha de Obsidiana (Nv 50–56 · Armaduras Pesadas & Escudos): fortaleza vulcânica governada pelo Soberano de Obsidiana.',
+    claustro_nevoa: 'Claustro da Névoa (Nv 52–58 · Couro, Tecido & Secundárias): santuário etéreo guardado pela Matriarca da Névoa.',
+    arsenal_astral: 'Arsenal do Eclipse (Nv 55–60 · Armas): forja ancestral no fim do mundo vigiada pelo Arquiteto do Eclipse.',
   };
 
   const CIDADES = [
@@ -137,7 +142,7 @@ const HISTORIA = (() => {
               <p>• <b>Drops limitados por nível + Raridade Mítico:</b> monstros só dropam relíquias de nível igual ou inferior ao deles; taxas de Lendários (1%–3,2%) e <b>Míticos</b> (1,4%–1,5% no Chefe Final Nv 50) ficaram bem mais raras.</p>
               <p>• <b>Turnos de 60s &amp; Aggro claro:</b> só entram no grupo monstros colados (≤ 3 casas) ou que já agraram você na dungeon (máx. 3).</p>
               <p>• <b>Pontos de equipamentos na aba Pontos (P):</b> bônus de Matiz de itens (ex.: +6 Anil) agora contam e aparecem sempre entre parênteses, mesmo sem pontos base.</p>
-              <p>• <b>Presença online corrigida &amp; Subclasses (Nv 20/40):</b> heartbeat em tempo real para ver amigos online + 16 habilidades exclusivas de Subclasse.</p>
+              <p>• <b>Presença online corrigida &amp; Subclasses (Nv 20/50):</b> heartbeat em tempo real para ver amigos online + 16 habilidades exclusivas de Subclasse.</p>
             </div>
             <h4>★ Drop Rate · Relíquias Exclusivas</h4>
             <div class="tabela-drops">${dropRelLinhas}</div>

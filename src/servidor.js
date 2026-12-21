@@ -4,8 +4,9 @@
 
 const SERVIDOR = {
   contextoLocal(cena) {
-    if (!cena._listasLocais || cena._listasLocais.zona !== cena.zona) {
-      cena._listasLocais = { zona: cena.zona, monstros: listaMonstros(cena.mapa, cena.zona), veios: listaVeios(cena.mapa, cena.zona) };
+    const chaveLocal = `${cena.zona}:${cena.sementeDungeon || 0}:${cena.faixaDungeon || 0}`;
+    if (!cena._listasLocais || cena._listasLocais.chave !== chaveLocal) {
+      cena._listasLocais = { chave: chaveLocal, zona: cena.zona, monstros: listaMonstros(cena.mapa, cena.zona, cena.sementeDungeon || 0, cena.faixaDungeon || 0), veios: listaVeios(cena.mapa, cena.zona) };
     }
     const { monstros, veios } = cena._listasLocais;
     return {

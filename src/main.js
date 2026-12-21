@@ -378,7 +378,7 @@ class CenaMundo extends Phaser.Scene {
           const lista = ARTE_TEMA ? ARTE_TEMA.casa : ['casa_a', 'casa_b'];
           const ehTemplo = !!(templo && x === templo.x && y === templo.y);
           const n = ehTemplo ? ARTE_TEMA.templo : lista[sorte < 0.55 ? 0 : 1], o = ARTE_CENARIO[n];
-          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.42 : 1.28).setFlipX(sorte < 0.3);
+          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.30 : 1.16).setFlipX(sorte < 0.3);
           this.arvores.push(casa);
         } else if (tipo === T.PEDRA) {
           const n = ARTE_TEMA ? ARTE_TEMA.pedra[0] : sorte < 0.5 ? 'pedra_a' : 'pedra_b', o = ARTE_CENARIO[n];
@@ -386,7 +386,7 @@ class CenaMundo extends Phaser.Scene {
         } else if (tipo === T.ARVORE) {
           const n = ARTE_TEMA ? ARTE_TEMA.arvore[0] : sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
           const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + this.sufixo)
-            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.16).setFlipX(rnd() < 0.5);
+            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.08).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && !emEstrada && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
           gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10]);
@@ -638,33 +638,33 @@ class CenaMundo extends Phaser.Scene {
     const rar = ap && ap.raridadeTopo;
     if (rar !== 'epico' && rar !== 'lendario' && rar !== 'mitico') return;
     const cfg = rar === 'mitico'
-      ? { c1: 0xff5ea8, c2: 0xffd166, r1: 56, r2: 40, a1: 0.34, part: 420 }
+      ? { c1: 0xff5ea8, c2: 0xffd166, r1: 40, r2: 28, a1: 0.28, part: 500 }
       : rar === 'lendario'
-        ? { c1: 0xffc842, c2: 0xfff0a8, r1: 52, r2: 36, a1: 0.32, part: 520 }
-        : { c1: 0xb874ff, c2: 0xe6c8ff, r1: 42, r2: 30, a1: 0.22, part: 900 };
-    const anelExt = this.add.ellipse(0, 0, cfg.r1, cfg.r1 * 0.48, cfg.c1, cfg.a1)
-      .setStrokeStyle(2, cfg.c2, 0.92);
-    const anelInt = this.add.ellipse(0, 0, cfg.r2, cfg.r2 * 0.46, cfg.c2, 0.22)
-      .setStrokeStyle(1.4, 0xffffff, 0.78);
+        ? { c1: 0xffc842, c2: 0xfff0a8, r1: 36, r2: 25, a1: 0.26, part: 620 }
+        : { c1: 0xb874ff, c2: 0xe6c8ff, r1: 30, r2: 20, a1: 0.20, part: 950 };
+    const anelExt = this.add.ellipse(0, 0, cfg.r1, cfg.r1 * 0.46, cfg.c1, cfg.a1)
+      .setStrokeStyle(1.6, cfg.c2, 0.88);
+    const anelInt = this.add.ellipse(0, 0, cfg.r2, cfg.r2 * 0.44, cfg.c2, 0.18)
+      .setStrokeStyle(1.2, 0xffffff, 0.72);
     const filhos = [anelExt, anelInt];
     if (rar === 'lendario' || rar === 'mitico') {
-      const pilar = this.add.rectangle(0, -34, rar === 'mitico' ? 28 : 22, 68, cfg.c1, rar === 'mitico' ? 0.16 : 0.12);
+      const pilar = this.add.rectangle(0, -22, rar === 'mitico' ? 16 : 13, rar === 'mitico' ? 44 : 38, cfg.c1, rar === 'mitico' ? 0.13 : 0.10);
       filhos.push(pilar);
-      this.tweens.add({ targets: pilar, alpha: 0.26, scaleX: 1.18, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: pilar, alpha: 0.22, scaleX: 1.12, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     const cont = this.add.container(this.jogador.x, this.jogador.y - 2, filhos).setDepth(prof(this.pos.x, this.pos.y) + 0.1);
-    this.tweens.add({ targets: anelExt, scaleX: 1.16, scaleY: 1.16, alpha: cfg.a1 + 0.2, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.tweens.add({ targets: anelInt, scaleX: 0.92, scaleY: 0.92, alpha: 0.42, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    // Faíscas luminosas subindo ao redor do boneco
+    this.tweens.add({ targets: anelExt, scaleX: 1.10, scaleY: 1.10, alpha: cfg.a1 + 0.16, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: anelInt, scaleX: 0.92, scaleY: 0.92, alpha: 0.36, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // Faíscas luminosas proporcionais ao redor do boneco
     const timer = this.time.addEvent({
       delay: cfg.part, loop: true,
       callback: () => {
         if (!this.jogador || !this.jogador.visible || this.emCombate || !this.sys.isActive()) return;
-        const fx = this.jogador.x + (Math.random() - 0.5) * 34;
-        const fy = this.jogador.y - 4 - Math.random() * 14;
+        const fx = this.jogador.x + (Math.random() - 0.5) * 24;
+        const fy = this.jogador.y - 3 - Math.random() * 12;
         const corP = (rar === 'mitico' && Math.random() < 0.45) ? 0xffd166 : cfg.c2;
-        const sp = this.add.circle(fx, fy, rar === 'epico' ? 1.8 : 2.3, corP, 0.95).setDepth(this.jogador.depth + 0.3);
-        this.tweens.add({ targets: sp, y: fy - 38 - Math.random() * 18, x: fx + (Math.random() - 0.5) * 10, alpha: 0, scale: 0.25, duration: 760, onComplete: () => sp.destroy() });
+        const sp = this.add.circle(fx, fy, rar === 'epico' ? 1.4 : 1.8, corP, 0.92).setDepth(this.jogador.depth + 0.3);
+        this.tweens.add({ targets: sp, y: fy - 28 - Math.random() * 14, x: fx + (Math.random() - 0.5) * 8, alpha: 0, scale: 0.25, duration: 720, onComplete: () => sp.destroy() });
       },
     });
     this.auraRaridade = { cont, timer, rar };
@@ -695,8 +695,20 @@ class CenaMundo extends Phaser.Scene {
   // Por enquanto cada jogador vê os próprios monstros. Na versão com servidor eles serão compartilhados.
 
   criarMonstros() {
-    // A lista vem de mapa.js: nas dungeons usa a mesma semente aleatorizada e faixa de nível da run
-    this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon, this.faixaDungeon).map((m, i) => ({ ...this.novoMonstro(m.x, m.y, m.tipo), indice: i }));
+    const ehDung = !!ZONAS[this.zona]?.dungeon;
+    const tagDung = ehDung && this.sementeDungeon ? `${this.zona}@${this.sementeDungeon}` : this.zona;
+    const mortosRun = ehDung ? (this.personagem?.estado_servidor?.monstros || {}) : null;
+    // A lista vem de mapa.js: nas dungeons usa a mesma semente aleatorizada e faixa de nível da run (sem respawn até sair!)
+    this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon, this.faixaDungeon).map((m, i) => {
+      const obj = { ...this.novoMonstro(m.x, m.y, m.tipo), indice: i };
+      if (mortosRun && mortosRun[`${tagDung}:${i}`]) {
+        obj.vivo = false;
+        obj.sprite?.setVisible(false);
+        obj.rotulo?.setVisible(false);
+        obj.aura?.setVisible(false);
+      }
+      return obj;
+    });
     // Passeiam devagar perto de casa
     this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
     // Atualiza barras de carregamento de respawn de monstros derrotados (leve: 4x/s)
@@ -742,7 +754,9 @@ class CenaMundo extends Phaser.Scene {
         const p = isoParaTela(gm.casa.x, gm.casa.y);
         gm.pos = { ...gm.casa };
         gm.alertado = false;
-        gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setAlpha(1).clearTint().setVisible(true);
+        const infoResp = REGRAS.MONSTROS[gm.tipo];
+        gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setAlpha(1).setVisible(true);
+        if (infoResp?.tint) gm.sprite.setTint(infoResp.tint); else gm.sprite.clearTint();
         gm.rotulo.setPosition(p.x, p.y - alturaMonstro(gm.tipo) - 4).setText(gm.rotuloOriginal || gm.rotulo.text).setAlpha(1).setVisible(true);
         if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) - 0.1).setAlpha(0.22).setVisible(true);
         gm.vivo = true;
@@ -755,13 +769,16 @@ class CenaMundo extends Phaser.Scene {
     const info = REGRAS.MONSTROS[tipo];
     const escM = typeof escalaMonstro === 'function' ? escalaMonstro(tipo) : 1;
     let aura = null;
-    if (info.chefe || info.minichefe) {
-      aura = this.add.ellipse(p.x, p.y + 4, (info.chefe ? 52 : 42) * escM, (info.chefe ? 24 : 20) * escM, info.chefe ? 0xf2c14e : 0x88c8ff, 0.22)
-        .setStrokeStyle(2, info.chefe ? 0xffd166 : 0x9fd8ff, 0.85).setDepth(prof(x, y) - 0.1);
+    if (info.chefe || info.minichefe || info.variante) {
+      const corAura = info.variante ? 0xe066ff : info.chefe ? 0xf2c14e : 0x88c8ff;
+      const bordaAura = info.variante ? 0xff9ef5 : info.chefe ? 0xffd166 : 0x9fd8ff;
+      aura = this.add.ellipse(p.x, p.y + 4, (info.chefe ? 42 : 35) * Math.min(1.22, escM), (info.chefe ? 19 : 16) * Math.min(1.22, escM), corAura, 0.22)
+        .setStrokeStyle(1.7, bordaAura, 0.85).setDepth(prof(x, y) - 0.1);
       this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
     }
     const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
       .setScale(escM).setFlipX(Math.random() < 0.5);
+    if (info.tint) sprite.setTint(info.tint);
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
     const rotuloTxt = info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
@@ -940,9 +957,16 @@ class CenaMundo extends Phaser.Scene {
     if (!r || r.erro) {
       this.marcarAlvo(null);
       // Se o servidor disse que o monstro ainda está em recarga, coloca-o em respawn visual no cliente para nunca travar em loop de aggro!
-      if (r && /ainda não voltou/i.test(r.erro || '') && m) {
+      if (r && /(ainda não voltou|já foi derrotado)/i.test(r.erro || '') && m) {
         m.vivo = false;
         m.alertado = false;
+        if (ZONAS[this.zona]?.dungeon) {
+          m.respawnFim = 0;
+          m.sprite?.setVisible(false);
+          m.rotulo?.setVisible(false);
+          m.aura?.setVisible(false);
+          return;
+        }
         const pCasa = isoParaTela(m.casa.x, m.casa.y);
         m.pos = { ...m.casa };
         m.respawnInicio = this.time.now;
@@ -981,7 +1005,7 @@ class CenaMundo extends Phaser.Scene {
       personagem: this.personagem,
       tipo: m.tipo,
       tipos: r.resposta.tipos || grupo.map((x) => x.tipo),
-      partyTam: r.resposta.partyTam || 1,
+      zona:this.zona, partyTam: r.resposta.partyTam || 1,
       salaId,
       rede: this.rede,
       aliadoInicial: conviteParty || null,
@@ -1032,9 +1056,20 @@ class CenaMundo extends Phaser.Scene {
     }
     const res = r.resposta;
     if (res.fim === 'vitoria') {
+      const ehDung = !!ZONAS[this.zona]?.dungeon;
       for (const gm of lista) {
         gm.vivo = false;
         gm.alertado = false;
+        if (ehDung) {
+          gm.respawnInicio = 0;
+          gm.respawnFim = 0;
+          gm.sprite?.setVisible(false);
+          gm.rotulo?.setVisible(false);
+          gm.aura?.setVisible(false);
+          if (gm.barraRespBg && gm.barraRespBg.scene) { gm.barraRespBg.destroy(); gm.barraRespBg = null; }
+          if (gm.barraRespFill && gm.barraRespFill.scene) { gm.barraRespFill.destroy(); gm.barraRespFill = null; }
+          continue;
+        }
         const recarga = REGRAS.MONSTROS[gm.tipo]?.chefe ? ACOES.RECARGA_MONSTRO_MS * 4 : ACOES.RECARGA_MONSTRO_MS;
         const pCasa = isoParaTela(gm.casa.x, gm.casa.y);
         gm.pos = { ...gm.casa };
@@ -1092,16 +1127,16 @@ class CenaMundo extends Phaser.Scene {
   droparLootNoChao(x, y, textoDrops, reliquia) {
     const p = isoParaTela(x, y);
     const ehRel = !!reliquia;
-    const corHex = ehRel ? (reliquia.raridade === 'lendario' ? 0xffa83c : reliquia.raridade === 'epico' ? 0xc878ff : 0x62b2ff) : 0xf2c14e;
-    const halo = this.add.ellipse(p.x, p.y + 4, ehRel ? 40 : 30, ehRel ? 18 : 14, corHex, 0.28)
-      .setStrokeStyle(1.5, corHex, 0.9).setDepth(prof(x, y) + 0.05);
+    const corHex = ehRel ? (reliquia.raridade === 'mitico' ? 0xff5ea8 : reliquia.raridade === 'lendario' ? 0xffa83c : reliquia.raridade === 'epico' ? 0xc878ff : 0x62b2ff) : 0xf2c14e;
+    const halo = this.add.ellipse(p.x, p.y + 4, ehRel ? 32 : 24, ehRel ? 14 : 11, corHex, 0.25)
+      .setStrokeStyle(1.4, corHex, 0.88).setDepth(prof(x, y) + 0.05);
     const g = this.add.graphics();
     if (ehRel) {
-      g.fillStyle(corHex, 0.22); g.fillRect(-5, -48, 10, 48);
+      g.fillStyle(corHex, 0.20); g.fillRect(-3.5, -32, 7, 32);
       g.fillStyle(corHex, 0.98);
-      g.fillPoints([new Phaser.Geom.Point(0, -18), new Phaser.Geom.Point(8, -8), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-8, -8)], true);
-      g.lineStyle(1.5, 0xffffff, 0.95);
-      g.strokePoints([new Phaser.Geom.Point(0, -18), new Phaser.Geom.Point(8, -8), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-8, -8)], true);
+      g.fillPoints([new Phaser.Geom.Point(0, -15), new Phaser.Geom.Point(6.5, -7), new Phaser.Geom.Point(0, 1), new Phaser.Geom.Point(-6.5, -7)], true);
+      g.lineStyle(1.3, 0xffffff, 0.95);
+      g.strokePoints([new Phaser.Geom.Point(0, -15), new Phaser.Geom.Point(6.5, -7), new Phaser.Geom.Point(0, 1), new Phaser.Geom.Point(-6.5, -7)], true);
     } else {
       g.fillStyle(0x7a5430, 1); g.fillRoundedRect(-7, -11, 14, 12, 4);
       g.fillStyle(0xf2c14e, 1); g.fillRect(-5, -13, 10, 3);

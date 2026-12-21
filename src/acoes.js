@@ -39,12 +39,13 @@ const ACOES = (() => {
   // dados de uma região: no servidor vêm de ctx.zonas; para dungeons aleatorizadas/faixas usa sementeRun e faixaTier
   function daZona(ctx, zona, sementeRun = 0, faixaTier = 0) {
     const id = ZONAS[zona] ? zona : ZONA_INICIAL;
-    if (ZONAS[id]?.dungeon && (sementeRun || faixaTier)) {
-      const gz = gerarZona(id, sementeRun);
-      return { id, mapa: gz.mapa, monstros: listaMonstros(gz.mapa, id, sementeRun, faixaTier), veios: listaVeios(gz.mapa, id), chave: (i) => `${id}:${i}` };
+    if (ZONAS[id]?.dungeon) {
+      const gz = gerarZona(id, sementeRun || 0);
+      const tag = sementeRun ? `${id}@${sementeRun}` : id;
+      return { id, tag, dungeon: true, mapa: gz.mapa, monstros: listaMonstros(gz.mapa, id, sementeRun || 0, faixaTier), veios: listaVeios(gz.mapa, id), chave: (i) => `${tag}:${i}` };
     }
     const z = (ctx.zonas && ctx.zonas[id]) || { mapa: ctx.mapa, monstros: ctx.monstros, veios: ctx.veios };
-    return { id, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
+    return { id, tag: id, dungeon: false, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
   }
 
   // ctx: { zonas: { id: { mapa, monstros, veios } }, agora, rnd, novaSemente }
@@ -110,6 +111,11 @@ const ACOES = (() => {
         return { resposta: { zona: destId, nome: pt.nome, x: gz.inicio.x, y: gz.inicio.y, custo } };
       }
 
+      case 'engastar': {
+        if (est.combate) return {erro:'Termine o combate antes de engastar.'};
+        const erro=REGRAS.engastar(p,dados.item,dados.runa);
+        return erro ? {erro} : {resposta:{}};
+      }
       case 'equipar': {
         const it = (p.inventario?.itens || []).find((i) => i.id === dados.item);
         if (!it) return { erro: 'Item não encontrado.' };
@@ -157,10 +163,14 @@ const ACOES = (() => {
       }
 
       case 'minerar': {
-        const Z = daZona(ctx, dados.zona), k = Z.chave(dados.veio);
+        const sementeRun = Number(dados.sementeDungeon) || 0;
+        const Z = daZona(ctx, dados.zona, sementeRun), k = Z.chave(dados.veio);
         const v = Z.veios[dados.veio];
         if (!v) return { erro: 'Veio não encontrado.' };
-        if (est.veios[k] && ctx.agora - est.veios[k] < RECARGA_VEIO_MS) {
+        if (Z.dungeon) {
+          for (const ok of Object.keys(est.veios)) if (ok.includes('@') && !ok.startsWith(Z.tag + ':')) delete est.veios[ok];
+          if (est.veios[k]) return { erro: 'Esse veio já foi esgotado nesta incursão da dungeon.' };
+        } else if (est.veios[k] && ctx.agora - est.veios[k] < RECARGA_VEIO_MS) {
           return { erro: 'Esse veio ainda está vazio para você.' };
         }
         const r = REGRAS.minerar(p, v.tipo, ctx.rnd);
@@ -172,7 +182,7 @@ const ACOES = (() => {
 
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) || 0;
-        const faixaTier = Math.max(0, Math.min(5, Math.floor(Number(dados.faixaTier) || 0)));
+        const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));
         const partyTam = Math.max(1, Math.min(4, Math.floor(Number(dados.partyTam) || (dados.emDupla ? 2 : 1))));
         const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
@@ -181,6 +191,9 @@ const ACOES = (() => {
         const indices = [...new Set(indicesBrutos.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].slice(0, 3);
         if (!indices.length) return { erro: 'Monstro não encontrado.' };
         const selecionados = [];
+        if (Z.dungeon) {
+          for (const ok of Object.keys(est.monstros)) if (ok.includes('@') && !ok.startsWith(Z.tag + ':')) delete est.monstros[ok];
+        }
         for (const idx of indices) {
           const m = Z.monstros[idx];
           if (!m) continue;
@@ -190,10 +203,17 @@ const ACOES = (() => {
             const minimo = cfgMonstro.minPartyRaid || 3;
             if (partyTam < minimo) return { erro: `Boss Raid: esta luta exige uma Party com ${minimo} jogadores.` };
           }
-          const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
-          if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
-            if (selecionados.length === 0) return { erro: 'Esse monstro ainda não voltou.' };
-            continue;
+          if (Z.dungeon) {
+            if (est.monstros[k]) {
+              if (selecionados.length === 0) return { erro: 'Esse monstro já foi derrotado nesta incursão da dungeon.' };
+              continue;
+            }
+          } else {
+            const recarga = REGRAS.MONSTROS[m.tipo] && REGRAS.MONSTROS[m.tipo].chefe ? RECARGA_MONSTRO_MS * 4 : RECARGA_MONSTRO_MS;
+            if (est.monstros[k] && ctx.agora - est.monstros[k] < recarga) {
+              if (selecionados.length === 0) return { erro: 'Esse monstro ainda não voltou.' };
+              continue;
+            }
           }
           selecionados.push({ indice: idx, chave: k, tipo: m.tipo, x: m.x, y: m.y });
         }
@@ -231,23 +251,9 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const bonusSorte = 1 + 0.1 * extrasParty;
-        let xpBase = 0, moedas = 0;
-        const reliquias = [];
-        const drops = {};
-        for (const tp of tipos) {
-          const mon = REGRAS.MONSTROS[tp];
-          xpBase += REGRAS.xpMonstro(p, mon);
-          const d = REGRAS.sortearDrops(tp, rnd);
-          for (const [mat, q] of Object.entries(d)) drops[mat] = (drops[mat] || 0) + q;
-          const [mn, mx] = REGRAS.MOEDAS_MONSTRO[tp] || [1, 2];
-          moedas += mn + Math.floor(rnd() * (mx - mn + 1));
-          if (REGRAS.sortearReliquia) {
-            const rel = REGRAS.sortearReliquia(p, tp, rnd, false, bonusSorte);
-            if (rel) reliquias.push(rel);
-          }
-          REGRAS.registrarProgressoMissao(p, 'matar', { tipo: tp });
-        }
+        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona);
+        (p.inventario.itens ||= []).push(...reliquias);
+        for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         const reliquia = reliquias[0] || null;
         const xp = Math.round(xpBase * multGrupo * multParty);
         const subiu = REGRAS.ganharXp(p, xp);

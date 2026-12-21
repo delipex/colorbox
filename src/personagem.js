@@ -58,7 +58,7 @@ function alternarPainelPontos(cena) {
 
     const maxCores = REGRAS.maxCoresAtivas ? REGRAS.maxCoresAtivas(p) : 1;
     let notaMatiz = maxCores === 1
-      ? '🎨 Modo Monocor (Nv 1–39): escolha 1 cor principal (+3%/ponto nessa cor e +1% nas neutras). No Nv 40 (2ª Ascensão) você libera a 2ª cor!'
+      ? '🎨 Modo Monocor (até a prova do Nv 50): escolha 1 cor principal (+3%/ponto nessa cor e +1% nas neutras). A prova do Nv 50 libera a segunda cor. Pontos da cor bloqueada voltam aos pontos livres.'
       : '🌈 Fusão Prismática (2 cores liberadas!): +3%/ponto em cada cor; cores vizinhas dão +8% de sinergia nas duas.';
     if (usadas.length === 2) {
       notaMatiz = a.sinergia
@@ -206,14 +206,14 @@ function alternarPainelSkills(cena) {
     }).join('') || '<p class="nota">Nenhuma habilidade neste filtro.</p>';
 
     const m1 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub1');
-    const m2 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub2');
+    const m2 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub2_nv50');
     const st1 = m1 ? REGRAS.progressoMissao(p, m1) : null;
     const st2 = m2 ? REGRAS.progressoMissao(p, m2) : null;
     const prova1Feita = !!st1?.feita;
     const prova2Feita = !!st2?.feita;
     const bannerProvas = `
       ${!prova1Feita && m1 && st1 ? `<div class="sub-missao"><small>📜 <b>${m1.nome} (Nv 20):</b> ${m1.desc} (${st1.atual}/${st1.meta}${!st1.okNivel ? ' · falta Nv 20' : ''})</small>${st1.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub1">★ Concluir Prova Nv 20</button>' : ''}</div>` : ''}
-      ${prova1Feita && !prova2Feita && m2 && st2 ? `<div class="sub-missao"><small>📜 <b>${m2.nome} (Nv 40 · libera 2ª Cor):</b> ${m2.desc} (${st2.atual}/${st2.meta}${!st2.okNivel ? ' · falta Nv 40' : ''})</small>${st2.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub2">★ Concluir Prova Nv 40 (+2ª Cor)</button>' : ''}</div>` : ''}`;
+      ${prova1Feita && !prova2Feita && m2 && st2 ? `<div class="sub-missao"><small>📜 <b>${m2.nome} (Nv 50 · libera 2ª Cor):</b> ${m2.desc} (${st2.atual}/${st2.meta}${!st2.okNivel ? ' · falta Nv 50' : ''})</small>${st2.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub2_nv50">★ Concluir Prova Nv 50 (+2ª Cor)</button>' : ''}</div>` : ''}`;
 
     const cardsRamos = ['A', 'B'].map((cod) => {
       const r = ramosClasse[cod];
@@ -228,7 +228,7 @@ function alternarPainelSkills(cena) {
         .map(([nv, id]) => {
           const h = REGRAS.HABILIDADES[id];
           const liberada = aprendidasSet.has(id);
-          const marco = nv === 20 || nv === 40;
+          const marco = nv === 20 || nv === 50;
           const estadoNo = ramoAtual && ramoAtual !== cod ? 'fora' : liberada ? 'liberada' : 'trancada';
           return `<div class="no-trilha ${estadoNo} ${marco ? 'marco' : ''}" title="${h.nome} · ${h.desc}">
             <img src="arte/habilidades/${h.icone}.png" alt="">
@@ -236,14 +236,14 @@ function alternarPainelSkills(cena) {
           </div>`;
         }).join('<i class="conector-trilha" aria-hidden="true"></i>');
       const arvore = `<div class="trilhas-subclasse">
-        <section><h4>${ico1} ${r.sub1.nome} · Nv 20–35</h4><div class="nos-trilha">${nosTrilha(1)}</div></section>
-        <section><h4>${ico2} ${r.sub2.nome} · Nv 40–50</h4><div class="nos-trilha">${nosTrilha(2)}</div></section>
+        <section><h4>${ico1} ${r.sub1.nome} · Nv 20–49</h4><div class="nos-trilha">${nosTrilha(1)}</div></section>
+        <section><h4>${ico2} ${r.sub2.nome} · Nv 50–60</h4><div class="nos-trilha">${nosTrilha(2)}</div></section>
       </div>`;
       return `<div class="ramo-card ${escolhido ? 'ativo' : ''} ${outroEscolhido ? 'fechado' : ''}">
         <div class="sub-linha-ico">${ico1}<b>Ramo ${cod}: ${r.sub1.nome}</b> <small>${escolhido ? '✓ Ativo' : outroEscolhido ? 'Fechado' : 'Nv 20'}</small></div>
         <small class="ramo-resumo">${r.resumo}</small>
         <div class="ramo-etapa"><b>Nv 20 · ${r.sub1.nome}:</b> ${r.sub1.passiva} — ${r.sub1.desc}</div>
-        <div class="ramo-etapa">${ico2} <b>Nv 40 · ${r.sub2.nome}:</b> ${r.sub2.passiva} — ${r.sub2.desc}</div>
+        <div class="ramo-etapa">${ico2} <b>Nv 50 · ${r.sub2.nome}:</b> ${r.sub2.passiva} — ${r.sub2.desc}</div>
         ${arvore}
         ${podeEscolher ? `<button type="button" class="btn-escolher-ramo" data-escolher-ramo="${cod}">★ Escolher ${r.sub1.nome}</button>` : ''}
       </div>`;
@@ -268,7 +268,7 @@ function alternarPainelSkills(cena) {
       </div>
       <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} habilidades e use ▲/▼ para definir a ordem na barra de combate.</p>
       <div class="kit">${habilidades}</div>
-      <h3>Árvore de habilidades · Nv 20–50</h3>
+      <h3>Árvore de habilidades · Nv 20–60</h3>
       <div class="habs-ramos">${subclasses}</div>`;
 
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
@@ -465,6 +465,14 @@ function alternarBolsa(cena) {
       ? (itemSel.slot === 'anel' ? (!itemNoSlot('anel') || !itemNoSlot('anel2') ? null : itemNoSlot('anel')) : itemNoSlot(itemSel.slot))
       : null;
     const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
+    const engasteHtml = it => {
+      if(!it?.generalista) return '';
+      const opcoes=Object.entries(REGRAS.RUNAS_ITEM).map(([id,r])=>{
+        const qtd=p.inventario.materiais[id]||0;
+        return '<button type="button" class="btn-tut" data-engaste="'+id+'" '+(!qtd||it.runa===id?'disabled':'')+'>'+r.nome+' ×'+qtd+' · '+REGRAS.descreverBonus(r.bonus)+'</button>';
+      }).join('');
+      return '<section class="engaste-px" data-peca="'+it.id+'"><b>'+it.nome+' · '+(REGRAS.RUNAS_ITEM[it.runa]?.nome||'Neutro')+'</b><small>A runa define o elemento e a cor da aura +5. Trocar devolve a anterior.</small>'+opcoes+(it.runa?'<button type="button" class="btn-tut" data-engaste="">Retirar runa</button>':'')+'</section>';
+    };
     const inspetorMochila = itemSel
       ? `<div class="doll-inspetor mochila-inspetor ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
           ${iconeEquipamentoHtml(itemSel)}
@@ -488,8 +496,8 @@ function alternarBolsa(cena) {
       <div class="conjuntos-ativos">
         ${conjuntos.map((cj) => {
           const corCj = COR_ICONE[cj.cor] || '#c9c4bc';
-          const txtAtivo = cj.ativo ? `<span class="cj-on">Ativo (${cj.ativo.pecas}p): ${REGRAS.descreverBonus(cj.ativo.bonus)}</span>` : '';
-          const txtProx = cj.proximo ? `<small class="cj-prox">Próximo (${cj.proximo.pecas}p): ${REGRAS.descreverBonus(cj.proximo.bonus)}</small>` : '';
+          const txtAtivo = cj.ativo ? `<span class="cj-on">Ativo (${cj.ativo.pecas}p): ${REGRAS.descreverBonus(cj.ativo.bonus) + (cj.ativo.efeito ? ' · ' + cj.ativo.efeito : '')}</span>` : '';
+          const txtProx = cj.proximo ? `<small class="cj-prox">Próximo (${cj.proximo.pecas}p): ${REGRAS.descreverBonus(cj.proximo.bonus) + (cj.proximo.efeito ? ' · ' + cj.proximo.efeito : '')}</small>` : '';
           return `<div class="cj-item ${cj.ativo ? 'ativo' : ''}" style="--c:${corCj}">
             <div class="cj-topo"><b>◆ ${cj.nome}</b><small>${cj.qtd}/${cj.maxPecas} peças</small></div>
             ${txtAtivo}${txtProx}
@@ -504,7 +512,10 @@ function alternarBolsa(cena) {
     painel.innerHTML = `
       <div class="cabeca"><div><h2>Bolsa</h2><small class="linha-ico-cl">${icoClB} ${p.nome} · ${subAtualB ? subAtualB.nome : (REGRAS.CLASSES[p.classe]?.nome || p.classe)} · Nv ${p.nivel}</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-abrir-compendio>📚 Compêndio</button><button class="fechar" aria-label="Fechar">×</button></div></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções (${vidaAtual}/${vidaMax})</small>${podeBeberBolsa ? '<button type="button" class="btn-beber-bolsa" data-beber-pocao>Beber</button>' : ''}</div></div>
-      <h3>Equipamento</h3>
+      <div class="titulo-equipamento">
+        <h3>Equipamento</h3>
+        <button type="button" data-elmo-visual title="Só altera a aparência. Os bônus continuam ativos.">${ap?.ocultarElmo ? 'Mostrar elmo' : 'Ocultar elmo'}</button>
+      </div>
       ${faixaProf}
       <div class="doll-grid">
         ${desenharSlot('capa', 'capa')}
@@ -521,16 +532,25 @@ function alternarBolsa(cena) {
         ${desenharSlot('botas', 'botas')}
         <div class="doll-giro" style="grid-area:dir"><button class="girar-esq" type="button" title="Girar esquerda" aria-label="Girar esquerda">◀</button><button class="girar-dir" type="button" title="Girar direita" aria-label="Girar direita">▶</button></div>
       </div>
-      ${inspetor}
+      ${inspetor}${engasteHtml(focoItem)}
       ${blocoConjuntos}
       <h3>Mochila <small>(${livresMochila.length}/${REGRAS.MAX_MOCHILA || 30} slots · passe o mouse ou toque)</small></h3>
       <div class="mochila-grid">${slotsMochilaHtml}</div>
-      ${inspetorMochila}
+      ${inspetorMochila}${engasteHtml(itemSel)}
       <h3>Materiais</h3>
       <div class="grade-mats">${mats}</div>`;
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelector('[data-abrir-compendio]').onclick = () => abrirCompendio(cena);
     const girar = (d) => { idxAng = (idxAng + d + ANGULOS.length) % ANGULOS.length; desenhar(); };
+    painel.querySelector('[data-elmo-visual]').onclick = () => {
+      const salvo = VISUAL.definirElmoOculto(p, !VISUAL.elmoOculto(p));
+      const aparencia = VISUAL.aparenciaDe(p);
+      if (cena.jogador?.visual) VISUAL.trocarAparencia(cena, cena.jogador, aparencia);
+      cena.rede?.atualizarAparencia?.(aparencia);
+      if (!salvo) cena.mostrarAviso('Preferência de elmo válida só nesta sessão.');
+      desenhar();
+      painel.querySelector('[data-elmo-visual]').focus({ preventScroll: true });
+    };
     painel.querySelector('.girar-esq').onclick = () => girar(-1);
     painel.querySelector('.girar-dir').onclick = () => girar(1);
     painel.querySelector('.img-boneco').onclick = () => girar(1);
@@ -541,6 +561,7 @@ function alternarBolsa(cena) {
       cena.salvarProgresso(); cena.atualizarHud();
       if (document.body.contains(painel)) desenhar();
     };
+    painel.querySelectorAll('[data-engaste]').forEach(b=>b.onclick=()=>pedir('engastar',{item:b.closest('[data-peca]').dataset.peca,runa:b.dataset.engaste||null}));
     painel.querySelectorAll('.doll-slot').forEach((b) => {
       b.onclick = () => { slotFoco = b.dataset.slot; desenhar(); };
       b.ondblclick = () => { if (itemNoSlot(b.dataset.slot)) pedir('desequipar', { slot: b.dataset.slot }); };
@@ -600,7 +621,9 @@ function abrirCompendio(cena) {
     .map(([id, r]) => ({ ...r, receita: id, aquisicao: `Forja · ${r.oficina || 'Oficina'}` }));
   const reliquias = Object.entries(REGRAS.RELIQUIAS)
     .map(([id, r]) => ({ ...r, reliquia: id, aquisicao: r.origem || 'Drop de monstro/boss' }));
-  const itens = [...receitas, ...reliquias];
+  const itens = [...receitas, ...reliquias,
+    ...REGRAS.ARSENAL.map(it=>({...it,aquisicao:it.codigo+' · Monstros de nível próximo ou superior · '+REGRAS.descreverItem(it)})),
+    ...REGRAS.GENERALISTAS.map(it=>({...it,aquisicao:'Generalista · Chefes 40+ e raids · '+REGRAS.descreverItem(it)}))];
   const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let filtro = 'itens';
   let busca = '';
@@ -609,7 +632,7 @@ function abrirCompendio(cena) {
     const achou = (s) => String(s || '').toLocaleLowerCase('pt-BR').includes(busca.toLocaleLowerCase('pt-BR'));
     const itensHtml = itens.filter((it) => {
       const cj = REGRAS.CONJUNTOS[it.conjunto]?.nome || '';
-      return filtro !== 'conjuntos' && (filtro === 'itens' || it.reliquia) && (achou(it.nome) || achou(it.aquisicao) || achou(cj));
+      return filtro !== 'conjuntos' && (filtro === 'itens' || (filtro === 'reliquias' && it.reliquia) || (filtro==='runas' && it.generalista)) && (achou(it.nome) || achou(it.aquisicao) || achou(cj));
     }).map((it) => {
       const rar = REGRAS.RARIDADES[it.raridade];
       const cj = it.conjunto && REGRAS.CONJUNTOS[it.conjunto]?.nome;
@@ -627,7 +650,7 @@ function abrirCompendio(cena) {
     const setsHtml = Object.entries(REGRAS.CONJUNTOS).filter(([id, cj]) => achou(cj.nome) || itens.some((it) => it.conjunto === id && achou(it.nome)))
       .map(([id, cj]) => {
         const pecas = itens.filter((it) => it.conjunto === id);
-        const bonus = cj.niveis.map((n) => `${n.pecas} peças: ${REGRAS.descreverBonus(n.bonus)}`).join(' · ');
+        const bonus = cj.niveis.map((n) => `${n.pecas} peças: ${REGRAS.descreverBonus(n.bonus) + (n.efeito ? ' · ' + n.efeito : '')}`).join(' · ');
         return `<article class="compendio-set" style="--c:${REGRAS.RARIDADES[cj.cor]?.cor || '#c8a35a'}">
           <b>${escapar(cj.nome)}</b><small>${pecas.length ? pecas.map((it) => escapar(it.nome)).join(' · ') : 'Peças obtidas por drops aleatórios de equipamento.'}</small>
           <small>${escapar(bonus)}</small>
@@ -636,7 +659,8 @@ function abrirCompendio(cena) {
 
     painel.innerHTML = `<div class="cabeca"><div><h2>Compêndio</h2><small>Equipamentos, origens e bônus de conjunto</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-voltar-bolsa>← Bolsa</button><button class="fechar" aria-label="Fechar">×</button></div></div>
       <input class="compendio-busca" type="search" placeholder="Buscar item, conjunto ou origem" value="${escapar(busca)}">
-      <div class="compendio-filtros"><button type="button" data-filtro-comp="itens" class="${filtro === 'itens' ? 'ativa' : ''}">Todos</button><button type="button" data-filtro-comp="reliquias" class="${filtro === 'reliquias' ? 'ativa' : ''}">Relíquias</button><button type="button" data-filtro-comp="conjuntos" class="${filtro === 'conjuntos' ? 'ativa' : ''}">Conjuntos</button></div>
+      <div class="compendio-filtros"><button type="button" data-filtro-comp="itens" class="${filtro === 'itens' ? 'ativa' : ''}">Todos</button><button type="button" data-filtro-comp="reliquias" class="${filtro === 'reliquias' ? 'ativa' : ''}">Relíquias</button><button type="button" data-filtro-comp="conjuntos" class="${filtro === 'conjuntos' ? 'ativa' : ''}">Conjuntos</button><button type="button" data-filtro-comp="runas" class="${filtro==='runas'?'ativa':''}">Runas</button></div>
+      ${filtro==='runas'?'<section class="engaste-px"><b>Chefes Nv 40+ · Engaste na Bolsa</b><small>Escolha uma peça generalista. Um encaixe por peça. Remoção gratuita.</small>'+Object.values(REGRAS.RUNAS_ITEM).filter(r=>achou(r.nome)).map(r=>'<small>◆ '+r.nome+' · '+REGRAS.descreverBonus(r.bonus)+'</small>').join('')+'</section>':''}
       ${filtro === 'conjuntos' ? `<div class="compendio-sets">${setsHtml || '<p class="nota">Nenhum conjunto corresponde à busca.</p>'}</div>` : `<div class="compendio-lista">${itensHtml || '<p class="nota">Nenhum equipamento corresponde à busca.</p>'}</div>`}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-voltar-bolsa]').onclick = () => { painel.remove(); alternarBolsa(cena); };

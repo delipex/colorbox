@@ -357,15 +357,17 @@ const HUD = (() => {
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
   const POS_MUNDO = {
-    serra_prisma: [30, 8], nucleo_cinzento: [76, 8],
-    cidadela_sol: [22, 24], solaria: [58, 24],
-    fornalha: [20, 40], cripta: [80, 40],
-    brasaforte: [18, 56], clareira: [50, 56], bosque: [82, 56],
-    margem: [46, 73], vesperia: [82, 73],
-    santuario: [20, 90], marefunda: [52, 90], abismo_vesp: [82, 90],
+    bastilha_obsidiana: [14, 5], claustro_nevoa: [34, 5], nucleo_cinzento: [58, 5], arsenal_astral: [84, 5],
+    planalto_astral: [20, 16], serra_prisma: [52, 16], fronteira_eclipse: [82, 16],
+    cidadela_sol: [22, 29], solaria: [54, 29],
+    fornalha: [20, 43], cripta: [80, 43],
+    brasaforte: [18, 57], clareira: [50, 57], bosque: [82, 57],
+    margem: [46, 74], vesperia: [82, 74],
+    santuario: [20, 91], marefunda: [52, 91], abismo_vesp: [82, 91],
   };
   const NOME_MUNDO = {
-    serra_prisma: 'Serra Prisma', nucleo_cinzento: 'Núcleo',
+    bastilha_obsidiana: 'Bastilha', claustro_nevoa: 'Claustro', nucleo_cinzento: 'Núcleo', arsenal_astral: 'Arsenal',
+    planalto_astral: 'Planalto', serra_prisma: 'Serra Prisma', fronteira_eclipse: 'Fronteira',
     cidadela_sol: 'Cidadela', solaria: 'Solária',
     fornalha: 'Fornalha', cripta: 'Cripta',
     brasaforte: 'Brasaforte', clareira: 'Clareira', bosque: 'Bosque',
@@ -373,7 +375,10 @@ const HUD = (() => {
     santuario: 'Santuário', marefunda: 'Maré Funda', abismo_vesp: 'Fenda',
   };
   const LIGACOES = [
-    ['serra_prisma', 'nucleo_cinzento'], ['solaria', 'serra_prisma'], ['solaria', 'cidadela_sol'],
+    ['planalto_astral', 'bastilha_obsidiana'], ['planalto_astral', 'claustro_nevoa'],
+    ['serra_prisma', 'planalto_astral'], ['serra_prisma', 'fronteira_eclipse'],
+    ['fronteira_eclipse', 'arsenal_astral'], ['serra_prisma', 'nucleo_cinzento'],
+    ['solaria', 'serra_prisma'], ['solaria', 'cidadela_sol'],
     ['brasaforte', 'fornalha'], ['brasaforte', 'clareira'], ['solaria', 'clareira'],
     ['clareira', 'bosque'], ['bosque', 'cripta'], ['bosque', 'vesperia'], ['vesperia', 'abismo_vesp'],
     ['clareira', 'margem'], ['margem', 'marefunda'], ['marefunda', 'santuario'],

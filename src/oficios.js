@@ -16,12 +16,16 @@ Object.assign(CenaMundo.prototype, {
     this.joalheiro = null;
     this.vendedor = null;
     this.teleporte = null;
-    // Veios vêm de mapa.js, na mesma ordem que o servidor usa
+    // Veios vêm de mapa.js, na mesma ordem que o servidor usa (em dungeons não regeneram durante a incursão!)
+    const ehDungV = !!ZONAS[this.zona]?.dungeon;
+    const tagDungV = ehDungV && this.sementeDungeon ? `${this.zona}@${this.sementeDungeon}` : this.zona;
+    const veiosUsadosRun = ehDungV ? (this.personagem?.estado_servidor?.veios || {}) : null;
     this.veios = listaVeios(this.mapa, this.zona).map((v, i) => {
       const p = isoParaTela(v.x, v.y);
       const o = ARTE_CENARIO['veio_' + v.tipo] || ARTE_CENARIO.veio_ferro;
-      const sprite = this.add.image(p.x, p.y + 4, 'c_veio_' + v.tipo + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y));
-      return { ...v, indice: i, sprite, cheio: true };
+      const jaEsgotado = !!(veiosUsadosRun && veiosUsadosRun[`${tagDungV}:${i}`]);
+      const sprite = this.add.image(p.x, p.y + 4, (jaEsgotado ? 'c_veio_vazio' : 'c_veio_' + v.tipo) + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y)).setAlpha(jaEsgotado ? 0.5 : 1);
+      return { ...v, indice: i, sprite, cheio: !jaEsgotado };
     });
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const t = this.mapa[y][x];
@@ -190,17 +194,19 @@ Object.assign(CenaMundo.prototype, {
       checarCancel.remove(false);
       limparUiColeta();
       if (!this.minerando) return;
-      const resp = await SERVIDOR.acao(this, 'minerar', { veio: v.indice, zona: this.zona });
+      const resp = await SERVIDOR.acao(this, 'minerar', { veio: v.indice, zona: this.zona, sementeDungeon: this.sementeDungeon || 0 });
       this.minerando = false;
       if (!this.sys || !this.sys.isActive()) return;
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;
       v.cheio = false;
       if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_vazio' + this.sufixo).setAlpha(0.5);
-      this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => {
-        v.cheio = true;
-        if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo).setAlpha(1);
-      });
+      if (!ZONAS[this.zona]?.dungeon) {
+        this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => {
+          v.cheio = true;
+          if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo).setAlpha(1);
+        });
+      }
       this.salvarProgresso();
       const nomeMat = REGRAS.MATERIAIS[r.material].nome;
       this.mostrarAviso(`+${r.qtd} ${nomeMat} · +${r.xp} XP de Minerador`
@@ -266,12 +272,14 @@ const SVG_MATERIAIS = {
 };
 
 function iconeMaterialHtml(matId) {
+  const runa=REGRAS.RUNAS_ITEM[matId];
+  if(runa) return '<span class="ico-mat" style="color:'+COR_ICONE[runa.cor]+';font-size:21px">◈</span>';
   const m = SVG_MATERIAIS[matId] || SVG_MATERIAIS.ferro;
   return `<span class="ico-mat" style="color:${m.c1};--mc1:${m.c1};--mc2:${m.c2}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${m.s}</svg></span>`;
 }
 
 function corItemHex(obj) {
-  if (!obj) return '#c9c4bc';
+  if (!obj || (obj.generalista && !obj.runa)) return '#c9c4bc';
   if (obj.matiz && COR_ICONE[obj.matiz]) return COR_ICONE[obj.matiz];
   const at = obj.atributos || {};
   if (at.reducao > 0 || (Array.isArray(at.reducao) && at.reducao[1] > 0)) return COR_ICONE.anil;
@@ -350,6 +358,8 @@ const SVG_EQUIP_ISOLADO = {
 };
 
 function iconeEquipamentoHtml(obj) {
+  const png=globalThis.ICONES_PRISMA?.[obj?.codigo];
+  if(png) return '<span class="icone-equip svg rar-'+(obj.raridade||'')+(obj.aprimoramento>=5?' aprim-5':'')+'" style="--c:'+corItemHex(obj)+'"><img loading="lazy" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated" alt="" src="data:image/png;base64,'+png+'"></span>';
   const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
   const vis = (obj && obj.visual) || (rec && rec.visual);
   const slot = (obj && obj.slot) || (rec && rec.slot);
@@ -820,13 +830,15 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
   const zDung = ZONAS[dungeonInicial];
   const nv = (cena.personagem && cena.personagem.nivel) || 1;
   const feitas = (cena.personagem?.estado_servidor?.dungeons_feitas) || {};
-  const NIVEL_MIN_FAIXA = { 1: 1, 2: 10, 3: 20, 4: 30, 5: 40 };
+  const NIVEL_MIN_FAIXA = { 1: 1, 2: 10, 3: 20, 4: 30, 5: 40, 6: 50 };
+  const faixaMinDung = zDung.faixaMin || 1;
   const faixaLiberada = (id) => {
+    if (id < faixaMinDung) return false;
     const reqNv = NIVEL_MIN_FAIXA[id] || 1;
-    const reqAnt = id <= 1 || !!feitas[id - 1];
+    const reqAnt = id <= 1 || id === faixaMinDung || !!feitas[id - 1];
     return nv >= reqNv && reqAnt;
   };
-  let faixaSel = [5, 4, 3, 2, 1].find((id) => faixaLiberada(id)) || 1;
+  let faixaSel = [6, 5, 4, 3, 2, 1].find((id) => faixaLiberada(id)) || faixaMinDung;
   const convidados = new Set();
 
   const limparOuvintes = () => {
@@ -852,14 +864,18 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
       const lib = faixaLiberada(f.id);
       const concluida = !!feitas[f.id];
       const reqNv = NIVEL_MIN_FAIXA[f.id] || 1;
-      const motivo = !lib ? (nv < reqNv ? `Requer Nv ${reqNv}` : `Conclua a Faixa ${f.id - 1} primeiro`) : '';
+      const motivo = !lib ? (f.id < faixaMinDung ? `Masmorra exclusiva Nv ${NIVEL_MIN_FAIXA[faixaMinDung]}+` : nv < reqNv ? `Requer Nv ${reqNv}` : `Conclua a Faixa ${f.id - 1} primeiro`) : '';
       return `<button type="button" data-faixa="${f.id}" class="btn-faixa ${f.id === faixaSel ? 'ativa' : ''} ${!lib ? 'bloqueada' : ''}" style="--fc:${f.cor}" ${!lib ? `disabled title="${motivo}"` : ''}>
         <b>${!lib ? '🔒 ' : concluida ? '✓ ' : ''}${f.nome}</b><small>${!lib ? motivo : f.titulo}</small>
       </button>`;
     }).join('');
-    const nomesMons = [...new Set(fx.monstros)].map((id) => REGRAS.MONSTROS[id]?.nome || id).join(', ');
-    const nomeMini = REGRAS.MONSTROS[fx.minichefe]?.nome || fx.minichefe;
-    const nomeChefe = REGRAS.MONSTROS[fx.chefe]?.nome || fx.chefe;
+    const usarNativo = zDung.faixaNativa && fx.id === zDung.faixaNativa;
+    const monsLista = usarNativo ? (zDung.monstros?.porSala || []).flat() : fx.monstros;
+    const miniId = usarNativo ? ((zDung.monstros?.porSala?.[4] || [])[0] || fx.minichefe) : fx.minichefe;
+    const chefeId = usarNativo ? (zDung.monstros?.chefe || fx.chefe) : fx.chefe;
+    const nomesMons = [...new Set(monsLista)].map((id) => REGRAS.MONSTROS[id]?.nome || id).join(', ');
+    const nomeMini = REGRAS.MONSTROS[miniId]?.nome || miniId;
+    const nomeChefe = REGRAS.MONSTROS[chefeId]?.nome || chefeId;
 
     const membrosHtml = [
       `<div class="dung-mem eu">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(cena.personagem.classe, 14) : ''}<b>${cena.personagem.nome} (Você)</b><small>Nv ${nv} · Líder</small></div>`,
@@ -887,7 +903,7 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
       <p class="nota">Complete o Chefe de uma faixa (e atinja o nível) para liberar a faixa seguinte.</p>
       <div class="faixa-pills">${botoesFaixa}</div>
       <div class="box-faixa-info" style="border-left:3px solid ${fx.cor}">
-        <b>${fx.nome} · ${fx.titulo}</b>
+        <b>${fx.nome} · ${fx.titulo}${zDung.focoNome ? ` · 🎯 ${zDung.focoNome}` : ''}</b>
         <small><b>Monstros:</b> ${nomesMons}</small>
         <small><b>Mini-chefe ★:</b> ${nomeMini} · <b>Chefe ☠:</b> ${nomeChefe}</small>
         <small class="party-bonus">⚔ Batalha em turnos sequenciais: ${partyN > 1 ? `Grupo (${partyN}/4) entra junto com +${(partyN - 1) * 20}% XP e +${(partyN - 1) * 10}% sorte!` : 'Chame até 3 amigos abaixo para fazer em grupo (4 jogadores)!'}</small>
