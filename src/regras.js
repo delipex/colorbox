@@ -1078,7 +1078,7 @@ const REGRAS = (() => {
           : nvMon <= 16 ? 'incomum'
             : nvMon <= 24 ? (rnd() < 0.30 ? 'raro' : 'incomum')
               : (rnd() < 0.06 ? 'epico' : 'raro');
-    const multTier = raridade === 'comum' ? 0.68 : raridade === 'incomum' ? 0.92 : raridade === 'raro' ? 1.12 : 1.28;
+    const multTier = raridade === 'comum' ? 0.72 : raridade === 'incomum' ? 1.02 : raridade === 'raro' ? 1.24 : 1.42;
     const prefixos = { comum: 'Gasto', incomum: 'Forjado', raro: 'Fino', epico: 'Supremo' };
     const classe = (p && p.classe) || 'guardiao';
     // Filtra receitas compatíveis com a classe e nível <= nível do monstro
@@ -1092,11 +1092,25 @@ const REGRAS = (() => {
     }
     const atrib = aplicarRollAleatorio(atribBase, raridade, nvMon, rnd, p);
     const usadas = p ? matizesUsadas(p).map(([m]) => m) : [];
+    const NOMES_DROP_SLOT = {
+      arma:       { arma_pesada: ['Montante Selvagem', 'Lâmina Antiga', 'Cutelo de Guerra', 'Alabarda Perdida'], adagas: ['Presas Gêmeas', 'Adagas Sombrias', 'Garras de Caça', 'Lâminas Ocultas'], arco: ['Arco Selvagem', 'Arco Longo Antigo', 'Arco do Vento', 'Arco de Ossos'], cajado: ['Cajado Ancestral', 'Bastão Rúnico', 'Cetro Esquecido', 'Vara Prismática'] },
+      armadura:   { pesada: ['Placas Ancestrais', 'Couraça de Guerra', 'Peitoral Rúnico'], couro: ['Gibão Selvagem', 'Courinho de Caça', 'Colete Sombrio'], tecido: ['Veste Arcana', 'Manto Esquecido', 'Túnica Rúnica'] },
+      elmo:       { pesada: ['Elmo de Guerra', 'Capacete Rúnico', 'Elmo Ancestral'], couro: ['Capuz do Caçador', 'Máscara Sombria', 'Capuz Selvagem'], tecido: ['Diadema Arcano', 'Capuz Místico', 'Tiara Prismática'] },
+      botas:      { pesada: ['Grevas de Guerra', 'Botas Blindadas', 'Grevas Rúnicas'], couro: ['Botas Ágeis', 'Botas de Caça', 'Botas Silenciosas'], tecido: ['Sandálias Arcanas', 'Sapatos Místicos', 'Botas Etéreas'] },
+      capa:       { livre: ['Manto Selvagem', 'Capa do Viajante', 'Véu Sombrio', 'Capa Rúnica'] },
+      secundaria: { escudo: ['Broquel Antigo', 'Escudo de Guerra', 'Égide Rúnica'], aljava: ['Aljava Selvagem', 'Aljava de Caça'], grimorio: ['Tomo Esquecido', 'Grimório Ancestral'], orbe: ['Orbe Selvagem', 'Esfera Prismática'] },
+      anel:       { livre: ['Sinete Antigo', 'Anel Rúnico', 'Aliança Selvagem', 'Anel Esquecido'] },
+      amuleto:    { livre: ['Talismã Ancestral', 'Amuleto Rúnico', 'Relicário Selvagem', 'Pingente Oculto'] },
+    };
+    const sufRar = { comum: 'Gasto', incomum: 'do Ermo', raro: 'Temperado', epico: 'Supremo' };
+    const tipoE = tipoEquipDe(baseRec);
+    const poolNomes = (NOMES_DROP_SLOT[baseRec.slot] && (NOMES_DROP_SLOT[baseRec.slot][tipoE] || NOMES_DROP_SLOT[baseRec.slot].livre)) || ['Relíquia'];
+    const nomeBaseDrop = poolNomes[Math.floor(rnd() * poolNomes.length)];
     const seqUnico = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
     const item = {
       id: 'drp_' + Date.now().toString(36) + '_' + seqUnico + '_' + Math.floor(rnd() * 1e9).toString(36),
-      nome: `${baseRec.nome} (${prefixos[raridade] || 'Drop'})`,
-      slot: baseRec.slot, tipoEquip: tipoEquipDe(baseRec), nivelReq: Math.min(nvMon, Math.max(1, nivelRequeridoEquip(baseRec))),
+      nome: `${nomeBaseDrop} ${sufRar[raridade] || ''}`.trim(),
+      slot: baseRec.slot, tipoEquip: tipoE, nivelReq: Math.min(nvMon, Math.max(1, nivelRequeridoEquip(baseRec))),
       raridade, oficina: baseRec.oficina, base: baseRec.base || 'ferro',
       atributos: atrib, aprimoramento: 0, origem: `Drop · ${mon.nome} (Nv ${nvMon})`,
     };
@@ -1300,7 +1314,7 @@ const REGRAS = (() => {
     // Vestes de Tecido (Tecelão — identidade Arcana: alto Poder de Matiz + Dano mágico + Energia, baixa vida)
     tunicaTecido:    { oficina: 'alfaiate', nome: 'Túnica de tecelão',      slot: 'armadura',   tipoEquip: 'tecido', nivel: 1, custo: { po: 4, tinta: 2 },                    atributos: { matiz: [2, 3], dano: [0.02, 0.05] }, xp: 25, base: 'po', visual: { id: 'mantoMago', cor: 'neutro' }, conjunto: 'leve' },
     mantoMago:       { oficina: 'alfaiate', nome: 'Manto de mago',          slot: 'armadura',   tipoEquip: 'tecido', nivel: 3, custo: { seda: 4, essencia: 1, tinta: 2 },     atributos: { vida: [6, 10], matiz: [4, 6], dano: [0.04, 0.08] }, xp: 50, base: 'seda', visual: { id: 'mantoMago', cor: 'violeta' }, conjunto: 'sombra' },
-    mantoSolaria:    { oficina: 'alfaiate', nome: 'Manto de Solária',       slot: 'armadura',   tipoEquip: 'tecido', nivel: 6, custo: { ambar: 5, po_luz: 4, cristal: 1 },    atributos: { vida: [10, 16], dano: [0.08, 0.12], matiz: [5, 8], energia: [1, 1] }, xp: 85, base: 'ambar', visual: { id: 'mantoMago', cor: 'aureo' }, conjunto: 'solaria' },
+    mantoSolaria:    { oficina: 'alfaiate', nome: 'Manto de Solária',       slot: 'armadura',   tipoEquip: 'tecido', nivel: 6, custo: { ambar: 5, po_luz: 4, cristal: 1 },    atributos: { vida: [10, 16], dano: [0.07, 0.10], matiz: [4, 7] }, xp: 85, base: 'ambar', visual: { id: 'mantoMago', cor: 'aureo' }, conjunto: 'solaria' },
     capuzArcano:     { oficina: 'alfaiate', nome: 'Capuz arcano',           slot: 'elmo',       tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3], dano: [0.02, 0.04] }, xp: 25, base: 'po', visual: { id: 'capuz', cor: 'anil' }, conjunto: 'leve' },
     coroaAlada:      { oficina: 'alfaiate', nome: 'Coroa alada',            slot: 'elmo',       tipoEquip: 'tecido', nivel: 6, custo: { ambar: 4, po_luz: 4, cristal: 1 },    atributos: { matiz: [5, 7], dano: [0.06, 0.10] }, xp: 85, base: 'ambar', visual: { id: 'coroaAlada', cor: 'aureo' }, conjunto: 'solaria' },
     botasTecido:     { oficina: 'alfaiate', nome: 'Sapatos de tecelão',     slot: 'botas',      tipoEquip: 'tecido', nivel: 1, custo: { po: 3, tinta: 2 },                    atributos: { matiz: [2, 3] }, xp: 25, base: 'po', visual: { id: 'botasTecido', cor: 'neutro' }, conjunto: 'leve' },
@@ -1336,12 +1350,24 @@ const REGRAS = (() => {
         conjunto: n.conjunto, nivel: n.nivel, custo: { ...n.custo }, atributos: n.atributos, xp: n.xp, base: n.base };
     });
   }
-  // Sem nível de profissão de craft: custos de receita sobem ~50% para valorizar a coleta (Minerador) e drops
+  // Equilíbrio Craft vs Drop:
+  // - Sem nível de craft: custos sobem ~50% para valorizar coleta (Minerador).
+  // - Itens de oficina são quebra-galhos/intermediários confiáveis (teto controlado para nunca superar drops Raros/Épicos/Lendários/Míticos).
   for (const r of Object.values(RECEITAS)) {
-    if (!r.custo) continue;
-    const novoCusto = {};
-    for (const [m, q] of Object.entries(r.custo)) novoCusto[m] = Math.max(q + 1, Math.ceil(q * 1.5));
-    r.custo = novoCusto;
+    if (r.custo) {
+      const novoCusto = {};
+      for (const [m, q] of Object.entries(r.custo)) novoCusto[m] = Math.max(q + 1, Math.ceil(q * 1.5));
+      r.custo = novoCusto;
+    }
+    if (r.atributos && !r.oculta) {
+      if (r.atributos.energia) delete r.atributos.energia; // +Energia é exclusivo de drops de monstros/dungeons/bosses!
+      if (r.atributos.dano && r.atributos.dano[1] > 0.19) {
+        r.atributos.dano = [Math.min(r.atributos.dano[0], 0.14), 0.19];
+      }
+      if (r.atributos.vida && r.atributos.vida[1] > 44) {
+        r.atributos.vida = [Math.min(r.atributos.vida[0], 32), 44];
+      }
+    }
   }
   const MAX_MOCHILA = 30;
   function itensNaMochila(p) {

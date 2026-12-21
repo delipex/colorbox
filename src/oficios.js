@@ -655,7 +655,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
           <button type="button" data-filtro="todas" class="${filtro === 'todas' ? 'ativa' : ''}">Todas (${todasOficina.length})</button>
         </div>
       </div>
-      <p class="nota">Os atributos são sorteados dentro da faixa. Itens produzidos vão para a bolsa (B).</p>
+      <p class="nota">🛠 <b>Equipamentos de oficina são quebra-galhos confiáveis</b> (atributos sorteados na faixa exata exibida). Os melhores itens (+Energia e atributos superiores) caem de monstros difíceis, dungeons e chefes!</p>
       <div class="receitas">${receitas}</div>
       <h3>Aprimorar</h3>
       <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +${REGRAS.APRIMORAMENTO_MAX} (funciona em itens produzidos e Relíquias).</p>
