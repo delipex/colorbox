@@ -568,10 +568,31 @@ const BONECO = (() => {
       gibaoLaminaPro: { nome: 'Gibão do Lâmina', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
         ITENS.peitoral.gibao.f(a, M, ctx);
         const F = !!ctx.F;
-        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 31.5, 0.2), F ? v(4.2, 1.7, 3.8) : v(4.6, 1.85, 4.1)));
-        a('x', M.pano, caixa(v(1.6, 30.8, -2.8), v(3.0, 17.5, -5.8), 1.65, 0.32, 0.22, [0, 0, 1]));
-        a('x', M.brilho, caixa(v(-3.0, 30.0, F ? 2.8 : 3.1), v(2.6, 22.8, F ? 2.8 : 3.1), 0.34, 0.22, 0.1, [0, 0, 1]));
-        a('x', M.metal, p => sdEllipsoid(p, v(-(F ? 4.5 : 5.2), 30.4, 0), v(1.9, 1.35, 2.0)));
+        const zf = F ? 2.85 : 3.15;
+        // Gola alta / lenço envolvente em camadas
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 31.7, 0.25), F ? v(4.35, 1.85, 3.95) : v(4.75, 2.0, 4.25)));
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 32.4, 0.55), F ? v(3.9, 1.05, 3.55) : v(4.25, 1.15, 3.8)));
+        // Duas pontas de cachecol esvoaçantes dinâmicas nas costas
+        a('x', M.panoEsc, caixa(v(1.4, 31.0, -2.7), v(3.3, 16.0, -6.2), 1.75, 0.34, 0.22, [0, 0, 1]));
+        a('x', M.pano, caixa(v(-0.4, 30.8, -2.8), v(0.9, 20.0, -5.2), 1.35, 0.28, 0.18, [0, 0, 1]));
+        // Bandoleira cruzada (X) no peito com fivela central brilhante
+        a('x', M.couro, caixa(v(-3.2, 30.2, zf), v(2.8, 22.8, zf), 0.58, 0.28, 0.12, [0, 0, 1]));
+        a('x', M.couro, caixa(v(3.2, 30.2, zf), v(-2.8, 22.8, zf), 0.52, 0.24, 0.1, [0, 0, 1]));
+        a('x', M.brilho, caixa(v(-3.0, 30.0, zf + 0.12), v(2.6, 22.8, zf + 0.12), 0.22, 0.16, 0.08, [0, 0, 1]));
+        a('x', M.metal, p => sdRoundBox(p, v(0, 26.6, zf + 0.18), v(0.95, 0.95, 0.28), 0.16));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 26.6, zf + 0.38), v(0.42, 0.42, 0.25)));
+        // Ombreira assimétrica em 2 camadas (esquerda) + placa leve no ombro direito
+        const ox = F ? 4.65 : 5.35;
+        a('x', M.couro, p => sdEllipsoid(p, v(-ox, 30.3, 0), v(2.25, 1.5, 2.35)));
+        a('x', M.metal, p => sdEllipsoid(p, v(-ox - 0.25, 30.85, 0.15), v(1.95, 1.15, 2.05)));
+        a('x', M.brilho, p => sdEllipsoid(p, v(-ox - 0.35, 31.1, 1.1), v(0.46, 0.46, 0.35)));
+        a('x', M.couro, p => sdEllipsoid(p, v(ox - 0.15, 30.2, 0), v(1.6, 1.05, 1.7)));
+        // Cinto com fivela + abas laterais fendidas (casaco curto de assassino/espadachim)
+        a('x', M.metal, p => sdRoundBox(p, v(0, 22.5, zf - 0.05), v(1.05, 0.68, 0.26), 0.14));
+        for (const s of [-1, 1]) {
+          a('x', M.panoEsc, caixa(v(s * (F ? 2.9 : 3.3), 22.3, -0.3), v(s * (F ? 3.8 : 4.2), 14.2, -1.2), 1.45, 0.34, 0.2, [1, 0, 0]));
+          a('x', M.couro, caixa(v(s * (F ? 3.2 : 3.6), 21.8, 0.9), v(s * (F ? 3.6 : 4.0), 18.6, 1.2), 0.55, 0.35, 0.16, [1, 0, 0]));
+        }
       } },
       gibaoAtiradorPro: { nome: 'Gibão do Atirador', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
         ITENS.peitoral.gibao.f(a, M, ctx);
@@ -829,19 +850,33 @@ const BONECO = (() => {
         break;
       case 'duelista':
       case 'mestreLaminas':
-        rod(red,P(0,39,5.4),P(5.6,39,2),.76,.9);
-        gem(g,s*4.5,38.9,3.5,.47);
-        if (s===-1) {rod(red,P(5.5,39,1),P(8,36,-6),.8,.35);
-          rod(red,P(5.5,39,1),P(9,40,-5),.9,.3)}
+        // Bandana escarlate de duelista com broche dourado e fitas longas esvoaçantes
+        rod(red,P(0,39.1,5.45),P(5.65,39.0,1.9),.82,.92);
+        rod(g,P(0,39.55,5.55),P(4.8,39.4,2.6),.24,.22);
+        gem(g,s*4.5,39.0,3.55,.52);
+        if (s===-1) {
+          rod(red,P(5.5,39.0,1.0),P(9.2,34.2,-7.2),.95,.32);
+          rod(red,P(5.5,39.0,1.0),P(10.2,39.5,-6.2),.9,.26);
+          rod(g,P(5.5,39.0,1.0),P(8.6,35.6,-5.8),.28,.14);
+          if (k==='mestreLaminas') {
+            rod(g,P(4.8,39.8,1.8),P(7.4,45.2,-1.6),.72,.12);
+            rod(ice,P(5.3,40.8,1.2),P(7.8,44.4,-2.2),.34,.06);
+          }
+        }
         break;
       case 'sombra':
       case 'ceifadora':
-        rod(dark,P(.05,33.9,5.1),P(3.5,34.6,3.4),1.53,1.15);
-        rod(vio,P(0,35.42,5.4),P(3.4,35.76,4.25),.23);
-        rod(k==='ceifadora'?bone:pur,P(1.95,34.7,5.35),P(.42,33,6.42),.25,.12);
-        if (k==='ceifadora') {rod(bone,P(2.75,35.25,5),P(1.57,31.75,6.5),.52,.05);
-          rod(vio,P(4,40,0),P(8.5,44,0),1.6,1.08);
-          rod(pur,P(8.5,44,0),P(6.5,48,1),.82,.05)}
+        // Máscara ninja sombria com filetes violetas luminosos e brilho sutil nos olhos
+        rod(dark,P(.05,34.0,5.25),P(3.85,34.9,3.2),1.75,1.25);
+        rod(dark,P(.05,32.7,4.9),P(3.4,33.3,3.1),1.25,.95);
+        rod(vio,P(0,35.55,5.55),P(3.65,35.85,4.1),.28);
+        rod(pur,P(1.85,36.8,5.35),P(3.15,37.2,4.55),.22,.08);
+        rod(k==='ceifadora'?bone:pur,P(1.95,34.6,5.45),P(.42,32.9,6.48),.28,.12);
+        if (k==='ceifadora') {
+          rod(bone,P(2.8,35.3,5.05),P(1.55,31.6,6.55),.58,.05);
+          rod(vio,P(4.1,40.0,0),P(8.8,44.4,-0.8),1.65,1.08);
+          rod(pur,P(8.8,44.4,-0.8),P(6.8,48.6,0.8),.86,.05);
+        }
         break;
       case 'batedor':
       case 'olhoFalcao':
@@ -882,10 +917,50 @@ const BONECO = (() => {
         gem(k==='colosso'?ice:torre?steel:fire,x*s,30.15,z+.15,.46);
         if(k==='destruidor')for(let j=0;j<2;j++)rod(fire,P(x+1.4,30.5,-j),P(x+3.5+j,33.8-j*2,-j),.72,.06);
       }
-      if (k==='mestreLaminas')for (let j=0;j<2;j++) {rod(g,P(4,25-j*2,-4),P(7+j,30-j*3,-4),.68);
-        rod(steel,P(7+j,30-j*3,-4),P(10+j*3,40-j*6,-5),1.03,.04)}
+      // Duelista & Mestre das Lâminas: ombreira de esgrima, meia-capa assimétrica e faixa escarlate
+      if (k==='duelista'||k==='mestreLaminas') {
+        if (s===-1) {
+          const x=F?4.6:5.3, w=F?2.35:2.75, z=F?2.45:2.85;
+          const calota=(m,y,h,raio,base)=>add_('x',m,p=>Math.max(base-p[1],sdEllipsoid(p,P(x,y,0),v(w*raio,h,z*raio))));
+          calota(steel,29.9,1.72,1.04,29.0);
+          calota(g,30.35,1.88,0.98,29.85);
+          gem(red,x*s,30.2,z+.12,.52);
+          // Meia-capa assimétrica de duelista caindo do ombro esquerdo
+          add_('x',red,caixa(v(-4.2,30.2,-2.2),v(-5.6,14.5,-5.8),2.55,0.34,0.22,[0,0,1]));
+          add_('x',g,caixa(v(-4.4,29.8,-2.45),v(-5.8,14.6,-6.05),0.42,0.36,0.12,[0,0,1]));
+        }
+        // Faixa de cintura escarlate + fivela dourada
+        rod(red,P(0.2,22.4,F?2.95:3.25),P(F?3.6:4.1,22.1,0.2),.72,.68);
+        if (s===1) {
+          gem(g,0,22.4,F?3.4:3.7,.55);
+          rod(red,P(3.3,22.0,-0.4),P(4.8,15.2,-2.4),.68,.24);
+        }
+      }
+      if (k==='mestreLaminas')for (let j=0;j<2;j++) {
+        rod(g,P(3.8,25-j*2.2,-4.2),P(7.2+j,30.5-j*3.2,-4.4),.74);
+        rod(steel,P(7.2+j,30.5-j*3.2,-4.4),P(10.8+j*3,41.5-j*6.2,-5.4),1.08,.06);
+        rod(ice,P(7.5+j,31.2-j*3.2,-4.1),P(10.5+j*2.8,40.4-j*6,-5.1),.34,.04);
+      }
       if (k==='guardiaoCaca'||k==='cacador')for (let i=0;i<3;i++)rod(jade,P(4,31,-1),P(6+i,24+i,-3),1.25,.05);
-      if (k==='sombra'||k==='ceifadora')rod(vio,P(3,31,-3),P(k==='sombra'?6:10,16,-7),1,.04);
+      // Sombra & Ceifadora: ombreiras pontiagudas sombrias + véus/fitas de sombra em camadas
+      if (k==='sombra'||k==='ceifadora') {
+        const ceif = k==='ceifadora';
+        const ox = F ? 4.45 : 5.1;
+        // Ombreiras pontiagudas sombrias com gume violeta
+        rod(dark,P(ox-0.8,30.1,0.2),P(ox+2.2,31.8,-1.8),1.45,.28);
+        rod(ceif?pur:vio,P(ox+0.2,30.6,0.3),P(ox+2.7,32.4,-2.1),.46,.08);
+        // Véus / fitas de sombra rasgadas nas costas (3 pontas dinâmicas por lado)
+        rod(dark,P(2.4,30.8,-3.0),P(ceif?9.5:6.4,15.5,-7.6),ceif?1.55:1.28,.12);
+        rod(vio,P(2.7,30.4,-3.3),P(ceif?9.8:6.7,15.8,-7.9),.44,.06);
+        rod(dark,P(1.2,29.5,-3.3),P(ceif?6.2:3.8,13.5,-6.6),ceif?1.25:1.0,.1);
+        if (ceif) {
+          rod(pur,P(3.6,31.4,-3.2),P(11.6,23.5,-8.8),1.15,.06);
+          rod(dark,P(3.4,31.0,-3.5),P(11.0,22.8,-9.0),1.45,.12);
+        }
+        // Cinto sombrio com gema violeta
+        rod(dark,P(0.2,22.3,F?2.85:3.15),P(F?3.5:3.9,22.1,0.1),.65,.62);
+        if (s===1) gem(ceif?pur:vio,0,22.3,F?3.3:3.6,.5);
+      }
     }
     if (['clerigo','sumoArcanista','invocador','arquimago'].includes(k)) {
        const sol=k==='clerigo'||k==='sumoArcanista',top=k==='sumoArcanista'||k==='arquimago',cor=sol?light:pur,mat=sol?g:vio,R=top?9.8:7.65;
