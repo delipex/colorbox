@@ -884,6 +884,15 @@ const REGRAS = (() => {
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
     if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
     if (m.especial && m.especial.dano) m.especial.dano = [Math.round(m.especial.dano[0] * fDano), Math.round(m.especial.dano[1] * fDano)];
+    // Identidade temática de resistências/imunidades por arquétipo (nunca igual para todos)
+    if (/(golem|tita|colosso|obsidiana|vigia|guardiao_cinza|gargula)/.test(idM)) { m.resCrit = Math.max(m.resCrit || 0, 0.22); m.imuneSangue = true; }
+    if (/(espectro|nevoa|crepusculo|arauto|sombra|devorador|viuva)/.test(idM)) { m.imuneVeneno = true; }
+    if (/(brasa|magma|sol_negro|fornalha|obsidiana)/.test(idM)) { m.imuneFogo = true; }
+    if (/(leviata_celeste|leviata_geada|grifo)/.test(idM)) { m.imunePreso = true; }
+    if (idM === 'mae_prisma') { m.resCrit = 0.18; m.tenacidade = true; }
+    else if (idM === 'devorador_cinzento') { m.resCrit = 0.12; m.tenacidade = true; }
+    else if (idM === 'leviata_celeste') { m.resCrit = 0.15; m.tenacidade = true; }
+    else if (idM === 'soberano_sol_negro') { m.resCrit = 0.25; m.tenacidade = true; }
   }
 
   function matizesUsadas(p) {
@@ -2704,11 +2713,17 @@ const REGRAS = (() => {
     const flanco = !!(pelasCostas || (atacante.lado === 'jogador' && opc.perto && atacante.passosTurno >= 2));
     if (pelasCostas && atacante.classe === 'lamina') chance += 0.15;
     else if (flanco) chance += 0.12;
+    // Resistência a Crítico (Anti-Crítico): armaduras pesadas/Guardião, Postura de Guarda e monstros de casca dura/raids
+    const resCritAlvo = alvo.lado === 'jogador'
+      ? Math.min(0.25, (alvo.atrib?.reducao || 0) * 0.45) + (alvo.guardaAtiva ? 0.20 : 0)
+      : ((MONSTROS[alvo.tipo] && MONSTROS[alvo.tipo].resCrit) || 0);
+    const chanceEfetiva = Math.max(0.05, chance - resCritAlvo);
     const sorte = rnd();
-    const critico = !!(h && (h.critico || (h.critSeTeleportou && atacante.teleportou))) || sorte < chance;
+    const critico = !!(h && (h.critico || (h.critSeTeleportou && atacante.teleportou))) || sorte < chanceEfetiva;
     const elem = fatorElemental(atacante, alvo, h);
     const multCostas = (pelasCostas && atacante.classe === 'lamina') ? 1.18 : 1;
-    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * multCostas * (critico ? 1.5 : 1) * (opc.mult || 1);
+    const multCrit = critico ? (1.5 - Math.min(0.25, resCritAlvo * 0.8)) : 1;
+    let dano = sortear(rnd, faixa) * multDano(estado, atacante, alvo, h, true) * multCostas * multCrit * (opc.mult || 1);
     const ferido=alvo.vida<alvo.vidaMax, distanciaPX=dist(atacante,alvo);
     if(veste(atacante,7) && alvo.veneno>0) dano*=1.12;
     if(veste(atacante,14) && critico && MONSTROS[alvo.tipo]?.chefe) dano*=1.15;
@@ -2738,6 +2753,8 @@ const REGRAS = (() => {
     if (jur) red = Math.min(0.6, red + 0.1 * jur);
     if (pas(alvo, 'vanguarda') && vivos(estado).some((o) => o.lado !== alvo.lado && dist(o, alvo) === 1)) red = Math.min(0.6, red + 0.1);
     if (alvo.guardaAtiva) red = Math.min(0.65, red + DEFESA.reducaoProx);
+    // Queimadura aplica Fragilidade (-10% redução de dano enquanto queima)
+    if (alvo.queimadura) red = Math.max(0, red - 0.10);
     dano = Math.round(dano * (1 - red));
     let absorvido = 0;
     const ignora = !!(h && h.ignoraEscudo) || !!opc.ignoraEscudo;
@@ -2792,8 +2809,10 @@ const REGRAS = (() => {
   }
 
   function curar(ator, valor, eventos, estado) {
+    // Sangramento aplica Ferida Grave (-30% cura recebida enquanto sangra)
+    const valorEf = ator.sangramento ? Math.max(1, Math.round(valor * 0.70)) : valor;
     const antes = ator.vida;
-    ator.vida = Math.min(ator.vidaMax, ator.vida + valor);
+    ator.vida = Math.min(ator.vidaMax, ator.vida + valorEf);
     const ganho = ator.vida - antes;
     if(ganho>0 && ativarPX(ator,8)) escudoPX(ator,ganho*0.2,eventos);
     if(ator.queimadura && ativarPX(ator,21,4)) ator.queimadura=null;
@@ -2842,6 +2861,10 @@ const REGRAS = (() => {
     } else eventos.push({ tipo: 'status', alvo: alvo.id, texto: `${alvo.brasas} brasas` });
   }
   function addVeneno(alvo, n, eventos, fonte = null, h = null) {
+    if (alvo.lado === 'monstro' && MONSTROS[alvo.tipo]?.imuneVeneno) {
+      eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a Veneno' });
+      return;
+    }
     const dDose = Math.max(2, Math.round(2.4 * escalaDoT(fonte, h)));
     alvo.venenoDano = alvo.veneno > 0 ? Math.max(alvo.venenoDano || 2, dDose) : dDose;
     alvo.veneno = Math.min(alvo.venenoMax, alvo.veneno + n);
@@ -2967,34 +2990,51 @@ const REGRAS = (() => {
   function efeitosNoAlvo(estado, ator, alvo, h, eventos, ef) {
     if (alvo.vida <= 0) return;
     if (h.lentidao && !ativarPX(alvo,15,3)) { alvo.lentidao = Math.max(alvo.lentidao, Math.round(h.lentidao * ef)); eventos.push({ tipo: 'status', alvo: alvo.id, texto: `-${alvo.lentidao} energia` }); }
+    const cfgAlvoM = alvo.lado === 'monstro' ? (MONSTROS[alvo.tipo] || {}) : {};
     if (h.sangramento) {
-      const s = {...h.sangramento,turnos:h.sangramento.turnos+(veste(ator,4)?1:0)}, atual = alvo.sangramento;
-      const multS = ator.lado === 'jogador' ? escalaDoT(ator, h) : (ef || 1);
-      const dSangue = Math.max(1, Math.round(s.dano * multS));
-      if (atual && s.acumula) { atual.pilhas = Math.min(s.acumula, atual.pilhas + 1); atual.dano = Math.max(atual.dano, dSangue); atual.turnos = Math.max(atual.turnos, s.turnos); }
-      else alvo.sangramento = { dano: dSangue, turnos: s.turnos, pilhas: 1 };
-      eventos.push({ tipo: 'status', alvo: alvo.id, texto: alvo.sangramento.pilhas > 1 ? `Sangrando x${alvo.sangramento.pilhas}` : 'Sangrando' });
+      if (cfgAlvoM.imuneSangue) {
+        eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a Sangramento' });
+      } else {
+        const s = {...h.sangramento,turnos:h.sangramento.turnos+(veste(ator,4)?1:0)}, atual = alvo.sangramento;
+        const multS = ator.lado === 'jogador' ? escalaDoT(ator, h) : (ef || 1);
+        const dSangue = Math.max(1, Math.round(s.dano * multS));
+        if (atual && s.acumula) { atual.pilhas = Math.min(s.acumula, atual.pilhas + 1); atual.dano = Math.max(atual.dano, dSangue); atual.turnos = Math.max(atual.turnos, s.turnos); }
+        else alvo.sangramento = { dano: dSangue, turnos: s.turnos, pilhas: 1 };
+        eventos.push({ tipo: 'status', alvo: alvo.id, texto: alvo.sangramento.pilhas > 1 ? `Sangrando x${alvo.sangramento.pilhas} (-30% cura)` : 'Sangrando (-30% cura)' });
+      }
     }
     if (h.queimadura) {
-      const multQ = ator.lado === 'jogador' ? escalaDoT(ator, h) : (ef || 1);
-      alvo.queimadura = { dano: Math.max(1, Math.round(h.queimadura.dano * multQ)), turnos: h.queimadura.turnos, fonte: ator.id };
-      eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Queimando' });
+      if (cfgAlvoM.imuneFogo) {
+        eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a Queimadura' });
+      } else {
+        const multQ = ator.lado === 'jogador' ? escalaDoT(ator, h) : (ef || 1);
+        alvo.queimadura = { dano: Math.max(1, Math.round(h.queimadura.dano * multQ)), turnos: h.queimadura.turnos, fonte: ator.id };
+        eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Queimando (-10% def)' });
+      }
     }
     if (h.veneno) addVeneno(alvo, h.veneno, eventos, ator, h);
-    if (h.dobrarVeneno) { alvo.venenoMax = 10; alvo.veneno = Math.min(10, alvo.veneno * 2); eventos.push({ tipo: 'status', alvo: alvo.id, texto: `Veneno ${alvo.veneno}` }); }
+    if (h.dobrarVeneno && !cfgAlvoM.imuneVeneno) { alvo.venenoMax = 10; alvo.veneno = Math.min(10, alvo.veneno * 2); eventos.push({ tipo: 'status', alvo: alvo.id, texto: `Veneno ${alvo.veneno}` }); }
     if (h.corrosao) { const p = alvo.corrosao ? Math.min(3, alvo.corrosao.pilhas + 1) : 1; alvo.corrosao = { pilhas: p, turnos: 2 }; eventos.push({ tipo: 'status', alvo: alvo.id, texto: `Corroído x${p}` }); }
     const imuneControle = alvo.lado === 'monstro' && alvo.nivel - ((estado.atores.jogador && estado.atores.jogador.nivel) || 1) >= 8;
+    const emTenacidade = !!(cfgAlvoM.tenacidade && (alvo.tenacidadeAte || 0) >= estado.turno);
+    const marcarTenacidade = () => { if (cfgAlvoM.tenacidade) alvo.tenacidadeAte = estado.turno + 2; };
     if (h.enraizar) {
-      if (imuneControle) eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a enraizar (Nv alto)' });
-      else { alvo.enraizado = Math.max(alvo.enraizado, h.enraizar); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Enraizado' }); }
+      if (imuneControle || cfgAlvoM.imunePreso || emTenacidade) eventos.push({ tipo: 'status', alvo: alvo.id, texto: emTenacidade ? 'Tenacidade (imune)' : 'Imune a enraizar' });
+      else { alvo.enraizado = Math.max(alvo.enraizado, h.enraizar); marcarTenacidade(); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Enraizado' }); }
     }
     if (h.congelar) {
-      if (imuneControle) eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a congelar (Nv alto)' });
-      else { alvo.congelado = true; eventos.push({ tipo: 'status', alvo: alvo.id, texto: h.danoAtrasado ? 'Sumiu no vazio' : 'Congelado' }); }
+      if (imuneControle || cfgAlvoM.imunePreso || emTenacidade) eventos.push({ tipo: 'status', alvo: alvo.id, texto: emTenacidade ? 'Tenacidade (imune)' : 'Imune a congelar' });
+      else { alvo.congelado = true; marcarTenacidade(); eventos.push({ tipo: 'status', alvo: alvo.id, texto: h.danoAtrasado ? 'Sumiu no vazio' : 'Congelado' }); }
     }
     if (h.danoAtrasado) alvo.danoAtrasado += Math.max(1, Math.round(h.danoAtrasado * escalaDoT(ator, h)));
-    if (h.selo) { alvo.selado = h.selo; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Selado' }); }
-    if (h.confundir) { alvo.confuso = 1; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sem rumo' }); }
+    if (h.selo) {
+      if (emTenacidade) eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Tenacidade (imune)' });
+      else { alvo.selado = h.selo; marcarTenacidade(); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Selado' }); }
+    }
+    if (h.confundir) {
+      if (emTenacidade) eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Tenacidade (imune)' });
+      else { alvo.confuso = 1; marcarTenacidade(); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sem rumo' }); }
+    }
     if (h.cegar) { alvo.cego = h.cegar; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Cego' }); }
     if (h.marcar) { alvo.marca = { por: ator.id, bonus: Math.max(0.15, (alvo.marca && alvo.marca.bonus) || 0) }; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Marcado' }); }
     if (h.brasas) addBrasas(estado, alvo, h.brasas, eventos, ator, h);
