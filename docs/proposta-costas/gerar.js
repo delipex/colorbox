@@ -2,7 +2,8 @@
 // Uso: node docs/proposta-costas/gerar.js <pasta> [subclasse...]
 process.chdir(require('path').join(__dirname, '../..'));
 const fs = require('fs'), { Img, salvar } = require('../../arte/pixel-util');
-let s = fs.readFileSync('src/boneco.js', 'utf8').replace(/\r\n/g, '\n');
+// as propostas partem do desenho antigo; as escolhidas já estão em src/boneco.js
+let s = require('child_process').execSync('git show 33f3b29:src/boneco.js', { encoding: 'utf8', maxBuffer: 1e8 }).replace(/\r\n/g, '\n');
 const troca = (a, b) => { if (s.split(a).length !== 2) throw Error('troca ' + a.slice(0, 70)); s = s.replace(a, () => b); };
 // opcao 0 = como está hoje
 troca("    const k=subclasse;\n", "    const k=subclasse, op=globalThis.OPCAO||0;\n");

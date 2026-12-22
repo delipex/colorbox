@@ -588,9 +588,9 @@ const BONECO = (() => {
         // Gola alta / lenço envolvente em camadas
         a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 31.7, 0.25), F ? v(4.35, 1.85, 3.95) : v(4.75, 2.0, 4.25)));
         a('x', M.pano, p => sdEllipsoid(p, v(0, 32.4, 0.55), F ? v(3.9, 1.05, 3.55) : v(4.25, 1.15, 3.8)));
-        // Duas pontas de cachecol esvoaçantes dinâmicas nas costas
-        a('x', M.panoEsc, caixa(v(1.4, 31.0, -2.7), v(3.3, 16.0, -6.2), 1.75, 0.34, 0.22, [0, 0, 1]));
-        a('x', M.pano, caixa(v(-0.4, 30.8, -2.8), v(0.9, 20.0, -5.2), 1.35, 0.28, 0.18, [0, 0, 1]));
+        // Duas pontas de cachecol esvoaçantes dinâmicas nas costas (sem capa: com ela, furariam o pano)
+        if (!ctx.temCapa) a('x', M.panoEsc, caixa(v(1.4, 31.0, -2.7), v(3.3, 16.0, -6.2), 1.75, 0.34, 0.22, [0, 0, 1]));
+        if (!ctx.temCapa) a('x', M.pano, caixa(v(-0.4, 30.8, -2.8), v(0.9, 20.0, -5.2), 1.35, 0.28, 0.18, [0, 0, 1]));
         // Bandoleira cruzada (X) no peito com fivela central brilhante
         a('x', M.couro, caixa(v(-3.2, 30.2, zf), v(2.8, 22.8, zf), 0.58, 0.28, 0.12, [0, 0, 1]));
         a('x', M.couro, caixa(v(3.2, 30.2, zf), v(-2.8, 22.8, zf), 0.52, 0.24, 0.1, [0, 0, 1]));
@@ -857,7 +857,16 @@ const BONECO = (() => {
     return { classe, cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip, subclasse: ap.subclasse || null, corSub: cor || 'neutro', raridadeTopo: ap.raridadeTopo || null };
   }
 
-  function marcasDaSubclasse(subclasse, add_, F) {
+  // Pano solto (cachecol, pele): topo e barra (y, z), centro, meia largura, curva em volta do corpo e recorte da barra.
+  const panoSolto = ({ y0, y1, z0, z1, cx = [0, 0], w, abraca = 0.05, esp = 0.34, barra = () => 0, onda = 0.35 }) => p => {
+    const t = Math.max(0, Math.min(1, (y0 - p[1]) / (y0 - y1))), x = p[0] - (cx[0] + (cx[1] - cx[0]) * t), L = w.length - 1, i = Math.min(L - 1, Math.floor(t * L));
+    const zc = z0 + (z1 - z0) * Math.pow(t, 1.15) + abraca * x * x + onda * t * Math.sin(x * 1.25 + t * 3);
+    return Math.max(Math.abs(p[2] - zc) - esp, Math.abs(x) - w[i] - (w[i + 1] - w[i]) * (t * L - i), p[1] - y0, y1 + barra(x) - p[1]) * 0.62;
+  };
+  // Lâmina curva: disco menos disco, no plano das costas.
+  const lua = (cx, cy, z, R, dx, dy, r, e) => p => Math.max(Math.hypot(p[0] - cx, p[1] - cy) - R, r - Math.hypot(p[0] - cx - dx, p[1] - cy - dy), Math.abs(p[2] - z) - e) * 0.8;
+  // Nada aqui pode tampar a capa equipada: com capa, o que cai nas costas encolhe ou some (temCapa).
+  function marcasDaSubclasse(subclasse, add_, F, temCapa) {
     const k=subclasse;
     const g=material('#efb24e');
     const steel=material('#8ebed9');
@@ -911,10 +920,6 @@ const BONECO = (() => {
           rod(red,P(5.5,39.0,1.0),P(9.2,34.2,-7.2),.95,.32);
           rod(red,P(5.5,39.0,1.0),P(10.2,39.5,-6.2),.9,.26);
           rod(g,P(5.5,39.0,1.0),P(8.6,35.6,-5.8),.28,.14);
-          if (k==='mestreLaminas') {
-            rod(g,P(4.8,39.8,1.8),P(7.4,45.2,-1.6),.72,.12);
-            rod(ice,P(5.3,40.8,1.2),P(7.8,44.4,-2.2),.34,.06);
-          }
         }
         break;
       case 'sombra':
@@ -925,11 +930,6 @@ const BONECO = (() => {
         rod(vio,P(0,35.55,5.55),P(3.65,35.85,4.1),.28);
         rod(pur,P(1.85,36.8,5.35),P(3.15,37.2,4.55),.22,.08);
         rod(k==='ceifadora'?bone:pur,P(1.95,34.6,5.45),P(.42,32.9,6.48),.28,.12);
-        if (k==='ceifadora') {
-          rod(bone,P(2.8,35.3,5.05),P(1.55,31.6,6.55),.58,.05);
-          rod(vio,P(4.1,40.0,0),P(8.8,44.4,-0.8),1.65,1.08);
-          rod(pur,P(8.8,44.4,-0.8),P(6.8,48.6,0.8),.86,.05);
-        }
         break;
       case 'batedor':
       case 'olhoFalcao':
@@ -940,13 +940,6 @@ const BONECO = (() => {
         disk(material('#14869f'),s*2.04,36.6,5.56,1.59);
         halo(g,s*2.04,36.6,5.67,1.63,.24);
         rod(ice,P(1.5,37.52,5.86),P(2.46,37.03,5.95),.22);
-        if (k==='batedor') {
-          rod(g,P(5.0,37.2,0.4),P(7.2,40.4,-2.2),.52,.1);
-        }
-        if (k==='olhoFalcao') {
-          for (let j=0;j<3;j++) rod(j===1?g:steel,P(4.9,36.8,0.8),P(8.2+j*1.1,44.4-j*2.1,-3.8),.92,.1);
-          rod(ice,P(5.2,37.6,0.6),P(8.6,43.2,-3.2),.34,.06);
-        }
         break;
       case 'cacador':
       case 'guardiaoCaca':
@@ -992,9 +985,6 @@ const BONECO = (() => {
           calota(steel,29.9,1.72,1.04,29.0);
           calota(g,30.35,1.88,0.98,29.85);
           gem(red,x*s,30.2,z+.12,.52);
-          // Meia-capa assimétrica de duelista caindo do ombro esquerdo
-          add_('x',red,caixa(v(-4.2,30.2,-2.2),v(-5.6,14.5,-5.8),2.55,0.34,0.22,[0,0,1]));
-          add_('x',g,caixa(v(-4.4,29.8,-2.45),v(-5.8,14.6,-6.05),0.42,0.36,0.12,[0,0,1]));
         }
         // Faixa de cintura escarlate + fivela dourada
         rod(red,P(0.2,22.4,F?2.95:3.25),P(F?3.6:4.1,22.1,0.2),.72,.68);
@@ -1003,10 +993,22 @@ const BONECO = (() => {
           rod(red,P(3.3,22.0,-0.4),P(4.8,15.2,-2.4),.68,.24);
         }
       }
-      if (k==='mestreLaminas')for (let j=0;j<2;j++) {
-        rod(g,P(3.8,25-j*2.2,-4.2),P(7.2+j,30.5-j*3.2,-4.4),.74);
-        rod(steel,P(7.2+j,30.5-j*3.2,-4.4),P(10.8+j*3,41.5-j*6.2,-5.4),1.08,.06);
-        rod(ice,P(7.5+j,31.2-j*3.2,-4.1),P(10.5+j*2.8,40.4-j*6,-5.1),.34,.04);
+      // Cachecol escarlate: uma ponta curta no Duelista, duas compridas no Mestre das Lâminas
+      if ((k==='duelista'||k==='mestreLaminas')&&s===1) {
+        const m=k==='mestreLaminas', r=material('#c02a3e',{tipo:'pano'}), r2=material('#8e1c30',{tipo:'pano'});
+        add_('x',r,p=>{const q=Math.hypot(p[0],(p[2]+.2)*1.12);return Math.hypot(q-(F?3.3:3.8),(p[1]-31.4-.22*p[2])*.8)-(m?1.25:1.05);});
+        gem(g,-3.4,31.2,2.7,.72);
+        if (temCapa) {
+          // a ponta voa para o lado, por cima do ombro, e deixa a capa livre
+          add_('x',r,panoSolto({y0:32,y1:m?20.5:24,z0:-3.6,z1:-8.6,cx:[-3,m?-9.6:-7.6],w:[1.1,1.5,1.4],abraca:0,onda:.8,barra:x=>x*.9}));
+          if (m) add_('x',r2,panoSolto({y0:32,y1:24.5,z0:-3.8,z1:-8,cx:[-2.6,-8.8],w:[1,1.2,1],abraca:0,onda:.8,barra:x=>x*.9}));
+        } else {
+          add_('x',r,panoSolto({y0:32,y1:m?7.5:17,z0:-4.7,z1:m?-12.2:-9,cx:[-1.6,m?-6.4:-4.6],w:[1.3,1.9,m?2.3:1.9,m?1.9:1.6],abraca:0,onda:1.1,barra:x=>x*.9}));
+          if (m) {
+            add_('x',r2,panoSolto({y0:32,y1:13,z0:-4.6,z1:-10.8,cx:[-.6,1.2],w:[1.2,1.7,2,1.6],abraca:0,onda:1,barra:x=>-x*.8}));
+            add_('x',g,panoSolto({y0:10.2,y1:9.2,z0:-11.5,z1:-11.8,cx:[-5.9,-6.1],w:[2.1,2.1],abraca:0,onda:0,esp:.9}));
+          }
+        }
       }
       // Atirador de Elite & Olho de Falcão: ombreira tática, poncho assimétrico, bandoleira de energia e asas de falcão (Nv 50)
       if (k==='batedor'||k==='olhoFalcao') {
@@ -1018,10 +1020,11 @@ const BONECO = (() => {
           calota(steel,30.15,1.72,1.04,29.35);
           calota(g,30.45,1.82,0.92,30.0);
           gem(ice,x*s,30.25,z+.14,.52);
-          // Poncho / capa tática assimétrica de franco-atirador
-          add_('x',dark,caixa(v(-4.0,30.4,-2.1),v(-5.8,14.8,-5.6),2.65,0.34,0.22,[0,0,1]));
-          add_('x',g,caixa(v(-4.2,30.0,-2.35),v(-6.0,15.0,-5.85),0.42,0.36,0.12,[0,0,1]));
-          add_('x',ice,caixa(v(-3.1,29.6,-2.35),v(-4.4,17.2,-5.2),0.26,0.32,0.08,[0,0,1]));
+          // Poncho curto de franco-atirador, só quando não há capa
+          if (!temCapa) {
+            add_('x',material('#27324a',{tipo:'pano'}),panoSolto({y0:30.6,y1:falc?13:16,z0:-3.3,z1:-5.6,cx:[-.6,-1.2],w:[3.6,4,4.4],abraca:.06}));
+            add_('x',g,panoSolto({y0:falc?14.3:17.3,y1:falc?13:16,z0:-5.4,z1:-5.7,cx:[-1.15,-1.2],w:[4.35,4.4],abraca:.06,esp:.5}));
+          }
           // Bandoleira diagonal com cartuchos luminosos no peito
           const zf = F ? 3.05 : 3.35;
           add_('x',dark,caixa(v(-3.4,30.0,zf),v(2.9,22.5,zf),0.62,0.28,0.12,[0,0,1]));
@@ -1030,11 +1033,19 @@ const BONECO = (() => {
             gem(ice, -3.4 + 6.3 * t, 30.0 - 7.5 * t, zf + 0.25, .42);
           }
         }
-        // Asas/penas prismáticas de falcão nas costas (Nv 50)
-        if (falc) {
-          for (let j=0;j<3;j++) {
-            rod(j===1?g:steel,P(2.8,31.2-j*2.4,-3.2),P(9.6+j*1.6,37.8-j*4.8,-7.4),1.28-j*0.14,.08);
-            rod(ice,P(3.2,31.4-j*2.4,-3.0),P(9.2+j*1.5,37.2-j*4.6,-7.0),.36,.04);
+        // Atirador de Elite: três penas de falcão presas à ombreira (o Olho de Falcão tem o falcão inteiro)
+        if (!falc&&s===-1) for (let j=0;j<3;j++) add_('x',material(['#d8bd8a','#a47a48','#7a5434'][j],{tipo:'pano'}),p=>sdRoundCone(p,P((F?5.4:6.2)+j*.35,31-j*.3,-.6-j*.7),P((F?6.6:7.5)+j*.4,26.8-j*.4,-1.6-j*.8),.62,.28));
+        if (falc&&s===1) {
+          const X=F?5.9:6.6, K=1.18, O=[X,32,0], p1=material('#8a5a34',{tipo:'pano'}), p2=material('#5a3a26',{tipo:'pano'}), cr=material('#e8d8b8',{tipo:'pano'});
+          const ad=(m,f)=>add_('x',m,p=>f([O[0]+(p[0]-O[0])/K,O[1]+(p[1]-O[1])/K,O[2]+(p[2]-O[2])/K])*K), bola=(m,c,r)=>ad(m,p=>sdEllipsoid(p,c,r));
+          bola(cr,v(X,35.6,.5),v(1.75,2.7,1.8)); bola(p1,v(X,35.9,-.7),v(1.95,2.7,1.75));
+          ad(p2,p=>sdRoundCone(p,v(X,33.6,-2),v(X,30.4,-3.9),.95,.6)); // cauda
+          bola(p1,v(X,39,.4),v(1.6,1.5,1.65)); bola(cr,v(X,38.5,1.2),v(1.05,.85,1.1));
+          ad(g,p=>sdRoundCone(p,v(X,38.9,1.9),v(X,37.6,3.3),.62,.16)); // bico
+          for (const q of [-1,1]) {
+            ad(p2,p=>sdRoundCone(p,v(X+q*1.55,36.9,-.3),v(X+q*1.05,32.4,-2.7),1.05,.3)); // asa fechada
+            bola(material('#15101a'),v(X+q*.95,39.3,1.4),v(.5,.55,.45));
+            ad(g,p=>sdRoundCone(p,v(X+q*.6,33.1,.7),v(X+q*.7,32.1,1.3),.36,.36));
           }
         }
       }
@@ -1046,21 +1057,26 @@ const BONECO = (() => {
         add_('x',dark,p=>sdEllipsoid(p,P(ox,30.0,0),v(2.25,1.55,2.35)));
         rod(bone,P(ox-0.3,30.6,0.4),P(ox+2.3,32.6,-1.2),1.05,.18);
         rod(jade,P(ox+0.2,30.8,0.6),P(ox+2.6,32.9,-1.4),.38,.08);
-        // Manto de folhagem / folhas de rastreador nas costas (mais longo e volumoso)
-        for (let i=0;i<3;i++) {
-          rod(dark,P(2.2+i*0.6,31.0-i*1.0,-2.8),P((gc?8.6:6.2)+i*1.2,17.5+i*2.6,-6.2-i*0.6),gc?1.55:1.3,.12);
-          rod(jade,P(2.5+i*0.6,31.2-i*1.0,-3.1),P((gc?9.0:6.5)+i*1.2,17.8+i*2.6,-6.5-i*0.6),gc?0.72:0.54,.06);
+        // Pele de caça nos ombros: gola no Caçador, pele de lobo com a cabeça no ombro no Guardião da Caça
+        if (s===1) {
+          const p1=material('#8b7c6c',{tipo:'cabelo'}), p2=material('#5d5148',{tipo:'cabelo'}), q=F?.9:1, E_=(m,c,r)=>add_('x',m,p=>sdEllipsoid(p,c,r));
+          for (const [x,y] of [[-5.2,31.2],[-3.4,31.8],[3.4,31.8],[5.2,31]]) E_(p1,v(x*q,y,-.9),v(1.9,gc?1.5:1.2,2.5));
+          for (const x of [-2,0,2]) E_(p1,v(x*q,31.6,-3.2),v(1.8,1.35,1.5));
+          if (!temCapa) {
+            const y1=gc?9:17, dz=gc?0:1.2;
+            add_('x',p2,panoSolto({y0:31,y1,z0:-3.6,z1:-6.6+dz,w:[4.5*q,4.7*q,5*q,4.1*q,2.8*q],abraca:.07,esp:.7,barra:x=>1.6*Math.abs(Math.sin(x*1.6)),onda:.2}));
+            add_('x',p1,panoSolto({y0:31.4,y1:y1+2.5,z0:-4.1,z1:-7.3+dz,w:[2.8*q,2.7*q,3*q,2.3*q],abraca:.05,esp:.75,barra:x=>1.4*Math.abs(Math.sin(x*1.9)),onda:.2}));
+          }
+          if (gc) {
+            const X=-5.9*q;
+            E_(p1,v(X,32.8,1.2),v(2.35,1.95,2.3)); add_('x',p1,p=>sdRoundCone(p,v(X,32.2,2.6),v(X,31,5),1.35,.8)); E_(material('#1b1518'),v(X,31.4,5.7),v(.6,.5,.45));
+            for (const d of [-1,1]) { add_('x',p2,p=>sdRoundCone(p,v(X+d*1.35,34,.6),v(X+d*1.75,35.9,.1),.85,.25)); gem(jade,X+d,33.1,3.1,.38); }
+          }
         }
         // Cinto de rastreador com presas de osso e gema jade
         rod(dark,P(0.2,22.4,F?2.95:3.25),P(F?3.6:4.1,22.1,0.2),.72,.68);
         rod(bone,P(1.9,22.2,F?2.85:3.15),P(2.3,19.4,F?3.1:3.4),.42,.08);
         if (s===1) gem(jade,0,22.4,F?3.45:3.75,.56);
-        // Ramos espirituais luminosos no Guardião da Caça (Nv 50)
-        if (gc) {
-          rod(bone,P(3.2,31.5,-3.2),P(9.2,40.2,-6.8),1.05,.16);
-          rod(jade,P(6.4,36.2,-5.0),P(11.4,42.5,-7.8),.68,.06);
-          gem(jade,s*9.4,40.4,-6.8,.52);
-        }
       }
       // Sombra & Ceifadora: ombreiras pontiagudas sombrias + véus/fitas de sombra em camadas
       if (k==='sombra'||k==='ceifadora') {
@@ -1069,13 +1085,20 @@ const BONECO = (() => {
         // Ombreiras pontiagudas sombrias com gume violeta
         rod(dark,P(ox-0.8,30.1,0.2),P(ox+2.2,31.8,-1.8),1.45,.28);
         rod(ceif?pur:vio,P(ox+0.2,30.6,0.3),P(ox+2.7,32.4,-2.1),.46,.08);
-        // Véus / fitas de sombra rasgadas nas costas (3 pontas dinâmicas por lado)
-        rod(dark,P(2.4,30.8,-3.0),P(ceif?9.5:6.4,15.5,-7.6),ceif?1.55:1.28,.12);
-        rod(vio,P(2.7,30.4,-3.3),P(ceif?9.8:6.7,15.8,-7.9),.44,.06);
-        rod(dark,P(1.2,29.5,-3.3),P(ceif?6.2:3.8,13.5,-6.6),ceif?1.25:1.0,.1);
-        if (ceif) {
-          rod(pur,P(3.6,31.4,-3.2),P(11.6,23.5,-8.8),1.15,.06);
-          rod(dark,P(3.4,31.0,-3.5),P(11.0,22.8,-9.0),1.45,.12);
+        // Sombra leva uma foicinha na cintura; o Ceifador, a foice grande presa nas costas (passa por fora da capa)
+        if (s===1) {
+          const cabo=material('#3b2b4c',{tipo:'couro'}), aco=material('#b4b9d2',{tipo:'metal',brilho:'#f4f6ff'});
+          if (ceif) {
+            const no=t=>v(-5.4+11*t,9+32*t,-7.2+1.6*t);
+            rod(cabo,no(0),no(1),.62);
+            for (const t of [.06,.5,.94]) rod(vio,no(t-.015),no(t+.015),.95);
+            add_('x',pur,lua(-1.4,35.4,-5.9,9.7,1.5,-3.4,9.1,.2)); add_('x',aco,lua(-1.2,35.1,-5.8,9.2,1.5,-3.2,8.9,.42));
+            add_('x',vio,p=>sdEllipsoid(p,v(5.6,40.8,-5.7),v(1.35,1.5,1.1))); gem(pur,5.7,40.9,-4.7,.55);
+          } else {
+            const X=F?-4.3:-4.9;
+            rod(cabo,v(X,23.4,-2.4),v(X-.3,14.2,-4.6),.6);
+            add_('x',aco,lua(X-2.2,15,-4.6,3.6,.5,1.35,2.85,.36)); add_('x',vio,p=>sdEllipsoid(p,v(X,23.7,-2.3),v(.75,.75,.75)));
+          }
         }
         // Cinto sombrio com gema violeta
         rod(dark,P(0.2,22.3,F?2.85:3.15),P(F?3.5:3.9,22.1,0.1),.65,.62);
@@ -1151,7 +1174,7 @@ const BONECO = (() => {
     }
     c.S.pessoa = true; // sombreado com dobras, fios e reflexo (cenário e monstros ficam como estão)
     CABECA = false;
-    if (subclasse) marcasDaSubclasse(subclasse, add_, F);
+    if (subclasse) marcasDaSubclasse(subclasse, add_, F, temCapa);
     // Coroa de cristal sutil no topo apenas para Mítico (a borda luminosa principal agora envolve cada peça no render!)
     if (raridadeTopo === 'mitico') {
       const mAura = emissivo('#ff5ea8');
