@@ -338,6 +338,35 @@ class CenaMundo extends Phaser.Scene {
     realce('realce_alcance', 0xffb070, 0.3, 0xc0601a);
     realce('realce_alvo', 0xff4040, 0.5, 0x9a1010);
     realce('realce_perigo', 0xe04030, 0.3, 0xc0281a);
+    // golpe avisado do chefe: chão rachando, com brasa por baixo
+    g.clear();
+    g.fillStyle(0x3a0d08, 0.72); g.fillPoints(pontosHex(TILE_W / 2, TILE_H / 2, 2), true);
+    g.lineStyle(3, 0xff7a1e, 1); g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 4), true, true);
+    g.lineStyle(1, 0xffe08a, 1); g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 6), true, true);
+    for (const [cor, larg] of [[0xff5a14, 3], [0xffd060, 1]]) {
+      g.lineStyle(larg, cor, 1);
+      for (const l of [[[0, 0], [-7, -3], [-11, 1], [-17, 0]], [[0, 0], [5, -4], [12, -3], [16, -6]], [[0, 0], [3, 4], [10, 5], [13, 8]], [[-7, -3], [-6, -8]], [[3, 4], [-3, 8]]]) {
+        g.beginPath(); l.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](TILE_W / 2 + x, TILE_H / 2 + y)); g.strokePath();
+      }
+    }
+    g.generateTexture('realce_aviso', TILE_W, TILE_H);
+    // labaredas em pixel (pixel de 2): três desenhos que se alternam, com pontas soltas e miolo claro
+    for (let q = 0; q < 3; q++) {
+      g.clear();
+      [[0x7a1c0c, 1, 0], [0xc83a10, 0.8, 2], [0xff7a1e, 0.6, 5], [0xffc040, 0.38, 9], [0xfff0b0, 0.18, 14]].forEach(([cor, larg, baixa]) => {
+        g.fillStyle(cor, 1);
+        for (const [cx, alto, base] of [[9, 27, 8], [4, 16, 4.5], [14, 19, 5]]) {
+          const h = alto - baixa * alto / 27 + [0, -3, 2][(q + cx) % 3];
+          for (let y = 0; y < h; y++) {
+            const t = y / h, meia = base * larg * Math.pow(1 - t, 0.75) * (0.8 + 0.35 * Math.sin(t * 5 + 0.6));
+            const onda = Math.sin(t * 6 + q * 2.1 + cx) * 2.2 * t, x0 = Math.round(cx + onda - meia), l = Math.round(meia * 2);
+            if (l > 0) g.fillRect(x0 * 2 + 4, 62 - y * 2, l * 2, 2);
+          }
+        }
+        if (larg > 0.7) for (const [x, y] of [[6 + q, 28], [13 - q, 24 + q], [2 + q, 19]]) g.fillRect(x * 2 + 4, 62 - y * 2, 2, larg === 1 ? 4 : 2); // fagulhas soltas
+      });
+      g.generateTexture('labareda' + q, 44, 64);
+    }
 
     // espadinha de alvo (em pixel): fica sobre o monstro que você escolheu atacar
     {

@@ -19,19 +19,19 @@
   ],
   "icons": [
     {
-      "src": "arte/logo/app-192.png?v=b110",
+      "src": "arte/logo/app-192.png?v=b111",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "arte/logo/app-512.png?v=b110",
+      "src": "arte/logo/app-512.png?v=b111",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "arte/logo/app-512.png?v=b110",
+      "src": "arte/logo/app-512.png?v=b111",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

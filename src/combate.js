@@ -309,6 +309,12 @@ class CenaCombate extends Phaser.Scene {
   }
   efeitosPartyPX(r,antes) {
     const localizar=a=>this.sprites[a.id]||this.aliados.get(a.uid)?.sprite;
+    // golpe avisado na luta em grupo: se a marca antiga sumiu e o chefe não foi interrompido, ela estourou
+    for(const m of Object.values(antes.atores)){
+      const g=m.golpeAvisado, novo=r.arena.atores[m.id];
+      if(!g || !novo || novo.vida<=0 || m.congelado || m.selado>0 || m.banido || JSON.stringify(novo.golpeAvisado?.casas)===JSON.stringify(g.casas))continue;
+      this.animarEstouro({casas:g.casas});
+    }
     for(const a of Object.values(r.arena.atores)){
       const old=antes.atores[a.id], sprite=localizar(a);
       if(!old || !sprite)continue;
@@ -908,7 +914,8 @@ class CenaCombate extends Phaser.Scene {
         const espDano = cfgM.especial?.dano?.[1] ? ` (${cfgM.especial.dano[0]}–${cfgM.especial.dano[1]})` : '';
         elIntent.hidden = false;
         elIntent.classList.toggle('pronto', esp.pronto);
-        elIntent.textContent = esp.pronto ? `⚡ ${esp.nome}${espDano} · Alc ${alcE}` : `Esp ${esp.faltam}t · Alc ${alcE}`;
+        if (mo.golpeAvisado) { elIntent.classList.add('pronto'); elIntent.textContent = `⚠ ${esp.nome}: estoura na próxima vez dele`; }
+        else elIntent.textContent = esp.pronto ? `⚡ ${esp.nome}${espDano} · Alc ${alcE}` : `Esp ${esp.faltam}t · Alc ${alcE}`;
       } else elIntent.hidden = true;
     }
     // fraquezas e resistências do monstro + estado de fúria
@@ -1078,7 +1085,9 @@ class CenaCombate extends Phaser.Scene {
     this.ocupado = false;
     this.mostrarRealces();
     this.atualizarUi();
-    this.mensagem(`Toque numa casa clara para andar, ou escolha uma habilidade (1 a ${this.estado.atores.jogador.habilidades.length}).`);
+    const eu = this.estado.atores.jogador;
+    const naMira = REGRAS.monstrosVivos(this.estado).some((m) => m.golpeAvisado?.casas.some((c) => c.x === eu.x && c.y === eu.y));
+    this.mensagem(naMira ? '⚠ O chão vai estourar! Saia das casas marcadas antes de passar a vez.' : `Toque numa casa clara para andar, ou escolha uma habilidade (1 a ${eu.habilidades.length}).`);
   }
 
   async encerrarTurno() {
@@ -1529,6 +1538,18 @@ class CenaCombate extends Phaser.Scene {
       const anel = this.add.circle(s.x, s.y - 18, 8, 0xffa040, 0.5).setStrokeStyle(3, 0xffd080).setDepth(60000);
       await this.tween({ targets: anel, radius: 44, alpha: 0, duration: 320 });
       anel.destroy();
+    } else if (ev.tipo === 'aviso') {
+      const de = this.sprites[ev.ator];
+      this.texto(de, '⚠ ' + ev.nome, '#ffb050', 16, -66);
+      this.registrarLog('mon', `${this.estado.atores[ev.ator]?.nome || 'Chefe'} prepara <b>${ev.nome}</b>: saia das casas marcadas.`);
+      this.cameras.main.shake(120, 0.002);
+      this.desenharAvisos();
+      this.mensagem('⚠ O chão vai estourar! Saia das casas marcadas antes de passar a vez.');
+      await this.tween({ targets: {}, duration: 420 });
+    } else if (ev.tipo === 'estouro') {
+      const de = this.sprites[ev.ator];
+      this.texto(de, ev.nome, '#ff7a3c', 16, -66);
+      await this.animarEstouro(ev);
     } else if (ev.tipo === 'chao') {
       this.desenharChao();
     } else if (ev.tipo === 'empurrao') {
@@ -1674,9 +1695,45 @@ class CenaCombate extends Phaser.Scene {
     }
   }
 
+  // casas que o chefe marcou: estouram na próxima vez dele
+  desenharAvisos() {
+    for (const o of this.avisosVis || []) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
+    this.avisosVis = [];
+    if (this.estado.fim) return;
+    for (const m of REGRAS.monstrosVivos(this.estado)) for (const c of m.golpeAvisado?.casas || []) {
+      const p = this.tela(c.x, c.y), o = this.add.image(p.x, p.y, 'realce_aviso').setDepth(-8940).setAlpha(0.62);
+      this.tweens.add({ targets: o, alpha: 1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.avisosVis.push(o);
+    }
+  }
+  async animarEstouro(ev) {
+    for (const o of this.avisosVis || []) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
+    this.avisosVis = [];
+    const meio = ev.casas[Math.floor(ev.casas.length / 2)] || ev.casas[0], esperas = [];
+    if (!meio) return;
+    this.cameras.main.shake(260, 0.007);
+    for (const c of ev.casas) {
+      const p = this.tela(c.x, c.y), d = hexDist(c, meio) * 70, prf = prof(c.x, c.y) + 0.7;
+      const brilho = this.add.image(p.x, p.y, 'realce_aviso').setDepth(-8940);
+      this.tweens.add({ targets: brilho, alpha: 0, delay: d + 120, duration: 420, onComplete: () => brilho.destroy() });
+      // labareda que sobe, tremula e some; cada casa começa num desenho e lado diferentes
+      const n0 = (c.x + c.y * 2) % 3, fogo = this.add.image(p.x, p.y + 9, 'labareda' + n0).setOrigin(0.5, 1).setScale(0.9, 0).setFlipX((c.x + c.y) % 2 === 1).setDepth(prf);
+      let q = n0;
+      const troca = this.time.addEvent({ delay: 70, loop: true, callback: () => { if (fogo.scene) fogo.setTexture('labareda' + (++q % 3)); } });
+      esperas.push(this.tween({ targets: fogo, scaleY: 1.05 + n0 * 0.12, delay: d, duration: 150, ease: 'Quad.easeOut', hold: 210 })
+        .then(() => this.tween({ targets: fogo, scaleY: 0.25, alpha: 0, duration: 260 })).then(() => { troca.remove(); fogo.destroy(); }));
+      for (let i = 0; i < 3; i++) {
+        const f = this.add.rectangle(p.x + (i - 1) * 9, p.y - 6, 3, 3, i % 2 ? 0xffd060 : 0xff7a1e).setDepth(prf + 0.1).setAlpha(0);
+        this.tweens.add({ targets: f, y: p.y - 34 - i * 6, x: f.x + (i - 1) * 8, alpha: { from: 1, to: 0 }, delay: d + 60, duration: 420, onComplete: () => f.destroy() });
+      }
+    }
+    await Promise.all(esperas);
+  }
+
   // fogo, gelo, espinhos, mato, água, armadilhas e estandarte
   desenharChao() {
     const g = this.camadaChao; if (!g) return;
+    this.desenharAvisos();
     g.clear();
     for (const o of this.runasVis || []) {
       this.tweens.killTweensOf(o);

@@ -837,7 +837,7 @@ const REGRAS = (() => {
     senhor_brasa:   { nome: 'Senhor da Fornalha', nivel: 12, vida: 365,  energia: 9,  xp: 520, cor: 'rubro', chefe: true, ia: 'corpo', furia: 0.25,
                       res: { anil: -0.45, rubro: 0.40, aureo: 0.15 },
                       ataque: { nome: 'Martelo de brasa', custo: 3, alcance: [1, 2], dano: [15, 21] },
-                      especial: { nome: 'Erupção da Fornalha', custo: 4, alcance: [1, 4], visao: false, dano: [16, 22], chamasAlvo: { turnos: 2, raio: 1 }, brasas: 2, recarga: 2 } },
+                      especial: { nome: 'Erupção da Fornalha', custo: 4, alcance: [1, 4], visao: false, avisado: { raio: 1, raioFuria: 2 }, dano: [26, 35], brasas: 2, recarga: 2 } },
     // 3ª Cidade: Solária (Áureo, Nv 15–22)
     mariposa:       { nome: 'Mariposa de luz',    nivel: 15, vida: 235,  energia: 9,  xp: 255, cor: 'aureo', ia: 'distancia',
                       res: { violeta: -0.45, aureo: 0.35 },
@@ -4149,7 +4149,7 @@ const REGRAS = (() => {
       const golpes = [cfgM.ataque];
       const infoEsp = especialInfo(m);
       const espOfensivo = cfgM.especial && ((cfgM.especial.dano && cfgM.especial.dano[1] > 0) || cfgM.especial.enraizar || cfgM.especial.congelar || cfgM.especial.chamasAlvo || cfgM.especial.puxar || cfgM.especial.empurrar);
-      if (infoEsp && infoEsp.pronto && espOfensivo) golpes.push(cfgM.especial);
+      if (infoEsp && infoEsp.pronto && espOfensivo && !cfgM.especial.avisado) golpes.push(cfgM.especial); // o avisado só acerta as casas já marcadas
       const enProx = energiaProximoTurno(m);
       for (const g of golpes) {
         const passos = Math.max(0, enProx - g.custo);
@@ -4202,6 +4202,22 @@ const REGRAS = (() => {
         m.enfurecido = true;
         eventos.push({ tipo: 'status', alvo: mid, texto: `⚡ FÚRIA! +${Math.round(cfgM.furia * 100)}% dano` });
       }
+      // Golpe avisado: as casas marcadas no turno passado estouram agora. Congelar, selar ou banir o chefe interrompe.
+      if (m.golpeAvisado) {
+        const g = m.golpeAvisado; m.golpeAvisado = null;
+        if (m.energia <= 0 || m.semAtaque || m.banido) eventos.push({ tipo: 'status', alvo: mid, texto: 'Golpe interrompido!' });
+        else {
+          eventos.push({ tipo: 'estouro', ator: mid, nome: g.nome, casas: g.casas });
+          for (const a of vivos(estado).filter((o) => o.lado === 'jogador' && g.casas.some((c) => c.x === o.x && c.y === o.y))) {
+            causarDano(estado, m, a, esp.dano, rnd, eventos, { distancia: true });
+            if (a.vida > 0) efeitosNoAlvo(estado, m, a, esp, eventos, 1);
+          }
+          verificarFim(estado);
+          if (estado.fim) break;
+          if (j.vida <= 0) j = escolherAlvo(m);
+          if (!j) break;
+        }
+      }
       const passo = (prox) => {
         m.x = prox.x; m.y = prox.y; m.energia -= 1;
         if (m.aviso) { const a = m.aviso; m.aviso = 0; aplicarDano(estado, m, a, eventos, {}); if (m.vida <= 0) { verificarFim(estado); return false; } }
@@ -4246,7 +4262,14 @@ const REGRAS = (() => {
         if (!m.atacou && espPronto() && podeUsar(esp)) {
           m.energia -= esp.custo;
           m.recargas.especial = esp.recarga || 3;
-          m.atacou = true;
+          m.atacou = !(esp.avisado && m.enfurecido); // na fúria, marca o chão e ainda ataca
+          if (esp.avisado) {
+            const raio = m.enfurecido ? esp.avisado.raioFuria || esp.avisado.raio : esp.avisado.raio;
+            const casas = hexRaio(j, raio).filter((c) => dentro(estado, c.x, c.y) && !bloqueiaPasso(estado.casas[c.y][c.x])).map((c) => ({ x: c.x, y: c.y }));
+            m.golpeAvisado = { nome: esp.nome, casas };
+            eventos.push({ tipo: 'aviso', ator: mid, nome: esp.nome, casas });
+            continue;
+          }
           eventos.push({ tipo: 'uso', ator: mid, hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, distancia: esp.alcance[1] > 1 });
           let dano = 0;
           if (esp.dano && esp.dano[1] > 0) {

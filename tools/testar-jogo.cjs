@@ -222,5 +222,27 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
   const rM=R.turnoMonstro(eTest,()=>0.5);
   assert.ok(rM.eventos.some(ev=>ev.tipo==='dano' && ev.alvo==='ali2'),'Monstro deve atacar aliado próximo em vez de ignorá-lo');
 }
+// golpe avisado: marca num turno, acerta no outro só quem ficou, e congelar interrompe
+{
+  const monta=()=>{
+    const e=R.criarCombate(ctx.z[zona].mapa,{x:8,y:8},R.normalizar(rows.get(ids[0])),['senhor_brasa'],42,null,1),j=e.atores.jogador,m=e.atores.monstro;
+    for(const l of e.casas)l.fill(0);
+    Object.assign(j,{x:5,y:5});Object.assign(m,{x:7,y:5});
+    R.passarTurno(e);const r=R.turnoMonstro(e,()=>.5);
+    assert.ok(r.eventos.some(v=>v.tipo==='aviso')&&!r.eventos.some(v=>v.tipo==='dano'),'o aviso não pode ferir');
+    assert.equal(m.golpeAvisado.casas.length,7);
+    R.passarTurno(e);return {e,j,m};
+  };
+  const fim=({e})=>{R.passarTurno(e);return R.turnoMonstro(e,()=>.5).eventos};
+  const parado=monta(),v0=parado.j.vida,ev=fim(parado);
+  assert.ok(ev.findIndex(v=>v.tipo==='estouro')<ev.findIndex(v=>v.tipo==='dano')&&parado.j.vida<v0,'quem fica leva a explosão');
+  const saiu=monta();Object.assign(saiu.j,{x:0,y:0});Object.assign(saiu.m,{enraizado:2});
+  const vida=saiu.j.vida,ev2=fim(saiu);
+  assert.ok(ev2.some(v=>v.tipo==='estouro')&&saiu.j.vida===vida,'quem sai não leva nada');
+  const gelo=monta();gelo.m.congelado=true;const ev3=fim(gelo);
+  assert.ok(!ev3.some(v=>v.tipo==='estouro')&&!gelo.m.golpeAvisado,'congelar interrompe');
+  assert.equal(JSON.stringify(JSON.parse(JSON.stringify(saiu.e)).atores.monstro.golpeAvisado),JSON.stringify(saiu.m.golpeAvisado));
+  console.log('Golpe avisado OK');
+}
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})
