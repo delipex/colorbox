@@ -403,6 +403,7 @@ function alternarBolsa(cena) {
   let idxAng = 0;
   let slotFoco = 'arma';
   let itemMochilaFoco = null;
+  let pagMochila = 0;
 
   const desenhar = () => {
     const p = cena.personagem, inv = p.inventario;
@@ -457,9 +458,15 @@ function alternarBolsa(cena) {
     if (itemMochilaFoco && !livresMochila.some((i) => i.id === itemMochilaFoco)) itemMochilaFoco = null;
     if (!itemMochilaFoco && livresMochila.length) itemMochilaFoco = livresMochila[0].id;
 
-    const totalSlots = Math.max(15, Math.ceil(livresMochila.length / 5) * 5);
-    const slotsMochilaHtml = Array.from({ length: totalSlots }, (_, idx) => {
-      const it = livresMochila[idx];
+    const maxMochila = REGRAS.MAX_MOCHILA || 50;
+    const porPagina = 25;
+    const totalPagsMochila = Math.max(1, Math.ceil(maxMochila / porPagina));
+    if (pagMochila >= totalPagsMochila) pagMochila = totalPagsMochila - 1;
+    if (pagMochila < 0) pagMochila = 0;
+    const inicioPag = pagMochila * porPagina;
+    const qtdPag = Math.min(porPagina, maxMochila - inicioPag);
+    const slotsMochilaHtml = Array.from({ length: qtdPag }, (_, idx) => {
+      const it = livresMochila[inicioPag + idx];
       if (!it) return '<div class="mochila-slot vazia"></div>';
       const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : (it.classe && it.classe !== p.classe ? 'De outra classe.' : null);
       const ativo = itemMochilaFoco === it.id ? 'ativo' : '';
@@ -473,6 +480,13 @@ function alternarBolsa(cena) {
         ${bloq ? '<span class="mini-lock" title="Bloqueado">🔒</span>' : ''}
       </button>`;
     }).join('');
+    const navMochilaHtml = totalPagsMochila > 1
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 6px;font-size:11.5px;color:#e5d3a7">
+          <button type="button" class="btn-tut" data-mpag="-1" ${pagMochila <= 0 ? 'disabled' : ''}>◀ Anterior</button>
+          <span>Slots ${inicioPag + 1}–${inicioPag + qtdPag} (Pág ${pagMochila + 1}/${totalPagsMochila})</span>
+          <button type="button" class="btn-tut" data-mpag="1" ${pagMochila >= totalPagsMochila - 1 ? 'disabled' : ''}>Próxima ▶</button>
+        </div>`
+      : '';
 
     const itemSel = livresMochila.find((i) => i.id === itemMochilaFoco);
     const eqSlotSel = itemSel
@@ -548,7 +562,8 @@ function alternarBolsa(cena) {
       </div>
       ${inspetor}${engasteHtml(focoItem)}
       ${blocoConjuntos}
-      <h3>Mochila <small>(${livresMochila.length}/${REGRAS.MAX_MOCHILA || 30} slots · passe o mouse ou toque)</small></h3>
+      <h3>Mochila <small>(${livresMochila.length}/${maxMochila} slots · 25 por página)</small></h3>
+      ${navMochilaHtml}
       <div class="mochila-grid">${slotsMochilaHtml}</div>
       ${inspetorMochila}${engasteHtml(itemSel)}
       <h3>Materiais</h3>
@@ -556,6 +571,9 @@ function alternarBolsa(cena) {
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelector('[data-abrir-compendio]').onclick = () => abrirCompendio(cena);
     painel.querySelector('[data-usar-elixir]')?.addEventListener('click', () => pedir('usarElixirXp', {}));
+    painel.querySelectorAll('[data-mpag]').forEach((b) => {
+      b.onclick = () => { pagMochila = Math.max(0, Math.min(totalPagsMochila - 1, pagMochila + Number(b.dataset.mpag))); desenhar(); };
+    });
     const girar = (d) => { idxAng = (idxAng + d + ANGULOS.length) % ANGULOS.length; desenhar(); };
     painel.querySelector('[data-elmo-visual]').onclick = () => {
       const salvo = VISUAL.definirElmoOculto(p, !VISUAL.elmoOculto(p));

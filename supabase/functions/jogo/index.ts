@@ -2557,7 +2557,7 @@ const REGRAS = (() => {
     delete modelo.atributos.matiz;
     if(!Object.keys(modelo.atributos).length)modelo.atributos.vida=[3,5];
   }
-  const MAX_MOCHILA = 30;
+  const MAX_MOCHILA = 50;
   function itensNaMochila(p) {
     const eq = new Set(Object.values((p && p.equipados) || {}));
     return ((p && p.inventario && p.inventario.itens) || []).filter((i) => !eq.has(i.id)).length;
