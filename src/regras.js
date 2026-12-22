@@ -1160,7 +1160,8 @@ const REGRAS = (() => {
   }
   // Escada limpa de crafts de oficina: apenas Nv 5, 15, 25, 35 e 40 (removidos Nv 10, 20, 30, 38 e 42)
   const NIVEL_REQ_TIER = { 1: 5, 2: 5, 3: 15, 4: 15, 5: 25, 6: 25, 7: 35, 8: 40, 9: 40 };
-  const NIVEL_REQ_RARIDADE = { comum: 1, incomum: 8, raro: 12, epico: 18, lendario: 30, mitico: 45 };
+  const NIVEL_REQ_RARIDADE = { comum: 1, incomum: 8, raro: 12, epico: 30, lendario: 40, mitico: 45 };
+  const MULT_RARIDADE = { comum: 0.88, incomum: 0.95, raro: 1.00, epico: 1.08, lendario: 1.18, mitico: 1.28 };
   function nivelRequeridoEquip(obj) {
     if (!obj) return 1;
     if (typeof obj.nivelReq === 'number') return Math.max(1, obj.nivelReq);
@@ -1217,15 +1218,15 @@ const REGRAS = (() => {
   const ORDEM_RARIDADES = ['comum', 'incomum', 'raro', 'epico', 'lendario', 'mitico'];
   const RELIQUIAS = {
     presa_lobo:      { nome: 'Anel Presa Cinza',       slot: 'anel',       tipoEquip: 'livre',       raridade: 'raro',     nivelReq: 10, oficina: 'joalheiro', base: 'cobre',    cor: 'neutro',   conjunto: 'ferro',   atributos: { critico: [0.05, 0.08], dano: [0.04, 0.07] }, origem: 'Cripta Desbotada · Guardião (Nv 10+)' },
-    coracao_magma:   { nome: 'Coração de Magma',       slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'epico',    nivelReq: 11, oficina: 'joalheiro', base: 'rubro',    cor: 'rubro',    conjunto: 'brasa',   atributos: { matiz: [5, 8], dano: [0.07, 0.11], vida: [18, 26] }, origem: 'Fornalha Profunda · Senhor (Nv 11+)' },
-    veu_arauto:      { nome: 'Véu do Arauto',          slot: 'capa',       tipoEquip: 'livre',       raridade: 'epico',    nivelReq: 13, oficina: 'alfaiate',  base: 'seda',     visual: { id: 'capaRasgada', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [26, 36], dano: [0.07, 0.11], critico: [0.03, 0.05] }, origem: 'Chefe Arauto Desbotado (Nv 13+)' },
-    coroa_mare:      { nome: 'Coroa da Maré Eterna',   slot: 'elmo',       tipoEquip: 'pesada',      raridade: 'epico',    nivelReq: 15, oficina: 'armoreiro', base: 'sal',      visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'mare', atributos: { vida: [30, 42], reducao: [0.05, 0.08] }, origem: 'Santuário Submerso · Senhora (Nv 15+)' },
-    egide_zenite:    { nome: 'Égide do Zênite',        slot: 'secundaria', tipoEquip: 'escudo',      raridade: 'epico',    nivelReq: 17, oficina: 'armoreiro', base: 'ambar',    visual: { id: 'escudoTorre', cor: 'aureo' }, conjunto: 'solaria', atributos: { vida: [38, 52], reducao: [0.06, 0.09], dano: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Cavaleiro/Arconte (Nv 17+)' },
+    coracao_magma:   { nome: 'Coração de Magma',       slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'raro',     nivelReq: 11, oficina: 'joalheiro', base: 'rubro',    cor: 'rubro',    conjunto: 'brasa',   atributos: { matiz: [5, 8], dano: [0.07, 0.11], vida: [18, 26] }, origem: 'Fornalha Profunda · Senhor (Nv 11+)' },
+    veu_arauto:      { nome: 'Véu do Arauto',          slot: 'capa',       tipoEquip: 'livre',       raridade: 'raro',     nivelReq: 13, oficina: 'alfaiate',  base: 'seda',     visual: { id: 'capaRasgada', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [26, 36], dano: [0.07, 0.11], critico: [0.03, 0.05] }, origem: 'Chefe Arauto Desbotado (Nv 13+)' },
+    coroa_mare:      { nome: 'Coroa da Maré Eterna',   slot: 'elmo',       tipoEquip: 'pesada',      raridade: 'raro',     nivelReq: 15, oficina: 'armoreiro', base: 'sal',      visual: { id: 'elmoColosso', cor: 'anil' }, conjunto: 'mare', atributos: { vida: [30, 42], reducao: [0.05, 0.08] }, origem: 'Santuário Submerso · Senhora (Nv 15+)' },
+    egide_zenite:    { nome: 'Égide do Zênite',        slot: 'secundaria', tipoEquip: 'escudo',      raridade: 'raro',     nivelReq: 17, oficina: 'armoreiro', base: 'ambar',    visual: { id: 'escudoTorre', cor: 'aureo' }, conjunto: 'solaria', atributos: { vida: [38, 52], reducao: [0.06, 0.09], dano: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Cavaleiro/Arconte (Nv 17+)' },
     botas_zenite:    { nome: 'Botas do Vento Solar',   slot: 'botas',      tipoEquip: 'couro',       raridade: 'raro',     nivelReq: 19, oficina: 'alfaiate',  base: 'ambar',    visual: { id: 'botasCouro', cor: 'aureo' }, conjunto: 'solaria', atributos: { vida: [22, 32], critico: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
-    aljava_zenite:   { nome: 'Aljava do Zênite',       slot: 'secundaria', tipoEquip: 'aljava',      raridade: 'epico',    nivelReq: 19, oficina: 'alfaiate',  base: 'ambar',    visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria', atributos: { dano: [0.09, 0.14], critico: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
-    orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', tipoEquip: 'orbe',        raridade: 'epico',    nivelReq: 22, oficina: 'escultor',  base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, conjunto: 'sombra', atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde (Nv 22+)' },
-    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'mantoArcano', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
-    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'epico',    nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'botasTecido', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [28, 40], matiz: [4, 7] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
+    aljava_zenite:   { nome: 'Aljava do Zênite',       slot: 'secundaria', tipoEquip: 'aljava',      raridade: 'raro',     nivelReq: 19, oficina: 'alfaiate',  base: 'ambar',    visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria', atributos: { dano: [0.09, 0.14], critico: [0.05, 0.08] }, origem: 'Cidadela do Zênite · Grifo/Arconte (Nv 19+)' },
+    orbe_abismo:     { nome: 'Orbe do Abismo',         slot: 'secundaria', tipoEquip: 'orbe',        raridade: 'raro',     nivelReq: 22, oficina: 'escultor',  base: 'ametista', visual: { id: 'orbe', cor: 'violeta' }, conjunto: 'sombra', atributos: { dano: [0.10, 0.15], critico: [0.05, 0.08], matiz: [5, 8] }, origem: 'Fenda de Vespéria · Tecelão/Lorde (Nv 22+)' },
+    manto_crepusculo:{ nome: 'Manto do Crepúsculo',    slot: 'armadura',   tipoEquip: 'tecido',      raridade: 'raro',     nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'mantoArcano', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [42, 56], dano: [0.08, 0.12], critico: [0.05, 0.08] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
+    botas_abismo:    { nome: 'Sandálias do Abismo',    slot: 'botas',      tipoEquip: 'tecido',      raridade: 'raro',     nivelReq: 25, oficina: 'alfaiate',  base: 'ametista', visual: { id: 'botasTecido', cor: 'violeta' }, conjunto: 'sombra', atributos: { vida: [28, 40], matiz: [4, 7] }, origem: 'Fenda de Vespéria · Hidra/Lorde (Nv 25+)' },
     botas_prisma:    { nome: 'Grevas Prismáticas',     slot: 'botas',      tipoEquip: 'pesada',      raridade: 'epico',    nivelReq: 30, oficina: 'armoreiro', base: 'cristal',  visual: { id: 'grevasColosso', cor: 'epico' }, conjunto: 'prisma', atributos: { vida: [38, 50], reducao: [0.05, 0.08], dano: [0.06, 0.09] }, origem: 'Serra do Prisma · Gárgula/Titã (Nv 30+)' },
     armadura_prisma: { nome: 'Armadura do Prisma Vivo',slot: 'armadura',   tipoEquip: 'pesada',      raridade: 'lendario', nivelReq: 34, oficina: 'armoreiro', base: 'cristal',  visual: { id: 'armaduraColosso', cor: 'lendario' }, conjunto: 'prisma', atributos: { vida: [65, 85], reducao: [0.08, 0.11], dano: [0.10, 0.14] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
     gibao_prisma:    { nome: 'Gibão do Prisma Vivo',   slot: 'armadura',   tipoEquip: 'couro',       raridade: 'lendario', nivelReq: 34, oficina: 'alfaiate',  base: 'cristal',  visual: { id: 'gibaoEpico', cor: 'lendario' }, conjunto: 'prisma', atributos: { vida: [52, 68], dano: [0.12, 0.16], critico: [0.06, 0.09] }, origem: 'Serra do Prisma · Titã/Inquisidor (Nv 34+)' },
@@ -1310,12 +1311,9 @@ const REGRAS = (() => {
       const chEpi = mon.chefe ? 0.24 : mon.minichefe ? 0.16 : 0.10;
       raridade = rollR < chMit ? 'mitico' : rollR < chMit + chLen ? 'lendario' : rollR < chMit + chLen + chEpi ? 'epico' : 'raro';
     } else if (nvMon >= 20) {
-      const chLen = (mon.chefe || nvMon >= 25) ? (mon.chefe ? 0.028 : 0.012) : 0;
-      const chEpi = mon.chefe ? 0.20 : mon.minichefe ? 0.14 : 0.07;
-      raridade = rollR < chLen ? 'lendario' : rollR < chLen + chEpi ? 'epico' : (rollR < 0.55 ? 'raro' : 'incomum');
+      raridade = (mon.chefe || mon.minichefe) ? (rollR < 0.70 ? 'raro' : 'incomum') : (rollR < 0.35 ? 'raro' : rollR < 0.80 ? 'incomum' : 'comum');
     } else if (nvMon >= 10) {
-      const chEpi = mon.chefe ? 0.15 : mon.minichefe ? 0.10 : 0.03;
-      raridade = rollR < chEpi ? 'epico' : (rollR < 0.35 ? 'raro' : 'incomum');
+      raridade = (mon.chefe || mon.minichefe) ? (rollR < 0.50 ? 'raro' : 'incomum') : (rollR < 0.18 ? 'raro' : rollR < 0.55 ? 'incomum' : 'comum');
     } else {
       raridade = (mon.chefe || mon.minichefe) && rollR < 0.25 ? 'raro' : (rollR < 0.35 ? 'incomum' : 'comum');
     }
@@ -1677,32 +1675,63 @@ const REGRAS = (() => {
       for(const [k,n] of Object.entries(sortearDrops(tp,rnd))) adicionar(k,n);
       moedas+=sortear(rnd,MOEDAS_MONSTRO[tp]||[1,2]);
       const foco=(typeof ZONAS!=='undefined' && ZONAS[zona]?.focoEquip)||mon.focoDrop;
-      const criar=(base,raridade)=>({...base,atributos:{...base.atributos},raridade,origem:mon.nome,
-        id:'px_'+Date.now().toString(36)+'_'+reliquias.length+'_'+Math.floor(rnd()*1e9).toString(36)});
-      const sortearRaridadeLivre=()=>{
+      const criar=(base,raridade)=>{
+        const multR=MULT_RARIDADE[raridade]||1;
+        const atribEsc={};
+        for(const [k,v] of Object.entries(base.atributos||{})) {
+          if(k==='energia'||k==='matiz') atribEsc[k]=v;
+          else if(k==='vida') atribEsc[k]=Math.max(1,Math.round(v*multR));
+          else atribEsc[k]=Math.round(v*multR*1000)/1000;
+        }
+        return {...base,atributos:atribEsc,raridade,origem:mon.nome,
+          id:'px_'+Date.now().toString(36)+'_'+reliquias.length+'_'+Math.floor(rnd()*1e9).toString(36)};
+      };
+      const sortearRaridadeEpicoMais=(ehRaid=false)=>{
         const r=rnd();
+        return ehRaid?(r<0.08?'mitico':r<0.30?'lendario':'epico'):(r<0.05?'mitico':r<0.22?'lendario':'epico');
+      };
+      const sortearRaridadeLivre=(nivelItem=1)=>{
+        if(nivelItem>=55) return sortearRaridadeEpicoMais(true);
+        const r=rnd();
+        if(nivelItem<30) return r<0.40?'raro':r<0.78?'incomum':'comum';
+        if(nivelItem<40) return r<0.32?'epico':r<0.68?'raro':r<0.90?'incomum':'comum';
         return r<0.04?'mitico':r<0.14?'lendario':r<0.34?'epico':r<0.62?'raro':r<0.86?'incomum':'comum';
       };
-      const sortearRaridadeMob=()=>{
+      const sortearRaridadeMob=(nivelItem=1)=>{
+        if(nivelItem>=55) return sortearRaridadeEpicoMais(false);
         const r=rnd();
-        if(mon.chefe) return nv>=40?(r<0.04?'mitico':r<0.16?'lendario':r<0.48?'epico':'raro'):(r<0.18?'epico':r<0.55?'raro':'incomum');
-        if(mon.variante||mon.minichefe||mon.campo) return nv>=40?(r<0.02?'mitico':r<0.10?'lendario':r<0.35?'epico':'raro'):(r<0.10?'epico':r<0.45?'raro':'incomum');
-        return nv>=40?(r<0.008?'mitico':r<0.04?'lendario':r<0.18?'epico':'raro'):nv>=20?(r<0.06?'epico':r<0.30?'raro':'incomum'):(r<0.18?'raro':r<0.55?'incomum':'comum');
+        if(nv>=40) {
+          if(mon.chefe) return r<0.04?'mitico':r<0.16?'lendario':r<0.48?'epico':'raro';
+          if(mon.variante||mon.minichefe||mon.campo) return r<0.02?'mitico':r<0.10?'lendario':r<0.35?'epico':'raro';
+          return r<0.008?'mitico':r<0.04?'lendario':r<0.18?'epico':'raro';
+        }
+        if(nv>=30) {
+          if(mon.chefe) return r<0.40?'epico':'raro';
+          if(mon.variante||mon.minichefe||mon.campo) return r<0.25?'epico':'raro';
+          return r<0.12?'epico':'raro';
+        }
+        if(nv>=20) {
+          if(mon.chefe||mon.variante||mon.minichefe||mon.campo) return r<0.70?'raro':'incomum';
+          return r<0.35?'raro':r<0.80?'incomum':'comum';
+        }
+        if(mon.chefe||mon.variante||mon.minichefe||mon.campo) return r<0.50?'raro':'incomum';
+        return r<0.18?'raro':r<0.55?'incomum':'comum';
       };
-      function peca(tema,qualquerClasse=false,rarForcada=null) {
+      function peca(tema,qualquerClasse=false,ehRaid=false) {
         const poolBase=qualquerClasse?[...ARSENAL,...GENERALISTAS]:ARSENAL.filter(it=>!motivoBloqueioEquip(p,it,true));
         const pool=poolBase.filter(it=>(qualquerClasse||it.nivelReq<=nv) &&
           (!tema || (tema==='armas'?it.slot==='arma':tema==='pesado'?['pesada','escudo'].includes(it.tipoEquip):['couro','tecido','orbe','grimorio','aljava'].includes(it.tipoEquip))));
-        if(!pool.length && tema) return peca(null,qualquerClasse,rarForcada);
+        if(!pool.length && tema) return peca(null,qualquerClasse,ehRaid);
         if(!pool.length) return;
         const escolhida=qualquerClasse?escolher(pool):(()=>{const topo=pool[pool.length-1].nivelReq;return escolher(pool.filter(i=>i.nivelReq>=topo-5));})();
-        const it=criar(escolhida,rarForcada||sortearRaridadeMob());
+        const rar=ehRaid?sortearRaridadeLivre(escolhida.nivelReq||1):sortearRaridadeMob(escolhida.nivelReq||1);
+        const it=criar(escolhida,rar);
         it.generalista=true;
         reliquias.push(it);
       }
       if(mon.raid) {
-        // Boss Raid: 100% de drop garantido, mas pode vir QUALQUER item, para QUALQUER classe e em QUALQUER raridade!
-        if(reliquias.length<vagas) peca(null,true,sortearRaridadeLivre());
+        // Boss Raid: 100% de drop garantido, mas pode vir QUALQUER item, para QUALQUER classe e em QUALQUER raridade (Nv 55+ sempre Épico+)!
+        if(reliquias.length<vagas) peca(null,true,true);
         if(rnd()<0.35) {
           const corR=MATIZES[Math.floor(rnd()*MATIZES.length)];
           adicionar('runa_'+corR+(nv>=40?'_grande':nv>=20?'':'_pequena'));

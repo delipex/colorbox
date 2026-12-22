@@ -80,11 +80,23 @@ for(const mon of Object.keys(R.MONSTROS)){
 const item=R.premios(p,[mon],()=>.02,1,zona);
 if(R.MONSTROS[mon].raid)assert.equal(item.reliquias.length,1,mon+' raid deve dar 100% 1 item');
 }
-// Verifica que Raid pode dropar qualquer raridade e qualquer classe
+// Verifica que Raid varia raridade e classe, e Nv 55+ é sempre Épico+
 const rarsRaid=new Set(), tiposRaid=new Set();
 let sr=99;const rndR=()=>((sr=Math.imul(sr,1664525)+1013904223>>>0)/4294967296);
-for(let k=0;k<200;k++){const d=R.premios(p,['mae_prisma'],rndR,1,'serra_prisma');assert.equal(d.reliquias.length,1);rarsRaid.add(d.reliquias[0].raridade);tiposRaid.add(d.reliquias[0].tipoEquip);}
+for(let k=0;k<300;k++){
+  const d=R.premios(p,['mae_prisma'],rndR,1,'serra_prisma');
+  assert.equal(d.reliquias.length,1);
+  const itR=d.reliquias[0];
+  rarsRaid.add(itR.raridade);tiposRaid.add(itR.tipoEquip);
+  if((itR.nivelReq||0)>=55) assert.ok(['epico','lendario','mitico'].includes(itR.raridade),'Nv 55+ deve ser Épico+: '+itR.nome+' '+itR.raridade);
+  if((itR.nivelReq||0)<30) assert.ok(['comum','incomum','raro'].includes(itR.raridade),'Nv <30 não pode ser Épico+: '+itR.nome+' '+itR.raridade);
+}
 assert.ok(rarsRaid.size>=5 && tiposRaid.size>=5,'Raid deve variar raridade e classe');
+// Monstros Nv <30 nunca dropam Épico+
+for(let k=0;k<150;k++){
+  const d=R.premios(p,['arconte_solar'],rndR,1,'cidadela_sol');
+  for(const itL of d.reliquias) assert.ok(['comum','incomum','raro'].includes(itL.raridade),'Arconte Nv 22 não pode dropar Épico+: '+itL.raridade);
+}
 const it=copy(R.GENERALISTAS[0]);it.id=id;p.inventario.itens.push(it);
 for(const r of Object.keys(R.RUNAS_ITEM)){p.inventario.materiais[r]=1;assert.equal(R.engastar(p,id,r),null);assert.equal(it.matiz,R.RUNAS_ITEM[r].cor)}
 assert.equal(R.engastar(p,id,null),null);assert.ok(!it.matiz);assert.deepEqual(copy(it.atributos),copy(R.GENERALISTAS[0].atributos));
