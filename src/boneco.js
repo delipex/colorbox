@@ -487,16 +487,30 @@ const BONECO = (() => {
         a('x', M.brilho, caixa(v(0, 23.8, zCruz), v(0, 30.2, zCruz - 0.2), 0.26, 0.2, 0.05, [1, 0, 0]));
         a('x', M.brilho, caixa(v(F ? -2.0 : -2.4, 28.3, zCruz - 0.15), v(F ? 2.0 : 2.4, 28.3, zCruz - 0.15), 0.26, 0.2, 0.05, [0, 1, 0]));
       } },
-      mantoMago: { nome: 'Manto de mago', nivel: 'comum', semPernas: true, manga: 'pano', f: (a, M, ctx = {}) => {
+      mantoMago: { nome: 'Manto de mago', nivel: 'comum', manga: 'pano', f: (a, M, ctx = {}) => {
         const F = !!ctx.F;
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.15), F ? v(3.9, 3.95, 2.78) : v(4.65, 4.1, 3.15)));
+        // Túnica arcana ajustada (mostra pernas e botas, com abas abertas estilo casaco de mago)
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.15), F ? v(3.95, 4.0, 2.8) : v(4.7, 4.15, 3.18)));
         if (F) a('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 1.25), v(3.25, 1.85, 2.0)));
-        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.8, 0), F ? v(2.85, 1.4, 2.25) : v(3.55, 1.4, 2.65)));
-        a('x', M.pano, p => sdRoundCone(p, v(0, 22.5, 0), v(0, 3, 0.2), F ? 3.15 : 3.65, F ? 6.1 : 6.35));
-        a('x', M.panoEsc, p => sdRoundCone(p, v(0, 4.2, 0.2), v(0, 2.2, 0.2), F ? 6.0 : 6.25, F ? 6.4 : 6.65));
-        a('x', M.panoEsc, casca(v(0, 31.4, -0.4), F ? v(3.85, 2.4, 3.6) : v(4.25, 2.6, 3.9), 0.6));
-        a('x', M.brilho, caixa(v(0, 21.5, F ? 3.45 : 3.9), v(0, 6, F ? 5.95 : 6.18), 0.32, 0.22, 0.06, [1, 0, 0]));
-        for (const s of [-1, 1]) a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 3.9 : 4.5), 30.2, 0.6), v(0.55, 0.55, 0.55)));
+        // Faixa/cinto escuro na cintura + fivela brilhante
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.4, 0), F ? v(3.1, 1.35, 2.4) : v(3.85, 1.38, 2.8)));
+        a('x', M.metal, p => sdRoundBox(p, v(0, 22.4, F ? 2.45 : 2.85), v(1.05, 0.72, 0.28), 0.14));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 22.4, F ? 2.7 : 3.1), v(0.42, 0.42, 0.22)));
+        // Abas do casaco abertas na frente (laterais + costas) deixando as pernas/botas visíveis
+        a('x', M.pano, caixa(v(0, 21.8, -2.5), v(0, 10.2, -4.2), F ? 3.5 : 4.0, 0.36, 0.24, [0, 0, 1]));
+        a('x', M.panoEsc, caixa(v(0, 11.0, -4.1), v(0, 9.8, -4.3), F ? 3.6 : 4.1, 0.4, 0.2, [0, 0, 1]));
+        for (const s of [-1, 1]) {
+          a('x', M.pano, caixa(v(s * (F ? 2.8 : 3.4), 21.8, 0.4), v(s * (F ? 3.8 : 4.4), 11.4, -0.3), 1.35, 0.34, 0.2, [1, 0, 0]));
+          a('x', M.panoEsc, caixa(v(s * (F ? 3.7 : 4.3), 12.1, -0.25), v(s * (F ? 3.9 : 4.5), 11.0, -0.35), 1.4, 0.38, 0.18, [1, 0, 0]));
+          // Ombreiras leves de tecido com fecho metálico
+          a('x', M.panoEsc, p => sdEllipsoid(p, v(s * (F ? 4.25 : 4.95), 30.2, 0), F ? v(1.75, 1.25, 1.9) : v(2.15, 1.45, 2.25)));
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 30.5, 0.85), v(0.55, 0.55, 0.45)));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 30.5, 1.2), v(0.3, 0.3, 0.25)));
+        }
+        // Gola/estola estruturada + detalhe arcano no peito
+        a('x', M.panoEsc, casca(v(0, 31.2, -0.45), F ? v(4.0, 2.2, 3.6) : v(4.45, 2.35, 3.95), 0.55));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.6, F ? 3.05 : 3.25), v(0.55, 0.85, 0.28)));
+        a('x', M.metal, caixa(v(0, 29.8, F ? 2.75 : 3.0), v(0, 23.2, F ? 2.65 : 2.95), 0.22, 0.18, 0.06, [1, 0, 0]));
       } },
       gibaoEpico: { nome: 'Gibão do Caçador Épico', nivel: 'épico', manga: 'couro', f: (a, M, ctx = {}) => {
         const F = !!ctx.F;
@@ -602,7 +616,7 @@ const BONECO = (() => {
     guardiao: { cabelo: { estilo: 'espetado', cor: '#d6b25c' }, equip: { botas: 'botasFerro', peitoral: 'couracaFerro', arma: 'espada', secundaria: 'escudo' } },
     lamina:   { cabelo: { estilo: 'curto', cor: '#2a2026' }, equip: { botas: 'botasCouro', peitoral: 'gibao', elmo: 'capuz', arma: 'adagas' } },
     atirador: { cabelo: { estilo: 'rabo', cor: '#8a3c22' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga', arma: 'arco', secundaria: 'aljava' } },
-    tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { peitoral: 'mantoMago', arma: 'cajado', secundaria: 'orbe' } },
+    tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { botas: 'botasTecido', peitoral: 'mantoMago', arma: 'cajado', secundaria: 'orbe' } },
     vendedor: { cabelo: { estilo: 'coque', cor: '#bdb8b0' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga' } },
     escultor: { cabelo: { estilo: 'curto', cor: '#6b4a32' }, equip: { botas: 'botasCouro', peitoral: 'gibao', arma: 'cajado', secundaria: 'grimorio' } },
     artesa:   { cabelo: { estilo: 'longo', cor: '#7d3a58' }, equip: { botas: 'botasCouro', peitoral: 'mantoMago', capa: 'mantoPele', elmo: 'coroaAlada' } },
