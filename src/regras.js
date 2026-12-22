@@ -880,8 +880,13 @@ const REGRAS = (() => {
       : m.chefe ? fVidaBase * (m.nivel >= 40 ? 2.20 : 1.45)
       : m.minichefe ? (m.nivel >= 35 ? fVidaBase * 0.90 : fVidaBase)
       : (m.nivel >= 35 ? fVidaBase * 0.68 : fVidaBase);
-    const fDanoBase = idM === 'desbotado' ? 1.15 : m.raid ? 1.32 : chefeOuMini ? 1.32 : 1.28;
-    const fDano = (m.chefe || m.raid) && m.nivel >= 40 ? fDanoBase * 1.25 : m.nivel >= 45 ? fDanoBase * 1.15 : fDanoBase;
+    const fDanoBase = idM === 'desbotado' ? 1.15 : m.raid ? 1.38 : chefeOuMini ? 1.36 : 1.28;
+    const multNivelDano = m.nivel >= 45 ? ((m.chefe || m.raid) ? 1.45 : 1.35)
+      : m.nivel >= 30 ? ((m.chefe || m.raid) ? 1.35 : 1.25)
+      : m.nivel >= 15 ? 1.15 : 1;
+    const fDano = fDanoBase * multNivelDano;
+    if (m.raid && (!m.furia || m.furia < 0.35)) m.furia = 0.35;
+    else if (m.chefe && (!m.furia || m.furia < 0.25)) m.furia = 0.25;
     m.vida = Math.round(m.vida * fVida);
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
     if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
@@ -2453,7 +2458,7 @@ const REGRAS = (() => {
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
         res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, partyTam: tamP,
         x: pm.x, y: pm.y, vida: vidaM, vidaMax: vidaM, energia: m.energia, energiaMax: m.energia,
-        recargas: m.especial ? { especial: 2 + idx } : {},
+        recargas: m.especial ? { especial: (m.chefe || m.raid) ? 1 : (2 + idx) } : {},
       });
     });
     const estado = {
