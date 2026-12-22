@@ -215,23 +215,64 @@ class CenaMundo extends Phaser.Scene {
   criarTexturas() {
     if (this.textures.exists('passo')) return; // já feitas (a cena reinicia a cada região)
     const g = this.add.graphics();
-    // paredes das dungeons: blocos 3D com topo e duas faces (cripta, fornalha vulcânica e santuário de gelo)
+    // paredes das dungeons: 3 variações 3D texturizadas por tema (pedra esculpida, veios luminosos e pilares altos)
     {
-      const PT = (x, y) => new Phaser.Geom.Point(x, y), H = 34;
-      const blocoParede = (nome, esq, dir, topo, linha, rach) => {
+      const PT = (x, y) => new Phaser.Geom.Point(x, y);
+      const blocoParede = (nome, esq, dir, topo, linha, rach, luzTopo, variacao = 0) => {
+        const H = variacao === 2 ? 44 : 34;
+        const offY = variacao === 2 ? 10 : 0;
         g.clear();
+        // face esquerda e direita
         g.fillStyle(esq, 1); g.fillPoints([PT(0, 27), PT(32, 36), PT(32, 36 + H), PT(0, 27 + H)], true);
         g.fillStyle(dir, 1); g.fillPoints([PT(32, 36), PT(64, 27), PT(64, 27 + H), PT(32, 36 + H)], true);
+        // alvenaria / camadas de pedra nas faces
+        g.fillStyle(linha, 0.28);
+        g.fillPoints([PT(0, 27 + Math.round(H * 0.48)), PT(32, 36 + Math.round(H * 0.48)), PT(32, 36 + Math.round(H * 0.56)), PT(0, 27 + Math.round(H * 0.56))], true);
+        g.fillPoints([PT(32, 36 + Math.round(H * 0.52)), PT(64, 27 + Math.round(H * 0.52)), PT(64, 27 + Math.round(H * 0.60)), PT(32, 36 + Math.round(H * 0.60))], true);
+        // juntas verticais de blocos
+        g.lineStyle(1, linha, 0.55);
+        g.lineBetween(14, 31, 14, 31 + Math.round(H * 0.48));
+        g.lineBetween(23, 34 + Math.round(H * 0.48), 23, 34 + H);
+        g.lineBetween(46, 32, 46, 32 + Math.round(H * 0.52));
+        g.lineBetween(54, 30 + Math.round(H * 0.52), 54, 30 + H);
+        // topo hexagonal com chanfro iluminado e textura de pedra
         g.fillStyle(topo, 1); g.fillPoints(pontosHex(32, 18), true);
-        g.lineStyle(1, linha, 1); g.strokePoints([PT(32, 0), PT(64, 9), PT(64, 27 + H), PT(32, 36 + H), PT(0, 27 + H), PT(0, 9)], true);
-        g.lineStyle(1, rach, 0.85); g.lineBetween(4, 44, 28, 51); g.lineBetween(36, 52, 60, 45);
-        g.generateTexture(nome, 64, 36 + H + 1);
+        g.fillStyle(luzTopo, 0.22); g.fillPoints([PT(32, 2), PT(58, 10), PT(32, 17), PT(6, 10)], true);
+        g.fillStyle(linha, 0.20);
+        g.fillRect(18, 13, 8, 3); g.fillRect(38, 16, 10, 3); g.fillRect(26, 22, 9, 3);
+        if (variacao === 1) {
+          // variação 1: veios luminosos / runas da dungeon na pedra
+          g.lineStyle(2, rach, 0.92);
+          g.lineBetween(6, 38, 18, 46); g.lineBetween(18, 46, 28, 43);
+          g.lineBetween(38, 49, 50, 42); g.lineBetween(50, 42, 59, 45);
+          g.fillStyle(rach, 0.85); g.fillCircle(32, 18, 3.2); g.fillCircle(24, 15, 1.6); g.fillCircle(41, 20, 1.6);
+        } else if (variacao === 2) {
+          // variação 2: monólito/pilar mais alto com cristal/coroa no topo
+          g.fillStyle(luzTopo, 0.45); g.fillPoints([PT(32, 5), PT(45, 12), PT(32, 20), PT(19, 12)], true);
+          g.fillStyle(rach, 0.9); g.fillTriangle(28, 16, 32, 4, 36, 16);
+          g.lineStyle(1.5, rach, 0.8); g.lineBetween(10, 44, 26, 54); g.lineBetween(38, 56, 56, 46);
+        } else {
+          // variação 0: rachaduras clássicas de pedra talhada
+          g.lineStyle(1.2, rach, 0.78); g.lineBetween(4, 44, 28, 51); g.lineBetween(36, 52, 60, 45);
+        }
+        // contorno externo nítido
+        g.lineStyle(1, linha, 0.95);
+        g.strokePoints([PT(32, 0), PT(64, 9), PT(64, 27 + H), PT(32, 36 + H), PT(0, 27 + H), PT(0, 9)], true);
+        g.lineStyle(1, luzTopo, 0.35); g.lineBetween(1, 9, 32, 1); g.lineBetween(32, 1, 63, 9);
+        g.generateTexture(nome + (variacao ? '_' + variacao : ''), 64, 36 + H + 1 + (offY ? 0 : 0));
       };
-      blocoParede('parede',       0x2a2830, 0x34323b, 0x4a4854, 0x1c1a20, 0x26242c);
-      blocoParede('parede_brasa', 0x2e1e1a, 0x3d2822, 0x52372f, 0x1a0f0c, 0xd85a24);
-      blocoParede('parede_mar',   0x294664, 0x385e82, 0x7ab2d8, 0x182b3e, 0xd0eeff);
-      blocoParede('parede_sol',   0x8e7238, 0xa88a46, 0xdfc278, 0x4a3818, 0xfff0a8);
-      blocoParede('parede_vesp',  0x241a34, 0x32244a, 0x563c7a, 0x120c1c, 0xc28cff);
+      const temasP = [
+        ['parede',       0x2a2834, 0x363442, 0x4f4c5e, 0x181620, 0x8e7cc8, 0x9c98b4],
+        ['parede_brasa', 0x2e1e1a, 0x3d2822, 0x563930, 0x1a0f0c, 0xff6e2e, 0xd88860],
+        ['parede_mar',   0x244260, 0x335a7e, 0x74aed4, 0x15273a, 0xa8ecff, 0xc8f2ff],
+        ['parede_sol',   0x8a6e34, 0xa68742, 0xdfc278, 0x4a3818, 0xfff0a8, 0xfff6cc],
+        ['parede_vesp',  0x241a36, 0x34254e, 0x5a3f80, 0x120c1c, 0xc88cff, 0xb896e8],
+      ];
+      for (const [nm, e1, d1, t1, l1, r1, lz] of temasP) {
+        blocoParede(nm, e1, d1, t1, l1, r1, lz, 0);
+        blocoParede(nm, e1, d1, t1, l1, r1, lz, 1);
+        blocoParede(nm, e1, d1, t1, l1, r1, lz, 2);
+      }
     }
     // portal: arco de pedra com luz dourada
     {
@@ -375,8 +416,11 @@ class CenaMundo extends Phaser.Scene {
         const sorte = rnd();
         if (tipo === T.PEDRA && cfgZona.dungeon) {
           if (paredeVisivel && !paredeVisivel[y][x]) continue;
-          const texP = { brasa: 'parede_brasa', mar: 'parede_mar', sol: 'parede_sol', vesp: 'parede_vesp' }[this.tema] || 'parede';
-          // base do bloco 3D encaixada exatamente na ponta inferior do hexágono (sobe 34px sem invadir a casa de baixo)
+          const texBase = { brasa: 'parede_brasa', mar: 'parede_mar', sol: 'parede_sol', vesp: 'parede_vesp' }[this.tema] || 'parede';
+          const hVar = ((x * 73 + y * 137) >>> 0) % 10;
+          const sufVar = hVar < 2 ? '_2' : hVar < 5 ? '_1' : '';
+          const texP = this.textures.exists(texBase + sufVar) ? texBase + sufVar : texBase;
+          // base do bloco 3D encaixada exatamente na ponta inferior do hexágono
           const imgP = this.add.image(p.x, p.y + TILE_H / 2, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
           const tintaFx = this.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && FAIXAS_DUNGEON[this.faixaDungeon]?.tinta;
           if (tintaFx && tintaFx !== 0xffffff) imgP.setTint(tintaFx);
@@ -384,13 +428,18 @@ class CenaMundo extends Phaser.Scene {
           const portal = this.portais.find((o) => o.x === x && o.y === y);
           const meio = !portal || this.portais.filter((o) => o.para === portal.para).length < 2 || this.portais.filter((o) => o.para === portal.para)[1] === portal;
           if (meio) {
-            // portal na cor do destino: cidade da cor, cinza para o mundo desbotado, escuro/colorido para dungeons
+            // portal maior e chamativo na cor do destino, com aura luminosa no chão
             const dest = ZONAS[portal.para] || {}, tom = dest.cidade || dest.corDungeon || (dest.dungeon ? 'cripta' : 'cinza');
             const op = ARTE_CENARIO['portal_' + tom];
-            this.add.image(p.x, p.y + 6, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setDepth(prof(x, y) + 0.2);
-            const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#eee8dc';
-            this.add.text(p.x, p.y - 80, (dest.dungeon ? '☠ ' : '') + (dest.nome || ''), {
-              fontFamily: '"Jersey 15", monospace', fontSize: '18px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
+            const corAura = { rubro: 0xff6e4a, aureo: 0xffdc72, anil: 0x6cc8ff, violeta: 0xc28aff, cripta: 0xa878e8 }[tom] || 0xf0d898;
+            const auraP = this.add.ellipse(p.x, p.y + 4, 72, 30, corAura, 0.24).setStrokeStyle(2, corAura, 0.75).setDepth(prof(x, y) - 0.05);
+            this.tweens.add({ targets: auraP, scaleX: 1.12, scaleY: 1.12, alpha: 0.42, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+            this.add.image(p.x, p.y + 8, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setScale(1.48).setDepth(prof(x, y) + 0.2);
+            const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#fff2cf';
+            const prefDest = dest.dungeon ? '☠ ' : '✦ ';
+            const faixaDest = dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
+            this.add.text(p.x, p.y - 114, prefDest + (dest.nome || '') + faixaDest, {
+              fontFamily: '"Jersey 15", monospace', fontSize: '20px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
           }
         } else if (tipo === T.CASA) {

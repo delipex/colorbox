@@ -304,6 +304,30 @@ const HUD = (() => {
       if (Math.abs(dx) > R || Math.abs(dy) > R) return;
       ctx.fillStyle = cor; ctx.beginPath(); ctx.arc((dx + R + 0.5 + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R + 0.5) * t, r, 0, Math.PI * 2); ctx.fill();
     };
+    // Portais / saídas no minimapa (losango dourado dentro do raio, ou indicador na borda apontando a direção)
+    const saidasVistas = new Set();
+    for (const pt of c.portais || []) {
+      if (saidasVistas.has(pt.para)) continue;
+      saidasVistas.add(pt.para);
+      const dx = pt.x - c.pos.x, dy = pt.y - c.pos.y;
+      const corS = ZONAS[pt.para]?.dungeon ? '#d69cff' : '#ffe7a0';
+      if (Math.abs(dx) <= R && Math.abs(dy) <= R) {
+        const px = (dx + R + 0.5 + ((pt.y & 1) - (c.pos.y & 1)) * 0.5) * t;
+        const py = (dy + R + 0.5) * t;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#120c06'; ctx.fillRect(-4.5, -4.5, 9, 9);
+        ctx.fillStyle = corS; ctx.fillRect(-3.2, -3.2, 6.4, 6.4);
+        ctx.restore();
+      } else {
+        const ang = Math.atan2(dy, dx);
+        const bx = cv.width / 2 + Math.cos(ang) * (cv.width / 2 - 7);
+        const by = cv.height / 2 + Math.sin(ang) * (cv.height / 2 - 7);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
+        ctx.fillStyle = '#120c06'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = corS; ctx.beginPath(); ctx.moveTo(4.5, 0); ctx.lineTo(-3, -3.5); ctx.lineTo(-3, 3.5); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
     for(const npc of [c.vendedor,c.artesa,c.escultor,c.bigorna])if(npc)ponto(npc.x,npc.y,'#ffdc91',3);
     const lista = c.monstros ? (Array.isArray(c.monstros) ? c.monstros : [...c.monstros.values()]) : [];
     for (const m of lista) if (m.vivo && m.pos) {
@@ -432,12 +456,32 @@ const HUD = (() => {
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
           ${zonas.map((z) => { const Z = ZONAS[z]; const corZ = Z.cidade || Z.corDungeon; const dica = `${Z.nome}${Z.faixa ? ` (Nv ${Z.faixa[0]}–${Z.faixa[1]})` : ''}`; return `<span class="reg ${z === c.zona ? 'aqui' : ''}" title="${escapar(dica)}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${corZ ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[corZ].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(NOME_MUNDO[z] || Z.nome)}${Z.dungeon ? ' ☠' : ''}</span>`; }).join('')}</div></div>
-        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#c58aff"></i>Elite<i style="background:#ffb856"></i>Chefe<i style="background:#ff4675"></i>Raid 3+<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
-          <p class="nota">Toque num lugar ou oficina do mapa para ir até lá.</p></div>
+        <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
+          const vistos = new Set(), itensS = [];
+          for (const pt of c.portais || []) {
+            if (vistos.has(pt.para)) continue;
+            vistos.add(pt.para);
+            const zD = ZONAS[pt.para] || {};
+            const corD = zD.dungeon ? '#d69cff' : '#ffe7a0';
+            const fx = zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
+            itensS.push(`<button type="button" data-ir-portal="${pt.x},${pt.y}" style="display:flex;align-items:center;gap:6px;padding:4px 7px;background:#1c1610;border:1px solid #5a4628;color:${corD};font-size:12px;cursor:pointer;text-align:left">${zD.dungeon ? '☠' : '✦'} ${escapar(zD.nome || pt.para)}${escapar(fx)}</button>`);
+          }
+          return itensS.join('') || '<small>Nenhuma saída marcada.</small>';
+        })()}</div></div>
+        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#c58aff"></i>Elite<i style="background:#ffb856"></i>Chefe<i style="background:#ff4675"></i>Raid 3+<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída / Portal<i style="background:#d69cff;transform:rotate(45deg)"></i>Entrada de Dungeon<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
+          <p class="nota">Toque num lugar, saída ou oficina do mapa para ir até lá.</p></div>
       </div></div>`;
     document.body.appendChild(div);
     div.onclick = (ev) => { if (ev.target === div) fecharMapa(); };
     div.querySelector('.fechar').onclick = fecharMapa;
+    div.querySelectorAll('[data-ir-portal]').forEach((btn) => {
+      btn.onclick = () => {
+        const [px, py] = btn.dataset.irPortal.split(',').map(Number);
+        fecharMapa();
+        c.alvoCombate = null; c.alvoInteracao = null;
+        c.irPara({ x: px, y: py });
+      };
+    });
     const cv = div.querySelector('canvas.regiao');
     cv.onclick = (ev) => {
       const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * cv.width / r.width, py = (ev.clientY - r.top) * cv.height / r.height;
@@ -460,15 +504,25 @@ const HUD = (() => {
       }
       const centro = (x, y) => [x * TW + ((y & 1) ? TW / 2 : 0) + TW / 2, y * TH + TH / 2];
       const ponto = (x, y, cor, r) => { const [px, py] = centro(x, y); ctx.fillStyle = '#120c06'; ctx.fillRect(px - r - 1, py - r - 1, 2 * r + 2, 2 * r + 2); ctx.fillStyle = cor; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); };
-      // saídas com o nome do destino
+      // saídas destacadas com losango brilhante e etiqueta legível
       const feitos = new Set();
-      ctx.font = '16px "Jersey 15", monospace'; ctx.textAlign = 'center';
+      ctx.font = 'bold 17px "Jersey 15", monospace'; ctx.textAlign = 'center';
       for (const p of c.portais || []) {
-        ponto(p.x, p.y, '#ffe7a0', 3);
+        const zD = ZONAS[p.para] || {};
+        const corS = zD.dungeon ? '#d69cff' : '#ffe7a0';
+        const [px, py] = centro(p.x, p.y);
+        ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#120c06'; ctx.fillRect(-5.5, -5.5, 11, 11);
+        ctx.fillStyle = corS; ctx.fillRect(-4, -4, 8, 8);
+        ctx.restore();
         if (feitos.has(p.para)) continue; feitos.add(p.para);
-        const [px, py] = centro(p.x, p.y), nome = (ZONAS[p.para] || {}).nome || '';
-        const tx = Math.max(60, Math.min(cv.width - 60, px)), ty = Math.max(16, Math.min(cv.height - 6, py + (py < 30 ? 18 : -8)));
-        ctx.fillStyle = '#120c06'; ctx.fillText(nome, tx + 1, ty + 1); ctx.fillStyle = '#ffe7a0'; ctx.fillText(nome, tx, ty);
+        const nome = (zD.dungeon ? '☠ ' : '✦ ') + (zD.nome || '');
+        const wTxt = Math.ceil(ctx.measureText(nome).width) + 10;
+        const tx = Math.max(wTxt / 2 + 4, Math.min(cv.width - wTxt / 2 - 4, px));
+        const ty = Math.max(20, Math.min(cv.height - 8, py + (py < 34 ? 22 : -10)));
+        ctx.fillStyle = 'rgba(18,12,6,0.84)'; ctx.fillRect(tx - wTxt / 2, ty - 14, wTxt, 18);
+        ctx.strokeStyle = corS; ctx.lineWidth = 1; ctx.strokeRect(tx - wTxt / 2, ty - 14, wTxt, 18);
+        ctx.fillStyle = corS; ctx.fillText(nome, tx, ty);
       }
       if (c.vendedor) ponto(c.vendedor.x, c.vendedor.y, '#e2c77e', 3);
       if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#d8b48a', 3);
