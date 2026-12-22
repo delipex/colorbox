@@ -146,7 +146,7 @@ async function sessaoPX(admin,p,d,ctx) {
         const r=ACOES.executar(q,'iniciarCombate',s.b,{...ctx,participantes:ids.length});
         if(r.erro) {s.fim=r.erro;break;}
         const c=q.estado_servidor.combate;
-        c.sala=id;
+        c.sala=id; c.niveis=grupo.map(x=>x.nivel);
         if(!i) s.inicio=r.resposta;
         if(c.monstros.join()!==s.inicio.indices?.join() && i) {s.fim='Os monstros já foram derrotados por um participante.';break;}
         if(!i) {s.inicio.indices=c.monstros; s.b.monstros=c.monstros.map(k=>Number(k.split(':').pop()));}

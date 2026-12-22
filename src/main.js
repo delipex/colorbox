@@ -1532,7 +1532,7 @@ class CenaMundo extends Phaser.Scene {
           id: `convite-party-${ev.de}`,
           classe: 'party',
           titulo: `🤝 Convite de Party · ${ev.nome}`,
-          desc: `Nível ${ev.nivel || 1} · Até 4 jogadores (+20% XP e +10% sorte por aliado)`,
+          desc: `Nível ${ev.nivel || 1} · Até 4 jogadores (+10% XP e +10% sorte por aliado)`,
           txtSim: 'Aceitar',
           ms: 22000,
           aoAceitar: () => {

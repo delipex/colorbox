@@ -30,6 +30,7 @@ const REGRAS = (() => {
     arauto_astral: [78, 110], colosso_prisma: [86, 122], serpente_astral: [92, 130], quimera_astral: [98, 138],
     espectro_eclipse: [106, 148], executor_cinza: [114, 158], draco_crepusculo: [128, 176],
     sentinela_astral_elite: [210, 285], quimera_abissal_elite: [240, 320], inquisidor_eclipse_elite: [280, 375],
+    coruja_penumbra: [42, 60], sapo_devorador: [46, 64], carneiro_cristal: [43, 62], escorpiao_quartzo: [50, 74], monge_vazio: [67, 97], lince_neve: [68, 98], gigante_nevasca: [71, 101], carpideira_gelo: [72, 103], mamute_ancestral: [74, 105], cavaleiro_congelado: [76, 108], ceifador_vazio: [121, 167], serafim_caido: [134, 186],
     soberano_obsidiana: [340, 460], matriarca_nevoa: [380, 510], arquiteto_eclipse: [450, 620],
   };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
@@ -963,6 +964,19 @@ const REGRAS = (() => {
                       res: { aureo: -0.40, rubro: -0.20, violeta: 0.40, anil: 0.25 },
                       ataque: { nome: 'Asas do crepúsculo', custo: 3, alcance: [1, 3], visao: true, dano: [64, 85] },
                       especial: { nome: 'Tempestade umbral', custo: 4, alcance: [1, 5], visao: true, dano: [65, 86], veneno: 3, empurrar: 2, recarga: 2 } },
+    // Reforço das faixas Nv 28–49 e 57–60 (região Picos do Silêncio e monstros novos nas vizinhas)
+    coruja_penumbra: {nome: 'Coruja da Penumbra', nivel: 28, vida: 500, energia: 10, xp: 760, baseTipo: 'corvo_cinza', tint: 0xb58cff, escala: 1.15, cor: 'violeta', ia: 'distancia', res: {aureo: -0.45, violeta: 0.4}, ataque: {nome: 'Penas da noite', custo: 3, alcance: [2, 5], visao: true, dano: [25, 34]}, especial: {nome: 'Pio hipnótico', custo: 4, alcance: [1, 4], visao: true, dano: [24, 32], cegar: 2, recarga: 3}},
+    sapo_devorador: {nome: 'Sapo Devorador', nivel: 29, vida: 560, energia: 10, xp: 860, baseTipo: 'cogumelo_esporo', tint: 0x9fd07a, escala: 1.2, cor: 'violeta', ia: 'corpo', res: {aureo: -0.4, rubro: -0.25, violeta: 0.35, anil: 0.2}, ataque: {nome: 'Bocarra', custo: 3, alcance: [1, 1], dano: [28, 37]}, especial: {nome: 'Língua pegajosa', custo: 4, alcance: [2, 5], visao: true, dano: [24, 33], puxar: 3, veneno: 2, recarga: 2}},
+    carneiro_cristal: {nome: 'Carneiro de Cristal', nivel: 33, vida: 880, energia: 10, xp: 1270, baseTipo: 'tita_cristal', tint: 0xffd9f0, ia: 'corpo', res: {violeta: -0.35, rubro: -0.2, anil: 0.3, aureo: 0.25}, ataque: {nome: 'Cabeçada facetada', custo: 3, alcance: [1, 1], dano: [34, 45]}, especial: {nome: 'Investida da encosta', custo: 4, alcance: [1, 3], visao: true, dano: [34, 46], empurrar: 3, escudoSi: 60, recarga: 3}},
+    escorpiao_quartzo: {nome: 'Escorpião de Quartzo', nivel: 36, vida: 1040, energia: 10, xp: 1600, baseTipo: 'aranha', tint: 0x9fe0ff, ia: 'tatico', res: {anil: -0.35, aureo: -0.2, rubro: 0.3, violeta: 0.3}, ataque: {nome: 'Pinças de quartzo', custo: 3, alcance: [1, 2], dano: [37, 49]}, especial: {nome: 'Ferrão prismático', custo: 4, alcance: [1, 4], visao: true, dano: [35, 47], veneno: 3, corrosao: 1, recarga: 2}},
+    monge_vazio: {nome: 'Monge sem Cor', nivel: 42, vida: 1160, energia: 11, xp: 2280, baseTipo: 'arauto', tint: 0xd8d4e0, ia: 'distancia', res: {aureo: -0.35, rubro: -0.25, violeta: 0.35, anil: 0.2}, ataque: {nome: 'Palma do vazio', custo: 3, alcance: [2, 5], visao: true, dano: [42, 56]}, especial: {nome: 'Mantra cinzento', custo: 4, alcance: [1, 4], visao: false, dano: [40, 54], curaPct: 0.35, corrosao: 1, recarga: 3}},
+    lince_neve: {nome: 'Lince das Neves', nivel: 43, vida: 1190, energia: 12, xp: 2350, baseTipo: 'lobo_desbotado', tint: 0xc8ecff, escala: 1.3, cor: 'anil', ia: 'corpo', res: {rubro: -0.4, anil: 0.4}, ataque: {nome: 'Garras de gelo', custo: 3, alcance: [1, 1], dano: [44, 59]}, especial: {nome: 'Bote silencioso', custo: 4, alcance: [2, 4], visao: true, dano: [43, 57], puxar: 2, sangramento: {dano: 15, turnos: 2}, recarga: 2}},
+    gigante_nevasca: {nome: 'Gigante da Nevasca', nivel: 45, vida: 1360, energia: 11, xp: 2480, baseTipo: 'grande', tint: 0xbfe4ff, escala: 1.3, cor: 'anil', ia: 'corpo', res: {rubro: -0.45, anil: 0.4, violeta: 0.15}, ataque: {nome: 'Punho de neve', custo: 3, alcance: [1, 2], dano: [46, 61]}, especial: {nome: 'Avalanche', custo: 4, alcance: [1, 3], visao: false, dano: [45, 60], empurrar: 2, lentidao: 2, recarga: 3}},
+    carpideira_gelo: {nome: 'Carpideira do Silêncio', nivel: 46, vida: 1240, energia: 11, xp: 2560, baseTipo: 'espirito', tint: 0xa8d8ff, escala: 1.25, cor: 'anil', ia: 'distancia', res: {rubro: -0.4, aureo: -0.2, anil: 0.35, violeta: 0.25}, ataque: {nome: 'Lamento gélido', custo: 3, alcance: [2, 5], visao: true, dano: [45, 60]}, especial: {nome: 'Grito sem som', custo: 4, alcance: [1, 5], visao: false, dano: [44, 59], cegar: 2, lentidao: 2, recarga: 3}},
+    mamute_ancestral: {nome: 'Mamute Ancestral', nivel: 47, vida: 1480, energia: 11, xp: 2650, baseTipo: 'grande', tint: 0xc9a884, escala: 1.4, ia: 'corpo', res: {rubro: -0.35, violeta: -0.25, anil: 0.35, aureo: 0.25}, ataque: {nome: 'Presas de marfim', custo: 3, alcance: [1, 2], dano: [47, 62]}, especial: {nome: 'Pisada do degelo', custo: 4, alcance: [1, 2], visao: false, dano: [46, 61], empurrar: 2, escudoSi: 100, recarga: 3}},
+    cavaleiro_congelado: {nome: 'Cavaleiro Congelado', nivel: 49, vida: 1420, energia: 12, xp: 2800, baseTipo: 'cavaleiro_solar', tint: 0x9cd4ff, escala: 1.18, cor: 'anil', ia: 'tatico', res: {rubro: -0.4, anil: 0.4, aureo: 0.15}, ataque: {nome: 'Lança de gelo eterno', custo: 3, alcance: [1, 3], visao: true, dano: [48, 64]}, especial: {nome: 'Juramento congelado', custo: 4, alcance: [1, 3], visao: true, dano: [47, 63], marcar: true, escudoSi: 90, lentidao: 2, recarga: 2}},
+    ceifador_vazio: {nome: 'Ceifador do Vazio', nivel: 57, vida: 2120, energia: 12, xp: 4950, baseTipo: 'espectro_tinta', tint: 0xc79bff, escala: 1.25, cor: 'violeta', ia: 'tatico', res: {aureo: -0.4, violeta: 0.4, anil: 0.2}, ataque: {nome: 'Foice do vazio', custo: 3, alcance: [1, 3], visao: true, dano: [62, 82]}, especial: {nome: 'Colheita de cores', custo: 4, alcance: [1, 4], visao: true, dano: [62, 83], curaPct: 0.35, sangramento: {dano: 19, turnos: 2}, recarga: 2}},
+    serafim_caido: {nome: 'Serafim Caído', nivel: 60, vida: 2420, energia: 12, xp: 5800, baseTipo: 'arconte_solar', tint: 0xd0a8ff, escala: 1.2, cor: 'aureo', ia: 'distancia', res: {violeta: -0.4, anil: -0.2, aureo: 0.4, rubro: 0.25}, ataque: {nome: 'Raio da queda', custo: 3, alcance: [2, 5], visao: true, dano: [66, 88]}, especial: {nome: 'Asas partidas', custo: 4, alcance: [1, 4], visao: true, dano: [66, 88], cegar: 2, empurrar: 2, brasas: 2, recarga: 2}},
     // Variantes elite raras Nv 55–59
     sentinela_astral_elite:{ nome: 'Sentinela Astral Primordial', nivel: 55, vida: 2950, energia: 12, xp: 6000, variante: true, baseTipo: 'sentinela', tint: 0xffe066, escala: 1.26, cor: 'aureo', minichefe: true, ia: 'corpo', furia: 0.25,
                       res: { violeta: -0.40, aureo: 0.40, rubro: 0.30 },
@@ -1033,23 +1047,18 @@ const REGRAS = (() => {
 
   // ---------- Progressão ----------
 
-  // Curva de progressão pensada para PvE longo: cada faixa exige uma nova etapa de exploração.
-  // Diferente da curva antiga, chegar ao Nv 50 exige várias regiões, missões e bosses.
+  // Começo leve até o Nv 15. Do 16 ao 59 a tabela foi feita pelo número de lutas de cada nível, contra o melhor monstro
+  // comum da faixa: 32 lutas no Nv 16, 50 no 30, 80 no 40, 120 no 50 e 185 no 59 (cerca de 80 horas até o Nv 60).
+  // Mudou o XP de um monstro comum ou entrou um novo? Refaça a tabela.
+  const XP_NV16 = [7800, 10000, 11000, 12100, 12200, 14400, 14500, 17300, 19800, 19900, 26100, 30800, 31000, 41800, 41900, 53600, 54400,
+    68700, 77600, 78200, 98600, 100000, 126500, 128000, 146500, 157500, 159000, 180500, 194000, 208500, 210500, 240000, 241500, 273500,
+    318000, 359000, 413000, 470500, 537000, 596000, 669000, 683000, 820000, 833000];
   function xpParaSubir(nivel) {
     const n = Math.max(1, Math.floor(Number(nivel) || 1));
-    let base;
-    if (n <= 5)       base = 130 + 180 * (n - 1);
-    else if (n <= 10) base = 850 + 390 * (n - 5);
-    else if (n <= 20) base = 2800 + 820 * (n - 10);
-    else if (n <= 25) base = 11000 + 1400 * (n - 20);
-    else if (n <= 30) base = 18000 + 4000 * (n - 25);
-    else if (n <= 40) base = 38000 + 5200 * (n - 30) + 120 * (n - 30) ** 2;
-    else if (n <= 50) base = 102000 + 10800 * (n - 40);
-    else              base = 210000 + 22000 * (n - 50) + 700 * (n - 50) ** 2;
-    // Começo mais leve, para não desanimar quem chega; do Nv 16 em diante vale a exigência cheia.
-    if (n <= 15) base = Math.round(base * (n <= 12 ? 0.80 : n === 13 ? 0.83 : n === 14 ? 0.86 : 0.90));
-    // Virada de dezena (Nv 9, 19, 29, 39, 49, 59): +15% de XP para marcar a passagem de faixa
-    return n % 10 === 9 ? Math.round(base * 1.15) : base;
+    if (n >= 16) return XP_NV16[Math.min(n - 16, XP_NV16.length - 1)];
+    const base = n <= 5 ? 130 + 180 * (n - 1) : n <= 10 ? 850 + 390 * (n - 5) : 2800 + 820 * (n - 10);
+    const leve = Math.round(base * (n <= 12 ? 0.80 : n === 13 ? 0.83 : n === 14 ? 0.86 : 0.90));
+    return n === 9 ? Math.round(leve * 1.15) : leve; // virada de dezena
   }
 
   // XP diminui muito ao farmar conteúdo muito abaixo do nível do personagem.
@@ -1066,6 +1075,17 @@ const REGRAS = (() => {
     if (monstro.raid) fator *= 1.35;
     if (monstro.variante) fator *= 1.50;
     return Math.max(1, Math.round((Number(monstro.xp) || 1) * fator * 0.75));
+  }
+
+  // Em grupo, com até 5 níveis de diferença, todos recebem o mesmo XP (o do nível médio). Acima disso cada um ganha
+  // pelo próprio nível, e uma luta alta demais paga no máximo o que daria um monstro comum 5 níveis acima do jogador.
+  const GRUPO_DIF = 5;
+  const xpComum = (nivel) => Math.max(1, ...Object.values(MONSTROS).filter((m) => !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= nivel).map((m) => m.xp));
+  function xpMonstroGrupo(p, monstro, niveis) {
+    if (!Array.isArray(niveis) || niveis.length < 2 || !monstro) return xpMonstro(p, monstro);
+    if (Math.max(...niveis) - Math.min(...niveis) <= GRUPO_DIF) return xpMonstro({ nivel: Math.round(niveis.reduce((s, n) => s + n, 0) / niveis.length) }, monstro);
+    const xp = xpMonstro(p, monstro), alto = (Number(p?.nivel) || 1) + GRUPO_DIF;
+    return monstro.nivel > alto ? Math.min(xp, xpMonstro(p, { nivel: alto, xp: xpComum(alto) })) : xp;
   }
 
   // Preenche campos que podem faltar (personagens antigos ou SQL ainda não rodado)
@@ -1206,8 +1226,9 @@ const REGRAS = (() => {
     { zona: 'brasaforte',        nome: 'Brasaforte',           desc: 'Cidade Rubra (Nv 5–10) · Fornalha Profunda',  nivelMin: 5,  cor: '#e0503c' },
     { zona: 'marefunda',         nome: 'Maré Funda',           desc: 'Cidade Anil (Nv 10–15) · Santuário Submerso', nivelMin: 10, cor: '#7da6d8' },
     { zona: 'solaria',           nome: 'Solária',              desc: 'Cidade Áurea (Nv 15–21) · Cidadela do Zênite',nivelMin: 15, cor: '#f2dc96' },
-    { zona: 'vesperia',          nome: 'Vespéria',             desc: 'Cidade Violeta (Nv 21–27) · Fenda de Vespéria',nivelMin: 20, cor: '#be96e6' },
+    { zona: 'vesperia',          nome: 'Vespéria',             desc: 'Cidade Violeta (Nv 21–29) · Fenda de Vespéria',nivelMin: 20, cor: '#be96e6' },
     { zona: 'serra_prisma',      nome: 'Serra do Prisma',      desc: 'Terras Altas (Nv 30–44) · Variantes Elite',   nivelMin: 28, cor: '#9fd8ff' },
+    { zona: 'picos_silencio',    nome: 'Picos do Silêncio',    desc: 'Montanha Gelada (Nv 43–49) · Norte da Serra', nivelMin: 42, cor: '#cfeaff' },
     { zona: 'planalto_astral',   nome: 'Planalto Astral',      desc: 'Expansão (Nv 50–55) · Bastilha e Claustro',   nivelMin: 48, cor: '#7ef0ff' },
     { zona: 'fronteira_eclipse', nome: 'Fronteira do Eclipse', desc: 'Expansão (Nv 55–60) · Arsenal do Eclipse',    nivelMin: 54, cor: '#e59eff' },
   ];
@@ -1216,7 +1237,7 @@ const REGRAS = (() => {
     const nv = Math.max(1, (p && p.nivel) || 1);
     if (zonaDestino === 'clareira') return 10 + nv * 2;
     if (zonaDestino === 'planalto_astral' || zonaDestino === 'fronteira_eclipse') return 35 + nv * 5;
-    if (zonaDestino === 'serra_prisma') return 25 + nv * 4;
+    if (zonaDestino === 'serra_prisma' || zonaDestino === 'picos_silencio') return 25 + nv * 4;
     return 15 + nv * 3;
   }
 
@@ -1360,6 +1381,18 @@ const REGRAS = (() => {
     sentinela_astral_elite:[{ material: 'cristal', qtd: [4, 7], chance: 1 }, { material: 'ambar', qtd: [3, 6], chance: 1 }, { material: 'po_luz', qtd: [3, 5], chance: 0.9 }],
     quimera_abissal_elite:[{ material: 'cristal', qtd: [5, 7], chance: 1 }, { material: 'sal', qtd: [3, 6], chance: 1 }, { material: 'perola', qtd: [2, 4], chance: 0.9 }],
     inquisidor_eclipse_elite:[{ material: 'cristal', qtd: [5, 8], chance: 1 }, { material: 'ametista', qtd: [4, 6], chance: 1 }, { material: 'essencia', qtd: [3, 5], chance: 1 }],
+    coruja_penumbra: [{ material: 'ametista', qtd: [2, 3], chance: 1 }, { material: 'essencia', qtd: [1, 2], chance: 0.8 }, { material: 'cristal', qtd: [1, 1], chance: 0.45 }],
+    sapo_devorador: [{ material: 'ametista', qtd: [2, 3], chance: 1 }, { material: 'quitina', qtd: [2, 3], chance: 0.8 }, { material: 'cristal', qtd: [1, 2], chance: 0.5 }],
+    carneiro_cristal: [{ material: 'cristal', qtd: [1, 3], chance: 0.9 }, { material: 'ambar', qtd: [1, 2], chance: 0.65 }],
+    escorpiao_quartzo: [{ material: 'cristal', qtd: [2, 3], chance: 0.95 }, { material: 'quitina', qtd: [2, 3], chance: 0.7 }, { material: 'nucleo', qtd: [1, 2], chance: 0.6 }],
+    monge_vazio: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'essencia', qtd: [1, 3], chance: 0.75 }],
+    lince_neve: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'sal', qtd: [2, 3], chance: 0.8 }, { material: 'perola', qtd: [1, 2], chance: 0.6 }],
+    gigante_nevasca: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'sal', qtd: [2, 4], chance: 0.85 }, { material: 'nucleo', qtd: [1, 3], chance: 0.7 }],
+    carpideira_gelo: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'perola', qtd: [2, 3], chance: 0.8 }, { material: 'essencia', qtd: [1, 3], chance: 0.75 }],
+    mamute_ancestral: [{ material: 'cristal', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 0.9 }, { material: 'sal', qtd: [2, 4], chance: 0.8 }],
+    cavaleiro_congelado: [{ material: 'cristal', qtd: [2, 4], chance: 1 }, { material: 'ferro', qtd: [3, 5], chance: 0.8 }, { material: 'perola', qtd: [1, 3], chance: 0.75 }],
+    ceifador_vazio: [{ material: 'cristal', qtd: [3, 5], chance: 1 }, { material: 'ametista', qtd: [3, 4], chance: 0.9 }, { material: 'essencia', qtd: [2, 3], chance: 0.8 }],
+    serafim_caido: [{ material: 'cristal', qtd: [3, 5], chance: 1 }, { material: 'ambar', qtd: [3, 4], chance: 0.9 }, { material: 'po_luz', qtd: [2, 4], chance: 0.8 }],
     soberano_obsidiana:[{ material: 'cristal', qtd: [5, 8], chance: 1 }, { material: 'rubro', qtd: [4, 7], chance: 1 }, { material: 'escama', qtd: [3, 5], chance: 1 }],
     matriarca_nevoa: [{ material: 'cristal', qtd: [5, 8], chance: 1 }, { material: 'sal', qtd: [4, 7], chance: 1 }, { material: 'seda', qtd: [3, 6], chance: 1 }],
     arquiteto_eclipse:[{ material: 'cristal', qtd: [6, 9], chance: 1 }, { material: 'ametista', qtd: [4, 7], chance: 1 }, { material: 'nucleo', qtd: [4, 6], chance: 1 }, { material: 'essencia', qtd: [3, 5], chance: 1 }],
@@ -1564,6 +1597,16 @@ const REGRAS = (() => {
     sentinela_astral_elite: [{ id: 'egide_obsidiana', chance: 0.014 }, { id: 'armadura_prisma', chance: 0.014, porClasse: 'armadura_prisma' }],
     quimera_abissal_elite: [{ id: 'manto_nevoa', chance: 0.016 }, { id: 'anel_prisma', chance: 0.014 }],
     inquisidor_eclipse_elite: [{ id: 'coroa_eclipse', chance: 0.006 }, { id: 'elmo_inquisidor', chance: 0.016, porClasse: 'elmo_inquisidor' }],
+    carneiro_cristal: [{ id: 'botas_prisma', chance: 0.010 }],
+    escorpiao_quartzo: [{ id: 'anel_prisma', chance: 0.0045 }],
+    monge_vazio: [{ id: 'elmo_inquisidor', chance: 0.0035, porClasse: 'elmo_inquisidor' }],
+    lince_neve: [{ id: 'botas_prisma', chance: 0.010 }],
+    gigante_nevasca: [{ id: 'armadura_prisma', chance: 0.0045, porClasse: 'armadura_prisma' }],
+    carpideira_gelo: [{ id: 'anel_prisma', chance: 0.005 }],
+    mamute_ancestral: [{ id: 'armadura_prisma', chance: 0.005, porClasse: 'armadura_prisma' }],
+    cavaleiro_congelado: [{ id: 'elmo_inquisidor', chance: 0.005, porClasse: 'elmo_inquisidor' }],
+    ceifador_vazio: [{ id: 'anel_prisma', chance: 0.007 }],
+    serafim_caido: [{ id: 'elmo_inquisidor', chance: 0.007, porClasse: 'elmo_inquisidor' }],
     soberano_obsidiana: [{ id: 'egide_obsidiana', chance: 0.024 }, { id: 'armadura_prisma', chance: 0.018, porClasse: 'armadura_prisma' }],
     matriarca_nevoa: [{ id: 'manto_nevoa', chance: 0.024 }, { id: 'elmo_inquisidor', chance: 0.018, porClasse: 'elmo_inquisidor' }],
     arquiteto_eclipse: [{ id: 'coroa_eclipse', chance: 0.010 }, { id: 'cetro_prisma', chance: 0.008, porClasse: 'arma_prisma' }],
@@ -1978,7 +2021,7 @@ const REGRAS = (() => {
     return { ...base, atributos, raridade, origem, generalista: true, id: 'px_' + Date.now().toString(36) + '_' + n + '_' + Math.floor(rnd() * 1e9).toString(36) };
   }
 
-  function premios(p,tipos,rnd,sorte,zona) {
+  function premios(p,tipos,rnd,sorte,zona,niveis) {
     const drops={}, reliquias=[];
     let moedas=0, xpBase=0;
     const escolher=lista=>lista[Math.floor(rnd()*lista.length)];
@@ -1986,7 +2029,7 @@ const REGRAS = (() => {
     const vagas=MAX_MOCHILA-itensNaMochila(p);
     for(const tp of tipos) {
       const mon=MONSTROS[tp], nv=mon.nivel, garantido=mon.chefe && nv>=40;
-      xpBase+=xpMonstro(p,mon);
+      xpBase+=xpMonstroGrupo(p,mon,niveis);
       for(const [k,n] of Object.entries(sortearDrops(tp,rnd))) adicionar(k,n);
       moedas+=sortear(rnd,MOEDAS_MONSTRO[tp]||[1,2]);
       const foco=(typeof ZONAS!=='undefined' && ZONAS[zona]?.focoEquip)||mon.focoDrop;
@@ -2538,11 +2581,11 @@ const REGRAS = (() => {
     { id: 'despertar_sub1',   nome: 'Prova da 1ª Subclasse',     desc: 'Alcance o nível 20 e derrote 5 monstros nas cidades das cores ou chefes de dungeon para desbloquear sua 1ª Subclasse.', tipo: 'matarTipo', nivelMin: 20, tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha', 'senhor_brasa', 'arauto', 'senhora_mare', 'arconte_solar', 'lorde_crepusculo'], meta: 5, rec: { xp: 2200, moedas: 500, pocoes: 6 } },
     { id: 'arconte_zenite',   nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 2800, moedas: 600, pocoes: 6 } },
     { id: 'lorde_fenda',      nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
-    { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
+    { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento', 'carneiro_cristal', 'escorpiao_quartzo', 'monge_vazio'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
     { id: 'elite_prisma',     nome: 'Eco do Prisma Antigo',      desc: 'Derrote 3 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], nivelMin: 40, meta: 3, rec: { xp: 3800, moedas: 1800, pocoes: 10 } },
     { id: 'despertar_sub2_nv50',   nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução, a reação dos seus 2 elementos e as skills do Nv 50 ao 60. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 4000, moedas: 2000, pocoes: 10 } },
     { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 6000, moedas: 4000, pocoes: 12 } },
-    { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
+    { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'ceifador_vazio', 'serafim_caido', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
     { id: 'bastilha_pesada',  nome: 'Muralha de Obsidiana',      desc: 'Derrote o Soberano de Obsidiana na Bastilha de Obsidiana (Nv 56 · Foco Pesado/Escudos).', tipo: 'matarTipo', nivelMin: 50, tipos: ['soberano_obsidiana'], meta: 1, rec: { xp: 9000, moedas: 3200, pocoes: 10 } },
     { id: 'claustro_etereo',  nome: 'Véus da Névoa',             desc: 'Derrote a Matriarca da Névoa no Claustro da Névoa (Nv 58 · Foco Leve/Couro).', tipo: 'matarTipo', nivelMin: 50, tipos: ['matriarca_nevoa'], meta: 1, rec: { xp: 10500, moedas: 3600, pocoes: 10 } },
     { id: 'elites_astrais',   nome: 'Caçador de Anomalias',      desc: 'Derrote 4 variantes elite raras das fronteiras Nv 55+.', tipo: 'matarTipo', nivelMin: 52, tipos: ['sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 4, rec: { xp: 11500, moedas: 4200, pocoes: 12 } },
@@ -2828,7 +2871,7 @@ const REGRAS = (() => {
       const m = MONSTROS[tp];
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
-      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + 0.35 * extrasP)) : m.vida;
+      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + (m.raid || m.chefe ? 0.35 : 0.60) * extrasP)) : m.vida;
       const atribM = extrasP > 0 ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
@@ -4228,7 +4271,7 @@ const REGRAS = (() => {
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,

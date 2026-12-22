@@ -62,7 +62,31 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   q.inventario.itens=[lamina];
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
-  for(let n=1;n<60;n++)if(n%10===9)assert.ok(R.xpParaSubir(n)>=Math.round(R.xpParaSubir(n-1)*1.1));else assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1));
+  // curva: sempre sobe, e pede de 30 a 200 lutas por nível do 20 ao 59 contra o melhor monstro comum dos mapas abertos
+  const abertos=[...new Set(Object.values(ctx.z).filter(z=>!z.dungeon).flatMap(z=>z.monstros.map(m=>m.tipo)))].map(t=>R.MONSTROS[t]).filter(m=>!m.raid&&!m.chefe&&!m.minichefe&&!m.variante);
+  let lutas=0;
+  for(let n=1;n<60;n++){
+    if(n<59)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1),'curva cai no '+n);
+    const l=R.xpParaSubir(n)/Math.max(...abertos.filter(m=>m.nivel<=n+2).map(m=>R.xpMonstro({nivel:n},m)));lutas+=l;
+    if(n>=20)assert.ok(l>=30&&l<=200,'nivel '+n+' pede '+l+' lutas');
+  }
+  assert.ok(lutas>3000&&lutas<4200,'lutas até o 60: '+lutas);
+  // grupo: até 5 níveis de diferença, mesmo XP; acima disso ninguém é carregado
+  const mam=R.MONSTROS.mamute_ancestral,xpG=(ns,m)=>ns.map(nivel=>R.xpMonstroGrupo({nivel},m,ns));
+  assert.equal(new Set(xpG([44,46,49],mam)).size,1);
+  assert.notEqual(...xpG([40,47],mam));
+  assert.ok(xpG([10,60],R.MONSTROS.serafim_caido)[0]<R.xpMonstro({nivel:10},R.MONSTROS.serafim_caido));
+  assert.equal(R.xpMonstroGrupo({nivel:47},mam,[47]),R.xpMonstro({nivel:47},mam));
+  // vida por aliado: +60% no comum, +35% nos chefes
+  for(const [t,k] of [['mamute_ancestral',.6],['arquiteto_eclipse',.35],['mae_prisma',.35]]){
+    const e=R.criarCombate(ctx.z.serra_prisma.mapa,{x:8,y:8},R.normalizar({classe:'guardiao',nivel:50}),[t],1,null,4);
+    assert.equal(Object.values(e.atores).find(a=>a.tipo===t).vidaMax,Math.round(R.MONSTROS[t].vida*(1+k*3)),t);
+  }
+  // Picos do Silêncio: ida e volta com a Serra
+  for(const [de,para] of [['serra_prisma','picos_silencio'],['picos_silencio','serra_prisma']]){
+    const mapaZ=vm.runInContext(`(()=>{const g=gerarZona('${de}',0),a=casasAlcancaveis(g.mapa,g.inicio);return g.portais.filter(p=>p.para==='${para}').map(p=>!a||(a.has?a.has(p.x+','+p.y):true))})()`,ctx);
+    assert.ok(mapaZ.length&&mapaZ.every(Boolean),de+' sem passagem para '+para);
+  }
   // baús: só em região aberta, uma vez por baú, limite por dia, e equipamento só nos mapas altos
   {
     const baus=vm.runInContext('bausDaZona',ctx),ZN=vm.runInContext('ZONAS',ctx),lim=vm.runInContext('BAU',ctx),t=1.8e12;
