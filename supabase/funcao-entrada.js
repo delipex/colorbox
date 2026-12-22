@@ -157,9 +157,14 @@ async function sessaoPX(admin,p,d,ctx) {
         j.uid=q.id;
         if(!i) s.arena=e;
         else {
-          j.id=q.id; j.x=3; j.y+=[0,-1,1,-2][i];
-          s.arena.casas[j.y][j.x]=0;
-          s.arena.casas[j.y][4]=0;
+          const vaga=REGRAS.vagaPerto(s.arena,s.arena.atores.jogador);
+          j.id=q.id;
+          if(vaga) {j.x=vaga.x; j.y=vaga.y;}
+          else {
+            j.x=3; j.y=5+[0,-1,1,-2][i];
+            s.arena.casas[j.y][j.x]=0;
+            s.arena.casas[j.y][4]=0;
+          }
           s.arena.atores[q.id]=j;
         }
       }

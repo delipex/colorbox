@@ -2743,6 +2743,38 @@ const REGRAS = (() => {
     return monstrosDe(estado).filter((a) => a.vida > 0);
   }
 
+  // Onde cada um começa a luta: sorteado pela semente (cliente e servidor chegam ao mesmo lugar), sempre a uma distância justa.
+  // Corpo a corpo começa a 3–5 casas do alvo; à distância, a 4–6. Se o terreno não deixar, devolve null e vale a posição fixa.
+  function sortearPosicoes(casas, semente, longe, quantos) {
+    const rnd = mulberry32((semente ^ 0x2c1b3c6d) >>> 0), est = { casas, atores: {}, chao: {} }, livres = [];
+    const passa = (c) => casas[c.y] && casas[c.y][c.x] !== undefined && !bloqueiaPasso(casas[c.y][c.x]);
+    for (let y = 1; y < ARENA - 1; y++) for (let x = 1; x < ARENA - 1; x++) if (passa({ x, y }) && hexVizinhos({ x, y }).filter(passa).length >= 3) livres.push({ x, y });
+    const um = (L) => L[Math.floor(rnd() * L.length)];
+    for (let t = 0; t < 30 && livres.length; t++) {
+      const pj = um(livres), alcanca = (c) => { const r = caminho(est, pj, c, true); return r && r.length <= hexDist(pj, c) + 3; };
+      const perto = livres.filter((c) => { const d = hexDist(c, pj); return d >= longe - 1 && d <= longe + 1 && alcanca(c); });
+      if (!perto.length) continue;
+      const mons = [um(perto)];
+      while (mons.length < quantos) {
+        const resto = livres.filter((c) => hexDist(c, pj) >= longe - 1 && hexDist(c, mons[0]) <= 3 && mons.every((o) => hexDist(c, o) >= 2) && alcanca(c));
+        if (!resto.length) break;
+        mons.push(um(resto));
+      }
+      if (mons.length === quantos) return { pj, mons };
+    }
+    return null;
+  }
+  // casa livre mais próxima de quem abriu a luta, para cada aliado do grupo
+  function vagaPerto(estado, ancora) {
+    const mons = monstrosDe(estado), L = [];
+    for (let y = 0; y < estado.tamanho; y++) for (let x = 0; x < estado.tamanho; x++) {
+      const c = { x, y }, d = hexDist(c, ancora);
+      if (d < 1 || d > 4 || !livre(estado, x, y) || estado.chao[chave(x, y)] || mons.some((m) => hexDist(m, c) < 3)) continue;
+      const r = caminho({ ...estado, atores: {} }, c, ancora, true);
+      if (r && r.length <= d + 2) L.push({ ...c, d });
+    }
+    return L.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x)[0] || null;
+  }
   function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, partyTam = 1) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
@@ -2759,10 +2791,12 @@ const REGRAS = (() => {
       { x: ARENA - 3, y: Math.max(1, meio - 2) },
       { x: ARENA - 3, y: Math.min(ARENA - 2, meio + 2) },
     ];
-    casas[pj.y][pj.x] = CHAO;
     const listaTipos = (Array.isArray(tipoMonstro) ? tipoMonstro : [tipoMonstro]).filter((t) => MONSTROS[t]).slice(0, 3);
     if (!listaTipos.length) listaTipos.push('desbotado');
-    for (let i = 0; i < listaTipos.length; i++) {
+    const sorteio = semente ? sortearPosicoes(casas, semente, ehMelee ? 4 : 5, listaTipos.length) : null;
+    if (sorteio) { Object.assign(pj, sorteio.pj); sorteio.mons.forEach((c, i) => Object.assign(posMons[i], c)); }
+    casas[pj.y][pj.x] = CHAO;
+    if (!sorteio) for (let i = 0; i < listaTipos.length; i++) {
       const pm = posMons[i];
       casas[pm.y][pm.x] = CHAO;
       if (!caminho({ casas, atores: {}, chao: {} }, pj, pm, true)) {
@@ -2813,7 +2847,9 @@ const REGRAS = (() => {
     const j = estado.atores.jogador;
     if (pas(j, 'atirador_violeta')) j.copias = 1;
     if (pas(j, 'atirador_verdete')) {
-      for (const dx of [2, 3, 1]) if (livre(estado, pj.x + dx, pj.y)) { estado.chao[chave(pj.x + dx, pj.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete') * (j.atrib?.multDano || 1) * (j.atrib?.multEfeito || 1) * (pas(j, 'cacador') ? 1.1 : 1)), enraizar: 1, lado: 'jogador' } }; break; }
+      // no caminho até o primeiro monstro
+      const rota = caminho(estado, pj, posMons[0], true) || [], ate = [rota[1], rota[2], rota[0]].filter((c) => c && livre(estado, c.x, c.y));
+      for (const c of ate) { estado.chao[chave(c.x, c.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete') * (j.atrib?.multDano || 1) * (j.atrib?.multEfeito || 1) * (pas(j, 'cacador') ? 1.1 : 1)), enraizar: 1, lado: 'jogador' } }; break; }
     }
     // 2 Runas Prismáticas em posições ALEATÓRIAS pela semente da luta (determinístico cliente↔servidor)
     const rSeed = (((semente || (ox * 73 + oy * 137)) ^ 0x5f3759df) >>> 0);
@@ -4192,7 +4228,7 @@ const REGRAS = (() => {
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, premioBau, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,

@@ -102,17 +102,27 @@ class CenaCombate extends Phaser.Scene {
       const p = this.tela(x, y); g.fillPoints(pontosHex(p.x, p.y, 0), true);
     }
     for (let y = 0; y < e.tamanho; y++) for (let x = 0; x < e.tamanho; x++) {
-      if (BLOQUEIA.has(e.casas[y][x])) continue;
       const p = this.tela(x, y);
+      // casa bloqueada: chão escurecido, assim nem toda precisa de um objeto em cima
+      if (BLOQUEIA.has(e.casas[y][x])) { if (e.casas[y][x] !== T.AGUA) { g.fillStyle(0x07090c, 0.34); g.fillPoints(pontosHex(p.x, p.y, 1), true); g.fillStyle(0x0c0b10, 0.16); } continue; }
       const borda = x === 0 || y === 0 || x === e.tamanho - 1 || y === e.tamanho - 1;
       g.lineStyle(borda ? 1.8 : 1, borda ? 0xe04848 : 0xffffff, borda ? 0.62 : 0.28);
       g.strokePoints(pontosHex(p.x, p.y, 1.5), true);
     }
-    // árvores da arena ficam transparentes, para não esconder ninguém
+    // Árvores em cima da arena somem durante a luta; onde elas bloqueiam a casa entra uma pedra baixa, que não esconde ninguém
     this.mundo = this.scene.get('mundo');
     const a0 = this.tela(0, 0), a1 = this.tela(e.tamanho - 1, e.tamanho - 1);
-    this.arvoresApagadas = (this.mundo.arvores || []).filter((a) => a && a.scene && a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
-    for (const a of this.arvoresApagadas) a.setAlpha(0.35);
+    this.arvoresApagadas = (this.mundo.arvores || []).filter((a) => a && a.scene && !a.baixa && a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
+    const temaA = ARTE_TEMAS[this.mundo.tema];
+    for (const a of this.arvoresApagadas) {
+      a.setAlpha(0);
+      const c = this.casa(a.x, a.y - 4);
+      // metade das árvores vira toco, arbusto ou pedra; a outra metade fica só com o chão escuro, para não encher a arena
+      const s1 = sorteCasa(c.x + e.origem.x, c.y + e.origem.y, 9), n = temaA ? temaA.pedra[0] : s1 < 0.24 ? 'toco' : s1 < 0.4 ? 'arbusto' : 'pedra_b', oA = ARTE_CENARIO[n], texA = 'c_' + n + (this.mundo.sufixo || '');
+      if (s1 > 0.5 || !this.textures.exists(texA) || !e.casas[c.y] || !BLOQUEIA.has(e.casas[c.y][c.x])) continue;
+      const q = this.tela(c.x, c.y);
+      this.add.image(q.x, q.y + 4, texA).setOrigin(oA.ox, oA.oy).setDepth(prof(c.x, c.y)).setFlipX(s1 * 100 % 2 < 1).setScale(1 + (s1 * 37 % 1) * 0.3);
+    }
     const aoRedimensionar = () => this.enquadrar();
     this.events.once('shutdown', () => {
       for (const a of this.arvoresApagadas || []) if (a && a.scene) a.setAlpha(1);
@@ -1406,6 +1416,35 @@ class CenaCombate extends Phaser.Scene {
     });
   }
 
+  // Contorno de luz em volta do sprite (cópias da silhueta por trás), na cor da habilidade ou do dano. Acompanha o movimento e apaga sozinho.
+  contorno(s, cor, ms = 320, grosso = 2) {
+    if (!s || !s.scene || !s.texture || s.texture.key === '__DEFAULT') return;
+    const copias = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([dx, dy]) => {
+      const c = this.add.image(s.x, s.y, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setTintFill(cor);
+      c.dx = dx * grosso; c.dy = dy * grosso;
+      return c;
+    });
+    const luz = { a: 1 };
+    const seguir = () => { for (const c of copias) if (s.scene) c.setPosition(s.x + c.dx, s.y + c.dy).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setFlipX(s.flipX).setDepth(s.depth - 0.02).setAlpha(luz.a * (s.visible ? 1 : 0)); };
+    seguir();
+    const fim = () => copias.forEach((c) => c.destroy());
+    this.tweens.add({ targets: luz, a: 0, delay: ms * 0.45, duration: ms * 0.55, onUpdate: seguir, onComplete: fim, onStop: fim });
+    this.tweens.add({ targets: { t: 0 }, t: 1, duration: ms * 0.45, onUpdate: seguir });
+  }
+  // Risco do corte: arco em pixels que passa sobre o alvo, na cor da habilidade
+  corte(x, y, dx, dy, cor, forte = false) {
+    const base = Math.atan2(dy, dx), g = this.add.graphics().setPosition(x - Math.cos(base) * 9, y - Math.sin(base) * 7).setDepth(60001), r = forte ? 34 : 27, arco = { t: 0 };
+    const pintar = () => {
+      g.clear();
+      for (let i = 0; i < 26; i++) {
+        const k = i / 25; if (k > arco.t * 1.5 || k < arco.t * 1.5 - 0.75) continue;
+        const a = base - 1.35 + k * 2.7, gross = Math.sin(k * Math.PI) * (forte ? 9 : 6);
+        for (let q = 0; q <= gross; q += 2) { g.fillStyle(q < gross * 0.3 ? 0xffffff : cor, 1); g.fillRect(Math.round((Math.cos(a) * (r - q)) / 2) * 2, Math.round((Math.sin(a) * (r - q) * 0.8) / 2) * 2, 2, 2); }
+      }
+    };
+    this.tweens.add({ targets: arco, t: 1.15, duration: 190, onUpdate: pintar, onComplete: () => g.destroy(), onStop: () => g.destroy() });
+  }
+
   corDoAtor(id) {
     const a = this.estado.atores[id];
     if (a.lado !== 'jogador') return 0xbdbdc4;
@@ -1510,14 +1549,29 @@ class CenaCombate extends Phaser.Scene {
       const corUso = (h && h.cor && h.cor !== 'neutra' && REGRAS.INFO_MATIZ[h.cor]) ? REGRAS.INFO_MATIZ[h.cor].cor : this.corDoAtor(ev.ator);
       if (alvoAtor && distancia) {
         const para = this.sprites[alvoAtor.id];
-        const bola = this.add.circle(de.x, de.y - 22, ev.especial ? 8 : 6, ev.especial ? 0xffb84d : corUso).setDepth(60000);
-        await this.tween({ targets: bola, x: para.x, y: para.y - 18, duration: 240 });
+        const corTiro = ev.especial ? 0xffb84d : corUso, dx = para.x - de.x, dy = para.y - de.y, L = Math.hypot(dx, dy) || 1, ox = de.x, oy = de.y;
+        this.contorno(de, corTiro, 420);
+        // recua com o disparo e volta
+        this.tweens.add({ targets: de, x: ox - dx / L * 5, y: oy - dy / L * 5, duration: 70, yoyo: true, onComplete: () => de.scene && de.setPosition(ox, oy) });
+        const bola = this.add.circle(de.x, de.y - 30, ev.especial ? 8 : 6, corTiro).setStrokeStyle(2, 0xffffff, 0.9).setDepth(60001);
+        let ult = 0;
+        await this.tween({ targets: bola, x: para.x, y: para.y - 24, duration: 240, onUpdate: () => {
+          if (this.time.now - ult < 22) return; ult = this.time.now;
+          const f = this.add.rectangle(bola.x, bola.y, 6, 6, corTiro, 0.85).setDepth(60000);
+          this.tweens.add({ targets: f, scale: 0.2, alpha: 0, duration: 200, onComplete: () => f.destroy() });
+        } });
         bola.destroy();
       } else if (alvoAtor) {
         const para = this.sprites[alvoAtor.id];
         const ox = de.x, oy = de.y;
-        await this.tween({ targets: de, x: ox + (para.x - ox) * 0.35, y: oy + (para.y - oy) * 0.35, duration: 90, yoyo: true });
-        de.setPosition(ox, oy);
+        const dx = para.x - ox, dy = para.y - oy, L = Math.hypot(dx, dy) || 1, avanco = Math.min(L * 0.5, 34), lado = dx >= 0 ? 1 : -1, corGolpe = ev.especial ? 0xffb84d : corUso;
+        // golpe em três tempos: puxa o corpo para trás, avança com o corte, volta
+        this.contorno(de, corGolpe, 420);
+        await this.tween({ targets: de, x: ox - dx / L * 7, y: oy - dy / L * 7, angle: -6 * lado, duration: 80, ease: 'Quad.easeOut' });
+        this.corte(para.x, para.y - 26, dx, dy, corGolpe, !!ev.especial);
+        await this.tween({ targets: de, x: ox + dx / L * avanco, y: oy + dy / L * avanco, angle: 9 * lado, duration: 70, ease: 'Quad.easeIn' });
+        await this.tween({ targets: de, x: ox, y: oy, angle: 0, duration: 110, ease: 'Quad.easeOut' });
+        de.setPosition(ox, oy).setAngle(0);
       } else if (h && h.alvo === 'zona') {
         const c = this.tela(ev.x, ev.y);
         const anel = this.add.circle(c.x, c.y, 12, corUso, 0.25).setStrokeStyle(3, corUso).setDepth(60000);
@@ -1540,7 +1594,10 @@ class CenaCombate extends Phaser.Scene {
       this.texto(s, txt, corDano, ev.critico ? 22 : 20, -48);
       this.registrarLog(ev.alvo === 'monstro' ? 'dano-m' : 'dano-j', `${ev.alvo === 'monstro' ? this.estado.atores.monstro.nome : 'Você'} sofreu <b>${txt}</b>.`);
       if (ev.critico) this.cameras.main.shake(120, 0.005);
-      this.tweens.add({ targets: s, alpha: 0.3, duration: 70, yoyo: true, repeat: 1 });
+      // quem apanha acende em volta e treme no lugar: dourado no crítico, verde na fraqueza, cinza quando resiste, vermelho no resto
+      this.contorno(s, Phaser.Display.Color.HexStringToColor(corDano).color, ev.critico ? 420 : 320, ev.critico ? 3 : 2);
+      const xs = s.x;
+      this.tweens.add({ targets: s, x: xs + (ev.critico ? 5 : 3), duration: 40, yoyo: true, repeat: 2, onComplete: () => s.scene && s.setX(xs), onStop: () => s.scene && s.setX(xs) });
       const atorAlvo = this.estado.atores[ev.alvo];
       if (atorAlvo && atorAlvo.lado === 'monstro' && atorAlvo.vida <= 0) {
         this.tweens.add({ targets: s, alpha: 0, scaleY: 0.25, duration: 360 });

@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b96');
+      worker = new Worker('src/boneco-worker.js?v=b105');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b34';
+  const VERSAO_ARTE = 'b35';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -76,7 +76,7 @@ const VISUAL = (() => {
     const eq = ap.equip ? SLOTS_VISUAIS.map((s) => {
       const e = ap.equip[s];
       if (!e) return '';
-      const rTag = (e.rar === 'epico' || e.rar === 'lendario' || e.rar === 'mitico') ? e.rar[0] : '';
+      const rTag = e.rar && e.rar !== 'comum' ? e.rar[0] : '';
       const aTag = (e.apr || 0) >= 5 ? '5' : (e.apr || 0) >= 3 ? '3' : '';
       return `${s}${e.id}${e.cor || ''}${rTag}${aTag}${e.runa || ""}`;
     }).filter(Boolean).join('-') : '';

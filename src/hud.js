@@ -440,33 +440,20 @@ const HUD = (() => {
   }
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
-  const POS_MUNDO = {
-    bastilha_obsidiana: [14, 5], claustro_nevoa: [34, 5], nucleo_cinzento: [58, 5], arsenal_astral: [84, 5],
-    planalto_astral: [20, 16], serra_prisma: [52, 16], fronteira_eclipse: [82, 16],
-    cidadela_sol: [22, 29], solaria: [54, 29],
-    fornalha: [20, 43], cripta: [80, 43],
-    brasaforte: [18, 57], clareira: [50, 57], bosque: [82, 57],
-    margem: [46, 74], vesperia: [82, 74],
-    santuario: [20, 91], marefunda: [52, 91], abismo_vesp: [82, 91],
-  };
-  const NOME_MUNDO = {
-    bastilha_obsidiana: 'Bastilha', claustro_nevoa: 'Claustro', nucleo_cinzento: 'Núcleo', arsenal_astral: 'Arsenal',
-    planalto_astral: 'Planalto', serra_prisma: 'Serra Prisma', fronteira_eclipse: 'Fronteira',
-    cidadela_sol: 'Cidadela', solaria: 'Solária',
-    fornalha: 'Fornalha', cripta: 'Cripta',
-    brasaforte: 'Brasaforte', clareira: 'Clareira', bosque: 'Bosque',
-    margem: 'Margem Anil', vesperia: 'Vespéria',
-    santuario: 'Santuário', marefunda: 'Maré Funda', abismo_vesp: 'Fenda',
-  };
-  const LIGACOES = [
-    ['planalto_astral', 'bastilha_obsidiana'], ['planalto_astral', 'claustro_nevoa'],
-    ['serra_prisma', 'planalto_astral'], ['serra_prisma', 'fronteira_eclipse'],
-    ['fronteira_eclipse', 'arsenal_astral'], ['serra_prisma', 'nucleo_cinzento'],
-    ['solaria', 'serra_prisma'], ['solaria', 'cidadela_sol'],
-    ['brasaforte', 'fornalha'], ['brasaforte', 'clareira'], ['solaria', 'clareira'],
-    ['clareira', 'bosque'], ['bosque', 'cripta'], ['bosque', 'vesperia'], ['vesperia', 'abismo_vesp'],
-    ['clareira', 'margem'], ['margem', 'marefunda'], ['marefunda', 'santuario'],
-  ];
+  // O desenho e o lugar de cada região vêm de arte/mapa-mundo.js.
+  const NOME_MUNDO = { bastilha_obsidiana: 'Bastilha', claustro_nevoa: 'Claustro', nucleo_cinzento: 'Coração do Cinzento', arsenal_astral: 'Arsenal', cidadela_sol: 'Cidadela', fornalha: 'Fornalha', cripta: 'Cripta', santuario: 'Santuário', abismo_vesp: 'Fenda' };
+  // de dungeon ainda sem lugar no desenho, o mapa simplesmente não mostra
+  function mundoHtml(aqui, nivel, inteiro) {
+    const pinos = Object.keys(ZONAS).filter((z) => MAPA_MUNDO[z]).map((z) => {
+      const Z = ZONAS[z], [x, y] = MAPA_MUNDO[z], cor = Z.cidade || (Z.dungeon && Z.corDungeon), fx = Z.faixa || [1, 1];
+      if (!inteiro && z !== aqui) return '';
+      const eu = z === aqui ? '<i class="eu" aria-hidden="true"></i>' : '';
+      if (!inteiro) return `<span class="reg aqui" style="left:${x}%;top:${y}%">${eu}</span>`;
+      const risco = fx[0] > nivel + 4 ? 'alto' : fx[1] < nivel - 5 ? 'baixo' : 'bom';
+      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? '☠ ' : ''}Nv ${fx[0]}–${fx[1]}</small></button>`;
+    }).join('');
+    return `<div class="mundo-arte"><img src="arte/ui/mapa-mundo.png?v=b27" alt="Mapa do mundo" draggable="false">${pinos}</div>`;
+  }
   let timerMapa = null;
   function alternarMapa() {
     if ($('mapa-grande')) { fecharMapa(); return; }
@@ -474,14 +461,13 @@ const HUD = (() => {
     const N = c.mapa.length, TW = N > 64 ? 6 : 8, TH = N > 64 ? 5 : 7;
     const div = document.createElement('div');
     div.id = 'mapa-grande';
-    const zonas = Object.keys(ZONAS);
     const loreZona = (typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[c.zona]) || '';
     div.innerHTML = `<div class="janela moldura">
-      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}${ZONAS[c.zona].faixa ? ` <small class="faixa-zona">Nv ${ZONAS[c.zona].faixa[0]}–${ZONAS[c.zona].faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}${ZONAS[c.zona].faixa ? ` <small class="faixa-zona">Nv ${ZONAS[c.zona].faixa[0]}–${ZONAS[c.zona].faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><div class="abas-mapa"><button type="button" data-aba="regiao" class="ativa">Região</button><button type="button" data-aba="mundo">Mundo</button></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="mundo-inteiro" hidden><div class="rolagem">${mundoHtml(c.zona, c.personagem?.nivel || 1, true)}</div><p class="ficha-reg"></p></div>
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
-        <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
-          ${zonas.map((z) => { const Z = ZONAS[z]; const corZ = Z.cidade || Z.corDungeon; const dica = `${Z.nome}${Z.faixa ? ` (Nv ${Z.faixa[0]}–${Z.faixa[1]})` : ''}`; return `<span class="reg ${z === c.zona ? 'aqui' : ''}" title="${escapar(dica)}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${corZ ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[corZ].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(NOME_MUNDO[z] || Z.nome)}${Z.dungeon ? ' ☠' : ''}</span>`; }).join('')}</div></div>
+        <div><h3>Mundo</h3><button type="button" class="mundo-mini" title="Abrir o mapa do mundo">${mundoHtml(c.zona, c.personagem?.nivel || 1, false)}</button></div>
         <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
           const vistos = new Set(), itensS = [];
           for (const pt of c.portais || []) {
@@ -500,6 +486,22 @@ const HUD = (() => {
     document.body.appendChild(div);
     div.onclick = (ev) => { if (ev.target === div) fecharMapa(); };
     div.querySelector('.fechar').onclick = fecharMapa;
+    const ficha = (z) => {
+      const Z = ZONAS[z]; if (!Z) return;
+      div.querySelectorAll('[data-reg]').forEach((b) => b.classList.toggle('escolhida', b.dataset.reg === z));
+      const vizinhas = (Z.saidas || []).map((s) => ZONAS[s.para]?.nome).filter(Boolean).join(', ');
+      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? '☠ dungeon · ' : ''}Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
+    };
+    const aba = (nome) => {
+      const mundo = nome === 'mundo';
+      div.querySelector('.janela').classList.toggle('ver-mundo', mundo);
+      div.querySelector('.mundo-inteiro').hidden = !mundo;
+      div.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nome));
+      if (mundo) { ficha(c.zona); const r = div.querySelector('.rolagem'); r.scrollLeft = (MAPA_MUNDO[c.zona]?.[0] || 50) / 100 * r.scrollWidth - r.clientWidth / 2; }
+    };
+    div.querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => aba(b.dataset.aba); });
+    div.querySelector('.mundo-mini').onclick = () => aba('mundo');
+    div.querySelectorAll('[data-reg]').forEach((b) => { b.onclick = () => ficha(b.dataset.reg); });
     div.querySelectorAll('[data-ir-portal]').forEach((btn) => {
       btn.onclick = () => {
         const [px, py] = btn.dataset.irPortal.split(',').map(Number);

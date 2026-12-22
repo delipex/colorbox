@@ -354,6 +354,70 @@ function portal(tom) {
   return S;
 }
 
+// mata variada: árvore alta e fina, árvore jovem, árvore seca, arbusto, toco, tronco caído e rocha pontuda
+function arvoreAlta() {
+  const { S, add_ } = cena();
+  add_('x', M.tronco, p => cone(p, v(0, 0, 0), v(-0.6, 26, 0), 1.9, 1.1));
+  add_('x', M.tronco, p => cone(p, v(-0.3, 17, 0), v(4.6, 24, 1), 0.8, 0.5));
+  for (const [x, y, z, a, b, m] of [[-0.6, 38, 0, 7.6, 11, M.folha], [2.6, 30, 2.4, 6.4, 5.4, M.folhaEsc], [-4.2, 32, 1.6, 5, 5.6, M.folhaEsc], [-1.6, 45, 1, 5, 6, M.folhaClara]]) add_('x', m, p => elip(p, v(x, y, z), v(a, b, a)));
+  S.raio = 14; S.alto = 54; return S;
+}
+function arvoreJovem() {
+  const { S, add_ } = cena();
+  add_('x', M.tronco, p => cone(p, v(0, 0, 0), v(0.6, 11, 0), 1.2, 0.7));
+  add_('x', M.tronco, p => cone(p, v(0.3, 7, 0), v(-3.6, 13, 0.6), 0.6, 0.4));
+  for (const [x, y, z, r, m] of [[1.2, 16, 0, 5.4, M.folha], [-4, 14, 1, 3.7, M.folhaClara], [4, 12.4, 2.4, 3.3, M.folhaEsc]]) add_('x', m, p => elip(p, v(x, y, z), v(r, r * 0.86, r)));
+  S.raio = 11; S.alto = 24; return S;
+}
+function arvoreSeca() {
+  const { S, add_ } = cena(), T = M.troncoEsc;
+  add_('x', T, p => cone(p, v(0, 0, 0), v(-1.2, 15, 0), 2.6, 1.6)); add_('x', T, p => cone(p, v(-1.2, 15, 0), v(1.6, 30, 0.5), 1.6, 0.5));
+  for (const [a, b, r] of [[v(-1.1, 14, 0), v(-9, 23, 2), 1], [v(-9, 23, 2), v(-10.4, 30, 1.6), 0.6], [v(-5.4, 19, 1), v(-7, 27, 0), 0.5], [v(0, 21, 0), v(8, 28, -1), 0.8], [v(8, 28, -1), v(11, 27, 0), 0.4], [v(4.6, 25, -0.4), v(5.4, 33, 0), 0.5], [v(0, 1.6, 0), v(4.4, 0.4, 2.6), 1.1], [v(0, 1.6, 0), v(-4.4, 0.4, 2), 1.1]]) add_('x', T, p => cone(p, a, b, r, r * 0.45));
+  S.raio = 14; S.alto = 36; return S;
+}
+function arbusto() {
+  const { S, add_ } = cena();
+  for (const [x, y, z, r, m] of [[0, 4.2, 0, 5.2, M.folhaEsc], [-4.8, 3, 1.6, 3.7, M.folha], [4.6, 3.2, 1.2, 4, M.folha], [0.8, 6.4, 2, 3.4, M.folhaClara]]) add_('x', m, p => elip(p, v(x, y, z), v(r, r * 0.8, r)));
+  for (const [x, y, z] of [[-3, 5.4, 4.4], [3.4, 5.6, 4.6], [0.4, 8, 4.6]]) add_('x', M.rubroMin, p => elip(p, v(x, y, z), v(0.7, 0.7, 0.7)));
+  S.raio = 11; S.alto = 12; return S;
+}
+function toco() {
+  const { S, add_ } = cena();
+  add_('x', M.tronco, p => Math.max(cone(p, v(0, 0, 0), v(0, 9, 0), 5, 4), p[1] - 6 - p[0] * 0.18));
+  add_('x', M.paredeCasa, p => Math.max(cone(p, v(0, 0, 0), v(0, 9, 0), 4.1, 3.1), Math.abs(p[1] - 6.05 - p[0] * 0.18) - 0.35));
+  for (const [x, z] of [[6.4, 2.4], [-6, 3], [0.6, 6.4]]) add_('x', M.troncoEsc, p => cone(p, v(x * 0.4, 1.8, z * 0.4), v(x, 0.4, z), 1.5, 0.6));
+  add_('x', M.musgo, p => elip(p, v(-3.2, 4.4, 2.8), v(2, 1.5, 1.4)));
+  S.raio = 10; S.alto = 10; return S;
+}
+function troncoCaido() {
+  const { S, add_ } = cena();
+  add_('x', M.tronco, p => cone(p, v(-11, 3, 2), v(10, 2.6, -2), 3, 2.3)); add_('x', M.paredeCasa, p => elip(p, v(-13.6, 3, 2.5), v(0.8, 2.2, 2.1)));
+  add_('x', M.troncoEsc, p => cone(p, v(3, 4, -0.6), v(5.4, 9, 0), 0.9, 0.4));
+  for (const [x, y, z, r] of [[-5, 5.4, 1.4, 2.6], [1.4, 4.9, 0.4, 2.1]]) add_('x', M.musgo, p => elip(p, v(x, y, z), v(r * 1.3, r * 0.5, r)));
+  S.raio = 17; S.alto = 11; return S;
+}
+function rochaPontuda() {
+  const { S, add_ } = cena();
+  const facetas = (p, x, z, n) => Math.sin(Math.atan2(p[2] - z, p[0] - x) * n) * 0.7;
+  add_('x', M.pedra, p => (cone(p, v(-1, 0, 0), v(-2.4, 15, -0.4), 5.4, 1.3) + facetas(p, -1.6, 0, 5)) * 0.82); add_('x', M.pedraEsc, p => (cone(p, v(5, 0, 1.6), v(5.8, 7.4, 1), 3.6, 1) + facetas(p, 5.3, 1.4, 4)) * 0.82);
+  S.raio = 12; S.alto = 18; return S;
+}
+// montanhas e cristais grandes: os mesmos do mapa do mundo
+function montanha(neve, cores = ['#7d7a78', '#5c5a5c']) {
+  const { S, add_ } = cena(), P = mat(cores[0]), E = mat(cores[1]), N = mat('#eef2f6', { luz: '#ffffff' });
+  for (const [x, z, h, r] of [[0, 0, 34, 15], [-13, 3, 21, 10], [12, 4, 24, 11]]) {
+    const dobra = (p) => Math.sin(Math.atan2(p[2] - z, p[0] - x) * 5 + h) * 1.1;
+    const f = (p) => (cone(p, v(x, 0, z), v(x + 1, h, z), r, 1.2) + dobra(p) * 0.7) * 0.8;
+    add_('x', h > 30 ? P : E, (p) => f(p));
+    if (neve) add_('x', N, (p) => Math.max(f(p) - 0.5, h * 0.56 + Math.sin(p[0] * 1.3 + p[2]) * 2.2 - p[1]));
+  }
+  S.raio = 28; S.alto = 40; return S;
+}
+function cristais() {
+  const { S, add_ } = cena();
+  for (const [x, z, h, r, c] of [[0, 0, 30, 5, '#8ad4ff'], [-9, 3, 18, 3.8, '#d4a4ff'], [9, 2, 21, 4, '#ff9a88'], [3, 7, 12, 3, '#ffe28a']]) add_('x', mat(c, { brilho: '#ffffff' }), (p) => cone(p, v(x, 0, z), v(x * 1.35, h, z), r, 0.3));
+  S.raio = 18; S.alto = 34; return S;
+}
 function arvoreQueimada() {
   const { S, add_ } = cena();
   add_('x', M.troncoQueimado, p => cone(p, v(0, 0, 0), v(0.8, 24, 0), 2.6, 1.2));
@@ -372,6 +436,18 @@ function rochaBrasa() {
 }
 
 const PECAS = {
+  arvore_alta: { f: arvoreAlta, sombra: [13, 5] },
+  arvore_jovem: { f: arvoreJovem, sombra: [9, 3.4] },
+  arvore_seca: { f: arvoreSeca, sombra: [12, 4.4] },
+  arbusto: { f: arbusto, sombra: [11, 4] },
+  toco: { f: toco, sombra: [9, 3.6] },
+  tronco_caido: { f: troncoCaido, sombra: [16, 5] },
+  rocha_ponta: { f: rochaPontuda, sombra: [11, 4.2] },
+  montanha: { f: () => montanha(false), sombra: [30, 11] },
+  montanha_neve: { f: () => montanha(true), sombra: [30, 11] },
+  montanha_brasa: { f: () => montanha(false, ['#4c403c', '#332a28']), sombra: [30, 11] },
+  montanha_vesp: { f: () => montanha(false, ['#5a4a72', '#40345a']), sombra: [30, 11] },
+  cristais: { f: cristais, sombra: [18, 6.5] },
   arvore_a: { f: arvore, sombra: [20, 7] },
   arvore_b: { f: pinheiro, sombra: [13, 5] },
   pedra_a: { f: pedraGrande, sombra: [12, 4.5] },
