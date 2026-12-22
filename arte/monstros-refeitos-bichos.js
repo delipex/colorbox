@@ -1,4 +1,4 @@
-// PRIZMAK: animais e criaturas redesenhados. Peças em arte/formas-monstros.js.
+// KROMATIKE: animais e criaturas redesenhados. Peças em arte/formas-monstros.js.
 const { v, elip, cone, caixaR, mat, emissivo, cena, PI, VAZIO, pedra, pena, asaPenas, quadrupede, corrente, lados, cristal, tri, asa, fim, mistura } = require('./formas-monstros');
 const K = {
   carvao: mat('#3a2c2c', { luz: '#66504a' }), carvaoE: mat('#241b1e', { luz: '#44343a' }), brasa: emissivo('#ff7a2c'), brasaC: emissivo('#ffd36a'), osso: mat('#e6dfcf', { luz: '#fffaf0' }), ossoE: mat('#a89f8c'), cinza: mat('#96928e', { luz: '#c8c3bc' }), cinzaM: mat('#716d70', { luz: '#9c979a' }), cinzaE: mat('#4c4850', { luz: '#716c78' }), breu: mat('#2a2532', { luz: '#4d455c' }), garra: mat('#352c2e'),

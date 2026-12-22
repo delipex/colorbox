@@ -1,4 +1,4 @@
-// PRIZMAK: monstros antigos (feitos de blocos) redesenhados com corpo, peças e materiais de verdade.
+// KROMATIKE: monstros antigos (feitos de blocos) redesenhados com corpo, peças e materiais de verdade.
 // Olham para +z (frente), y para cima. Mesmas ferramentas de arte/monstros-finais.js.
 const B = require('../src/boneco');
 const { v, sdEllipsoid: elip, sdRoundCone: cone, sdRoundBox: caixaR, caixa, material: mat, emissivo, cena } = B.FORMAS;

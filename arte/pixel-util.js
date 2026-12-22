@@ -1,4 +1,4 @@
-// PRIZMAK: utilidades de pixel (imagem em memória, mistura de cores e gravação de PNG), sem dependências.
+// KROMATIKE: utilidades de pixel (imagem em memória, mistura de cores e gravação de PNG), sem dependências.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');

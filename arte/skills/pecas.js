@@ -1,4 +1,4 @@
-// PRIZMAK: peças para montar as imagens de skill, no estilo do Corte aprovado (contorno escuro, 5 tons, luz em cima à esquerda).
+// KROMATIKE: peças para montar as imagens de skill, no estilo do Corte aprovado (contorno escuro, 5 tons, luz em cima à esquerda).
 // Cada peça desenha uma camada e cola no ícone. P é a paleta (de PAL) da peça.
 const { N, TAU, PRETO, PAL, dit, cena, mix } = require('./base');
 const METAL = ['#23222c', '#4d4c59', '#8c8b9a', '#cfced8', '#ffffff'], MADEIRA = ['#24140e', '#4a2c1c', '#7a4c2c', '#ab7646', '#dcae74'], OURO = ['#3d2408', '#7e5418', '#c08a34', '#f0cf7a', '#fff6d0'], PANO = ['#121016', '#2b2430', '#463b49', '#6b5a63', '#97828a'], PELE = ['#3a2018', '#6e4030', '#a86c4c', '#d79c74', '#f6ceA8'.toLowerCase()];

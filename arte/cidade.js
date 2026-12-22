@@ -1,4 +1,4 @@
-// PRIZMAK: piso das cidades novas (calçamento, praça, gramado e canteiros), pintado de uma vez para não aparecer o hexágono.
+// KROMATIKE: piso das cidades novas (calçamento, praça, gramado e canteiros), pintado de uma vez para não aparecer o hexágono.
 // Uso: node arte/cidade.js  → arte/cenario/piso_solaria.png
 const fs = require('fs');
 const path = require('path');

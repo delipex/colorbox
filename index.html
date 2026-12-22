@@ -1,9 +1,16 @@
 <!DOCTYPE html>
+<!--
+  © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+  Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+  nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+  All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+  reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+-->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>PRIZMAK - MMORPG</title>
+  <title>KROMATIKE - MMORPG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Jersey+15&display=swap" rel="stylesheet">
@@ -145,7 +152,7 @@
     .caixa-entrada .classe { padding: 8px; display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; background: #19181c; border-color: #34313a; }
     .caixa-entrada .classe img { grid-row: 1 / 3; width: 48px; height: 72px; image-rendering: pixelated; }
     .caixa-entrada .classe:has(input:checked) { border-color: #c8a85a; background: #24222a; }
-    #botoes button { background: #1f1e23; border: 1px solid #3a3740; color: #d8d0c2; }
+    #botoes button:not(.hud-missao):not(.hud-menu button) { background: #1f1e23; border: 1px solid #3a3740; color: #d8d0c2; }
 
     /* ---------- Interface do mundo: molduras em pixel, 4 formatos de tela ---------- */
     :root { --ouro: #c8a35a; --ouro-claro: #ead39a; --ouro-esc: #7a5f2e; --painel: #221d18; --painel2: #2c251e; --texto: #efe4cc; --suave: #b3a68e;
@@ -1320,6 +1327,15 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    // o jogo mudou de nome: leva as preferências guardadas no aparelho para o nome novo e apaga o arquivo antigo de imagens
+    try {
+      for (const g of [localStorage, sessionStorage]) for (const k of Object.keys(g)) if (/^prizmax[_:]/.test(k)) {
+        const novo = k.replace('prizmax', 'kromatike'); if (g.getItem(novo) === null) g.setItem(novo, g.getItem(k)); g.removeItem(k);
+      }
+      indexedDB.deleteDatabase('prizmax-folhas');
+    } catch (_) {}
+  </script>
   <script src="config.js"></script>
   <script src="src/mapa.js?v=b108"></script>
   <script src="src/regras.js?v=b108"></script>

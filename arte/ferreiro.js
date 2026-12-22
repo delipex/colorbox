@@ -1,4 +1,4 @@
-// PRIZMAK: o Ferreiro da praça, com avental, martelo, tenaz e a bigorna na frente.
+// KROMATIKE: o Ferreiro da praça, com avental, martelo, tenaz e a bigorna na frente.
 // Uso: node arte/ferreiro.js  → grava arte/boneco3d/praca-ferreiro.png e mostra o ponto do chão
 const path=require('path');
 const B=require('../src/boneco'),{Img,salvar}=require('./pixel-util');

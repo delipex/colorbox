@@ -1,4 +1,4 @@
-// PRIZMAK: miniaturas dos equipamentos, tiradas do mesmo modelo 3D que o personagem veste (src/boneco.js).
+// KROMATIKE: miniaturas dos equipamentos, tiradas do mesmo modelo 3D que o personagem veste (src/boneco.js).
 // Uso: node arte/itens.js  → arte/ui/itens.png (uma linha por modelo, uma coluna por cor) e src/itens-arte.js
 //      node arte/itens.js prova  → só a folha de conferência ampliada em arte/aprovacao/itens.png
 const fs = require('fs');
@@ -235,8 +235,8 @@ if (require.main === module && process.argv[2] === 'px') {
   const [i, n, ...so] = process.argv.slice(3), out = {}, os = require('os');
   armasPX().filter(r => !so.length || so.includes(r.codigo)).filter((_, k) => k % n === +i).forEach(r => {
     const { S, yaw } = pecaPX(r);
-    salvar(paraImg(desenhar(S, yaw, 64)), 1, 'prizmak-' + r.codigo, os.tmpdir());
-    const f = path.join(os.tmpdir(), 'prizmak-' + r.codigo + '.png'); out[r.codigo] = fs.readFileSync(f).toString('base64'); fs.unlinkSync(f);
+    salvar(paraImg(desenhar(S, yaw, 64)), 1, 'kromatike-' + r.codigo, os.tmpdir());
+    const f = path.join(os.tmpdir(), 'kromatike-' + r.codigo + '.png'); out[r.codigo] = fs.readFileSync(f).toString('base64'); fs.unlinkSync(f);
   });
   process.send(out);
 } else if (require.main === module && process.argv[2] === 'coluna') {

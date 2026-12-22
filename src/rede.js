@@ -1,3 +1,10 @@
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
 // Rede: mostra quem está online e transmite os passos em tempo real (Supabase Realtime).
 // Presence = quem está no mapa e onde parou. Broadcast = cada passo dado.
 
@@ -16,7 +23,7 @@ function criarRede(sb, userId, personagem) {
   const party = new Map(); // id → { id, nome, nivel, classe, zona, ausente } (até 3 parceiros = Party de 4)
   // O grupo fica guardado neste aparelho: recarregar a página ou perder a internet não desfaz a Party.
   // Quem some continua como "ausente" por 10 minutos e volta sozinho.
-  const AUSENTE_MS = 600000, chaveParty = 'prizmax_party_' + userId, ausencias = new Map();
+  const AUSENTE_MS = 600000, chaveParty = 'kromatike_party_' + userId, ausencias = new Map();
   const guardarParty = () => {
     try {
       if (party.size) localStorage.setItem(chaveParty, JSON.stringify({ em: Date.now(), membros: [...party.values()].map(({ ausente, ...m }) => m) }));

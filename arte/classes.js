@@ -1,4 +1,4 @@
-// PRIZMAK: ícones de 16x16 das 4 classes e das subclasses, em pixel art, numa tira só.
+// KROMATIKE: ícones de 16x16 das 4 classes e das subclasses, em pixel art, numa tira só.
 // Uso: node arte/classes.js  → grava arte/ui/classes.png e src/classes-arte.js
 const fs = require('fs'), path = require('path');
 const { Img, salvar } = require('./pixel-util');

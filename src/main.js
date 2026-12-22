@@ -1,4 +1,11 @@
-// PRIZMAK - MMORPG
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+// KROMATIKE - MMORPG
 // Um personagem andando num mapa isométrico com formas simples.
 // O mundo é cinza (ele perdeu as cores); só o jogador tem cor.
 
@@ -175,7 +182,7 @@ class CenaMundo extends Phaser.Scene {
     let seedSalva = 0, faixaSalva = 0;
     if (ehDung) {
       try {
-        const st = JSON.parse(sessionStorage.getItem('prizmax_dung') || 'null');
+        const st = JSON.parse(sessionStorage.getItem('kromatike_dung') || 'null');
         if (st && st.zona === this.zona && st.semente) { seedSalva = Number(st.semente) || 0; faixaSalva = Number(st.faixa) || 0; }
       } catch (_) {}
     }
@@ -184,11 +191,11 @@ class CenaMundo extends Phaser.Scene {
     if (ehDung) {
       this.registry.set('sementeDungeon', this.sementeDungeon);
       this.registry.set('faixaDungeon', this.faixaDungeon);
-      try { sessionStorage.setItem('prizmax_dung', JSON.stringify({ zona: this.zona, semente: this.sementeDungeon, faixa: this.faixaDungeon })); } catch (_) {}
+      try { sessionStorage.setItem('kromatike_dung', JSON.stringify({ zona: this.zona, semente: this.sementeDungeon, faixa: this.faixaDungeon })); } catch (_) {}
     } else {
       this.registry.set('sementeDungeon', 0);
       this.registry.set('faixaDungeon', 0);
-      try { sessionStorage.removeItem('prizmax_dung'); } catch (_) {}
+      try { sessionStorage.removeItem('kromatike_dung'); } catch (_) {}
     }
     const zona = gerarZona(this.zona, this.sementeDungeon);
     this.mapa = zona.mapa;

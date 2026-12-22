@@ -1,4 +1,11 @@
-// PRIZMAK — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+// KROMATIKE — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
 // Abre pelo botão "História" no HUD, pela tecla H, ou automaticamente como prólogo na primeira entrada.
 
 const HISTORIA = (() => {
@@ -136,7 +143,7 @@ const HISTORIA = (() => {
         }).join('');
         corpo = `
           <div class="historia-texto">
-            <h4>📋 Notas de Atualização · PRIZMAK</h4>
+            <h4>📋 Notas de Atualização · KROMATIKE</h4>
             <div class="card-cidade" style="--c:#ff5ea8">
               <div class="cid-topo"><b>Atualização v25 · Dungeons Aleatórias, Modo Dupla &amp; Drops Míticos</b></div>
               <p>• <b>Dungeons sempre aleatorizadas + Modo Dupla (2 jogadores):</b> cada entrada sorteia layout, espelhamento, pilares e posições; jogue em <b>Dupla (🤝 na lista online)</b> para enfrentar dungeons mais difíceis (+45% vida / +20% dano) com <b>+25% XP</b> e <b>+15% sorte de drop</b>.</p>
@@ -238,7 +245,7 @@ const HISTORIA = (() => {
 
       painel.innerHTML = `
         <div class="cabeca">
-          <div><h2>Crônicas de Prisma</h2><small>A história de PRIZMAK</small></div>
+          <div><h2>Crônicas de Prisma</h2><small>A história de KROMATIKE</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
         <div class="abas-historia abas-hist7">
@@ -272,7 +279,7 @@ const HISTORIA = (() => {
   function mostrarPrologoSeNovo(cena) {
     const p = cena && cena.personagem;
     if (!p) return;
-    const chave = 'prizmax_prologo_v1_' + (p.id || p.nome || 'offline');
+    const chave = 'kromatike_prologo_v1_' + (p.id || p.nome || 'offline');
     try { if (localStorage.getItem(chave)) return; } catch (_) { return; }
     if (document.getElementById('modal-prologo')) return;
 
@@ -339,7 +346,7 @@ const HISTORIA = (() => {
 
       painel.innerHTML = `
         <div class="cabeca">
-          <div><h2>Hall dos Portadores</h2><small>Top 20 de PRIZMAK</small></div>
+          <div><h2>Hall dos Portadores</h2><small>Top 20 de KROMATIKE</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
         <div class="abas-historia abas-rank">

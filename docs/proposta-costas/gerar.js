@@ -1,4 +1,4 @@
-// PRIZMAK: propostas para as costas das subclasses do Nv 50 (no lugar das pontas soltas). Não muda o jogo.
+// KROMATIKE: propostas para as costas das subclasses do Nv 50 (no lugar das pontas soltas). Não muda o jogo.
 // Uso: node docs/proposta-costas/gerar.js <pasta> [subclasse...]
 process.chdir(require('path').join(__dirname, '../..'));
 const fs = require('fs'), { Img, salvar } = require('../../arte/pixel-util');

@@ -1,4 +1,4 @@
-// PRIZMAK: peças da interface em pixel (molduras de 9 partes para CSS border-image).
+// KROMATIKE: peças da interface em pixel (molduras de 9 partes para CSS border-image).
 // Uso: node arte/ui.js  → arte/ui/moldura.png, slot.png, botao.png, botao-ativo.png, botao-ouro.png
 const path = require('path');
 const fs = require('fs');

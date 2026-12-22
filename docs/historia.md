@@ -1,4 +1,4 @@
-# PRIZMAK: a história (rascunho)
+# KROMATIKE: a história (rascunho)
 
 ## A Caixa Aberta
 

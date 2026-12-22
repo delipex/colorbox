@@ -1,4 +1,4 @@
-// PRIZMAK: os mestres da praça, em pose fixa, com o mesmo corpo e sombreado dos jogadores (o Ferreiro sai de arte/ferreiro.js).
+// KROMATIKE: os mestres da praça, em pose fixa, com o mesmo corpo e sombreado dos jogadores (o Ferreiro sai de arte/ferreiro.js).
 // Uso: node arte/mestres.js  → arte/boneco3d/praca-<quem>.png
 const path = require('path'), B = require('../src/boneco'), { salvar } = require('./pixel-util'), { paraImg } = require('./boneco3d');
 const MESTRES = [

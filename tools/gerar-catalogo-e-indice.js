@@ -12,7 +12,7 @@ const raiz = path.join(__dirname, '..');
 // ---------- 1. Gerar MAPA_CODIGO.md ----------
 const arquivosSrc = fs.readdirSync(path.join(raiz, 'src')).filter((f) => f.endsWith('.js')).sort();
 const linhasMapa = [
-  '# MAPA DO CÓDIGO — PRIZMAK (Índice Rápido para Economia de Tokens)',
+  '# MAPA DO CÓDIGO — KROMATIKE (Índice Rápido para Economia de Tokens)',
   '',
   '> Consulte este índice antes de ler arquivos grandes (`regras.js`, `main.js`, `combate.js`, `oficios.js`).',
   '> Atualize com `node tools/gerar-catalogo-e-indice.js` após mudanças estruturais.',
@@ -109,7 +109,7 @@ const CATEGORIAS = [
 ];
 
 const md = [
-  '# Catálogo Completo de Equipamentos — PRIZMAK',
+  '# Catálogo Completo de Equipamentos — KROMATIKE',
   '',
   `Total mapeado: **${Object.keys(R.RECEITAS).length} receitas de craft** + **${Object.keys(R.RELIQUIAS).length} relíquias de drop fixo** (+ drops procedurais de conjuntos de cor baseados nas receitas acima, escalando de Comum até Mítico conforme o nível do monstro).`,
   '',

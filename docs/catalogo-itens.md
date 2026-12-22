@@ -1,4 +1,4 @@
-# Catálogo Completo de Equipamentos — PRIZMAK
+# Catálogo Completo de Equipamentos — KROMATIKE
 
 Total mapeado: **89 receitas de craft** + **26 relíquias de drop fixo** (+ drops procedurais de conjuntos de cor baseados nas receitas acima, escalando de Comum até Mítico conforme o nível do monstro).
 

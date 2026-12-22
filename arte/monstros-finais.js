@@ -1,4 +1,4 @@
-// PRIZMAK: monstros do Nv 50 ao 60 e chefes de Party com desenho próprio (antes eram outros monstros pintados).
+// KROMATIKE: monstros do Nv 50 ao 60 e chefes de Party com desenho próprio (antes eram outros monstros pintados).
 // Usado por arte/monstros.js. Olham para +z (frente), y para cima.
 const B = require('../src/boneco');
 const { v, sdEllipsoid: elip, sdRoundCone: cone, sdRoundBox: caixaR, caixa, gume, material: mat, emissivo, cena } = B.FORMAS;

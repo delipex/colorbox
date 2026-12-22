@@ -1,5 +1,5 @@
-// PRIZMAK: logo em pixel (cristal com asas e o nome em ouro).
-// Uso: node arte/logo-prizmak.js  → arte/logo/prizmak.png (mostrar em múltiplos inteiros do tamanho)
+// KROMATIKE: logo em pixel (cristal com asas e o nome em ouro).
+// Uso: node arte/logo-kromatike.js  → arte/logo/kromatike.png (mostrar em múltiplos inteiros do tamanho)
 const path = require('path');
 const { Img, salvar } = require('./pixel-util');
 
@@ -73,12 +73,27 @@ const cx = 85, cy = 16;
 for (let k = -4; k <= 4; k++) { const cor = Math.abs(k) < 3 ? '#ffffff' : '#ffe9ff'; img.set(cx + k, cy, cor); img.set(cx + 1, cy + k, cor); }
 for (const [a, b] of [[0, -1], [0, 1], [2, -1], [2, 1]]) img.set(cx + a, cy + b, '#ffffff');
 
-// letras (mesmo desenho do logo anterior)
-const LETRAS = `M11 86H70L83 99V126L70 140H44V165L50 170L23 183V99ZM44 102V124H60L64 120V106L60 102ZM87 91H138L150 103V125L139 136L158 166H132L116 139H110V160L115 166H89L93 159V99ZM110 106V124H127L131 120V110L127 106ZM156 93H187L181 101V157L187 164H156L162 157V101ZM194 94H250V108L217 148H239L251 138L247 164H191V149L224 110H202L194 118ZM256 94H276L296 120L316 94H336L332 101V157L337 164H308L314 157V123L296 146L277 123V157L282 164H256L260 157V101ZM338 165L360 99L355 92H389L385 99L407 165H383L386 159L382 147H361L357 159L360 165ZM365 133H378L371 111ZM411 91H442L436 100V121L464 96L457 86H501L486 98L460 124L481 154L495 183L463 170L440 136V157L442 165H411L417 157V100Z`;
-const formas = LETRAS.split('Z').filter(Boolean).map((s) => {
-  const P = []; let x = 0, y = 0;
-  for (const [, c, n] of s.matchAll(/([MLHV])([^MLHV]*)/g)) { const v = n.trim().split(/[ ,]+/).map(Number); if (c === 'H') x = v[0]; else if (c === 'V') y = v[0]; else [x, y] = v; P.push([x, y]); }
-  return P;
+// letras: cada uma no seu espaço (altura 86 a 183), postas lado a lado e apertadas para caber na largura
+const GLIFOS = {
+  K: [76, 'M0 91H31L25 100V121L53 96L46 86H90L75 98L49 124L70 154L84 183L52 170L29 136V157L31 165H0L6 157V100Z'],
+  k: [77, 'M0 91H31L25 100V121L50 97L45 91H80L68 101L49 124L66 150L79 166H54L29 136V157L31 165H0L6 157V100Z'],
+  R: [70, 'M0 91H51L63 103V125L52 136L71 166H45L29 139H23V160L28 166H2L6 159V99ZM23 106V124H40L44 120V110L40 106Z'],
+  O: [64, 'M14 91H46L60 105V151L46 165H14L0 151V105ZM21 109V147L25 151H36L40 147V109L36 105H25Z'],
+  M: [80, 'M0 94H20L40 120L60 94H80L76 101V157L81 164H52L58 157V123L40 146L21 123V157L26 164H0L4 157V101Z'],
+  A: [63, 'M0 165L22 99L17 92H51L47 99L69 165H45L48 159L44 147H23L19 159L22 165ZM27 133H40L33 111Z'],
+  T: [61, 'M0 91H60V113L52 107H41V157L46 165H14L19 157V107H8L0 113Z'],
+  I: [34, 'M0 93H31L25 101V157L31 164H0L6 157V101Z'],
+  E: [54, 'M0 91H52V112L45 107H25V119H40L45 115V139L40 135H25V149H46L54 144V165H0L6 157V99Z'],
+};
+const ORDEM = 'KROMATIkE', LARGO = 494 / [...ORDEM].reduce((s, l) => s + GLIFOS[l][0], 0);
+let caneta = 11;
+const formas = [...ORDEM].flatMap((l) => {
+  const [avanco, desenho] = GLIFOS[l], x0 = caneta; caneta += avanco * LARGO;
+  return desenho.split('Z').filter(Boolean).map((s) => {
+    const P = []; let x = 0, y = 0;
+    for (const [, c, n] of s.matchAll(/([MLHV])([^MLHV]*)/g)) { const v = n.trim().split(/[ ,]+/).map(Number); if (c === 'H') x = v[0]; else if (c === 'V') y = v[0]; else [x, y] = v; P.push([x0 + x * LARGO, y]); }
+    return P;
+  });
 });
 const letras = mascara(formas, 0.6, 2);
 const gorda = letras.slice();
@@ -87,6 +102,6 @@ contorno(gorda, FUNDO);
 for (let i = 0; i < gorda.length; i++) if (gorda[i]) img.set(i % W, (i / W) | 0, em(letras, i % W, ((i / W) | 0) - 2) && !letras[i] ? '#4a2a10' : FUNDO);
 metal(letras, 31, 58, OURO);
 
-salvar(img, 1, 'prizmak', path.join(__dirname, 'logo'));
+salvar(img, 1, 'kromatike', path.join(__dirname, 'logo'));
 if (process.argv[2]) salvar(img, 4, 'logo-4x', process.argv[2]);
 console.log('ok');

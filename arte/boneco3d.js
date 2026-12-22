@@ -1,4 +1,4 @@
-// PRIZMAK: gera as imagens das classes e subclasses (arte/boneco3d/) a partir do módulo do jogo (src/boneco.js).
+// KROMATIKE: gera as imagens das classes e subclasses (arte/boneco3d/) a partir do módulo do jogo (src/boneco.js).
 // Uso: node arte/boneco3d.js [classe]  (as imagens praca-* são dos mestres e ficam como estão)
 const fs = require('fs');
 const path = require('path');

@@ -1,4 +1,4 @@
--- PRIZMAK — etapa 9: aparência escolhida na criação (sexo, pele e cabelo).
+-- KROMATIKE — etapa 9: aparência escolhida na criação (sexo, pele e cabelo).
 -- Cole no SQL Editor do projeto Supabase e clique em "Run". Pode rodar mais de uma vez.
 alter table public.personagens add column if not exists aparencia jsonb;
 alter table public.personagens drop constraint if exists personagens_aparencia_check;

@@ -1,4 +1,4 @@
-// PRIZMAK: piso e paredes das dungeons, em pixel. O piso é um desenho contínuo (sem hexágono aparecendo) e as paredes são de blocos.
+// KROMATIKE: piso e paredes das dungeons, em pixel. O piso é um desenho contínuo (sem hexágono aparecendo) e as paredes são de blocos.
 // Uso: node arte/dungeon.js [tema...]  → arte/dungeon/piso_<tema>.png, parede_<tema>.png e selo.png
 const fs = require('fs'), path = require('path');
 const { Img } = require('./pixel-util');

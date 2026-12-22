@@ -1,4 +1,11 @@
-/* Prizmak · Reino de Prisma */
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+/* Kromatike · Reino de Prisma */
 #tela{
   background:url('../arte/ui/fundo-entrada.png?v=b107') center / cover no-repeat #1b1a22;image-rendering:pixelated;
   color:#fff0c8;overflow:auto;scrollbar-color:#987044 #100e20;
@@ -78,7 +85,6 @@
  #tela .vaga{min-width:0;padding:9px 4px}
  #botoes .hud-menu{max-width:calc(100vw - 12px);gap:3px}
  #botoes .hud-menu button{min-width:0;box-sizing:border-box;width:min(11.4vw,46px)}
- #botoes .hud-menu button svg{width:17px;height:17px}
 }
 
 #tela .vaga.vazia:hover{border-image-source:url(../arte/ui/botao.png?v=b16)!important}
@@ -123,7 +129,7 @@
 .px-contratos button:disabled{opacity:.6;cursor:default}.px-contratos button:enabled:hover{background:#4e4077}
 .px-contratos>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 0;border-top:1px solid #ffffff18;font-size:13px}
 .px-contratos>div button{grid-column:2;grid-row:1/3}
-#hud-missao .px-diarias{color:#7eead9}.hud-mapa .zona{background:linear-gradient(115deg,#100f20ee,#291933e8);border:1px solid #886b56;border-radius:9px;padding:5px 9px}
+#hud-missao .px-diarias{color:#7eead9}
 .hud-retrato .barra,.hud-barra .slots{box-shadow:inset 0 1px 4px #08051599}
 #hud-vida{background:linear-gradient(90deg,#aa314c,#f46655)}#hud-xp{background:linear-gradient(90deg,#7164cc,#54d8db)}
 .grupo .linha:has([data-corcabelo]),.grupo .linha:has([data-pele]){flex-wrap:wrap}

@@ -1,4 +1,4 @@
-// PRIZMAK: fundo da tela de entrada, montado com o chão, as construções e as criaturas do próprio jogo.
+// KROMATIKE: fundo da tela de entrada, montado com o chão, as construções e as criaturas do próprio jogo.
 // O reino cinza no meio e as quatro regiões recuperando a cor nas pontas.
 // (o leitor de PNG daqui também serve às correções de arte)
 // Uso: node arte/fundo.js  → arte/ui/fundo-entrada.png (960 x 540, paleta de até 255 cores)

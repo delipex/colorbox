@@ -1,4 +1,4 @@
-# PLANO DE CONTINUAÇÃO — PRIZMAK
+# PLANO DE CONTINUAÇÃO — KROMATIKE
 
 Status atual: **Tudo publicado em produção** (`main` no GitHub Pages + Edge Function `jogo` no Supabase).
 

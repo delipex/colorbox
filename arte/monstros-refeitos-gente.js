@@ -1,4 +1,4 @@
-// PRIZMAK: figuras em pé (espectros, magos, cavaleiros, gigantes) redesenhadas. Peças em arte/formas-monstros.js.
+// KROMATIKE: figuras em pé (espectros, magos, cavaleiros, gigantes) redesenhadas. Peças em arte/formas-monstros.js.
 const { v, elip, cone, caixaR, caixa, mat, emissivo, cena, PI, VAZIO, pedra, manto, faixa, capuz, braco, pena, asaPenas, corrente, lados, cristal, anel, disco, tri, asa, fim, mistura } = require('./formas-monstros');
 const K = {
   cinza: mat('#8d8b8a', { luz: '#c4c1bc' }), cinzaM: mat('#6c6a6e', { luz: '#99969a' }), cinzaE: mat('#49474f', { luz: '#6f6c78' }), breu: mat('#2a2532', { luz: '#4d455c' }), breuE: mat('#1b1722', { luz: '#352e42' }), osso: mat('#e6dfcf', { luz: '#fffaf0' }), ossoE: mat('#a89f8c'),

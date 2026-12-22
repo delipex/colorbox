@@ -1,4 +1,4 @@
-// PRIZMAK: sombra de chão dos monstros, calculada pelo formato de cada um (o corpo projetado de cima para baixo no chão).
+// KROMATIKE: sombra de chão dos monstros, calculada pelo formato de cada um (o corpo projetado de cima para baixo no chão).
 // Troca só a sombra das imagens prontas, sem redesenhar o monstro. Uso: node arte/sombra-monstros.js todos | nome...
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Img, salvar } = require('./pixel-util'), { MONSTROS } = require('./monstros'), B = require('../src/boneco');

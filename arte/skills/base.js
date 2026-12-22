@@ -1,4 +1,4 @@
-// PRIZMAK: base das imagens de skill no estilo aprovado (48x48, paleta de 5 tons, contorno escuro, moldura por tipo).
+// KROMATIKE: base das imagens de skill no estilo aprovado (48x48, paleta de 5 tons, contorno escuro, moldura por tipo).
 const { Img, mix, salvar } = require('../pixel-util');
 const N = 48, PRETO = '#0c0a10', TAU = Math.PI * 2;
 const PAL = {

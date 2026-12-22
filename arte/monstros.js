@@ -1,4 +1,4 @@
-// PRIZMAK: monstros no mesmo estilo dos personagens (modelo 3D em pixel, src/boneco.js).
+// KROMATIKE: monstros no mesmo estilo dos personagens (modelo 3D em pixel, src/boneco.js).
 // Criaturas que perderam a cor: cinza, osso e cinza-azulado, com só um brilho fraco nos olhos.
 // Uso: node arte/monstros.js draco_crepusculo aranha (só esses; "todos" redesenha a lista inteira)  → arte/monstros/<tipo>.png e src/monstros-arte.js (origem de cada imagem)
 const fs = require('fs');

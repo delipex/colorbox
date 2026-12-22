@@ -1,4 +1,4 @@
-// PRIZMAK: mapa do mundo ilustrado, montado com as peças do próprio cenário em miniatura.
+// KROMATIKE: mapa do mundo ilustrado, montado com as peças do próprio cenário em miniatura.
 // Cidades e regiões das cores aparecem coloridas; o resto do reino, desbotado.
 // Uso: node arte/mapa-mundo.js  → arte/ui/mapa-mundo.png (480 x 320) e src/mundo-arte.js (lugar de cada região)
 const fs = require('fs');

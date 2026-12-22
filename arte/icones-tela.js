@@ -1,4 +1,4 @@
-// PRIZMAK: ícones dos botões da tela e símbolos dos elementos, em pixel.
+// KROMATIKE: ícones dos botões da tela e símbolos dos elementos, em pixel.
 // Uso: node arte/icones-tela.js  → arte/ui/menu.png (8 ícones de 28) e arte/ui/elementos.png (5 de 24 em cima, 5 de 12 embaixo)
 const path = require('path');
 const { Img, salvar } = require('./pixel-util');

@@ -35,7 +35,7 @@ ca2.handlers.join({key:'b',newPresences:[{...cb.d,seq:9e15}]});await sleep(20);
 assert.equal(a2.partyLista()[0].ausente,false,'não voltou a contar');
 para(cb,{tipo:'voltei',de:'a',para:'b'});assert.equal(b.partyLista().length,1);
 b.sairDupla();para(ca2,{tipo:'sair',de:'b',para:'a',nome:'B'});assert.equal(a2.partyLista().length,0);
-assert.equal(guardado.has('prizmax_party_a'),false);
+assert.equal(guardado.has('kromatike_party_a'),false);
 await a2.sair();
 }
 console.log('Rede simulada OK');

@@ -3,7 +3,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // ===== src/mapa.js =====
-// PRIZMAK — mapa do mundo. Arquivo compartilhado entre o jogo (navegador) e o servidor.
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+// KROMATIKE — mapa do mundo. Arquivo compartilhado entre o jogo (navegador) e o servidor.
 // Tudo aqui é determinístico: com as mesmas sementes, todos veem o mesmo mapa,
 // os mesmos monstros e os mesmos veios, e o servidor consegue conferir.
 
@@ -123,17 +130,23 @@ const ZONAS = {
     monstros: { semente: 5353, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'NL' ? (r < 0.42 ? 'cavaleiro_solar' : r < 0.75 ? 'sentinela' : 'falcao_solar') : q === 'SL' ? (r < 0.58 ? 'falcao_solar' : 'cavaleiro_solar') : q === 'SO' ? (r < 0.55 ? 'mariposa' : 'sentinela') : (r < 0.48 ? 'mariposa' : 'falcao_solar') },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }, { lado: 'norte', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'cidadela_sol' } },
-  vesperia: { nome: 'Vespéria', faixa: [21, 27], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true, cidadeNova: true,
+  vesperia: { nome: 'Vespéria', faixa: [21, 29], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true, cidadeNova: true,
     subzonas: { NO: 'Bosque dos Esporos', NL: 'Pântano Sombrio', SO: 'Teias da Névoa', SL: 'Beira do Abismo' },
-    monstros: { semente: 7373, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SL' ? (r < 0.45 ? 'tecelao_sombrio' : r < 0.78 ? 'aranha' : 'sombra') : q === 'NL' ? (r < 0.55 ? 'sombra' : 'tecelao_sombrio') : q === 'SO' ? (r < 0.60 ? 'aranha' : 'cogumelo_esporo') : (r < 0.58 ? 'cogumelo_esporo' : 'sombra') },
+    monstros: { semente: 7373, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SL' ? (r < 0.30 ? 'tecelao_sombrio' : r < 0.52 ? 'aranha' : r < 0.76 ? 'coruja_penumbra' : 'sapo_devorador') : q === 'NL' ? (r < 0.34 ? 'sombra' : r < 0.62 ? 'tecelao_sombrio' : 'sapo_devorador') : q === 'SO' ? (r < 0.60 ? 'aranha' : 'cogumelo_esporo') : (r < 0.58 ? 'cogumelo_esporo' : 'sombra') },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }], entrada: { x: 64, y: 64, para: 'abismo_vesp' } },
   // terras altas de alto nível (Nv 30–46): planalto prismático ao norte de Solária, com 4 sub-regiões distintas e variantes elite
   serra_prisma: { nome: 'Serra do Prisma', faixa: [30, 44], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
     subzonas: { NO: 'Vale dos Titãs', NL: 'Portão do Núcleo', SO: 'Desfiladeiro das Gárgulas', SL: 'Platô das Quimeras' },
-    monstros: { semente: 8822, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.14 ? 'cacador_cinzento_elite' : r < 0.68 ? 'cacador_cinzento' : 'quimera_cores') : q === 'NO' ? (r < 0.15 ? 'tita_cristal_elite' : r < 0.72 ? 'tita_cristal' : 'gargula_prisma') : q === 'SL' ? (r < 0.12 ? 'tita_cristal_elite' : r < 0.65 ? 'quimera_cores' : 'cacador_cinzento') : (r < 0.15 ? 'gargula_prisma_elite' : r < 0.72 ? 'gargula_prisma' : 'tita_cristal') },
+    monstros: { semente: 8822, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.14 ? 'cacador_cinzento_elite' : r < 0.52 ? 'cacador_cinzento' : 'monge_vazio') : q === 'NO' ? (r < 0.15 ? 'tita_cristal_elite' : r < 0.55 ? 'tita_cristal' : 'escorpiao_quartzo') : q === 'SL' ? (r < 0.12 ? 'tita_cristal_elite' : r < 0.60 ? 'quimera_cores' : r < 0.82 ? 'cacador_cinzento' : 'escorpiao_quartzo') : (r < 0.15 ? 'gargula_prisma_elite' : r < 0.58 ? 'gargula_prisma' : 'carneiro_cristal') },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
-    saidas: [{ lado: 'sul', para: 'solaria' }, { lado: 'oeste', para: 'planalto_astral' }, { lado: 'leste', para: 'fronteira_eclipse' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
+    saidas: [{ lado: 'sul', para: 'solaria' }, { lado: 'oeste', para: 'planalto_astral' }, { lado: 'leste', para: 'fronteira_eclipse' }, { lado: 'norte', para: 'picos_silencio' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
+  // montanha gelada que liga a Serra ao fim do jogo (Nv 43–49)
+  picos_silencio: { nome: 'Picos do Silêncio', faixa: [43, 49], tema: 'mar', colorida: true, semente: 9019, lagos: 7, florestas: 20, bigorna: true,
+    subzonas: { NO: 'Trilha do Mamute', NL: 'Forte Congelado', SO: 'Encosta dos Linces', SL: 'Vale do Lamento' },
+    monstros: { semente: 9029, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.12 ? 'cacador_cinzento_elite' : r < 0.70 ? 'cavaleiro_congelado' : 'carpideira_gelo') : q === 'NO' ? (r < 0.10 ? 'tita_cristal_elite' : r < 0.68 ? 'mamute_ancestral' : 'gigante_nevasca') : q === 'SL' ? (r < 0.58 ? 'carpideira_gelo' : 'gigante_nevasca') : (r < 0.62 ? 'lince_neve' : 'gigante_nevasca') },
+    veios: { semente: 9039, qtd: 56, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.78 ? 'sal' : 'ferro' },
+    saidas: [{ lado: 'sul', para: 'serra_prisma' }] },
   // regiões de expansão endgame (Nv 50–60): conectadas à Serra do Prisma
   planalto_astral: { nome: 'Planalto Astral', faixa: [50, 55], tema: 'prisma', colorida: true, semente: 9211, lagos: 7, florestas: 12, bigorna: true,
     subzonas: { NO: 'Caminho da Bastilha', NL: 'Céu Partido', SO: 'Fenda Estelar', SL: 'Beira do Claustro' },
@@ -143,7 +156,7 @@ const ZONAS = {
     entradas: [{ x: 20, y: 18, para: 'bastilha_obsidiana' }, { x: 64, y: 64, para: 'claustro_nevoa' }] },
   fronteira_eclipse: { nome: 'Fronteira do Eclipse', faixa: [55, 60], tema: 'vesp', colorida: true, semente: 9611, lagos: 8, florestas: 16, bigorna: true,
     subzonas: { NO: 'Picos do Draco', NL: 'Pátio do Arsenal', SO: 'Névoa do Vazio', SL: 'Trilha da Cinza' },
-    monstros: { semente: 9622, qtd: 86, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.16 ? 'inquisidor_eclipse_elite' : r < 0.68 ? 'executor_cinza' : 'draco_crepusculo') : q === 'NO' ? (r < 0.12 ? 'inquisidor_eclipse_elite' : r < 0.72 ? 'draco_crepusculo' : 'espectro_eclipse') : q === 'SO' ? (r < 0.16 ? 'quimera_abissal_elite' : r < 0.70 ? 'espectro_eclipse' : 'executor_cinza') : (r < 0.58 ? 'executor_cinza' : 'draco_crepusculo') },
+    monstros: { semente: 9622, qtd: 86, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.16 ? 'inquisidor_eclipse_elite' : r < 0.46 ? 'executor_cinza' : 'serafim_caido') : q === 'NO' ? (r < 0.12 ? 'inquisidor_eclipse_elite' : r < 0.58 ? 'draco_crepusculo' : r < 0.80 ? 'espectro_eclipse' : 'serafim_caido') : q === 'SO' ? (r < 0.16 ? 'quimera_abissal_elite' : r < 0.52 ? 'espectro_eclipse' : 'ceifador_vazio') : (r < 0.58 ? 'executor_cinza' : 'draco_crepusculo') },
     veios: { semente: 9633, qtd: 58, tipos: (d, r) => r < 0.48 ? 'cristal' : r < 0.74 ? 'ametista' : 'ambar' },
     saidas: [{ lado: 'oeste', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'arsenal_astral' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
@@ -687,7 +700,14 @@ function listaVeios(mapa, id = ZONA_INICIAL) {
 
 
 // ===== src/regras.js =====
-// PRIZMAK — regras do jogo, sem nada de desenho.
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+// KROMATIKE — regras do jogo, sem nada de desenho.
 // Ficam separadas de propósito: mais tarde este mesmo código roda no servidor
 // (Supabase Edge Function), e o navegador só mostra o resultado. Assim ninguém trapaceia.
 
@@ -695,6 +715,7 @@ const REGRAS = (() => {
   const ARENA = 11;           // arena de 11 x 11 casas
   const TEMPO_TURNO = 60;     // segundos por turno
   const MAX_ARMADILHAS = 4;   // limite de armadilhas/minas ativas por lado na arena
+  const CURA_PROPRIA = 0.4;
   const NIVEL_MAX = 60, COMUM_DANO = 1.4, MINI_DANO = 1.25, CHEFE_DANO = 1.15, CHEFE_CURA_ = 0.5, RAID_DANO_ = 1.8;
   const PONTOS_POR_NIVEL = 3;
 
@@ -719,6 +740,7 @@ const REGRAS = (() => {
     arauto_astral: [78, 110], colosso_prisma: [86, 122], serpente_astral: [92, 130], quimera_astral: [98, 138],
     espectro_eclipse: [106, 148], executor_cinza: [114, 158], draco_crepusculo: [128, 176],
     sentinela_astral_elite: [210, 285], quimera_abissal_elite: [240, 320], inquisidor_eclipse_elite: [280, 375],
+    coruja_penumbra: [42, 60], sapo_devorador: [46, 64], carneiro_cristal: [43, 62], escorpiao_quartzo: [50, 74], monge_vazio: [67, 97], lince_neve: [68, 98], gigante_nevasca: [71, 101], carpideira_gelo: [72, 103], mamute_ancestral: [74, 105], cavaleiro_congelado: [76, 108], ceifador_vazio: [121, 167], serafim_caido: [134, 186],
     soberano_obsidiana: [340, 460], matriarca_nevoa: [380, 510], arquiteto_eclipse: [450, 620],
   };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
@@ -826,7 +848,7 @@ const REGRAS = (() => {
     atirador: {
       A: {
         codigo: 'A', titulo: 'Caminho da Caça', resumo: 'Armadilheiro tático: controle de arena, armadilhas e zona.',
-        sub1: { id: 'cacador', nome: 'Caçador', nivel: 20, passiva: 'Terreno Preparado', desc: '+10% de dano em habilidades de controle/armadilha e +10% vida.' },
+        sub1: { id: 'cacador', nome: 'Caçador', nivel: 20, passiva: 'Terreno Preparado', desc: '+10% de dano em habilidades de controle/armadilha e +20% vida.' },
         sub2: { id: 'guardiaoCaca', nome: 'Guardião da Caça', nivel: 50, passiva: 'Mestre da Emboscada', desc: '+12% dano geral, +10% crítico e Vapor: fogo e frio no mesmo alvo tiram 2 de alcance e 15% da força dele.' },
       },
       B: {
@@ -838,8 +860,8 @@ const REGRAS = (() => {
     tecelao: {
       A: {
         codigo: 'A', titulo: 'Caminho da Luz', resumo: 'Healer e Suporte forte: curas potentes, regeneração, purificação e escudos.',
-        sub1: { id: 'clerigo', nome: 'Clérigo', nivel: 20, passiva: 'Mão Serena', desc: '+25% de cura e escudos mágicos.' },
-        sub2: { id: 'sumoArcanista', nome: 'Sumo Arcanista', nivel: 50, passiva: 'Fluxo Sagrado', desc: '+1 de energia por turno, +15% cura/escudo e Cristal: congelar um alvo selado dá escudo de 12% da vida.' },
+        sub1: { id: 'clerigo', nome: 'Clérigo', nivel: 20, passiva: 'Mão Serena', desc: '+25% de cura e escudos mágicos. A cura vale inteira nos aliados e 40% em você.' },
+        sub2: { id: 'sumoArcanista', nome: 'Sumo Arcanista', nivel: 50, passiva: 'Fluxo Sagrado', desc: '+1 de energia por turno, +15% cura/escudo e Cristal: congelar um alvo selado dá escudo de 8% da vida.' },
       },
       B: {
         codigo: 'B', titulo: 'Caminho das Invocações', resumo: 'Invocador ofensivo: invoca Totens e Sentinelas na arena que atacam todo turno!',
@@ -1168,19 +1190,19 @@ const REGRAS = (() => {
     n_tiro_de_impacto: { nome: 'Tiro de impacto', custo: 4, alvo: 'inimigo', alcance: [2, 5], dano: [11, 14], recarga: 1, visao: true, empurrar: 2, desc: 'Empurra o alvo 2 casas.' },
     n_tiro_preciso: { nome: 'Tiro preciso', custo: 5, alvo: 'inimigo', alcance: [3, 6], dano: [17, 22], recarga: 1, visao: true, desc: 'Tiro forte, só de longe.' },
     // Atirador: Caçador, depois Guardião da Caça
-    n_armadilha_de_gelo: { nome: 'Armadilha de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 19, frio: 2, enraizar: 1 }, desc: 'Prende quem pisar e deixa 2 de frio.' },
+    n_armadilha_de_gelo: { nome: 'Armadilha de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 23, frio: 2, enraizar: 1 }, desc: 'Prende quem pisar e deixa 2 de frio.' },
     n_mina: { nome: 'Mina', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 19, brasas: 2, mina: true }, desc: 'Explode quando pisam, com 2 brasas.' },
     n_poca: { nome: 'Poça', custo: 1, alvo: 'zona', alcance: [1, 5], recarga: 2, visao: true, frio: 2, chao: { poca: 3 }, desc: 'Molha 7 casas por 3 turnos. Nelas, o frio vale em dobro.' },
     n_isca_de_fogo: { nome: 'Isca de fogo', custo: 4, alvo: 'zona', alcance: [1, 5], dano: [14, 18], recarga: 2, visao: true, isca: 3, brasas: 1, desc: 'Puxa os inimigos próximos para um ponto e explode.' },
-    n_flecha_termica: { nome: 'Flecha térmica', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, termica: true, cor2: 'anil', desc: 'Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio.' },
+    n_flecha_termica: { nome: 'Flecha térmica', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [11, 14], recarga: 1, visao: true, termica: true, cor2: 'anil', desc: 'Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio.' },
     n_arpao: { nome: 'Arpão', custo: 3, alvo: 'inimigo', alcance: [2, 5], dano: [13, 17], recarga: 1, visao: true, puxar: 3, frio: 1, desc: 'Puxa o alvo 3 casas, até sobre armadilhas, com 1 de frio.' },
-    n_projetil_explosivo: { nome: 'Projétil explosivo', custo: 4, alvo: 'inimigo', alcance: [1, 6], dano: [11, 14], recarga: 1, visao: true, respingo: [6, 9], brasas: 1, desc: 'Acerta o alvo com 1 brasa e fere quem está em volta.' },
+    n_projetil_explosivo: { nome: 'Projétil explosivo', custo: 4, alvo: 'inimigo', alcance: [1, 6], dano: [13, 17], recarga: 1, visao: true, respingo: [6, 9], brasas: 1, desc: 'Acerta o alvo com 1 brasa e fere quem está em volta.' },
     n_trilha_de_vapor: { nome: 'Trilha de vapor', custo: 2, alvo: 'si', recarga: 2, invisivel: true, cegarPerto: 2, proximoBonus: 0.4, cor2: 'anil', desc: 'Você some, quem está perto fica cego e o próximo tiro sai 40% mais forte.' },
-    n_rede: { nome: 'Rede', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [13, 17], recarga: 2, visao: true, enraizar: 1, frio: 1, desc: 'Segura o alvo no lugar por 1 turno, com 1 de frio.' },
+    n_rede: { nome: 'Rede', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [15, 19], recarga: 2, visao: true, enraizar: 1, frio: 1, desc: 'Segura o alvo no lugar por 1 turno, com 1 de frio.' },
     n_prisao_de_gelo: { nome: 'Prisão de gelo', custo: 4, alvo: 'inimigo', alcance: [2, 6], dano: [19, 25], recarga: 3, visao: true, frio: 3, chaoVolta: { gelo: 2 }, desc: 'Congela o alvo e o chão em volta.' },
     n_chuva_de_fogo: { nome: 'Chuva de fogo', custo: 6, alvo: 'zona', alcance: [2, 7], dano: [18, 23], recarga: 2, visao: true, brasas: 1, chamasZona: 2, desc: 'Acerta 7 casas com 1 brasa e deixa chamas.' },
     n_polvora: { nome: 'Pólvora', custo: 3, alvo: 'si', recarga: 2, polvora: { fogo: 26 }, desc: 'Detona de longe todas as suas armadilhas e chamas.' },
-    n_geiser: { nome: 'Gêiser', custo: 4, alvo: 'inimigo', alcance: [1, 5], dano: [12, 16], recarga: 1, visao: true, empurrar: 2, brasas: 1, frio: 1, cor2: 'anil', desc: 'Joga o alvo 2 casas longe, com 1 brasa e 1 de frio.' },
+    n_geiser: { nome: 'Gêiser', custo: 4, alvo: 'inimigo', alcance: [1, 5], dano: [14, 18], recarga: 1, visao: true, empurrar: 2, brasas: 1, frio: 1, cor2: 'anil', desc: 'Joga o alvo 2 casas longe, com 1 brasa e 1 de frio.' },
     n_campo_minado: { nome: 'Campo minado', custo: 5, alvo: 'zona', alcance: [1, 5], recarga: 2, visao: true, campo: { dano: 19, n: 3 }, cor2: 'anil', desc: 'Arma 3 armadilhas em volta do alvo, de fogo e de gelo.' },
     // Atirador: Atirador de Elite, depois Olho de Falcão
     n_disparo_marcador: { nome: 'Disparo marcador', custo: 3, alvo: 'inimigo', alcance: [1, 6], dano: [9, 12], recarga: 1, visao: true, marcar: true, cegar: 2, desc: 'Sela de longe e diminui o alcance do alvo.' },
@@ -1208,7 +1230,7 @@ const REGRAS = (() => {
     n_enredar: { nome: 'Enredar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 2, visao: true, enraizar: 1, desc: 'O alvo não anda no próximo turno.' },
     // Tecelão: Clérigo, depois Sumo Arcanista
     n_bruma: { nome: 'Bruma', custo: 3, alvo: 'zona', alcance: [0, 4], dano: [9, 12], recarga: 1, frio: 1, invisivel: true, desc: 'Acerta com 1 de frio e esconde você: quem está a mais de 2 casas não te acha.' },
-    n_julgar: { nome: 'Julgar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [11, 14], recarga: 1, visao: true, marcar: true, julgar: 2, desc: 'Sela o alvo. Por 2 turnos, bater nele cura você.' },
+    n_julgar: { nome: 'Julgar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [11, 14], recarga: 1, visao: true, marcar: true, julgar: 2, desc: 'Sela o alvo. Por 2 turnos, o primeiro golpe nele em cada turno cura você.' },
     n_barreira_prismatica: { nome: 'Barreira prismática', custo: 3, alvo: 'si', recarga: 2, escudo: [14, 18], purificar: true, escudoAliado: 5, desc: 'Escudo em você e no aliado mais ferido, e limpa efeitos ruins.' },
     n_fonte: { nome: 'Fonte', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 3, livreDeVisao: true, fonte: { turnos: 3, cura: 5 }, desc: 'Cura na hora e, por 3 turnos, quem ficar a até 2 casas do centro.' },
     n_agua_benta: { nome: 'Água benta', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, marcar: true, frio: 1, curaSi: 3, curaFerido: 5, cor2: 'anil', desc: 'Sela e esfria um inimigo, e cura você e o aliado mais ferido.' },
@@ -1582,7 +1604,7 @@ const REGRAS = (() => {
                       ataque: { nome: 'Mordida tríplice', custo: 3, alcance: [1, 2], dano: [25, 34] },
                       especial: { nome: 'Maré de esporos', custo: 4, alcance: [1, 4], visao: false, dano: [23, 31], veneno: 3, enraizar: 1, recarga: 2 } },
     lorde_crepusculo:{ nome: 'Lorde do Crepúsculo', nivel: 28, vida: 980, energia: 10, xp: 2400, cor: 'violeta', chefe: true, ia: 'tatico', furia: 0.25,
-                      res: { aureo: -0.45, violeta: 0.45, anil: 0.20 },
+                      res: { aureo: -0.45, violeta: 0.25, anil: 0.20 },
                       ataque: { nome: 'Foice sombria', custo: 3, alcance: [1, 3], visao: false, dano: [27, 36] },
                       especial: { nome: 'Eclipse Venenoso', custo: 4, alcance: [1, 5], visao: false, dano: [28, 38], corrosao: 2, veneno: 3, escudoSi: 55, recarga: 2 } },
     // Serra do Prisma & Coração do Cinzento (Endgame Nv 30–50 — desafio reforçado para solo forte ou Party até 4!)
@@ -1621,8 +1643,8 @@ const REGRAS = (() => {
                       especial: { nome: 'Sentença do Cinza', custo: 4, alcance: [1, 4], visao: false, dano: [50, 68], ignoraEscudo: true, escudoSi: 120, lentidao: 3, recarga: 2 } },
     cinzento_devorador:{ nome: 'O Cinzento Devorador', nivel: 50, vida: 6200, energia: 12, xp: 8800, chefe: true, raid: true, minPartyRaid: 3, ia: 'tatico', furia: 0.35,
                       res: { aureo: -0.35, rubro: -0.25, anil: -0.25, violeta: 0.35 },
-                      ataque: { nome: 'Garra do Vazio', custo: 3, alcance: [1, 3], visao: false, dano: [68, 92] },
-                      especial: { nome: 'Devorar as Cores', custo: 4, alcance: [1, 5], visao: false, dano: [72, 96], curaPct: 0.35, corrosao: 2, lentidao: 3, escudoSi: 240, chamasAlvo: { turnos: 2, raio: 2 }, recarga: 2 } },
+                      ataque: { nome: 'Garra do Vazio', custo: 3, alcance: [1, 3], visao: false, dano: [60, 81] },
+                      especial: { nome: 'Devorar as Cores', custo: 4, alcance: [1, 5], visao: false, dano: [63, 84], curaPct: 0.35, corrosao: 2, lentidao: 3, escudoSi: 240, chamasAlvo: { turnos: 2, raio: 2 }, recarga: 2 } },
     // Expansão Nv 50–60: Planalto Astral, Fronteira do Eclipse e 3 Masmorras Temáticas
     arauto_astral:  { nome: 'Arauto Astral',      nivel: 51, vida: 1450, energia: 11, xp: 2950, baseTipo: 'arauto', tint: 0x9fe8ff, escala: 1.12, cor: 'anil', ia: 'distancia',
                       res: { rubro: -0.40, anil: 0.35, aureo: 0.20 },
@@ -1652,6 +1674,19 @@ const REGRAS = (() => {
                       res: { aureo: -0.40, rubro: -0.20, violeta: 0.40, anil: 0.25 },
                       ataque: { nome: 'Asas do crepúsculo', custo: 3, alcance: [1, 3], visao: true, dano: [64, 85] },
                       especial: { nome: 'Tempestade umbral', custo: 4, alcance: [1, 5], visao: true, dano: [65, 86], veneno: 3, empurrar: 2, recarga: 2 } },
+    // Reforço das faixas Nv 28–49 e 57–60 (região Picos do Silêncio e monstros novos nas vizinhas)
+    coruja_penumbra: {nome: 'Coruja da Penumbra', nivel: 28, vida: 500, energia: 10, xp: 760, baseTipo: 'corvo_cinza', tint: 0xb58cff, escala: 1.15, cor: 'violeta', ia: 'distancia', res: {aureo: -0.45, violeta: 0.4}, ataque: {nome: 'Penas da noite', custo: 3, alcance: [2, 5], visao: true, dano: [25, 34]}, especial: {nome: 'Pio hipnótico', custo: 4, alcance: [1, 4], visao: true, dano: [24, 32], cegar: 2, recarga: 3}},
+    sapo_devorador: {nome: 'Sapo Devorador', nivel: 29, vida: 560, energia: 10, xp: 860, baseTipo: 'cogumelo_esporo', tint: 0x9fd07a, escala: 1.2, cor: 'violeta', ia: 'corpo', res: {aureo: -0.4, rubro: -0.25, violeta: 0.35, anil: 0.2}, ataque: {nome: 'Bocarra', custo: 3, alcance: [1, 1], dano: [28, 37]}, especial: {nome: 'Língua pegajosa', custo: 4, alcance: [2, 5], visao: true, dano: [24, 33], puxar: 3, veneno: 2, recarga: 2}},
+    carneiro_cristal: {nome: 'Carneiro de Cristal', nivel: 33, vida: 880, energia: 10, xp: 1270, baseTipo: 'tita_cristal', tint: 0xffd9f0, ia: 'corpo', res: {violeta: -0.35, rubro: -0.2, anil: 0.3, aureo: 0.25}, ataque: {nome: 'Cabeçada facetada', custo: 3, alcance: [1, 1], dano: [34, 45]}, especial: {nome: 'Investida da encosta', custo: 4, alcance: [1, 3], visao: true, dano: [34, 46], empurrar: 3, escudoSi: 60, recarga: 3}},
+    escorpiao_quartzo: {nome: 'Escorpião de Quartzo', nivel: 36, vida: 1040, energia: 10, xp: 1600, baseTipo: 'aranha', tint: 0x9fe0ff, ia: 'tatico', res: {anil: -0.35, aureo: -0.2, rubro: 0.3, violeta: 0.3}, ataque: {nome: 'Pinças de quartzo', custo: 3, alcance: [1, 2], dano: [37, 49]}, especial: {nome: 'Ferrão prismático', custo: 4, alcance: [1, 4], visao: true, dano: [35, 47], veneno: 3, corrosao: 1, recarga: 2}},
+    monge_vazio: {nome: 'Monge sem Cor', nivel: 42, vida: 1160, energia: 11, xp: 2280, baseTipo: 'arauto', tint: 0xd8d4e0, ia: 'distancia', res: {aureo: -0.35, rubro: -0.25, violeta: 0.35, anil: 0.2}, ataque: {nome: 'Palma do vazio', custo: 3, alcance: [2, 5], visao: true, dano: [42, 56]}, especial: {nome: 'Mantra cinzento', custo: 4, alcance: [1, 4], visao: false, dano: [40, 54], curaPct: 0.35, corrosao: 1, recarga: 3}},
+    lince_neve: {nome: 'Lince das Neves', nivel: 43, vida: 1190, energia: 12, xp: 2350, baseTipo: 'lobo_desbotado', tint: 0xc8ecff, escala: 1.3, cor: 'anil', ia: 'corpo', res: {rubro: -0.4, anil: 0.4}, ataque: {nome: 'Garras de gelo', custo: 3, alcance: [1, 1], dano: [44, 59]}, especial: {nome: 'Bote silencioso', custo: 4, alcance: [2, 4], visao: true, dano: [43, 57], puxar: 2, sangramento: {dano: 15, turnos: 2}, recarga: 2}},
+    gigante_nevasca: {nome: 'Gigante da Nevasca', nivel: 45, vida: 1360, energia: 11, xp: 2480, baseTipo: 'grande', tint: 0xbfe4ff, escala: 1.3, cor: 'anil', ia: 'corpo', res: {rubro: -0.45, anil: 0.4, violeta: 0.15}, ataque: {nome: 'Punho de neve', custo: 3, alcance: [1, 2], dano: [46, 61]}, especial: {nome: 'Avalanche', custo: 4, alcance: [1, 3], visao: false, dano: [45, 60], empurrar: 2, lentidao: 2, recarga: 3}},
+    carpideira_gelo: {nome: 'Carpideira do Silêncio', nivel: 46, vida: 1240, energia: 11, xp: 2560, baseTipo: 'espirito', tint: 0xa8d8ff, escala: 1.25, cor: 'anil', ia: 'distancia', res: {rubro: -0.4, aureo: -0.2, anil: 0.35, violeta: 0.25}, ataque: {nome: 'Lamento gélido', custo: 3, alcance: [2, 5], visao: true, dano: [45, 60]}, especial: {nome: 'Grito sem som', custo: 4, alcance: [1, 5], visao: false, dano: [44, 59], cegar: 2, lentidao: 2, recarga: 3}},
+    mamute_ancestral: {nome: 'Mamute Ancestral', nivel: 47, vida: 1480, energia: 11, xp: 2650, baseTipo: 'grande', tint: 0xc9a884, escala: 1.4, ia: 'corpo', res: {rubro: -0.35, violeta: -0.25, anil: 0.35, aureo: 0.25}, ataque: {nome: 'Presas de marfim', custo: 3, alcance: [1, 2], dano: [47, 62]}, especial: {nome: 'Pisada do degelo', custo: 4, alcance: [1, 2], visao: false, dano: [46, 61], empurrar: 2, escudoSi: 100, recarga: 3}},
+    cavaleiro_congelado: {nome: 'Cavaleiro Congelado', nivel: 49, vida: 1420, energia: 12, xp: 2800, baseTipo: 'cavaleiro_solar', tint: 0x9cd4ff, escala: 1.18, cor: 'anil', ia: 'tatico', res: {rubro: -0.4, anil: 0.4, aureo: 0.15}, ataque: {nome: 'Lança de gelo eterno', custo: 3, alcance: [1, 3], visao: true, dano: [48, 64]}, especial: {nome: 'Juramento congelado', custo: 4, alcance: [1, 3], visao: true, dano: [47, 63], marcar: true, escudoSi: 90, lentidao: 2, recarga: 2}},
+    ceifador_vazio: {nome: 'Ceifador do Vazio', nivel: 57, vida: 2120, energia: 12, xp: 4950, baseTipo: 'espectro_tinta', tint: 0xc79bff, escala: 1.25, cor: 'violeta', ia: 'tatico', res: {aureo: -0.4, violeta: 0.4, anil: 0.2}, ataque: {nome: 'Foice do vazio', custo: 3, alcance: [1, 3], visao: true, dano: [62, 82]}, especial: {nome: 'Colheita de cores', custo: 4, alcance: [1, 4], visao: true, dano: [62, 83], curaPct: 0.35, sangramento: {dano: 19, turnos: 2}, recarga: 2}},
+    serafim_caido: {nome: 'Serafim Caído', nivel: 60, vida: 2420, energia: 12, xp: 5800, baseTipo: 'arconte_solar', tint: 0xd0a8ff, escala: 1.2, cor: 'aureo', ia: 'distancia', res: {violeta: -0.4, anil: -0.2, aureo: 0.4, rubro: 0.25}, ataque: {nome: 'Raio da queda', custo: 3, alcance: [2, 5], visao: true, dano: [66, 88]}, especial: {nome: 'Asas partidas', custo: 4, alcance: [1, 4], visao: true, dano: [66, 88], cegar: 2, empurrar: 2, brasas: 2, recarga: 2}},
     // Variantes elite raras Nv 55–59
     sentinela_astral_elite:{ nome: 'Sentinela Astral Primordial', nivel: 55, vida: 2950, energia: 12, xp: 6000, variante: true, baseTipo: 'sentinela', tint: 0xffe066, escala: 1.26, cor: 'aureo', minichefe: true, ia: 'corpo', furia: 0.25,
                       res: { violeta: -0.40, aureo: 0.40, rubro: 0.30 },
@@ -1662,7 +1697,7 @@ const REGRAS = (() => {
                       ataque: { nome: 'Bote abissal', custo: 3, alcance: [1, 3], visao: true, dano: [68, 90] },
                       especial: { nome: 'Dilúvio prismático', custo: 4, alcance: [1, 5], visao: false, dano: [68, 92], veneno: 3, lentidao: 3, escudoSi: 190, recarga: 2 } },
     inquisidor_eclipse_elite:{ nome: 'Inquisidor do Eclipse Eterno', nivel: 59, vida: 3900, energia: 12, xp: 9200, variante: true, baseTipo: 'inquisidor_cinza', tint: 0xff6ec7, escala: 1.30, chefe: true, ia: 'tatico', furia: 0.30,
-                      res: { aureo: -0.40, anil: -0.25, violeta: 0.40, rubro: 0.35 },
+                      res: { aureo: -0.40, anil: -0.25, violeta: 0.25, rubro: 0.30 },
                       ataque: { nome: 'Veredito eterno', custo: 3, alcance: [1, 3], visao: false, dano: [72, 96] },
                       especial: { nome: 'Anulação astral', custo: 4, alcance: [1, 5], visao: false, dano: [74, 98], ignoraEscudo: true, corrosao: 2, escudoSi: 210, recarga: 2 } },
     // Chefes das 3 Masmorras Temáticas Nv 56–60
@@ -1671,11 +1706,11 @@ const REGRAS = (() => {
                       ataque: { nome: 'Quebra-muralhas', custo: 3, alcance: [1, 2], dano: [66, 88] },
                       especial: { nome: 'Cataclismo de Obsidiana', custo: 4, alcance: [1, 4], visao: false, dano: [68, 92], chamasAlvo: { turnos: 2, raio: 1 }, escudoSi: 240, recarga: 2 } },
     matriarca_nevoa:{ nome: 'Matriarca da Névoa', nivel: 58, vida: 4150, energia: 12, xp: 9600, baseTipo: 'senhora_mare', tint: 0x7af0ff, escala: 1.30, cor: 'anil', chefe: true, focoDrop: 'leve', ia: 'distancia', furia: 0.30,
-                      res: { rubro: -0.45, anil: 0.45, violeta: 0.25 },
+                      res: { rubro: -0.45, anil: 0.30, violeta: 0.20 },
                       ataque: { nome: 'Agulhas de bruma', custo: 3, alcance: [1, 4], visao: true, dano: [70, 93] },
                       especial: { nome: 'Vórtice Etéreo', custo: 4, alcance: [1, 5], visao: false, dano: [72, 95], empurrar: 2, lentidao: 3, curaSi: 160, escudoSi: 210, recarga: 2 } },
     arquiteto_eclipse:{ nome: 'Arquiteto do Eclipse', nivel: 60, vida: 4950, energia: 12, xp: 11800, baseTipo: 'arconte_solar', tint: 0xe09eff, escala: 1.34, cor: 'violeta', chefe: true, focoDrop: 'armas', ia: 'tatico', furia: 0.32,
-                      res: { aureo: -0.40, rubro: -0.25, violeta: 0.45, anil: 0.30 },
+                      res: { aureo: -0.40, rubro: -0.25, violeta: 0.25, anil: 0.10 },
                       ataque: { nome: 'Lâmina da criação', custo: 3, alcance: [1, 4], visao: true, dano: [75, 100] },
                       especial: { nome: 'Convergência do Eclipse', custo: 4, alcance: [1, 5], visao: false, dano: [78, 104], ignoraEscudo: true, corrosao: 2, escudoSi: 260, regen: { valor: 90, turnos: 2 }, recarga: 2 } },
   };
@@ -1702,7 +1737,7 @@ const REGRAS = (() => {
     ['guardiao_sol', 'sentinela', 'Guardião Dourado', 20, 620, false, 0xffe478],
     ['viuva_eclipse', 'aranha', 'Viúva do Crepúsculo', 26, 860, false, 0xd48cff],
     ['andarilho_vidro', 'tita_cristal_elite', 'Andarilho de Vidro', 41, 1850, false, 0x78fbe6],
-    ['mae_prisma', 'gargula_prisma_elite', 'Matriarca do Prisma', 44, 5400, true, 0xffac68],
+    ['mae_prisma', 'gargula_prisma_elite', 'Matriarca do Prisma', 44, 4700, true, 0xffac68],
     ['errante_astral', 'quimera_astral', 'Errante Astral', 53, 2850, false, 0xa3bfff],
     ['leviata_celeste', 'soberano_obsidiana', 'Leviatã Celeste', 55, 8200, true, 0x93ecff],
     ['espreita_eclipse', 'inquisidor_eclipse_elite', 'Espreita do Eclipse', 58, 3650, false, 0xc187fc],
@@ -1722,23 +1757,18 @@ const REGRAS = (() => {
 
   // ---------- Progressão ----------
 
-  // Curva de progressão pensada para PvE longo: cada faixa exige uma nova etapa de exploração.
-  // Diferente da curva antiga, chegar ao Nv 50 exige várias regiões, missões e bosses.
+  // Começo leve até o Nv 15. Do 16 ao 59 a tabela foi feita pelo número de lutas de cada nível, contra o melhor monstro
+  // comum da faixa: 32 lutas no Nv 16, 50 no 30, 80 no 40, 120 no 50 e 185 no 59 (cerca de 80 horas até o Nv 60).
+  // Mudou o XP de um monstro comum ou entrou um novo? Refaça a tabela.
+  const XP_NV16 = [7800, 10000, 11000, 12100, 12200, 14400, 14500, 17300, 19800, 19900, 26100, 30800, 31000, 41800, 41900, 53600, 54400,
+    68700, 77600, 78200, 98600, 100000, 126500, 128000, 146500, 157500, 159000, 180500, 194000, 208500, 210500, 240000, 241500, 273500,
+    318000, 359000, 413000, 470500, 537000, 596000, 669000, 683000, 820000, 833000];
   function xpParaSubir(nivel) {
     const n = Math.max(1, Math.floor(Number(nivel) || 1));
-    let base;
-    if (n <= 5)       base = 130 + 180 * (n - 1);
-    else if (n <= 10) base = 850 + 390 * (n - 5);
-    else if (n <= 20) base = 2800 + 820 * (n - 10);
-    else if (n <= 25) base = 11000 + 1400 * (n - 20);
-    else if (n <= 30) base = 18000 + 4000 * (n - 25);
-    else if (n <= 40) base = 38000 + 5200 * (n - 30) + 120 * (n - 30) ** 2;
-    else if (n <= 50) base = 102000 + 10800 * (n - 40);
-    else              base = 210000 + 22000 * (n - 50) + 700 * (n - 50) ** 2;
-    // Começo mais leve, para não desanimar quem chega; do Nv 16 em diante vale a exigência cheia.
-    if (n <= 15) base = Math.round(base * (n <= 12 ? 0.80 : n === 13 ? 0.83 : n === 14 ? 0.86 : 0.90));
-    // Virada de dezena (Nv 9, 19, 29, 39, 49, 59): +15% de XP para marcar a passagem de faixa
-    return n % 10 === 9 ? Math.round(base * 1.15) : base;
+    if (n >= 16) return XP_NV16[Math.min(n - 16, XP_NV16.length - 1)];
+    const base = n <= 5 ? 130 + 180 * (n - 1) : n <= 10 ? 850 + 390 * (n - 5) : 2800 + 820 * (n - 10);
+    const leve = Math.round(base * (n <= 12 ? 0.80 : n === 13 ? 0.83 : n === 14 ? 0.86 : 0.90));
+    return n === 9 ? Math.round(leve * 1.15) : leve; // virada de dezena
   }
 
   // XP diminui muito ao farmar conteúdo muito abaixo do nível do personagem.
@@ -1755,6 +1785,17 @@ const REGRAS = (() => {
     if (monstro.raid) fator *= 1.35;
     if (monstro.variante) fator *= 1.50;
     return Math.max(1, Math.round((Number(monstro.xp) || 1) * fator * 0.75));
+  }
+
+  // Em grupo, com até 5 níveis de diferença, todos recebem o mesmo XP (o do nível médio). Acima disso cada um ganha
+  // pelo próprio nível, e uma luta alta demais paga no máximo o que daria um monstro comum 5 níveis acima do jogador.
+  const GRUPO_DIF = 5;
+  const xpComum = (nivel) => Math.max(1, ...Object.values(MONSTROS).filter((m) => !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= nivel).map((m) => m.xp));
+  function xpMonstroGrupo(p, monstro, niveis) {
+    if (!Array.isArray(niveis) || niveis.length < 2 || !monstro) return xpMonstro(p, monstro);
+    if (Math.max(...niveis) - Math.min(...niveis) <= GRUPO_DIF) return xpMonstro({ nivel: Math.round(niveis.reduce((s, n) => s + n, 0) / niveis.length) }, monstro);
+    const xp = xpMonstro(p, monstro), alto = (Number(p?.nivel) || 1) + GRUPO_DIF;
+    return monstro.nivel > alto ? Math.min(xp, xpMonstro(p, { nivel: alto, xp: xpComum(alto) })) : xp;
   }
 
   // Preenche campos que podem faltar (personagens antigos ou SQL ainda não rodado)
@@ -1895,8 +1936,9 @@ const REGRAS = (() => {
     { zona: 'brasaforte',        nome: 'Brasaforte',           desc: 'Cidade Rubra (Nv 5–10) · Fornalha Profunda',  nivelMin: 5,  cor: '#e0503c' },
     { zona: 'marefunda',         nome: 'Maré Funda',           desc: 'Cidade Anil (Nv 10–15) · Santuário Submerso', nivelMin: 10, cor: '#7da6d8' },
     { zona: 'solaria',           nome: 'Solária',              desc: 'Cidade Áurea (Nv 15–21) · Cidadela do Zênite',nivelMin: 15, cor: '#f2dc96' },
-    { zona: 'vesperia',          nome: 'Vespéria',             desc: 'Cidade Violeta (Nv 21–27) · Fenda de Vespéria',nivelMin: 20, cor: '#be96e6' },
+    { zona: 'vesperia',          nome: 'Vespéria',             desc: 'Cidade Violeta (Nv 21–29) · Fenda de Vespéria',nivelMin: 20, cor: '#be96e6' },
     { zona: 'serra_prisma',      nome: 'Serra do Prisma',      desc: 'Terras Altas (Nv 30–44) · Variantes Elite',   nivelMin: 28, cor: '#9fd8ff' },
+    { zona: 'picos_silencio',    nome: 'Picos do Silêncio',    desc: 'Montanha Gelada (Nv 43–49) · Norte da Serra', nivelMin: 42, cor: '#cfeaff' },
     { zona: 'planalto_astral',   nome: 'Planalto Astral',      desc: 'Expansão (Nv 50–55) · Bastilha e Claustro',   nivelMin: 48, cor: '#7ef0ff' },
     { zona: 'fronteira_eclipse', nome: 'Fronteira do Eclipse', desc: 'Expansão (Nv 55–60) · Arsenal do Eclipse',    nivelMin: 54, cor: '#e59eff' },
   ];
@@ -1905,7 +1947,7 @@ const REGRAS = (() => {
     const nv = Math.max(1, (p && p.nivel) || 1);
     if (zonaDestino === 'clareira') return 10 + nv * 2;
     if (zonaDestino === 'planalto_astral' || zonaDestino === 'fronteira_eclipse') return 35 + nv * 5;
-    if (zonaDestino === 'serra_prisma') return 25 + nv * 4;
+    if (zonaDestino === 'serra_prisma' || zonaDestino === 'picos_silencio') return 25 + nv * 4;
     return 15 + nv * 3;
   }
 
@@ -1933,7 +1975,7 @@ const REGRAS = (() => {
     const ptsPrim = prim ? prim[1] : 0;
     forcaCor.neutra = 1 + Math.min(ptsPrim, 60) * 0.0035 + Math.max(0, ptsPrim - 60) * 0.0018;
     const multNivel = 1 + 0.02 * (p.nivel - 1);
-    const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.1 : 1);
+    const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.2 : 1);
     const hpBaseExtra = p.classe === 'guardiao' ? 40 : p.classe === 'lamina' ? 30 : 25;
     const hpPorNv = p.classe === 'guardiao' ? 16 : p.classe === 'lamina' ? 13 : 12;
     const hpPos30 = p.classe === 'guardiao' ? 8 : p.classe === 'lamina' ? 6 : 5;
@@ -2049,6 +2091,18 @@ const REGRAS = (() => {
     sentinela_astral_elite:[{ material: 'cristal', qtd: [4, 7], chance: 1 }, { material: 'ambar', qtd: [3, 6], chance: 1 }, { material: 'po_luz', qtd: [3, 5], chance: 0.9 }],
     quimera_abissal_elite:[{ material: 'cristal', qtd: [5, 7], chance: 1 }, { material: 'sal', qtd: [3, 6], chance: 1 }, { material: 'perola', qtd: [2, 4], chance: 0.9 }],
     inquisidor_eclipse_elite:[{ material: 'cristal', qtd: [5, 8], chance: 1 }, { material: 'ametista', qtd: [4, 6], chance: 1 }, { material: 'essencia', qtd: [3, 5], chance: 1 }],
+    coruja_penumbra: [{ material: 'ametista', qtd: [2, 3], chance: 1 }, { material: 'essencia', qtd: [1, 2], chance: 0.8 }, { material: 'cristal', qtd: [1, 1], chance: 0.45 }],
+    sapo_devorador: [{ material: 'ametista', qtd: [2, 3], chance: 1 }, { material: 'quitina', qtd: [2, 3], chance: 0.8 }, { material: 'cristal', qtd: [1, 2], chance: 0.5 }],
+    carneiro_cristal: [{ material: 'cristal', qtd: [1, 3], chance: 0.9 }, { material: 'ambar', qtd: [1, 2], chance: 0.65 }],
+    escorpiao_quartzo: [{ material: 'cristal', qtd: [2, 3], chance: 0.95 }, { material: 'quitina', qtd: [2, 3], chance: 0.7 }, { material: 'nucleo', qtd: [1, 2], chance: 0.6 }],
+    monge_vazio: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 1 }, { material: 'essencia', qtd: [1, 3], chance: 0.75 }],
+    lince_neve: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'sal', qtd: [2, 3], chance: 0.8 }, { material: 'perola', qtd: [1, 2], chance: 0.6 }],
+    gigante_nevasca: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'sal', qtd: [2, 4], chance: 0.85 }, { material: 'nucleo', qtd: [1, 3], chance: 0.7 }],
+    carpideira_gelo: [{ material: 'cristal', qtd: [2, 3], chance: 1 }, { material: 'perola', qtd: [2, 3], chance: 0.8 }, { material: 'essencia', qtd: [1, 3], chance: 0.75 }],
+    mamute_ancestral: [{ material: 'cristal', qtd: [2, 4], chance: 1 }, { material: 'nucleo', qtd: [2, 3], chance: 0.9 }, { material: 'sal', qtd: [2, 4], chance: 0.8 }],
+    cavaleiro_congelado: [{ material: 'cristal', qtd: [2, 4], chance: 1 }, { material: 'ferro', qtd: [3, 5], chance: 0.8 }, { material: 'perola', qtd: [1, 3], chance: 0.75 }],
+    ceifador_vazio: [{ material: 'cristal', qtd: [3, 5], chance: 1 }, { material: 'ametista', qtd: [3, 4], chance: 0.9 }, { material: 'essencia', qtd: [2, 3], chance: 0.8 }],
+    serafim_caido: [{ material: 'cristal', qtd: [3, 5], chance: 1 }, { material: 'ambar', qtd: [3, 4], chance: 0.9 }, { material: 'po_luz', qtd: [2, 4], chance: 0.8 }],
     soberano_obsidiana:[{ material: 'cristal', qtd: [5, 8], chance: 1 }, { material: 'rubro', qtd: [4, 7], chance: 1 }, { material: 'escama', qtd: [3, 5], chance: 1 }],
     matriarca_nevoa: [{ material: 'cristal', qtd: [5, 8], chance: 1 }, { material: 'sal', qtd: [4, 7], chance: 1 }, { material: 'seda', qtd: [3, 6], chance: 1 }],
     arquiteto_eclipse:[{ material: 'cristal', qtd: [6, 9], chance: 1 }, { material: 'ametista', qtd: [4, 7], chance: 1 }, { material: 'nucleo', qtd: [4, 6], chance: 1 }, { material: 'essencia', qtd: [3, 5], chance: 1 }],
@@ -2253,6 +2307,16 @@ const REGRAS = (() => {
     sentinela_astral_elite: [{ id: 'egide_obsidiana', chance: 0.014 }, { id: 'armadura_prisma', chance: 0.014, porClasse: 'armadura_prisma' }],
     quimera_abissal_elite: [{ id: 'manto_nevoa', chance: 0.016 }, { id: 'anel_prisma', chance: 0.014 }],
     inquisidor_eclipse_elite: [{ id: 'coroa_eclipse', chance: 0.006 }, { id: 'elmo_inquisidor', chance: 0.016, porClasse: 'elmo_inquisidor' }],
+    carneiro_cristal: [{ id: 'botas_prisma', chance: 0.010 }],
+    escorpiao_quartzo: [{ id: 'anel_prisma', chance: 0.0045 }],
+    monge_vazio: [{ id: 'elmo_inquisidor', chance: 0.0035, porClasse: 'elmo_inquisidor' }],
+    lince_neve: [{ id: 'botas_prisma', chance: 0.010 }],
+    gigante_nevasca: [{ id: 'armadura_prisma', chance: 0.0045, porClasse: 'armadura_prisma' }],
+    carpideira_gelo: [{ id: 'anel_prisma', chance: 0.005 }],
+    mamute_ancestral: [{ id: 'armadura_prisma', chance: 0.005, porClasse: 'armadura_prisma' }],
+    cavaleiro_congelado: [{ id: 'elmo_inquisidor', chance: 0.005, porClasse: 'elmo_inquisidor' }],
+    ceifador_vazio: [{ id: 'anel_prisma', chance: 0.007 }],
+    serafim_caido: [{ id: 'elmo_inquisidor', chance: 0.007, porClasse: 'elmo_inquisidor' }],
     soberano_obsidiana: [{ id: 'egide_obsidiana', chance: 0.024 }, { id: 'armadura_prisma', chance: 0.018, porClasse: 'armadura_prisma' }],
     matriarca_nevoa: [{ id: 'manto_nevoa', chance: 0.024 }, { id: 'elmo_inquisidor', chance: 0.018, porClasse: 'elmo_inquisidor' }],
     arquiteto_eclipse: [{ id: 'coroa_eclipse', chance: 0.010 }, { id: 'cetro_prisma', chance: 0.008, porClasse: 'arma_prisma' }],
@@ -2461,9 +2525,9 @@ const REGRAS = (() => {
   const seriesPX = [
     [10,"Guardião Silvestre","da Seiva",[{"vida":4},{"vida":8,"reducao":0.03},{"vida":12,"reducao":0.04,"energia":1}],"Ao terminar o turno sem se mover, recupera 3% da vida máxima."],
     [15,"Ossos do Abismo","da Ossada",[{"dano":0.04},{"dano":0.07,"vida":5},{"dano":0.1,"vida":8,"energia":1}],"O primeiro golpe em alvo ferido por turno cura 6% do dano causado."],
-    [20,"Glacial Eterno","da Geada",[{"reducao":0.02},{"reducao":0.04,"vida":10},{"reducao":0.06,"vida":13,"energia":1}],"O primeiro ataque contra alvo lento por turno concede escudo de 4% da vida."],
+    [20,"Glacial Eterno","da Geada",[{"reducao":0.02},{"reducao":0.04,"vida":10},{"reducao":0.06,"vida":13,"energia":1}],"O primeiro ataque por turno contra alvo com frio, congelado ou lento concede escudo de 4% da vida."],
     [25,"Tempestade Celestial","do Trovão",[{"critico":0.02},{"critico":0.04,"dano":0.04},{"critico":0.06,"dano":0.06,"energia":1}],"O primeiro crítico da rodada devolve 1 de energia."],
-    [30,"Senhor Carmesim","da Hemorragia",[{"dano":0.04},{"dano":0.07,"vida":10},{"dano":0.1,"vida":16,"energia":1}],"Sangramento dura mais um turno, sem acumular duração."],
+    [30,"Senhor Carmesim","da Hemorragia",[{"dano":0.04},{"dano":0.07,"vida":10},{"dano":0.1,"vida":16,"energia":1}],"O primeiro golpe de cada turno faz o alvo sangrar: 12% do dano causado por turno, por 2 turnos."],
     [35,"Coração Vulcânico","da Caldeira",[{"dano":0.04},{"dano":0.07,"vida":12},{"dano":0.1,"vida":19,"energia":1}],"A cada três turnos aplica duas brasas aos inimigos adjacentes."],
     [40,"Diamante Imperial","da Lapidação",[{"reducao":0.02},{"reducao":0.04,"vida":20},{"reducao":0.06,"vida":27,"energia":1}],"Uma vez por luta, abaixo de 30% de vida recebe escudo de 25%."],
     [40,"Eclipse Sombrio","do Eclipse",[{"critico":0.02},{"critico":0.04,"dano":0.04},{"critico":0.06,"dano":0.06,"energia":1}],"Causa 12% mais dano direto a inimigos envenenados."],
@@ -2667,7 +2731,7 @@ const REGRAS = (() => {
     return { ...base, atributos, raridade, origem, generalista: true, id: 'px_' + Date.now().toString(36) + '_' + n + '_' + Math.floor(rnd() * 1e9).toString(36) };
   }
 
-  function premios(p,tipos,rnd,sorte,zona) {
+  function premios(p,tipos,rnd,sorte,zona,niveis) {
     const drops={}, reliquias=[];
     let moedas=0, xpBase=0;
     const escolher=lista=>lista[Math.floor(rnd()*lista.length)];
@@ -2675,7 +2739,7 @@ const REGRAS = (() => {
     const vagas=MAX_MOCHILA-itensNaMochila(p);
     for(const tp of tipos) {
       const mon=MONSTROS[tp], nv=mon.nivel, garantido=mon.chefe && nv>=40;
-      xpBase+=xpMonstro(p,mon);
+      xpBase+=xpMonstroGrupo(p,mon,niveis);
       for(const [k,n] of Object.entries(sortearDrops(tp,rnd))) adicionar(k,n);
       moedas+=sortear(rnd,MOEDAS_MONSTRO[tp]||[1,2]);
       const foco=(typeof ZONAS!=='undefined' && ZONAS[zona]?.focoEquip)||mon.focoDrop;
@@ -3088,11 +3152,12 @@ const REGRAS = (() => {
     for (const [slot, id] of Object.entries(p.equipados)) if (id === itemId) desequipar(p, slot);
   }
 
+  const VENDA_RARIDADE = { comum: 1, incomum: 1.4, raro: 2, epico: 3.5, lendario: 6, mitico: 10 };
+  const DESMONTE_RARIDADE = { comum: [1, 1, 2], incomum: [1, 1, 3], raro: [2, 1, 4], epico: [3, 2, 6], lendario: [5, 3, 10], mitico: [8, 5, 16] };
   function valorVendaItem(item) {
     if (!item) return 0;
-    const rarMult = item.raridade === 'lendario' ? 240 : item.raridade === 'epico' ? 115 : item.raridade === 'raro' ? 58 : 0;
-    const req = nivelRequeridoEquip(item);
-    const base = rarMult || Math.max(10, req * 6 + 6);
+    // sobe com o nível e com a raridade; peça da oficina (sem raridade) vale como comum
+    const base = Math.round((10 + nivelRequeridoEquip(item) * 2) * (VENDA_RARIDADE[item.raridade] || 1));
     const apr = (item.aprimoramento || 0) * Math.round(base * 0.25);
     return base + apr;
   }
@@ -3108,10 +3173,7 @@ const REGRAS = (() => {
       }
     } else {
       // Relíquia ou item legado: devolve cristal, núcleo e pó conforme raridade
-      const nRar = item.raridade === 'lendario' ? 3 : item.raridade === 'epico' ? 2 : 1;
-      res.cristal = nRar;
-      res.nucleo = nRar;
-      res.po = nRar * 2;
+      [res.cristal, res.nucleo, res.po] = DESMONTE_RARIDADE[item.raridade] || DESMONTE_RARIDADE.comum;
     }
     const apr = item.aprimoramento || 0;
     if (apr > 0) {
@@ -3227,11 +3289,11 @@ const REGRAS = (() => {
     { id: 'despertar_sub1',   nome: 'Prova da 1ª Subclasse',     desc: 'Alcance o nível 20 e derrote 5 monstros nas cidades das cores ou chefes de dungeon para desbloquear sua 1ª Subclasse.', tipo: 'matarTipo', nivelMin: 20, tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha', 'senhor_brasa', 'arauto', 'senhora_mare', 'arconte_solar', 'lorde_crepusculo'], meta: 5, rec: { xp: 2200, moedas: 500, pocoes: 6 } },
     { id: 'arconte_zenite',   nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 2800, moedas: 600, pocoes: 6 } },
     { id: 'lorde_fenda',      nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
-    { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
+    { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento', 'carneiro_cristal', 'escorpiao_quartzo', 'monge_vazio'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
     { id: 'elite_prisma',     nome: 'Eco do Prisma Antigo',      desc: 'Derrote 3 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], nivelMin: 40, meta: 3, rec: { xp: 3800, moedas: 1800, pocoes: 10 } },
     { id: 'despertar_sub2_nv50',   nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução, a reação dos seus 2 elementos e as skills do Nv 50 ao 60. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 4000, moedas: 2000, pocoes: 10 } },
     { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 6000, moedas: 4000, pocoes: 12 } },
-    { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
+    { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'ceifador_vazio', 'serafim_caido', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
     { id: 'bastilha_pesada',  nome: 'Muralha de Obsidiana',      desc: 'Derrote o Soberano de Obsidiana na Bastilha de Obsidiana (Nv 56 · Foco Pesado/Escudos).', tipo: 'matarTipo', nivelMin: 50, tipos: ['soberano_obsidiana'], meta: 1, rec: { xp: 9000, moedas: 3200, pocoes: 10 } },
     { id: 'claustro_etereo',  nome: 'Véus da Névoa',             desc: 'Derrote a Matriarca da Névoa no Claustro da Névoa (Nv 58 · Foco Leve/Couro).', tipo: 'matarTipo', nivelMin: 50, tipos: ['matriarca_nevoa'], meta: 1, rec: { xp: 10500, moedas: 3600, pocoes: 10 } },
     { id: 'elites_astrais',   nome: 'Caçador de Anomalias',      desc: 'Derrote 4 variantes elite raras das fronteiras Nv 55+.', tipo: 'matarTipo', nivelMin: 52, tipos: ['sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 4, rec: { xp: 11500, moedas: 4200, pocoes: 12 } },
@@ -3351,7 +3413,7 @@ const REGRAS = (() => {
     if ((alvo.semGelo || 0) >= estado.turno) return false;
     alvo.frio = 0; alvo.semGelo = estado.turno + 2;
     if (chefao(alvo) || alvo.nivel - (ator.nivel || 1) >= 8) alvo.meiaForca = true; else alvo.congelado = true;
-    if (alvo.marca && (pas(ator, 'colosso') || pas(ator, 'sumoArcanista'))) ator.escudo += Math.round(ator.vidaMax * 0.12);
+    if (alvo.marca && (pas(ator, 'colosso') || pas(ator, 'sumoArcanista'))) ator.escudo += Math.round(ator.vidaMax * (pas(ator, 'colosso') ? 0.12 : 0.08));
     ev.push({ tipo: 'status', alvo: alvo.id, texto: 'Congelado' }); return true;
   }
   function aoMorrer(estado, alvo, ev) {
@@ -3517,7 +3579,7 @@ const REGRAS = (() => {
       const m = MONSTROS[tp];
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
-      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + 0.35 * extrasP)) : m.vida;
+      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + (m.raid || m.chefe ? 0.35 : 0.60) * extrasP)) : m.vida;
       const atribM = extrasP > 0 ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
@@ -3871,7 +3933,12 @@ const REGRAS = (() => {
     const elemTag = elem.delta >= 0.15 ? 'fraqueza' : elem.delta <= -0.15 ? 'resistido' : null;
     aplicarDano(estado, alvo, dano, eventos, { critico, absorvido, elem: elemTag, flanco });
     if(ferido && dano>0 && ativarPX(atacante,1)) curar(atacante,Math.round(dano*0.06),eventos,estado);
-    if((alvo.lentidao || alvo.lentoPX) && ativarPX(atacante,2)) escudoPX(atacante,atacante.vidaMax*0.04,eventos);
+    if((alvo.lentidao || alvo.lentoPX || alvo.frio || alvo.congelado) && ativarPX(atacante,2)) escudoPX(atacante,atacante.vidaMax*0.04,eventos);
+    if(h && dano>0 && alvo.vida>0 && !MONSTROS[alvo.tipo]?.imuneSangue && ativarPX(atacante,4)) {
+      const s=alvo.sangramento, d=Math.max(1,Math.round(dano*0.12));
+      if(!s || s.dano*s.pilhas<=d) alvo.sangramento={dano:d,turnos:2,pilhas:1};
+      eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sangrando (-30% cura)' });
+    }
     if((critico && ativarPX(atacante,3)) || (atacante.teleportou && ativarPX(atacante,28))) atacante.energia++;
     if(critico && alvo.vida>0 && ativarPX(atacante,10)) addVeneno(alvo,2,eventos,atacante,h);
     if(critico && ativarPX(atacante,20)) {
@@ -3893,7 +3960,7 @@ const REGRAS = (() => {
       if (buff(alvo, 'muralhaViva')) esfriar(estado, alvo, atacante, 1, eventos);
     }
     if (ehJog(atacante) && buff(atacante, 'acesa') && h && (h.cor || 'neutra') === 'neutra' && alvo.vida > 0) addBrasas(estado, alvo, 1, eventos, atacante, { cor: 'rubro' });
-    if (ehJog(atacante) && alvo.marca && atacante.julgou >= estado.turno && !atacante.julgouJa) { atacante.julgouJa = true; curar(atacante, Math.round(atacante.vidaMax * 0.02), eventos, estado); }
+    if (ehJog(atacante) && alvo.marca && atacante.julgou >= estado.turno && !atacante.julgouJa) { atacante.julgouJa = true; curar(atacante, Math.round(atacante.vidaMax * 0.04), eventos, estado); }
     // roubo de vida
     let roubo = atacante.atrib.roubo || 0;
     if (opc.perto) roubo += 0.1 * pas(atacante, 'lamina_rubro');
@@ -3948,7 +4015,8 @@ const REGRAS = (() => {
     if (h.curaFerido) { const f = maisFerido(colegas(estado, ator, h.curaFerido)); if (f) curar(f, v0, eventos, estado); }
     const hemo = pas(ator, 'tecelao_rubro');
     if (hemo) { valor = Math.round(valor * (1 + 0.4 * hemo)); if (ator.vida > 3) aplicarDano(estado, ator, Math.round(3 * hemo), eventos, { custo: true }); }
-    const curado = curar(ator, Math.round(valor * ator.atrib.multCura), eventos, estado);
+    // o Clérigo cura os aliados por inteiro; em si mesmo rende menos
+    const curado = curar(ator, Math.round(valor * ator.atrib.multCura * (pas(ator, 'clerigo') ? CURA_PROPRIA : 1)), eventos, estado);
     const graca = pas(ator, 'tecelao_aureo');
     if (graca && curado > 0) { ator.escudo += Math.round(curado * 0.3 * graca); eventos.push({ tipo: 'escudo', alvo: ator.id, valor: ator.escudo }); }
   }
@@ -3988,7 +4056,7 @@ const REGRAS = (() => {
   }
   function addVeneno(alvo, n, eventos, fonte = null, h = null) {
     if (alvo.vida <= 0) return;
-    const fraco = alvo.lado === 'monstro' && MONSTROS[alvo.tipo] && MONSTROS[alvo.tipo].imuneVeneno ? 0.5 : 1;
+    const fraco = alvo.lado === 'monstro' && MONSTROS[alvo.tipo] && MONSTROS[alvo.tipo].imuneVeneno ? 0.7 : 1;
     const dDose = Math.max(ehJog(fonte) ? 1.5 : 2, DOSE * fraco * escalaDoT(fonte, h) * (ehJog(fonte) ? fatorElemental(fonte, alvo, h && h.cor2 ? h : { cor: 'violeta' }).mult : 1.4));
     alvo.venenoDano = alvo.veneno > 0 ? Math.max(alvo.venenoDano || 1, dDose) : dDose;
     alvo.veneno = Math.min(ehJog(alvo) ? 5 : 10, alvo.veneno + n);
@@ -4122,7 +4190,7 @@ const REGRAS = (() => {
       if (cfgAlvoM.imuneSangue) {
         eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a Sangramento' });
       } else {
-        const s = {...h.sangramento,turnos:h.sangramento.turnos+(veste(ator,4)?1:0)}, atual = alvo.sangramento;
+        const s = h.sangramento, atual = alvo.sangramento;
         const multS = ator.lado === 'jogador' ? escalaDoT(ator, h) : (ef || 1);
         const dSangue = Math.max(1, Math.round(s.dano * multS));
         if (atual && s.acumula) { atual.pilhas = Math.min(s.acumula, atual.pilhas + 1); atual.dano = Math.max(atual.dano, dSangue); atual.turnos = Math.max(atual.turnos, s.turnos); }
@@ -4235,7 +4303,6 @@ const REGRAS = (() => {
     if (h.energia) ator.energia += h.energia;
     if (h.foco) ator.focoCrit = h.foco;
     if (h.julgar) { ator.julgou = estado.turno + h.julgar; }
-    ator.julgouJa = false;
     if (h.invisivel) ator.invisivel = true;
     const ef = ator.atrib.multEfeito || 1;
     const perto = (h.alvo === 'inimigo' && h.alcance && h.alcance[1] <= 1) || (h.alvo === 'area' && !h.raioArea) || !!h.avancar || !!h.teleAdj;
@@ -4245,7 +4312,7 @@ const REGRAS = (() => {
     const volta = (c, o) => { for (const v of hexVizinhos(c)) for (const t in o) porNoChao(estado, v.x, v.y, t, { turnos: o[t], lado: ator.lado, dano: Math.max(2, Math.round(4 * escalaDoT(ator, h))) }); };
     const chaoEm = (cs, o) => { for (const v of cs) for (const t in o) porNoChao(estado, v.x, v.y, t, { turnos: o[t], lado: ator.lado, dano: Math.max(2, Math.round(4 * escalaDoT(ator, h))), cura: Math.max(3, Math.round(6 * escalaCura(ator, h))) }); };
     if (h.alvo === 'si') {
-      if (h.sobraEscudo && !(h.curaAliado && maisFerido([ator, ...colegas(estado, ator, h.curaAliado)]) !== ator)) { const falta = ator.vidaMax - ator.vida, v = Math.round(12 * escalaCura(ator, h)); if (v > falta) ator.escudo += Math.round((v - falta) * h.sobraEscudo); }
+      if (h.sobraEscudo && !(h.curaAliado && maisFerido([ator, ...colegas(estado, ator, h.curaAliado)]) !== ator)) { const falta = ator.vidaMax - ator.vida, v = Math.round(12 * escalaCura(ator, h) * (pas(ator, 'clerigo') ? CURA_PROPRIA : 1)); if (v > falta) ator.escudo += Math.round((v - falta) * h.sobraEscudo); }
       if (h.cegarPerto) for (const m of monstrosVivos(estado)) if (dist(m, ator) <= 3) { m.cego = h.cegarPerto; m.vapor = estado.turno; }
       if (h.invisivel || h.proximoVeneno) { if (h.proximoVeneno) ator.proximoVeneno = h.proximoVeneno; }
       if (h.chaoVoltaSi) volta(ator, h.chaoVoltaSi);
@@ -4616,7 +4683,7 @@ const REGRAS = (() => {
       ator.rodada=estado.turno; ator.imovelPX=false; ator.puxadoPX=null;
       if(ator.regenPX>0) { ator.regenPX--; curar(ator,Math.round(ator.vidaMax*0.05),eventos,estado); }
       ator.lentoPX=ator.lentidao>0;
-    ator.passosTurno = 0; ator.defendeuTurno = false; ator.guardaAtiva = false; ator.ressonanciaTurno = false; ator.atacouTurno = false;
+    ator.passosTurno = 0; ator.defendeuTurno = false; ator.julgouJa = false; ator.guardaAtiva = false; ator.ressonanciaTurno = false; ator.atacouTurno = false;
       for (const k of Object.keys(ator.recargas)) if (--ator.recargas[k] <= 0) delete ator.recargas[k];
       ator.energia = Math.max(0, ator.energiaMax - ator.lentidao - (ator.frio || 0));
       if (ehJog(ator)) for (const b in ator.buffs) if (--ator.buffs[b] <= 0) delete ator.buffs[b];
@@ -4917,7 +4984,7 @@ const REGRAS = (() => {
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
@@ -4928,7 +4995,14 @@ const REGRAS = (() => {
 
 
 // ===== src/acoes.js =====
-// PRIZMAK — ações que mudam o progresso do personagem.
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+// KROMATIKE — ações que mudam o progresso do personagem.
 // O MESMO código roda em dois lugares:
 //   • no servidor (Supabase Edge Function "jogo"), que é quem vale de verdade;
 //   • no navegador, só no modo offline de teste.
@@ -4985,6 +5059,19 @@ const ACOES = (() => {
     est.veios = est.veios || {};
 
     switch (acao) {
+      // lista de amigos: fica no próprio personagem e vale em qualquer aparelho
+      case 'amigo': {
+        const id = String(dados.id || ''), nome = String(dados.nome || '').replace(/[^A-Za-zÀ-ÿ0-9_ ]/g, '').trim().slice(0, 16);
+        const lista = Array.isArray(est.amigos) ? est.amigos : [];
+        if (!/^[a-f0-9-]{36}$/i.test(id) || id === String(p.id)) return { erro: 'Jogador inválido.' };
+        if (dados.op === 'tirar') est.amigos = lista.filter((a) => a.id !== id);
+        else if (lista.some((a) => a.id === id)) est.amigos = lista.map((a) => a.id === id && nome ? { id, nome } : a);
+        else if (!nome) return { erro: 'Jogador inválido.' };
+        else if (lista.length >= 50) return { erro: 'Sua lista de amigos está cheia (50).' };
+        else est.amigos = [...lista, { id, nome }];
+        return { resposta: { amigos: est.amigos } };
+      }
+
       case 'investir': {
         const n = REGRAS.investir(p, dados.matiz, dados.qtd || 1);
         return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz (limite de cores ativas atingido).' };
@@ -5226,7 +5313,7 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona);
+        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
@@ -5419,7 +5506,7 @@ async function sessaoPX(admin,p,d,ctx) {
         const r=ACOES.executar(q,'iniciarCombate',s.b,{...ctx,participantes:ids.length});
         if(r.erro) {s.fim=r.erro;break;}
         const c=q.estado_servidor.combate;
-        c.sala=id;
+        c.sala=id; c.niveis=grupo.map(x=>x.nivel);
         if(!i) s.inicio=r.resposta;
         if(c.monstros.join()!==s.inicio.indices?.join() && i) {s.fim='Os monstros já foram derrotados por um participante.';break;}
         if(!i) {s.inicio.indices=c.monstros; s.b.monstros=c.monstros.map(k=>Number(k.split(':').pop()));}

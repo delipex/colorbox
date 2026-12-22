@@ -1,4 +1,4 @@
--- PRIZMAK — etapa 7: nível máximo 50 e até 2 personagens por conta.
+-- KROMATIKE — etapa 7: nível máximo 50 e até 2 personagens por conta.
 -- Cole tudo isto no SQL Editor do projeto Supabase e clique em "Run". Pode rodar mais de uma vez.
 
 -- 1. Nível máximo passa de 20 para 50

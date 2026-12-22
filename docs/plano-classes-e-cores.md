@@ -1,4 +1,4 @@
-# PRIZMAK: plano de classes, subclasses e elementos (versão 8, no jogo)
+# KROMATIKE: plano de classes, subclasses e elementos (versão 8, no jogo)
 
 Gerado por `node docs/arvores-dados.js`. Não editar aqui: mudar os dados e gerar de novo. Versão para ler: `docs/arvores.html`.
 
