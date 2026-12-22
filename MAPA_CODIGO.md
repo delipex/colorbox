@@ -1,4 +1,4 @@
-# MAPA DO CÓDIGO — PRIZMAX (Índice Rápido para Economia de Tokens)
+# MAPA DO CÓDIGO — PRIZMAK (Índice Rápido para Economia de Tokens)
 
 > Consulte este índice antes de ler arquivos grandes (`regras.js`, `main.js`, `combate.js`, `oficios.js`).
 > Atualize com `node tools/gerar-catalogo-e-indice.js` após mudanças estruturais.

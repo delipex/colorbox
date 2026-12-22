@@ -1,4 +1,4 @@
-// PRIZMAX: as 144 imagens de skill (arte/habilidades/n_*.png), montadas com pecas.js.
+// PRIZMAK: as 144 imagens de skill (arte/habilidades/n_*.png), montadas com pecas.js.
 // Uso: node arte/skills/todas.js [pasta] [filtro]   Com --folha, grava também a folha para conferir em arte/aprovacao/skills-todas.png
 const path = require('path'), { CLASSES } = require('../../docs/arvores-dados.js');
 const { M, abre, PAL, METAL, OURO, PANO } = require('./pecas'), { cena, salvar, Img, N } = require('./base'), L = require('./lamina').ICONES;

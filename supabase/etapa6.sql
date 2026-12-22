@@ -1,4 +1,4 @@
--- PRIZMAX — etapa 6: só o servidor grava progresso.
+-- PRIZMAK — etapa 6: só o servidor grava progresso.
 -- Pode rodar mais de uma vez sem problema.
 
 -- Estado que só o servidor usa: luta em andamento, recarga de monstros e veios.

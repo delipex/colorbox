@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 194" role="img" aria-label="Prizmax">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 194" role="img" aria-label="Prizmak">
 <defs>
 <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fffcdc"/><stop offset=".21" stop-color="#ffec9e"/><stop offset=".49" stop-color="#ffdc79"/><stop offset=".50" stop-color="#e1973b"/><stop offset=".8" stop-color="#ffc554"/><stop offset="1" stop-color="#ffe7a3"/></linearGradient>
 <g id="wing"><path fill="#281937" stroke="#da9a47" stroke-width="2" d="M220 61 181 52 137 24 142 42 157 57 151 57 160 69 185 79 177 81 196 89 225 85Z"/>
@@ -10,7 +10,7 @@ M156 93H187L181 101V157L187 164H156L162 157V101Z
 M194 94H250V108L217 148H239L251 138L247 164H191V149L224 110H202L194 118Z
 M256 94H276L296 120L316 94H336L332 101V157L337 164H308L314 157V123L296 146L277 123V157L282 164H256L260 157V101Z
 M338 165L360 99L355 92H389L385 99L407 165H383L386 159L382 147H361L357 159L360 165ZM365 133H378L371 111Z
-M396 90H427L424 97L440 117L455 94L451 86H489L474 101L452 130L475 166L486 181L454 170L440 144L425 163L427 169H401L428 130Z"/>
+M399 90H434L429 98V120L453 94 449 86H490L473 100 451 125 477 162 489 182 458 170 436 138 429 146V161L435 168H410V146L407 128 399 104Z"/>
 </defs>
 <use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(500) scale(-1 1)"/>
 <path fill="#20192f" stroke="#dda053" stroke-width="3" d="M250 6 301 66 280 100H220L199 66Z"/>

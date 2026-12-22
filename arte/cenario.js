@@ -1,4 +1,4 @@
-// PRIZMAX: cenário no estilo dos personagens (modelo 3D em pixel, src/boneco.js) e chão hexagonal colorido.
+// PRIZMAK: cenário no estilo dos personagens (modelo 3D em pixel, src/boneco.js) e chão hexagonal colorido.
 // Uso: node arte/cenario.js  → arte/cenario/*.png e src/cenario-arte.js (ponto do chão de cada imagem)
 const fs = require('fs');
 const path = require('path');

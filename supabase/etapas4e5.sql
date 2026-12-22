@@ -1,4 +1,4 @@
--- PRIZMAX — etapas 4 e 5, tudo de uma vez.
+-- PRIZMAK — etapas 4 e 5, tudo de uma vez.
 -- Nível, XP, matizes, inventário, equipamentos e profissões do personagem.
 -- Cole no SQL Editor do Supabase e clique em "Run". Pode rodar mais de uma vez sem problema.
 

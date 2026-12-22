@@ -1,4 +1,4 @@
-// PRIZMAX — ações que mudam o progresso do personagem.
+// PRIZMAK — ações que mudam o progresso do personagem.
 // O MESMO código roda em dois lugares:
 //   • no servidor (Supabase Edge Function "jogo"), que é quem vale de verdade;
 //   • no navegador, só no modo offline de teste.

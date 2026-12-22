@@ -79,7 +79,7 @@ if (pares.size !== 6) throw 'faltam pares';
 
 const idImg = (n) => 'n_' + n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '_');
 const tag = (e) => `<i class="t ${e}">${EL[e]}</i>`, lin = (c, par) => (s) => { const k = q(s); return `<li><small>${k.nv}</small><img src="../arte/habilidades/${idImg(k.nome)}.png" alt=""><div><b>${k.nome}</b>${k.el.map(tag).join('')}<p>${k.txt}</p><p class="n">${nums(s, c.nome, par)}</p></div></li>`; };
-const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIZMAX: árvores de habilidades</title><style>
+const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIZMAK: árvores de habilidades</title><style>
 @import url('https://fonts.googleapis.com/css2?family=Jersey+15&display=swap');
 *{box-sizing:border-box}body{margin:0;background:#17141b;color:#e9e1d2;font:15px/1.45 system-ui,sans-serif}main{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
 h1,h2,h3{font-family:'Jersey 15',system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0;color:#ffe7a8}h1{font-size:38px}h2{font-size:32px;margin-top:44px}h3{font-size:24px}p{margin:4px 0}
@@ -96,7 +96,7 @@ ${CLASSES.map((c) => `<h2>${c.nome}</h2><p class="sub">${c.papel}</p><div class=
 fs.writeFileSync(path.join(__dirname, 'arvores.html'), html);
 
 const L = (c, par) => (s) => { const k = q(s); return `| ${k.nv} | ${k.nome} | ${k.el.map((e) => EL[e]).join(' + ')} | ${k.txt} | ${nums(s, c.nome, par)} |`; }, T = '| Nível | Skill | Elemento | O que faz | Números |\n|---|---|---|---|---|\n';
-fs.writeFileSync(path.join(__dirname, 'plano-classes-e-cores.md'), `# PRIZMAX: plano de classes, subclasses e elementos (versão 8, no jogo)
+fs.writeFileSync(path.join(__dirname, 'plano-classes-e-cores.md'), `# PRIZMAK: plano de classes, subclasses e elementos (versão 8, no jogo)
 
 Gerado por \`node docs/arvores-dados.js\`. Não editar aqui: mudar os dados e gerar de novo. Versão para ler: \`docs/arvores.html\`.
 

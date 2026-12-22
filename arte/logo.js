@@ -1,4 +1,4 @@
-// PRIZMAX: brasão da logo em pixel. Escudo de aço sem cor com a Caixa aberta no centro, as 4 cores
+// PRIZMAK: brasão da logo em pixel. Escudo de aço sem cor com a Caixa aberta no centro, as 4 cores
 // escapando em feixes, coroa, espadas cruzadas e raios de luz atrás. Mais a faixa vinho.
 // Uso: node arte/logo.js  → arte/logo/brasao.png e arte/logo/faixa.png
 const path = require('path');

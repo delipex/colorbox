@@ -1,4 +1,4 @@
-# PRIZMAX: a história (rascunho)
+# PRIZMAK: a história (rascunho)
 
 ## A Caixa Aberta
 

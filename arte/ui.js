@@ -1,4 +1,4 @@
-// PRIZMAX: peças da interface em pixel (molduras de 9 partes para CSS border-image).
+// PRIZMAK: peças da interface em pixel (molduras de 9 partes para CSS border-image).
 // Uso: node arte/ui.js  → arte/ui/moldura.png, slot.png, botao.png, botao-ativo.png
 const path = require('path');
 const fs = require('fs');

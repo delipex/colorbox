@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // ===== src/mapa.js =====
-// PRIZMAX — mapa do mundo. Arquivo compartilhado entre o jogo (navegador) e o servidor.
+// PRIZMAK — mapa do mundo. Arquivo compartilhado entre o jogo (navegador) e o servidor.
 // Tudo aqui é determinístico: com as mesmas sementes, todos veem o mesmo mapa,
 // os mesmos monstros e os mesmos veios, e o servidor consegue conferir.
 
@@ -626,7 +626,7 @@ function listaVeios(mapa, id = ZONA_INICIAL) {
 
 
 // ===== src/regras.js =====
-// PRIZMAX — regras do jogo, sem nada de desenho.
+// PRIZMAK — regras do jogo, sem nada de desenho.
 // Ficam separadas de propósito: mais tarde este mesmo código roda no servidor
 // (Supabase Edge Function), e o navegador só mostra o resultado. Assim ninguém trapaceia.
 
@@ -4797,7 +4797,7 @@ const REGRAS = (() => {
 
 
 // ===== src/acoes.js =====
-// PRIZMAX — ações que mudam o progresso do personagem.
+// PRIZMAK — ações que mudam o progresso do personagem.
 // O MESMO código roda em dois lugares:
 //   • no servidor (Supabase Edge Function "jogo"), que é quem vale de verdade;
 //   • no navegador, só no modo offline de teste.

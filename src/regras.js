@@ -1,4 +1,4 @@
-// PRIZMAX — regras do jogo, sem nada de desenho.
+// PRIZMAK — regras do jogo, sem nada de desenho.
 // Ficam separadas de propósito: mais tarde este mesmo código roda no servidor
 // (Supabase Edge Function), e o navegador só mostra o resultado. Assim ninguém trapaceia.
 

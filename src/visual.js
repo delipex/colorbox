@@ -1,4 +1,4 @@
-// PRIZMAX: personagens animados em 8 direções.
+// PRIZMAK: personagens animados em 8 direções.
 // O visual vem da classe (kit inicial) e da cor principal do jogador. A folha de sprites é desenhada
 // por src/boneco.js num Worker e guardada; enquanto não fica pronta, aparece a silhueta provisória.
 

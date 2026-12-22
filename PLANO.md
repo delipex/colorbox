@@ -1,4 +1,4 @@
-# PLANO DE CONTINUAÇÃO — PRIZMAX
+# PLANO DE CONTINUAÇÃO — PRIZMAK
 
 Status atual: **Tudo publicado em produção** (`main` no GitHub Pages + Edge Function `jogo` no Supabase).
 

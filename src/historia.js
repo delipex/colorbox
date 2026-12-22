@@ -1,4 +1,4 @@
-// PRIZMAX — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
+// PRIZMAK — Crônicas de Prisma (história do mundo dentro do jogo, baseada em docs/historia.md).
 // Abre pelo botão "História" no HUD, pela tecla H, ou automaticamente como prólogo na primeira entrada.
 
 const HISTORIA = (() => {
@@ -135,7 +135,7 @@ const HISTORIA = (() => {
         }).join('');
         corpo = `
           <div class="historia-texto">
-            <h4>📋 Notas de Atualização · PRIZMAX</h4>
+            <h4>📋 Notas de Atualização · PRIZMAK</h4>
             <div class="card-cidade" style="--c:#ff5ea8">
               <div class="cid-topo"><b>Atualização v25 · Dungeons Aleatórias, Modo Dupla &amp; Drops Míticos</b></div>
               <p>• <b>Dungeons sempre aleatorizadas + Modo Dupla (2 jogadores):</b> cada entrada sorteia layout, espelhamento, pilares e posições; jogue em <b>Dupla (🤝 na lista online)</b> para enfrentar dungeons mais difíceis (+45% vida / +20% dano) com <b>+25% XP</b> e <b>+15% sorte de drop</b>.</p>
@@ -237,7 +237,7 @@ const HISTORIA = (() => {
 
       painel.innerHTML = `
         <div class="cabeca">
-          <div><h2>Crônicas de Prisma</h2><small>A história de PRIZMAX</small></div>
+          <div><h2>Crônicas de Prisma</h2><small>A história de PRIZMAK</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
         <div class="abas-historia abas-hist7">
@@ -338,7 +338,7 @@ const HISTORIA = (() => {
 
       painel.innerHTML = `
         <div class="cabeca">
-          <div><h2>Hall dos Portadores</h2><small>Top 20 de PRIZMAX</small></div>
+          <div><h2>Hall dos Portadores</h2><small>Top 20 de PRIZMAK</small></div>
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
         <div class="abas-historia abas-rank">

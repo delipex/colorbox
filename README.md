@@ -1,4 +1,4 @@
-# PRIZMAX - MMORPG
+# PRIZMAK - MMORPG
 
 RPG online tático por turnos, em pixel art isométrica, num reino que perdeu as cores.
 Roda no navegador e no celular.

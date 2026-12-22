@@ -1,4 +1,4 @@
-// PRIZMAX: imagens de skill da Lâmina. Uso: node arte/skills/lamina.js
+// PRIZMAK: imagens de skill da Lâmina. Uso: node arte/skills/lamina.js
 const path = require('path');
 const { N, TAU, PRETO, cena, salvar, mix } = require('./base');
 const PASTA = path.join(__dirname, '..', 'habilidades');

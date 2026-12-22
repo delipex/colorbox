@@ -1,4 +1,4 @@
-// PRIZMAX — mapa do mundo. Arquivo compartilhado entre o jogo (navegador) e o servidor.
+// PRIZMAK — mapa do mundo. Arquivo compartilhado entre o jogo (navegador) e o servidor.
 // Tudo aqui é determinístico: com as mesmas sementes, todos veem o mesmo mapa,
 // os mesmos monstros e os mesmos veios, e o servidor consegue conferir.
 
