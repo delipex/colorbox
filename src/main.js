@@ -150,7 +150,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b26';
+    const V = '?v=b28';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
