@@ -447,15 +447,15 @@ class CenaMundo extends Phaser.Scene {
           const lista = ARTE_TEMA ? ARTE_TEMA.casa : ['casa_a', 'casa_b'];
           const ehTemplo = !!(templo && x === templo.x && y === templo.y);
           const n = ehTemplo ? ARTE_TEMA.templo : lista[sorte < 0.55 ? 0 : 1], o = ARTE_CENARIO[n];
-          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.30 : 1.16).setFlipX(sorte < 0.3);
+          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.38 : 1.24).setFlipX(sorte < 0.3);
           this.arvores.push(casa);
         } else if (tipo === T.PEDRA) {
           const n = ARTE_TEMA ? ARTE_TEMA.pedra[0] : sorte < 0.5 ? 'pedra_a' : 'pedra_b', o = ARTE_CENARIO[n];
-          this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(sorte < 0.25);
+          this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.22 + sorte * 0.18).setFlipX(sorte < 0.25);
         } else if (tipo === T.ARVORE) {
           const n = ARTE_TEMA ? ARTE_TEMA.arvore[0] : sorte < 0.55 ? 'arvore_a' : 'arvore_b', o = ARTE_CENARIO[n];
           const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + this.sufixo)
-            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.08).setFlipX(rnd() < 0.5);
+            .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.42 + rnd() * 0.22).setFlipX(rnd() < 0.5);
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && !emEstrada && sorte < (this.tema === 'sol' ? 0.3 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
           gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10]);
@@ -467,15 +467,15 @@ class CenaMundo extends Phaser.Scene {
     const texTufo = 'c_' + tufo + this.sufixo;
     const tufosPos = gramas.map(([gx, gy]) => ({ wx: Math.round(gx - og.w * og.ox), wy: Math.round(gy - og.h * og.oy) }));
     for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
-      const bx = minX + cx * cw, by = minY + ly * ch;
-      const w = Math.min(cw, totalW - cx * cw), h = Math.min(ch, totalH - ly * ch);
+      const bx = Math.floor(minX + cx * cw), by = Math.floor(minY + ly * ch);
+      const w = Math.min(cw, totalW - cx * cw) + 2, h = Math.min(ch, totalH - ly * ch) + 2;
       const rt = this.add.renderTexture(bx, by, w, h).setOrigin(0, 0).setDepth(-10000);
       rt.fill(corFundo);
       rt.beginDraw();
       for (let i = 0; i < tilesChao.length; i++) {
         const t = tilesChao[i];
         if (t.wx + TILE_W <= bx || t.wy + TILE_H <= by || t.wx >= bx + w || t.wy >= by + h) continue;
-        rt.batchDraw(t.tex, t.wx - bx, t.wy - by);
+        rt.batchDraw(t.tex, Math.round(t.wx - bx), Math.round(t.wy - by));
       }
       for (let i = 0; i < tufosPos.length; i++) {
         const g = tufosPos[i];
