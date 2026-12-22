@@ -111,6 +111,25 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
     for(let i=3;i<60;i++)faz({op:'add',id:uid(i),nome:'N'+i});assert.equal(h.estado_servidor.amigos.length,50);
     faz({op:'tirar',id:uid(2)});assert.ok(!h.estado_servidor.amigos.some(a=>a.id===uid(2)));
   }
+  // venda: sobe com raridade e nível, e forjar só para vender não dá lucro exagerado
+  {
+    const O=['comum','incomum','raro','epico','lendario','mitico'],V=(n,r,a=0)=>R.valorVendaItem({nivelReq:n,raridade:r,atributos:{},aprimoramento:a});
+    for(const n of [1,15,30,60])for(let i=1;i<O.length;i++)assert.ok(V(n,O[i])>V(n,O[i-1]),n+O[i]);
+    assert.ok(V(60,'comum')>V(15,'comum')&&V(30,'raro',5)>V(30,'raro'));
+    const D=O.map(r=>R.materiaisDesmonte({nivelReq:30,raridade:r}).po);for(let i=1;i<6;i++)assert.ok(D[i]>D[i-1]);
+  }
+  // Glacial Eterno (frio vira escudo) e Senhor Carmesim (golpe faz sangrar) ativam de verdade
+  for(const ix of [2,4]){
+    const p=R.normalizar({classe:'lamina',nivel:30,inventario:{itens:[]}});
+    let ok=0;
+    for(let s=1;s<=12&&!ok;s++){
+      const c=R.criarCombate(ctx.z.serra_prisma.mapa,{x:8,y:8},p,['lobo_desbotado'],s,null,1),j=c.atores.jogador,m=Object.values(c.atores).find(a=>a.lado==='monstro');
+      j.atrib.conjunto=ix;j.energia=20;j.escudo=0;m.x=j.x+1;m.y=j.y;m.frio=1;m.vida=m.vidaMax=999;
+      R.usarHabilidade(c,'jogador',(p.estado_servidor?.ativas||R.aprendidas('lamina',30,p)).find(h=>R.HABILIDADES[h].dano&&R.HABILIDADES[h].alvo==='inimigo'),{x:m.x,y:m.y},()=>0.9);
+      ok=ix===2?j.escudo:m.sangramento?.dano;
+    }
+    assert.ok(ok>0,'efeito do conjunto '+ix+' não ativou');
+  }
   console.log('Contratos, curva e masmorras OK');
 }
 async function post(i,d){

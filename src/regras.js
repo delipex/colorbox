@@ -1815,9 +1815,9 @@ const REGRAS = (() => {
   const seriesPX = [
     [10,"Guardião Silvestre","da Seiva",[{"vida":4},{"vida":8,"reducao":0.03},{"vida":12,"reducao":0.04,"energia":1}],"Ao terminar o turno sem se mover, recupera 3% da vida máxima."],
     [15,"Ossos do Abismo","da Ossada",[{"dano":0.04},{"dano":0.07,"vida":5},{"dano":0.1,"vida":8,"energia":1}],"O primeiro golpe em alvo ferido por turno cura 6% do dano causado."],
-    [20,"Glacial Eterno","da Geada",[{"reducao":0.02},{"reducao":0.04,"vida":10},{"reducao":0.06,"vida":13,"energia":1}],"O primeiro ataque contra alvo lento por turno concede escudo de 4% da vida."],
+    [20,"Glacial Eterno","da Geada",[{"reducao":0.02},{"reducao":0.04,"vida":10},{"reducao":0.06,"vida":13,"energia":1}],"O primeiro ataque por turno contra alvo com frio, congelado ou lento concede escudo de 4% da vida."],
     [25,"Tempestade Celestial","do Trovão",[{"critico":0.02},{"critico":0.04,"dano":0.04},{"critico":0.06,"dano":0.06,"energia":1}],"O primeiro crítico da rodada devolve 1 de energia."],
-    [30,"Senhor Carmesim","da Hemorragia",[{"dano":0.04},{"dano":0.07,"vida":10},{"dano":0.1,"vida":16,"energia":1}],"Sangramento dura mais um turno, sem acumular duração."],
+    [30,"Senhor Carmesim","da Hemorragia",[{"dano":0.04},{"dano":0.07,"vida":10},{"dano":0.1,"vida":16,"energia":1}],"O primeiro golpe de cada turno faz o alvo sangrar: 12% do dano causado por turno, por 2 turnos."],
     [35,"Coração Vulcânico","da Caldeira",[{"dano":0.04},{"dano":0.07,"vida":12},{"dano":0.1,"vida":19,"energia":1}],"A cada três turnos aplica duas brasas aos inimigos adjacentes."],
     [40,"Diamante Imperial","da Lapidação",[{"reducao":0.02},{"reducao":0.04,"vida":20},{"reducao":0.06,"vida":27,"energia":1}],"Uma vez por luta, abaixo de 30% de vida recebe escudo de 25%."],
     [40,"Eclipse Sombrio","do Eclipse",[{"critico":0.02},{"critico":0.04,"dano":0.04},{"critico":0.06,"dano":0.06,"energia":1}],"Causa 12% mais dano direto a inimigos envenenados."],
@@ -2442,11 +2442,12 @@ const REGRAS = (() => {
     for (const [slot, id] of Object.entries(p.equipados)) if (id === itemId) desequipar(p, slot);
   }
 
+  const VENDA_RARIDADE = { comum: 1, incomum: 1.4, raro: 2, epico: 3.5, lendario: 6, mitico: 10 };
+  const DESMONTE_RARIDADE = { comum: [1, 1, 2], incomum: [1, 1, 3], raro: [2, 1, 4], epico: [3, 2, 6], lendario: [5, 3, 10], mitico: [8, 5, 16] };
   function valorVendaItem(item) {
     if (!item) return 0;
-    const rarMult = item.raridade === 'lendario' ? 240 : item.raridade === 'epico' ? 115 : item.raridade === 'raro' ? 58 : 0;
-    const req = nivelRequeridoEquip(item);
-    const base = rarMult || Math.max(10, req * 6 + 6);
+    // sobe com o nível e com a raridade; peça da oficina (sem raridade) vale como comum
+    const base = Math.round((10 + nivelRequeridoEquip(item) * 2) * (VENDA_RARIDADE[item.raridade] || 1));
     const apr = (item.aprimoramento || 0) * Math.round(base * 0.25);
     return base + apr;
   }
@@ -2462,10 +2463,7 @@ const REGRAS = (() => {
       }
     } else {
       // Relíquia ou item legado: devolve cristal, núcleo e pó conforme raridade
-      const nRar = item.raridade === 'lendario' ? 3 : item.raridade === 'epico' ? 2 : 1;
-      res.cristal = nRar;
-      res.nucleo = nRar;
-      res.po = nRar * 2;
+      [res.cristal, res.nucleo, res.po] = DESMONTE_RARIDADE[item.raridade] || DESMONTE_RARIDADE.comum;
     }
     const apr = item.aprimoramento || 0;
     if (apr > 0) {
@@ -3225,7 +3223,12 @@ const REGRAS = (() => {
     const elemTag = elem.delta >= 0.15 ? 'fraqueza' : elem.delta <= -0.15 ? 'resistido' : null;
     aplicarDano(estado, alvo, dano, eventos, { critico, absorvido, elem: elemTag, flanco });
     if(ferido && dano>0 && ativarPX(atacante,1)) curar(atacante,Math.round(dano*0.06),eventos,estado);
-    if((alvo.lentidao || alvo.lentoPX) && ativarPX(atacante,2)) escudoPX(atacante,atacante.vidaMax*0.04,eventos);
+    if((alvo.lentidao || alvo.lentoPX || alvo.frio || alvo.congelado) && ativarPX(atacante,2)) escudoPX(atacante,atacante.vidaMax*0.04,eventos);
+    if(h && dano>0 && alvo.vida>0 && !MONSTROS[alvo.tipo]?.imuneSangue && ativarPX(atacante,4)) {
+      const s=alvo.sangramento, d=Math.max(1,Math.round(dano*0.12));
+      if(!s || s.dano*s.pilhas<=d) alvo.sangramento={dano:d,turnos:2,pilhas:1};
+      eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sangrando (-30% cura)' });
+    }
     if((critico && ativarPX(atacante,3)) || (atacante.teleportou && ativarPX(atacante,28))) atacante.energia++;
     if(critico && alvo.vida>0 && ativarPX(atacante,10)) addVeneno(alvo,2,eventos,atacante,h);
     if(critico && ativarPX(atacante,20)) {
@@ -3476,7 +3479,7 @@ const REGRAS = (() => {
       if (cfgAlvoM.imuneSangue) {
         eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a Sangramento' });
       } else {
-        const s = {...h.sangramento,turnos:h.sangramento.turnos+(veste(ator,4)?1:0)}, atual = alvo.sangramento;
+        const s = h.sangramento, atual = alvo.sangramento;
         const multS = ator.lado === 'jogador' ? escalaDoT(ator, h) : (ef || 1);
         const dSangue = Math.max(1, Math.round(s.dano * multS));
         if (atual && s.acumula) { atual.pilhas = Math.min(s.acumula, atual.pilhas + 1); atual.dano = Math.max(atual.dano, dSangue); atual.turnos = Math.max(atual.turnos, s.turnos); }
