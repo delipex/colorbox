@@ -128,7 +128,7 @@ function alternarPainelSkills(cena) {
   marcarBotaoMenuHud('btn-habilidades');
 
   let filtroCor = 'todas';
-  let ramoAba = p.estado_servidor?.ramo || 'A';
+  let ramoAba = cena.personagem?.estado_servidor?.ramo || 'A';
   let ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
 
   const desenhar = () => {

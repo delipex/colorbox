@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -120,7 +120,7 @@
     .painel-lateral .mats { display: flex; flex-wrap: wrap; gap: 6px; }
     .painel-lateral .mats span { background: #2c2c31; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
 
-    /* ---------- Tema: entrada e painÃ©is ---------- */
+    /* ---------- Tema: entrada e painéis ---------- */
     #tela { background: radial-gradient(ellipse at 50% 30%, #2a2730 0%, #131216 70%); }
     .caixa-entrada { max-width: 420px; background: #1b1a1f; border: 1px solid #34313a; border-radius: 10px; box-shadow: 0 24px 60px #0008; gap: 12px; }
     .caixa-entrada .marca { text-align: center; }
@@ -137,9 +137,9 @@
     .campo-senha input { flex: 1; }
     .campo-senha .ver { background: #26242b !important; border: 1px solid #3a3740 !important; color: #b8b0a2 !important; padding: 0 10px !important; font-size: 12px !important; }
     .regras { list-style: none; margin: -6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 11.5px; color: #8a847a; }
-    .regras li::before { content: 'â—‹ '; }
+    .regras li::before { content: '○ '; }
     .regras li.ok { color: #a8d0a0; }
-    .regras li.ok::before { content: 'â— '; }
+    .regras li.ok::before { content: '● '; }
     .caixa-entrada button.principal { background: linear-gradient(#b8944a, #96753a); color: #17140e; font-weight: 600; letter-spacing: .03em; }
     .caixa-entrada button.principal:disabled { opacity: .6; }
     .caixa-entrada .classes { grid-template-columns: 1fr 1fr; }
@@ -158,7 +158,7 @@
     .moldura { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b16) 6 fill / 12px / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 4px 6px #000a); }
     .num { font-family: 'Jersey 15', monospace; letter-spacing: .03em; }
 
-    /* retrato: canto de cima, Ã  esquerda */
+    /* retrato: canto de cima, à esquerda */
     .hud-retrato { position: absolute; left: var(--seguro-e); top: var(--seguro-c); display: flex; gap: 8px; align-items: center; padding: 0 6px 0 0; width: min(258px, calc(100vw - 150px)); box-sizing: border-box; }
     .hud-retrato .rosto { width: 52px; height: 52px; flex: none; background-color: #2a241e; background-size: 172px 260px; background-repeat: no-repeat; background-position: -60px -72px; image-rendering: pixelated;
       clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); outline: none; box-shadow: inset 0 0 0 2px #c99a32; }
@@ -185,7 +185,7 @@
     .selo-pontos { position: absolute; right: -8px; top: -12px; z-index: 4; border: 0; padding: 2px 7px; background: #f2c14e; color: #241a0c; font: 700 12px/16px system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 0 2px #120c06; animation: pulsar 1.6s infinite; }
     @keyframes pulsar { 50% { box-shadow: 0 0 0 2px #120c06, 0 0 0 6px #f2c14e40; } }
 
-    /* minimapa: canto de cima, Ã  direita; tocar abre o mapa grande */
+    /* minimapa: canto de cima, à direita; tocar abre o mapa grande */
     .hud-mapa { position: absolute; right: var(--seguro-d); top: var(--seguro-c); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
     .moldura-mapa { padding: 0; line-height: 0; }
     #hud-minimapa { display: block; width: 84px; height: 84px; image-rendering: pixelated; }
@@ -203,7 +203,7 @@
     .slot kbd { position: absolute; left: -3px; top: -4px; z-index: 1; font: 400 13px/1 'Jersey 15', monospace; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000; }
     .slot.editar { width: calc(var(--slot) * .62); color: var(--ouro-claro); font: 400 22px/1 'Jersey 15', monospace; --c: transparent; }
 
-    /* menu: botÃµes de bronze */
+    /* menu: botões de bronze */
     .hud-menu { position: absolute; right: var(--seguro-d); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); display: flex; flex-direction: column; gap: 5px; }
     .hud-menu button { width: var(--btn); height: var(--btn); border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
       color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0; position: relative; filter: drop-shadow(0 2px 3px #000a); }
@@ -212,7 +212,7 @@
     .hud-menu button span { display: none; font: 400 17px/1 'Jersey 15', monospace; }
     #btn-chat.novo::after { content: ''; position: absolute; right: -4px; top: -4px; width: 8px; height: 8px; background: #f2c14e; box-shadow: 0 0 0 1px #120c06; }
 
-    /* chat RPG: cabeÃ§alho dourado, gema da matiz, hora, emotes rÃ¡pidos, minimizar e balÃ£o no mapa */
+    /* chat RPG: cabeçalho dourado, gema da matiz, hora, emotes rápidos, minimizar e balão no mapa */
     .hud-chat { position: absolute; left: var(--seguro-e); bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); width: min(318px, calc(100vw - var(--btn) - 30px)); display: none; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 2px 3px 3px; transition: box-shadow .25s; }
     .hud-chat.aberto { display: flex; }
     .hud-chat.novo { filter: drop-shadow(0 0 8px #f2c14e66); }
@@ -256,7 +256,7 @@
     .hud-chat .chat-abas { display: inline-flex; gap: 3px; }
     .hud-chat .chat-aba { padding: 2px 7px; font: 700 11px/1.2 system-ui, sans-serif; background: #1e1812; border: 1px solid #4e3d24; color: #b9aa8e; cursor: pointer; }
     .hud-chat .chat-aba.ativa { background: #342818; border-color: #d4ab53; color: #fff3d2; }
-    .hud-chat .chat-aba.novo::after { content: ' â€¢'; color: #ffd166; }
+    .hud-chat .chat-aba.novo::after { content: ' •'; color: #ffd166; }
     .hud-chat .loot-log { flex: 1; min-height: 0; max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 4px 2px; font-size: 11.5px; }
     .hud-chat .loot-log[hidden] { display: none; }
     .hud-chat .loot-resumo { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; background: #18130e; border: 1px solid #524026; color: #ffe5a3; font-size: 11px; }
@@ -302,14 +302,14 @@
       .hud-menu button span { display: block; font-size: 11px; line-height: 1; letter-spacing: 0; }
       .hud-aviso { bottom: calc(var(--seguro-b) + var(--barra-h) + 12px); }
     }
-    /* computador largo: chat sempre aberto Ã  esquerda e menu compacto Ã  direita (sem colidir com a barra central) */
+    /* computador largo: chat sempre aberto à esquerda e menu compacto à direita (sem colidir com a barra central) */
     @media (min-width: 1220px) and (min-height: 501px) {
       .hud-chat { display: flex; bottom: var(--seguro-b); width: min(322px, calc(50vw - 216px)); }
       .hud-chat .mensagens { max-height: 124px; }
       .hud-chat input { font-size: 12.5px; padding: 5px 8px; }
       #btn-chat.so-celular { display: none; }
     }
-    /* entre tablet e computador largo: menu em coluna Ã  direita para nunca encostar na barra central */
+    /* entre tablet e computador largo: menu em coluna à direita para nunca encostar na barra central */
     @media (min-width: 760px) and (max-width: 1219px) and (min-height: 501px) {
       .hud-menu { flex-direction: column; bottom: calc(var(--seguro-b) + var(--barra-h) + 8px); gap: 5px; }
       .hud-menu button { width: var(--btn); height: var(--btn); flex-direction: row; }
@@ -346,7 +346,7 @@
       #mapa-grande .mundo { height: 185px; }
     }
 
-    /* painÃ©is laterais (personagem, ferraria, loja): no celular viram folha que ocupa a tela */
+    /* painéis laterais (personagem, ferraria, loja): no celular viram folha que ocupa a tela */
     .painel-lateral { border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b16) 6 fill / 12px stretch; image-rendering: pixelated; background: none !important; box-shadow: none !important; border-radius: 0 !important;
       top: var(--seguro-c) !important; right: var(--seguro-d) !important; max-height: calc(100vh - var(--seguro-c) - var(--seguro-b)) !important; box-sizing: border-box; z-index: 35 !important; }
     @media (max-width: 600px) { .painel-lateral { left: var(--seguro-e) !important; right: var(--seguro-d) !important; width: auto !important; } }
@@ -392,7 +392,7 @@
     #ui-combate .acoes button.ativa { border-color: #f2c14e; background: linear-gradient(180deg, #4a3a22, #2a2016); box-shadow: 0 0 10px #f2c14e55; }
     #ui-combate .acoes button.fim { background: linear-gradient(#3a3026, #1d1814); }
 
-    /* ---------- Barra de combate compacta (igual Ã  do mundo) ---------- */
+    /* ---------- Barra de combate compacta (igual à do mundo) ---------- */
     #ui-combate .acoes { gap: 5px; align-items: center; background: linear-gradient(180deg, #2e261e 0%, #1d1814 100%); border: 1px solid #7a5f2e; border-radius: 12px; padding: 5px; flex-wrap: nowrap; }
     #ui-combate .acoes button.hab.compacta { position: relative; width: 50px; height: 50px; min-width: 0; padding: 0; border: 1px solid var(--c); border-radius: 8px; background: #141110; box-shadow: inset 0 0 8px #000; display: block; }
     #ui-combate .acoes button.hab.compacta img { width: 46px; height: 46px; margin: 1px; image-rendering: pixelated; display: block; }
@@ -404,7 +404,7 @@
     #ui-combate .acoes button.fim.redondo { width: 50px; height: 50px; min-width: 0; padding: 0; border-radius: 50%; font-size: 20px; display: flex; align-items: center; justify-content: center; }
     @media (max-width: 520px) { #ui-combate .acoes button.hab.compacta, #ui-combate .acoes button.fim.redondo { width: 44px; height: 44px; } #ui-combate .acoes button.hab.compacta img { width: 40px; height: 40px; } }
 
-    /* ---------- CriaÃ§Ã£o: corpo, pele e cabelo com prÃ©via ---------- */
+    /* ---------- Criação: corpo, pele e cabelo com prévia ---------- */
     .caixa-criacao { max-width: 640px; }
     .criacao { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: start; margin-bottom: 10px; }
     .previa { display: flex; flex-direction: column; align-items: center; gap: 4px; background: radial-gradient(#3a3226, #1f1a15 70%); border: 1px solid #4a3f31; border-radius: 12px; padding: 8px 0 6px; }
@@ -419,7 +419,7 @@
     .caixa .amostra.ativa { box-shadow: 0 0 0 2px #f2c14e; }
     @media (max-width: 520px) { .criacao { grid-template-columns: 1fr; } .previa img { width: 96px; height: 144px; } }
 
-    /* ---------- Moedas, poÃ§Ãµes e loja ---------- */
+    /* ---------- Moedas, poções e loja ---------- */
     .moeda { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe7a0, #c99a32 70%); box-shadow: 0 0 0 1px #6a4f1a; margin-right: 4px; vertical-align: -1px; }
     .frasco { display: inline-block; width: 8px; height: 11px; border-radius: 2px 2px 4px 4px; background: linear-gradient(#e8d6b0 0 25%, #d9473a 25%); margin: 0 4px 0 10px; vertical-align: -1px; }
     .bolsa-hud { font-size: 11px; color: #e8dcc0; margin-top: 3px; }
@@ -434,7 +434,7 @@
     #ui-combate .acoes button.hab.compacta.pocao svg { display: block; margin: 9px auto 0; }
     #ui-combate .acoes button.hab.compacta .qtd { position: absolute; left: 3px; bottom: 1px; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; }
 
-    /* ---------- Logo: brasÃ£o ---------- */
+    /* ---------- Logo: brasão ---------- */
     .logo .brasao { display: block; width: 264px; height: 208px; margin: -8px auto -52px; image-rendering: pixelated; }
     .logo h1 { position: relative; background: linear-gradient(#f6e3a8 0 30%, #d8ae4a 30% 58%, #9a6a22 58% 82%, #6e4a18 82%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
       filter: drop-shadow(3px 0 0 #120a04) drop-shadow(-3px 0 0 #120a04) drop-shadow(0 3px 0 #120a04) drop-shadow(0 -3px 0 #120a04) drop-shadow(0 6px 0 #000) drop-shadow(0 0 14px #c99a3240); font-size: 66px; letter-spacing: .06em; }
@@ -511,7 +511,7 @@
     #ui-combate .tag-elem.fraco { color: #ff9a8a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #9a3a30; }
     #ui-combate .tag-elem.furia { color: #ffd166; background: #4a1a10f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #ff7a3c; animation: pulsar 1.2s infinite; }
     #ui-combate .tag-intent.pronto { color: #ffe08a; background: #3b2410f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #f2c14e; animation: pulsar 1.4s infinite; }
-    /* Novas dinÃ¢micas e telemetria de combate */
+    /* Novas dinâmicas e telemetria de combate */
     #ui-combate .barra { height: 15px !important; }
     #ui-combate .barra .hp-txt { position: absolute; inset: 0; z-index: 2; font: 400 13px/15px 'Jersey 15', monospace; color: #fff; text-align: center; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; pointer-events: none; }
     #ui-combate .ficha-combate { font-size: 11px; color: #d8c8a4; background: #16110de0; padding: 2px 6px; box-shadow: inset 0 0 0 1px #443522; margin-top: 2px; align-self: flex-start; }
@@ -591,7 +591,7 @@
     .rel-linha { background: #1a1510; box-shadow: inset 0 0 0 1px #443522; padding: 5px 8px; font-size: 12px; line-height: 1.35; }
     .rel-linha b { color: #ffe7a8; }
 
-    /* ---------- EstÃ©tica pixel-RPG unificada para painÃ©is laterais (bolsa, oficinas, personagem, loja) ---------- */
+    /* ---------- Estética pixel-RPG unificada para painéis laterais (bolsa, oficinas, personagem, loja) ---------- */
     .painel-lateral { color: var(--texto); }
     .painel-lateral h2 { font: 400 26px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 2px 0 #120c06; letter-spacing: .03em; }
     .painel-lateral h3 { font: 400 19px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 1px 0 #120c06; margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #4a3a24; }
@@ -624,7 +624,7 @@
     .painel-lateral::-webkit-scrollbar-track { background: #14100c; }
     .painel-lateral::-webkit-scrollbar-thumb { background: #5a4628; box-shadow: inset 0 0 0 1px #120c06; }
 
-    /* ---------- Ãcones de equipamentos (oficinas e bolsa) ---------- */
+    /* ---------- Ícones de equipamentos (oficinas e bolsa) ---------- */
     .icone-equip {
       position: relative; width: 44px; height: 44px; flex: none; box-sizing: border-box;
       display: inline-flex; align-items: center; justify-content: center;
@@ -721,7 +721,7 @@
     #painel-bolsa .mat span { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.15; }
     #painel-bolsa .mat span small { font-size: 9.5px; color: #8f826c; }
 
-    /* ---------- CrÃ´nicas de Prisma (HistÃ³ria) e PrÃ³logo ---------- */
+    /* ---------- Crônicas de Prisma (História) e Prólogo ---------- */
     #mapa-grande .lore-mapa { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; max-width: 620px; }
     #painel-historia { width: min(440px, calc(100vw - 16px)); }
     .abas-historia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0; }
@@ -747,7 +747,7 @@
     .etapa-jornada b { color: #ffe7a8; font-size: 13px; }
     .etapa-jornada p { margin: 3px 0 0; font-size: 12.5px; color: #d5c7a7; line-height: 1.4; }
 
-    /* ---------- Conjuntos (Set Bonus), MissÃµes, InspeÃ§Ã£o e Ranking ---------- */
+    /* ---------- Conjuntos (Set Bonus), Missões, Inspeção e Ranking ---------- */
     .tag-conjunto { color: #f2c14e !important; font-weight: 600; }
     .conjuntos-ativos { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
     .cj-item { background: #1a1510; box-shadow: inset 0 0 0 1px #443522; border-left: 3px solid var(--c, #c8a35a); padding: 5px 8px; display: flex; flex-direction: column; gap: 2px; }
@@ -833,7 +833,7 @@
     .tutorial-npc .tut-esp { margin: 0 0 6px; font-size: 11.5px; color: #d8c8a2; line-height: 1.35; }
     .tutorial-npc .tut-passos { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #cfc2a4; line-height: 1.35; }
     .tutorial-npc .tut-passos li.feito { color: #a7dba8; }
-    .tutorial-npc .tut-passos li.feito b::after { content: ' âœ“'; color: #6fe388; }
+    .tutorial-npc .tut-passos li.feito b::after { content: ' ✓'; color: #6fe388; }
     .tutorial-npc .ok { color: #9fd8a8; }
     .tutorial-npc .falta { color: #ff9a9a; }
     .banner-classe-oficina, .faixa-prof {
@@ -893,10 +893,10 @@
     .hud-online-lista .on-item b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hud-online-lista .on-item small { color: #a8997c; font-size: 10.5px; white-space: nowrap; }
     .hud-online-lista .gem { width: 7px; height: 7px; transform: rotate(45deg); background: var(--c, #c4b89e); flex: none; }
-    /* Barra de XP azul no painel de Pontos + BÃ´nus de equipamento entre parÃªnteses */
+    /* Barra de XP azul no painel de Pontos + Bônus de equipamento entre parênteses */
     #painel-pontos .xp i { background: linear-gradient(#8ad8ff 0 35%, #2f8ae0 35% 75%, #1a4f96 75%) !important; }
     .eq-bonus { font-style: normal; font-size: 11px; color: #7fd4ff; font-weight: 600; }
-    /* Combate integrado na tela: borda vermelha tÃ¡tica pulsante + grupo de 2-3 monstros */
+    /* Combate integrado na tela: borda vermelha tática pulsante + grupo de 2-3 monstros */
     #ui-combate.em-luta { box-shadow: inset 0 0 0 3px #e03a3acc, inset 0 0 28px #b81d1d44; }
     .grupo-monstros { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 2px 0 3px; }
     .grupo-monstros[hidden] { display: none; }
@@ -920,10 +920,10 @@
     .tag-sub { display: inline-block; padding: 0 4px; margin-left: 3px; font-size: 10px; font-weight: 700; color: #ffe7a8; background: #332510; border: 1px solid #9a742c; border-radius: 3px; }
     .on-dupla { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; margin-bottom: 3px; background: #1e2836; border: 1px solid #568ec8; font-size: 11px; color: #bfe4ff; }
     .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: 10.5px !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
-    /* Ãcones de Classe e Subclasse */
+    /* Ícones de Classe e Subclasse */
     .ico-classe { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; filter: drop-shadow(0 1px 1px #000a); }
     .linha-ico-cl, .sub-linha-ico { display: inline-flex; align-items: center; gap: 5px; }
-    /* Mochila limpa em grade de slots + brilho de raridade (Ã‰pico, LendÃ¡rio, MÃ­tico) */
+    /* Mochila limpa em grade de slots + brilho de raridade (Épico, Lendário, Mítico) */
     .mochila-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 4px 0 8px; }
     .mochila-slot {
       position: relative; aspect-ratio: 1; padding: 0 !important; border: 1px solid var(--c, #4a3f31) !important; border-image: none !important;
@@ -966,7 +966,7 @@
     .btn-dung small { font-size: 10px; opacity: .78; }
     .btn-entrar-dung { width: 100%; padding: 8px !important; font-size: 16px !important; border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important; }
 
-    /* ---------- PreparaÃ§Ã£o de combate (5s), Ã­cones de materiais, missÃµes de subclasse e polimento de itens ---------- */
+    /* ---------- Preparação de combate (5s), ícones de materiais, missões de subclasse e polimento de itens ---------- */
     .prep-combate {
       position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 45;
       min-width: 260px; max-width: 90vw; padding: 12px 16px; text-align: center;
@@ -1078,7 +1078,7 @@
     .doll-slot.epico .icone-equip, .mochila-slot.epico { box-shadow: inset 0 0 0 1.5px #c882ff, 0 0 10px #c882ff77 !important; }
     .doll-slot.lendario .icone-equip, .mochila-slot.lendario { box-shadow: inset 0 0 0 1.5px #ffd166, 0 0 13px #ffd16699 !important; }
     .doll-slot.mitico .icone-equip, .mochila-slot.mitico { box-shadow: inset 0 0 0 1.5px #ff5ea8, 0 0 16px #ff5ea8aa !important; }
-    /* Borda luminosa estilo MU ao redor da silhueta do prÃ³prio item (SVG) + brilho especial +5 */
+    /* Borda luminosa estilo MU ao redor da silhueta do próprio item (SVG) + brilho especial +5 */
     .icone-equip { overflow: hidden; }
     .icone-equip.rar-epico svg {
       filter: drop-shadow(0 0 1.5px #e6b8ff) drop-shadow(0 0 4px #c882ffdd) drop-shadow(0 0 7px #9f52ff99);
@@ -1137,7 +1137,7 @@
       70%, 100% { transform: translateX(115%) rotate(12deg); }
     }
     .doll-giro { display: flex; gap: 3px; }
-    /* Convite de amigos (atÃ© 4) na porta da Dungeon + Barra de sequÃªncia de turnos no combate */
+    /* Convite de amigos (até 4) na porta da Dungeon + Barra de sequência de turnos no combate */
     .dung-grupo-box {
       display: flex; flex-direction: column; gap: 6px; padding: 8px; margin: 4px 0 10px;
       background: #17130e; box-shadow: inset 0 0 0 1px #4b3a24;
@@ -1187,7 +1187,7 @@
     .barra-ordem-party .ord-chip.mons.ativo {
       background: #401717; border-color: #ff6b6b; color: #ffe0e0; box-shadow: 0 0 8px #ff5e5e88;
     }
-    /* Cards flutuantes empilhÃ¡veis para convites de Party, Dungeon e Combate */
+    /* Cards flutuantes empilháveis para convites de Party, Dungeon e Combate */
     #stack-convites {
       position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 60;
       display: flex; flex-direction: column; gap: 8px; max-width: 94vw; pointer-events: none;
@@ -1223,7 +1223,7 @@
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b94">
+<link rel="stylesheet" href="src/identidade.css?v=b95">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1236,46 +1236,46 @@
         <small id="hud-classe" class="subtitulo"></small>
         <div class="barra vida"><i id="hud-vida"></i><span id="hud-vida-txt"></span></div>
         <div class="barra xp"><i id="hud-xp"></i><span id="hud-xp-txt"></span></div>
-        <div class="bolsa-hud"><span class="moeda"></span><b id="hud-moedas">0</b><span class="frasco"></span><b id="hud-pocoes">0</b><button type="button" class="btn-pocao-hud" id="btn-pocao-mundo" disabled title="Beber PoÃ§Ã£o de Vida">+HP</button></div>
+        <div class="bolsa-hud"><span class="moeda"></span><b id="hud-moedas">0</b><span class="frasco"></span><b id="hud-pocoes">0</b><button type="button" class="btn-pocao-hud" id="btn-pocao-mundo" disabled title="Beber Poção de Vida">+HP</button></div>
       </div>
       <button class="selo-pontos" id="hud-pontos" hidden title="Pontos para distribuir"></button>
     </div>
-    <button class="hud-missao" id="hud-missao" hidden type="button" title="Abrir MissÃµes"></button>
+    <button class="hud-missao" id="hud-missao" hidden type="button" title="Abrir Missões"></button>
     <div class="hud-party" id="hud-party" hidden></div>
     <div class="hud-mapa">
       <div class="moldura moldura-mapa" title="Abrir o mapa (M)"><canvas id="hud-minimapa" width="128" height="128"></canvas></div><span class="dica-mapa">M</span>
-        <div class="hud-zoom"><button id="btn-zoom-menos" aria-label="Afastar" title="Afastar">âˆ’</button><button id="btn-zoom-mais" aria-label="Aproximar" title="Aproximar">+</button></div>
-      <div class="zona"><b id="hud-zona">Clareira Cinzenta</b><small><span id="hud-online">1 online</span> Â· <span id="hud-coord"></span></small></div>
+        <div class="hud-zoom"><button id="btn-zoom-menos" aria-label="Afastar" title="Afastar">−</button><button id="btn-zoom-mais" aria-label="Aproximar" title="Aproximar">+</button></div>
+      <div class="zona"><b id="hud-zona">Clareira Cinzenta</b><small><span id="hud-online">1 online</span> · <span id="hud-coord"></span></small></div>
     </div>
     <div class="hud-chat moldura" id="hud-chat">
       <div class="chat-topo">
         <div class="chat-titulo">
           <div class="chat-abas">
             <button type="button" class="chat-aba ativa" id="btn-aba-chat">Chat</button>
-            <button type="button" class="chat-aba" id="btn-aba-loot" title="XP e drops dos Ãºltimos combates (local)">Loot</button>
+            <button type="button" class="chat-aba" id="btn-aba-loot" title="XP e drops dos últimos combates (local)">Loot</button>
           </div>
-          <span class="chat-online" id="hud-chat-online" title="Clique para ver quem estÃ¡ online e em qual regiÃ£o">1 online</span>
+          <span class="chat-online" id="hud-chat-online" title="Clique para ver quem está online e em qual região">1 online</span>
           <span class="chat-badge" id="chat-nao-lidas" hidden></span>
         </div>
         <div class="chat-acoes">
-          <button type="button" class="chat-btn" id="btn-chat-emotes" title="ReaÃ§Ãµes rÃ¡pidas">â˜º</button>
-          <button type="button" class="chat-btn" id="btn-chat-min" title="Recolher chat">â–¾</button>
+          <button type="button" class="chat-btn" id="btn-chat-emotes" title="Reações rápidas">☺</button>
+          <button type="button" class="chat-btn" id="btn-chat-min" title="Recolher chat">▾</button>
         </div>
       </div>
       <div class="hud-online-lista" id="hud-online-lista" hidden></div>
       <div class="mensagens" id="hud-mensagens"></div>
       <div class="loot-log" id="hud-loot" hidden></div>
       <div class="chat-emotes" id="hud-chat-emotes" hidden>
-        <button type="button" data-msg="ðŸ‘‹ OlÃ¡, aventureiros!">ðŸ‘‹ OlÃ¡</button>
-        <button type="button" data-msg="âš”ï¸ Bora caÃ§ar juntos?">âš”ï¸ Grupo?</button>
-        <button type="button" data-msg="ðŸ›¡ï¸ Preciso de ajuda aqui!">ðŸ›¡ï¸ Ajuda</button>
-        <button type="button" data-msg="ðŸŽ‰ Boa luta!">ðŸŽ‰ Boa!</button>
-        <button type="button" data-msg="ðŸ’Ž Valeu demais!">ðŸ’Ž Valeu</button>
+        <button type="button" data-msg="👋 Olá, aventureiros!">👋 Olá</button>
+        <button type="button" data-msg="⚔️ Bora caçar juntos?">⚔️ Grupo?</button>
+        <button type="button" data-msg="🛡️ Preciso de ajuda aqui!">🛡️ Ajuda</button>
+        <button type="button" data-msg="🎉 Boa luta!">🎉 Boa!</button>
+        <button type="button" data-msg="💎 Valeu demais!">💎 Valeu</button>
       </div>
       <form id="hud-form-chat">
         <button type="button" class="chat-canal" id="btn-chat-canal" title="Alternar canal: Global / Party">Global</button>
         <input id="hud-chat-texto" maxlength="120" placeholder="Falar com todos... (Enter)" autocomplete="off" enterkeyhint="send">
-        <button type="submit" class="chat-enviar" id="btn-chat-enviar" title="Enviar mensagem" aria-label="Enviar">âž¤</button>
+        <button type="submit" class="chat-enviar" id="btn-chat-enviar" title="Enviar mensagem" aria-label="Enviar">➤</button>
       </form>
     </div>
     <div class="hud-barra moldura"><div class="slots" id="hud-slots"></div></div>
@@ -1283,7 +1283,7 @@
       <button id="btn-personagem" title="Atributos e Pontos (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/></svg><span>Pontos</span></button>
       <button id="btn-habilidades" title="Skills e Subclasses (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2.5 2.5 0 0 1 2.5-2.5H20z" opacity=".7"/></svg><span>Skills</span></button>
       <button id="btn-bolsa" title="Bolsa e Equipamentos (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 3H8z" opacity=".7"/><path d="M5 8h14l-1.5 12h-11z"/><rect x="10" y="11" width="4" height="3" rx=".6" fill="#1b1814"/></svg><span>Bolsa</span></button>
-      <button id="btn-historia" title="MissÃµes e HistÃ³ria (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>MissÃµes</span></button>
+      <button id="btn-historia" title="Missões e História (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg><span>Missões</span></button>
       <button id="btn-ranking" title="Ranking (Hall dos Portadores)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 7.3 14H7a4 4 0 0 1-4-4V7h3V4zm-1 5v1a2 2 0 0 0 2 2V9H5zm14 0h-2v3a2 2 0 0 0 2-2V9z"/></svg><span>Rank</span></button>
       <button id="btn-mapa" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" opacity=".55"/><path d="M9 3v16l6 2V5z"/></svg><span>Mapa</span></button>
       <button id="btn-teleporte" title="Teleporte para Cidades (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 18,12 12,22 6,12" opacity=".9"/><polygon points="12,6 15,12 12,18 9,12" fill="#1b1814"/></svg><span>Teleporte</span></button>
@@ -1295,24 +1295,24 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b94"></script>
-  <script src="src/regras.js?v=b94"></script>
-  <script src="src/boneco.js?v=b94"></script>
-  <script defer src="src/icones-colecoes.js?v=b94"></script>
-  <script src="src/colecoes.js?v=b94"></script>
-  <script src="src/visual.js?v=b94"></script>
-  <script src="src/acoes.js?v=b94"></script>
-  <script src="src/servidor.js?v=b94"></script>
-  <script src="src/historia.js?v=b94"></script>
-  <script src="src/hud.js?v=b94"></script>
-  <script src="src/monstros-arte.js?v=b94"></script>
-  <script src="src/cenario-arte.js?v=b94"></script>
-  <script src="src/social.js?v=b94"></script>
-  <script src="src/main.js?v=b94"></script>
-  <script src="src/combate.js?v=b94"></script>
-  <script src="src/personagem.js?v=b94"></script>
-  <script src="src/oficios.js?v=b94"></script>
-  <script src="src/rede.js?v=b94"></script>
-  <script src="src/conta.js?v=b94"></script>
+  <script src="src/mapa.js?v=b95"></script>
+  <script src="src/regras.js?v=b95"></script>
+  <script src="src/boneco.js?v=b95"></script>
+  <script defer src="src/icones-colecoes.js?v=b95"></script>
+  <script src="src/colecoes.js?v=b95"></script>
+  <script src="src/visual.js?v=b95"></script>
+  <script src="src/acoes.js?v=b95"></script>
+  <script src="src/servidor.js?v=b95"></script>
+  <script src="src/historia.js?v=b95"></script>
+  <script src="src/hud.js?v=b95"></script>
+  <script src="src/monstros-arte.js?v=b95"></script>
+  <script src="src/cenario-arte.js?v=b95"></script>
+  <script src="src/social.js?v=b95"></script>
+  <script src="src/main.js?v=b95"></script>
+  <script src="src/combate.js?v=b95"></script>
+  <script src="src/personagem.js?v=b95"></script>
+  <script src="src/oficios.js?v=b95"></script>
+  <script src="src/rede.js?v=b95"></script>
+  <script src="src/conta.js?v=b95"></script>
 </body>
 </html>
