@@ -180,19 +180,19 @@ Prepara o terreno e empurra a presa para dentro.
 
 | Nível | Skill | Elemento | O que faz | Números |
 |---|---|---|---|---|
-| 20 | Armadilha de gelo | Anil | Prende quem pisar e deixa 2 de frio | 2 energia · 1 vez por turno · alcance 1 a 4 · dano 41 |
+| 20 | Armadilha de gelo | Anil | Prende quem pisar e deixa 2 de frio | 2 energia · 1 vez por turno · alcance 1 a 4 · dano 50 |
 | 20 | Mina | Rubro | Explode quando pisam, com 2 brasas | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 41 |
 | 24 | Poça | Anil | Molha 7 casas por 3 turnos. Nelas, o frio vale em dobro | 1 energia · espera 2 turnos · alcance 1 a 5 |
 | 28 | Isca de fogo | Rubro | Puxa os inimigos próximos para um ponto e explode | 4 energia · espera 2 turnos · alcance 1 a 5 · dano 38 a 49 |
-| 30 | Flecha térmica | Rubro + Anil | Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 32 a 43 |
+| 30 | Flecha térmica | Rubro + Anil | Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 40 a 50 |
 | 33 | Arpão | Anil | Puxa o alvo 3 casas, até sobre armadilhas, com 1 de frio | 3 energia · 1 vez por turno · alcance 2 a 5 · dano 41 a 54 |
-| 38 | Projétil explosivo | Rubro | Acerta o alvo com 1 brasa e fere quem está em volta | 4 energia · 1 vez por turno · alcance 1 a 6 · dano 39 a 50 |
+| 38 | Projétil explosivo | Rubro | Acerta o alvo com 1 brasa e fere quem está em volta | 4 energia · 1 vez por turno · alcance 1 a 6 · dano 46 a 61 |
 | 41 | Trilha de vapor | Rubro + Anil | Você some, quem está perto fica cego e o próximo tiro sai 40% mais forte | 2 energia · espera 2 turnos |
-| 44 | Rede | Anil | Segura o alvo no lugar por 1 turno, com 1 de frio | 3 energia · espera 2 turnos · alcance 1 a 5 · dano 49 a 65 |
+| 44 | Rede | Anil | Segura o alvo no lugar por 1 turno, com 1 de frio | 3 energia · espera 2 turnos · alcance 1 a 5 · dano 57 a 72 |
 | 50 | Prisão de gelo | Anil | Congela o alvo e o chão em volta | 4 energia · espera 3 turnos · alcance 2 a 6 · dano 87 a 114 |
 | 50 | Chuva de fogo | Rubro | Acerta 7 casas com 1 brasa e deixa chamas | 6 energia · espera 2 turnos · alcance 2 a 7 · dano 83 a 105 |
 | 54 | Pólvora | Rubro | Detona de longe todas as suas armadilhas e chamas | 3 energia · espera 2 turnos |
-| 57 | Gêiser | Rubro + Anil | Joga o alvo 2 casas longe, com 1 brasa e 1 de frio | 4 energia · 1 vez por turno · alcance 1 a 5 · dano 78 a 104 |
+| 57 | Gêiser | Rubro + Anil | Joga o alvo 2 casas longe, com 1 brasa e 1 de frio | 4 energia · 1 vez por turno · alcance 1 a 5 · dano 91 a 117 |
 | 60 | Campo minado | Rubro + Anil | Arma 3 armadilhas em volta do alvo, de fogo e de gelo | 5 energia · espera 2 turnos · alcance 1 a 5 · dano 129 |
 
 ### Atirador de Elite, depois Olho de Falcão (Áureo + Violeta)
@@ -236,7 +236,7 @@ Mantém o grupo de pé e acalma a luta.
 | Nível | Skill | Elemento | O que faz | Números |
 |---|---|---|---|---|
 | 20 | Bruma | Anil | Acerta com 1 de frio e esconde você: quem está a mais de 2 casas não te acha | 3 energia · 1 vez por turno · alcance 4 · dano 19 a 25 |
-| 20 | Julgar | Áureo | Sela o alvo. Por 2 turnos, bater nele cura você | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 23 a 29 |
+| 20 | Julgar | Áureo | Sela o alvo. Por 2 turnos, o primeiro golpe nele em cada turno cura você | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 23 a 29 |
 | 24 | Barreira prismática | Áureo | Escudo em você e no aliado mais ferido, e limpa efeitos ruins | 3 energia · espera 2 turnos · escudo 38 a 49 |
 | 28 | Fonte | Anil | Cura na hora e, por 3 turnos, quem ficar a até 2 casas do centro | 2 energia · espera 3 turnos · alcance 1 a 3 |
 | 30 | Água benta | Áureo + Anil | Sela e esfria um inimigo, e cura você e o aliado mais ferido | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 31 a 42 · cura 12 |
