@@ -873,8 +873,10 @@ const REGRAS = (() => {
     if (m._escalado) continue;
     m._escalado = true;
     const chefeOuMini = !!(m.chefe || m.minichefe);
-    const fVida = idM === 'desbotado' ? 1.10 : m.raid ? 1.24 : chefeOuMini ? 1.22 : 1.16;
-    const fDano = idM === 'desbotado' ? 1.08 : m.raid ? 1.14 : chefeOuMini ? 1.14 : 1.10;
+    const fVidaBase = idM === 'desbotado' ? 1.10 : m.raid ? 1.24 : chefeOuMini ? 1.22 : 1.16;
+    const fVida = m.nivel >= 35 ? fVidaBase * (m.raid ? 0.58 : chefeOuMini ? 0.54 : 0.68) : fVidaBase;
+    const fDanoBase = idM === 'desbotado' ? 1.08 : m.raid ? 1.14 : chefeOuMini ? 1.14 : 1.10;
+    const fDano = m.nivel >= 45 ? fDanoBase * 1.15 : fDanoBase;
     m.vida = Math.round(m.vida * fVida);
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
     if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
@@ -955,12 +957,12 @@ const REGRAS = (() => {
     // Curva de matiz controlada com retorno decrescente acima de 60 pts (evita multiplicadores explosivos no endgame)
     for (const c of MATIZES) {
       const pts = m[c] || 0;
-      const bonusPts = Math.min(pts, 60) * 0.015 + Math.max(0, pts - 60) * 0.0075;
+      const bonusPts = Math.min(pts, 60) * 0.01 + Math.max(0, pts - 60) * 0.005;
       forcaCor[c] = 1 + bonusPts + (sinergia && (c === prim[0] || c === sec[0]) ? 0.06 : 0);
     }
     const ptsPrim = prim ? prim[1] : 0;
-    forcaCor.neutra = 1 + Math.min(ptsPrim, 60) * 0.005 + Math.max(0, ptsPrim - 60) * 0.0025;
-    const multNivel = 1 + 0.03 * (p.nivel - 1);
+    forcaCor.neutra = 1 + Math.min(ptsPrim, 60) * 0.0035 + Math.max(0, ptsPrim - 60) * 0.0018;
+    const multNivel = 1 + 0.02 * (p.nivel - 1);
     const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.1 : 1);
     const hpPorNv = p.classe === 'guardiao' ? 12 : p.classe === 'lamina' ? 10 : 9;
     const hpPos30 = p.classe === 'guardiao' ? 6 : p.classe === 'lamina' ? 4 : 3;
@@ -981,10 +983,10 @@ const REGRAS = (() => {
       vidaMax: Math.round(vida),
       energiaMax: enBaseMelee + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
       multNivel,
-      multDano: multNivel * (1 + eq.dano + bonusDanoSub),
+      multDano: multNivel + eq.dano + bonusDanoSub,
       danoEquip: eq.dano,
       roubo: pas.mestreLaminas ? 0.12 : 0, critico: Math.min(0.60, critBase + critNivel + eq.critico + bonusCritSub),
-      multCura: multNivel * multCuraSub, multEscudo: multNivel * multEscSub,
+      multCura: (multNivel + eq.dano * 0.5) * multCuraSub, multEscudo: (multNivel + eq.dano * 0.5) * multEscSub,
       reducao: Math.min(redMax, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
       conjunto:eq.conjunto, matizesEfetivas: m,
       eq: { vida: Math.round(vidaEquip), dano: eq.dano, critico: eq.critico, reducao: eq.reducao, energia: eq.energia || 0, matiz: matizEq },
@@ -1941,12 +1943,12 @@ const REGRAS = (() => {
     return res;
   }
 
-  // Valor efetivo de um atributo, contando o aprimoramento (+15% por nível; energia fica fixa)
+  // Valor efetivo de um atributo, contando o aprimoramento (+8% por nível; energia fica fixa)
   function valorItem(item, chave) {
     const total = item.atributos[chave] || 0;
     if (chave === 'energia') return total;
     const base=item.runa&&item.baseEngaste?(item.baseEngaste[chave]||0):total;
-    return total + base * .15 * (item.aprimoramento || 0);
+    return total + base * .08 * (item.aprimoramento || 0);
   }
 
   function descreverItem(item) {

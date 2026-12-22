@@ -52,7 +52,7 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   const lamina=R.parearItem({id:'teste',tipoEquip:'adagas',slot:'arma',nivelReq:35,raridade:'raro',aprimoramento:4,
     atributos:{dano:.394,critico:.066,matiz:5},runa:'runa_rubro'});
   assert.equal(lamina.referenciaPX,'PX111');assert.equal(lamina.baseEngaste.dano,.16);
-  assert.equal(R.valorItem(lamina,'matiz'),5);assert.equal(Math.round(1000*R.valorItem(lamina,'dano')),296);
+  assert.equal(R.valorItem(lamina,'matiz'),5);assert.equal(Math.round(1000*R.valorItem(lamina,'dano')),251);
   q.inventario.itens=[lamina];
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
