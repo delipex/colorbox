@@ -781,14 +781,14 @@ const REGRAS = (() => {
   // Diferente da curva antiga, chegar ao Nv 50 exige várias regiões, missões e bosses.
   function xpParaSubir(nivel) {
     const n = Math.max(1, Math.floor(Number(nivel) || 1));
-    if (n <= 5)  return 110 + 130 * (n - 1);
-    if (n <= 10) return 630 + 210 * (n - 5);
-    if (n <= 20) return 1680 + 360 * (n - 10);
-    if (n <= 25) return 5280 + 620 * (n - 20);
-    if (n <= 30) return 8380 + 1824 * (n - 25);
-    if (n <= 40) return 17500 + 2450 * (n - 30) + 40 * (n - 30) ** 2;
-    if (n <= 50) return 46000 + 4200 * (n - 40);
-    return 88000 + 7800 * (n - 50) + 220 * (n - 50) ** 2;
+    if (n <= 5)  return 130 + 180 * (n - 1);
+    if (n <= 10) return 850 + 390 * (n - 5);
+    if (n <= 20) return 2800 + 820 * (n - 10);
+    if (n <= 25) return 11000 + 1400 * (n - 20);
+    if (n <= 30) return 18000 + 4000 * (n - 25);
+    if (n <= 40) return 38000 + 5200 * (n - 30) + 120 * (n - 30) ** 2;
+    if (n <= 50) return 102000 + 10800 * (n - 40);
+    return 210000 + 22000 * (n - 50) + 700 * (n - 50) ** 2;
   }
 
   // XP diminui muito ao farmar conteúdo muito abaixo do nível do personagem.
