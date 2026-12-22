@@ -102,6 +102,15 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
     assert.equal(item([50,55],55,.0001),'mitico');assert.equal(item([50,55],55,.001),'epico');assert.equal(item([50,55],55,.01),null);
     assert.equal(item([30,44],40,.0001),'epico');assert.equal(item([21,27],60,.0001),null);assert.equal(item([50,55],10,.0001),null);
   }
+  // amigos: guarda, não repete, não aceita a si mesmo nem lixo, tira
+  {
+    const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),h=R.normalizar({id:uid(1),classe:'lamina',nivel:5,inventario:{itens:[]}}),faz=d=>ctx.ac.executar(h,'amigo',d,{agora:1,rnd:Math.random});
+    assert.equal(faz({op:'add',id:uid(2),nome:'<b>Lia</b>'}).resposta.amigos[0].nome,'bLiab');faz({op:'add',id:uid(2),nome:'Lia'});
+    assert.equal(R.normalizar(h).estado_servidor.amigos.length,1);assert.equal(h.estado_servidor.amigos[0].nome,'Lia');
+    assert.ok(faz({op:'add',id:uid(1),nome:'Eu'}).erro);assert.ok(faz({op:'add',id:'x',nome:'Eu'}).erro);
+    for(let i=3;i<60;i++)faz({op:'add',id:uid(i),nome:'N'+i});assert.equal(h.estado_servidor.amigos.length,50);
+    faz({op:'tirar',id:uid(2)});assert.ok(!h.estado_servidor.amigos.some(a=>a.id===uid(2)));
+  }
   console.log('Contratos, curva e masmorras OK');
 }
 async function post(i,d){

@@ -13,7 +13,35 @@ function criarRede(sb, userId, personagem) {
   let ultimoPassoMs = 0;
   let conectado = false;
   let encerrado = false;
-  const party = new Map(); // id → { id, nome, nivel, classe, zona } (até 3 parceiros = Party de 4)
+  const party = new Map(); // id → { id, nome, nivel, classe, zona, ausente } (até 3 parceiros = Party de 4)
+  // O grupo fica guardado neste aparelho: recarregar a página ou perder a internet não desfaz a Party.
+  // Quem some continua como "ausente" por 10 minutos e volta sozinho.
+  const AUSENTE_MS = 600000, chaveParty = 'prizmax_party_' + userId, ausencias = new Map();
+  const guardarParty = () => {
+    try {
+      if (party.size) localStorage.setItem(chaveParty, JSON.stringify({ em: Date.now(), membros: [...party.values()].map(({ ausente, ...m }) => m) }));
+      else localStorage.removeItem(chaveParty);
+    } catch (_) { /* sem armazenamento */ }
+  };
+  const tirarDaParty = (id) => { clearTimeout(ausencias.get(id)); ausencias.delete(id); const tinha = party.delete(id); if (tinha) guardarParty(); return tinha; };
+  const ausentar = (id, avisar = true) => {
+    const m = party.get(id);
+    if (!m || m.ausente) return;
+    m.ausente = true;
+    ausencias.set(id, setTimeout(() => { if (tirarDaParty(id)) ouvintes.dupla?.({ tipo: 'saiu', nome: m.nome }); }, AUSENTE_MS));
+    if (avisar) ouvintes.dupla?.({ tipo: 'ausente', nome: m.nome });
+  };
+  const presente = (id) => {
+    const m = party.get(id);
+    if (!m?.ausente) return;
+    clearTimeout(ausencias.get(id)); ausencias.delete(id);
+    m.ausente = false;
+    ouvintes.dupla?.({ tipo: 'voltou', de: id, nome: m.nome });
+  };
+  try {
+    const g = JSON.parse(localStorage.getItem(chaveParty) || 'null');
+    if (g && Date.now() - g.em < AUSENTE_MS) for (const m of (g.membros || []).slice(0, 3)) if (m?.id && String(m.id) !== String(userId)) { party.set(String(m.id), { ...m, id: String(m.id) }); ausentar(String(m.id), false); }
+  } catch (_) { /* guardado inválido */ }
 
   const canal = sb.channel('mundo', {
     config: { presence: { key: String(userId) }, broadcast: { self: false, ack: false } },
@@ -29,7 +57,7 @@ function criarRede(sb, userId, personagem) {
     const sid = String(id || '');
     if (!sid || sid === meuId || !dados) return;
     const novo = { ...dados, vistoEm: Date.now() };
-    if(party.has(sid)) Object.assign(party.get(sid),{zona:novo.zona,nivel:novo.nivel});
+    if(party.has(sid)) { Object.assign(party.get(sid),{zona:novo.zona,nivel:novo.nivel}); setTimeout(()=>presente(sid),0); }
     if (!jogadores.has(sid)) {
       jogadores.set(sid, novo);
       ouvintes.entrou?.(sid, novo);
@@ -105,7 +133,7 @@ function criarRede(sb, userId, personagem) {
     for (const [id, d] of [...jogadores.entries()]) {
       if (!online.has(id) && !saidas.has(id) && (!d.vistoEm || agora - d.vistoEm > 35000)) {
         jogadores.delete(id);
-        if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
+        ausentar(id);
         ouvintes.saiu?.(id);
       }
     }
@@ -128,7 +156,7 @@ function criarRede(sb, userId, personagem) {
       if(encerrado||!conectado||canal.presenceState()[id]?.length)return;
       referencias.delete(id);
       if(!jogadores.delete(id))return;
-      if(party.delete(id))ouvintes.dupla?.({tipo:'saiu'});
+      ausentar(id);
       ouvintes.saiu?.(id);
       emitirOnline();
     },11000));
@@ -144,6 +172,12 @@ function criarRede(sb, userId, personagem) {
     if (!payload || String(payload.de) === meuId) return;
     if (payload.para && String(payload.para) !== meuId) return;
     const deId = String(payload.de);
+    // alguém recarregou a página e pergunta se ainda está no grupo
+    if (payload.tipo === 'voltei') {
+      if (party.has(deId)) presente(deId);
+      else canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: meuId, para: deId, nome: meusDados.nome } });
+      return;
+    }
     if (payload.tipo === 'aceite') {
       if (party.size < 3) {
         const j = jogadores.get(deId) || {};
@@ -165,11 +199,12 @@ function criarRede(sb, userId, personagem) {
         party.set(sid, { id: sid, nome: m.nome || j.nome || 'Parceiro', nivel: m.nivel || j.nivel || 1, classe: m.classe || j.classe || 'lamina', zona: m.zona || j.zona || 'clareira' });
       }
     } else if (payload.tipo === 'sair') {
-      party.delete(deId);
+      if (!tirarDaParty(deId)) return;
     } else if (payload.tipo === 'dungeon' && party.has(deId)) {
       const m = party.get(deId);
       party.set(deId, { ...m, zona: payload.zona });
     }
+    guardarParty();
     ouvintes.dupla?.(payload);
   });
 
@@ -220,6 +255,7 @@ function criarRede(sb, userId, personagem) {
         trackSeguro();
         assinarMapa();
         emitirOnline();
+        for (const id of party.keys()) canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'voltei', de: meuId, para: id } });
       } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         conectado = false;
         clearInterval(timerPresenca);
@@ -284,7 +320,7 @@ function criarRede(sb, userId, personagem) {
       for (const [id, d] of [...jogadores.entries()]) {
         if (!vistosBanco.has(id) && !(conectado && canal.presenceState()[id]?.length) && (!d.vistoEm || agora - d.vistoEm > 45000)) {
           jogadores.delete(id);
-          if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
+          ausentar(id);
           ouvintes.saiu?.(id);
           emitirOnline();
         }
@@ -327,7 +363,8 @@ function criarRede(sb, userId, personagem) {
       if (conectado) { trackSeguro(); }
     }
   };
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', aoVisibilidade);
+  if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', aoVisibilidade); document.addEventListener('visibilitychange', guardarParty); }
+  if (typeof window !== 'undefined') window.addEventListener?.('pagehide', guardarParty);
 
   return {
     sb,
@@ -393,7 +430,7 @@ function criarRede(sb, userId, personagem) {
       const res = [];
       for (const [id, m] of party) {
         const vivo = jogadores.get(id) || m;
-        res.push({ id, nome: vivo.nome || m.nome, nivel: vivo.nivel || m.nivel || 1, classe: vivo.classe || m.classe || 'lamina', zona: vivo.zona || m.zona || 'clareira' });
+        res.push({ id, nome: vivo.nome || m.nome, nivel: vivo.nivel || m.nivel || 1, classe: vivo.classe || m.classe || 'lamina', zona: vivo.zona || m.zona || 'clareira', ausente: !!m.ausente });
       }
       return res;
     },
@@ -401,6 +438,7 @@ function criarRede(sb, userId, personagem) {
       if (!party.size) return 1;
       let n = 1;
       for (const [id, m] of party) {
+        if (m.ausente) continue;
         const vivo = jogadores.get(id) || m;
         if (!zonaAtual || (vivo.zona || m.zona) === zonaAtual) n++;
       }
@@ -418,6 +456,7 @@ function criarRede(sb, userId, personagem) {
       const j = jogadores.get(de) || {};
       party.set(de, { id: de, nome: nome || j.nome || 'Parceiro', nivel: nivel || j.nivel || 1, classe: classe || j.classe || 'lamina', zona: j.zona || meusDados.zona });
       canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'aceite', de: meuId, para: de, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
+      guardarParty();
       ouvintes.dupla?.({ tipo: 'atualizou' });
     },
     sairDupla() {
@@ -425,12 +464,13 @@ function criarRede(sb, userId, personagem) {
       for (const id of [...party.keys()]) {
         canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: meuId, para: String(id), nome: meusDados.nome } });
       }
-      party.clear();
+      for (const id of [...party.keys()]) tirarDaParty(id);
       ouvintes.dupla?.({ tipo: 'atualizou' });
     },
-    enviarDuplaDungeon(zona, sementeDungeon, faixaTier = 0) {
+    enviarDuplaDungeon(zona, sementeDungeon, faixaTier = 0, soPara = null) {
       if (!party.size) return;
       for (const id of party.keys()) {
+        if (soPara && String(soPara) !== id) continue;
         canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'dungeon', de: meuId, para: id, nome: meusDados.nome, zona, sementeDungeon, faixaTier } });
       }
     },
@@ -478,7 +518,8 @@ function criarRede(sb, userId, personagem) {
       clearInterval(timerPresenca);
       clearInterval(timerBanco);
       clearInterval(timerPingBanco);
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', aoVisibilidade);
+      if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', aoVisibilidade); document.removeEventListener('visibilitychange', guardarParty); }
+      if (typeof window !== 'undefined') window.removeEventListener?.('pagehide', guardarParty);
       if (party.size) this.sairDupla();
       await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona, visto_em: null }).eq('id', personagem.id);
       await canal.untrack();

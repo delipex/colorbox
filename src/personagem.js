@@ -766,12 +766,19 @@ async function abrirInspecaoJogador(d, cena = null) {
       <div class="insp-hero">
         <img src="${imgFinal}" alt="">
       </div>
-      ${podeParty ? '<button type="button" class="btn-entrar-dung" data-insp-party style="margin:6px 0">🤝 Convidar para Party</button><button type="button" class="btn-entrar-dung" data-troca>⇄ Trocar equipamentos</button>' : ''}
+      ${podeParty ? '<button type="button" class="btn-entrar-dung" data-insp-party style="margin:6px 0">🤝 Convidar para Party</button><button type="button" class="btn-entrar-dung" data-insp-amigo style="margin:0 0 6px">' + ((cena.personagem?.estado_servidor?.amigos || []).some((a) => String(a.id) === String(d.id)) ? '★ Tirar dos amigos' : '☆ Adicionar aos amigos') + '</button><button type="button" class="btn-entrar-dung" data-troca>⇄ Trocar equipamentos</button>' : ''}
       <h3>Equipamentos Vestidos (9 slots)</h3>
       <div class="insp-grade">${dadosBanco === undefined ? '<p class="nota">Carregando itens do jogador...</p>' : pecas}</div>`;
     painel.querySelector('h2 .insp-nome').textContent = (pReal && pReal.nome) || d.nome || 'Portador';
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-troca]')?.addEventListener('click',()=>SOCIAL.troca(cena,d.id));
+    painel.querySelector('[data-insp-amigo]')?.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget, ja = (cena.personagem?.estado_servidor?.amigos || []).some((a) => String(a.id) === String(d.id));
+      b.disabled = true;
+      const deu = await cena.mudarAmigo(d.id, d.nome, ja);
+      b.disabled = false;
+      if (deu) b.textContent = ja ? '☆ Adicionar aos amigos' : '★ Tirar dos amigos';
+    });
     painel.querySelector('[data-insp-party]')?.addEventListener('click', () => {
       cena.rede.convidarDupla(d.id);
       cena.mostrarAviso(`Convite de Party enviado para ${d.nome}!`, 2400);

@@ -150,7 +150,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b30';
+    const V = '?v=b31';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b64');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
@@ -1509,12 +1509,15 @@ class CenaMundo extends Phaser.Scene {
         const alvoM = (this.monstros || []).find((x) => x.indice === ev.monstroIdx)
           || (this.monstros || []).find((x) => x.vivo);
         if (!alvoM) return;
+        // na dungeon o grupo entra sozinho, com 3 s para recusar; quem está quase sem vida decide
+        const vMax = REGRAS.atributos(this.personagem).vidaMax, junto = !!ZONAS[this.zona]?.dungeon && REGRAS.vidaAtual(this.personagem, Date.now()) >= vMax * 0.3;
         this.mostrarConviteFlutuante({
           id: 'convite-combate',
           classe: 'combate',
           titulo: `⚔ ${ev.nome} entrou em combate!`,
           desc: 'Junte-se na mesma arena em turnos sequenciais com a Party',
           txtSim: 'Entrar junto',
+          auto: junto ? 3 : 0,
           ms: 15000,
           aoAceitar: () => this.iniciarCombate(alvoM, ev),
         });
@@ -1545,12 +1548,18 @@ class CenaMundo extends Phaser.Scene {
       } else if (ev.tipo === 'aceite') {
         this.mostrarAviso(`🤝 ${ev.nome} entrou na sua Party!`, 3500);
         HUD.sistema?.(`🤝 ${ev.nome} entrou na sua Party!`);
+        this.chamarParaMinhaDungeon(ev.de);
+      } else if (ev.tipo === 'ausente') {
+        HUD.sistema?.(`🤝 ${ev.nome || 'Um membro'} caiu. O lugar na Party fica guardado por 10 minutos.`);
+      } else if (ev.tipo === 'voltou') {
+        HUD.sistema?.(`🤝 ${ev.nome || 'Um membro'} voltou para a Party.`);
+        this.chamarParaMinhaDungeon(ev.de);
       } else if (ev.tipo === 'sync_party') {
         this.atualizarMarcadoresParty();
       } else if (ev.tipo === 'sair') {
         this.mostrarAviso(`${ev.nome || 'Um membro'} saiu da Party.`, 2400);
         HUD.sistema?.(`🤝 ${ev.nome || 'Um membro'} saiu da Party.`);
-      } else if (ev.tipo === 'dungeon' && ev.zona && ZONAS[ev.zona]?.dungeon && !this.emCombate) {
+      } else if (ev.tipo === 'dungeon' && ev.zona && ZONAS[ev.zona]?.dungeon && !this.emCombate && !(this.zona === ev.zona && this.sementeDungeon === ev.sementeDungeon)) {
         const nomeD = ZONAS[ev.zona].nome;
         const fxNome = ev.faixaTier && FAIXAS_DUNGEON[ev.faixaTier] ? ` (${FAIXAS_DUNGEON[ev.faixaTier].nome})` : '';
         HUD.sistema?.(`☠ ${ev.nome} chamou a Party para ${nomeD}${fxNome}!`);
@@ -1605,7 +1614,21 @@ class CenaMundo extends Phaser.Scene {
     this.rede.anunciarAgora?.();
   }
 
-  mostrarConviteFlutuante({ id, classe = 'party', titulo, desc, txtSim = 'Aceitar', ms = 20000, aoAceitar }) {
+  // quem entra no grupo (ou volta) enquanto estou na dungeon recebe o chamado para a mesma masmorra
+  chamarParaMinhaDungeon(id) {
+    if (!id || !ZONAS[this.zona]?.dungeon || !this.sementeDungeon) return;
+    const m = this.rede?.partyLista?.().find((x) => x.id === String(id));
+    if (m) this.rede.enviarDuplaDungeon(this.zona, this.sementeDungeon, this.faixaDungeon || 0, id);
+  }
+
+  async mudarAmigo(id, nome, tirar) {
+    const r = await SERVIDOR.acao(this, 'amigo', { op: tirar ? 'tirar' : 'add', id: String(id), nome });
+    this.mostrarAviso(r.erro || (tirar ? `${nome} saiu da sua lista de amigos.` : `★ ${nome} agora está na sua lista de amigos.`), 2600);
+    this.atualizarOnline();
+    return !r.erro;
+  }
+
+  mostrarConviteFlutuante({ id, classe = 'party', titulo, desc, txtSim = 'Aceitar', ms = 20000, auto = 0, aoAceitar }) {
     let stack = document.getElementById('stack-convites');
     if (!stack) {
       stack = document.createElement('div');
@@ -1634,9 +1657,17 @@ class CenaMundo extends Phaser.Scene {
     acoes.append(btnSim, btnNao);
     box.append(bTxt, acoes);
     stack.appendChild(box);
+    let falta = auto, conta = null;
     const timer = setTimeout(() => box.remove(), ms);
-    btnNao.onclick = () => { clearTimeout(timer); box.remove(); };
-    btnSim.onclick = () => { clearTimeout(timer); box.remove(); aoAceitar?.(); };
+    const fechar = () => { clearTimeout(timer); clearInterval(conta); box.remove(); };
+    btnNao.onclick = fechar;
+    btnSim.onclick = () => { fechar(); aoAceitar?.(); };
+    if (auto) {
+      btnNao.textContent = 'Agora não';
+      const mostrar = () => { bDesc.textContent = `Entrando com o grupo em ${falta}…`; };
+      mostrar();
+      conta = setInterval(() => { if (!box.isConnected) return clearInterval(conta); if (--falta > 0) mostrar(); else btnSim.click(); }, 1000);
+    }
   }
 
   estaNaParty(id) {

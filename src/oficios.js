@@ -974,7 +974,8 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
     const partyN = Math.min(4, listaParty.length + 1);
     const idsParty = new Set(listaParty.map((m) => String(m.id)));
     const onlineOutros = (cena.rede?.onlineLista ? cena.rede.onlineLista() : []).filter((o) => !o.eu);
-    const livresParaChamar = onlineOutros.filter((o) => !idsParty.has(String(o.id)));
+    const meusAmigos = new Set((cena.personagem?.estado_servidor?.amigos || []).map((a) => String(a.id)));
+    const livresParaChamar = onlineOutros.filter((o) => !idsParty.has(String(o.id))).sort((a, b) => meusAmigos.has(String(b.id)) - meusAmigos.has(String(a.id)));
 
     const botoesFaixa = Object.values(FAIXAS_DUNGEON).map((f) => {
       const lib = faixaLiberada(f.id);
@@ -995,7 +996,7 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
 
     const membrosHtml = [
       `<div class="dung-mem eu">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(cena.personagem.classe, 14) : ''}<b>${cena.personagem.nome} (Você)</b><small>Nv ${nv} · Líder</small></div>`,
-      ...listaParty.map((m) => `<div class="dung-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 14) : ''}<b>${m.nome}</b><small>Nv ${m.nivel} · Pronto</small></div>`),
+      ...listaParty.map((m) => `<div class="dung-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 14) : ''}<b>${m.nome}</b><small>Nv ${m.nivel} · ${m.ausente ? 'Reconectando' : 'No grupo'}</small></div>`),
     ].join('');
 
     const amigosHtml = livresParaChamar.length
@@ -1004,7 +1005,7 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
           const lotado = partyN >= 4;
           return `<div class="dung-amigo">
             ${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(o.classe, 14) : ''}
-            <span><b>${o.nome}</b><small>Nv ${o.nivel || 1}</small></span>
+            <span><b>${meusAmigos.has(String(o.id)) ? '★ ' : ''}${o.nome}</b><small>Nv ${o.nivel || 1}</small></span>
             <button type="button" class="btn-chamar-dung" data-chamar-dung="${o.id}" ${lotado || jaChamou ? 'disabled' : ''}>${lotado ? '4/4' : jaChamou ? '✓ Chamado' : '+ Chamar'}</button>
           </div>`;
         }).join('')
@@ -1022,7 +1023,7 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
         <b>${fx.nome} · ${fx.titulo}${zDung.focoNome ? ` · 🎯 ${zDung.focoNome}` : ''}</b>
         <small><b>Monstros:</b> ${nomesMons}</small>
         <small><b>Mini-chefe ★:</b> ${nomeMini} · <b>Chefe ☠:</b> ${nomeChefe}</small>
-        <small class="party-bonus">⚔ Batalha em turnos sequenciais: ${partyN > 1 ? `Grupo (${partyN}/4) entra junto com +${(partyN - 1) * 20}% XP e +${(partyN - 1) * 10}% sorte!` : 'Chame até 3 amigos abaixo para fazer em grupo (4 jogadores)!'}</small>
+        <small class="party-bonus">⚔ Batalha em turnos sequenciais: ${partyN > 1 ? `Grupo (${partyN}/4) entra junto com +${(partyN - 1) * 10}% XP e +${(partyN - 1) * 10}% sorte!` : 'Chame até 3 amigos abaixo para fazer em grupo (4 jogadores)!'}</small>
       </div>
       <h3>Grupo da Dungeon (${partyN}/4)</h3>
       <div class="dung-grupo-box">

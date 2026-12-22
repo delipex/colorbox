@@ -1,6 +1,7 @@
 const vm=require('vm'),assert=require('assert/strict'),fs=require('fs');
 const sleep=t=>new Promise(r=>setTimeout(r,t));
-const ctx=vm.createContext({console,document:{addEventListener(){},removeEventListener(){}},setTimeout,setInterval,clearInterval,clearTimeout,MAP_SIZE:84});
+const guardado=new Map(),localStorage={getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v),removeItem:k=>guardado.delete(k)};
+const ctx=vm.createContext({console,localStorage,document:{addEventListener(){},removeEventListener(){}},setTimeout,setInterval,clearInterval,clearTimeout,MAP_SIZE:84});
 vm.runInContext(fs.readFileSync('src/rede.js','utf8'),ctx);
 const channels=[],sent=[];
 const sb={auth:{async getSession(){return {}}},channel(name){const handlers={};let ch={topic:'realtime:'+name,on(t,{event},fn){handlers[event]=fn;return this},subscribe(fn){fn('SUBSCRIBED');return this},handlers,async track(d){this.d=d},async untrack(){},async send(pkt){sent.push([name,pkt]);for(const c of channels)if(c!==ch&&ch.topic===c.topic)c.handlers[pkt.event]?.(pkt)},presenceState(){return {}}};channels.push(ch);return ch},async removeChannel(ch){channels.splice(channels.indexOf(ch),1)},from(){return {update(){return this},select(){return this},gt(){return this},limit(){return {data:[]}},eq(){return Promise.resolve({})}}}};
@@ -18,5 +19,24 @@ cb.handlers.leave({key:'a'});cb.handlers.join({key:'a',newPresences:[ca.d]});
 assert.equal(b.onlineLista().length,2);
 a.mudarZona('serra_prisma',10,10);a.enviarPasso(12,15);await sleep(400);assert.equal(passos.length,1);
 assert.ok(sent.every(([n])=>n.startsWith('px-mapa-')));
+// Party: sobrevive a recarregar a página e a quedas de internet, mas quem saiu de verdade não volta
+{
+const mundo=ch=>channels.filter(c=>c.topic==='realtime:mundo')[ch],para=(ch,p)=>ch.handlers.dupla({payload:p});
+const ev=[];b.on('dupla',e=>ev.push(e.tipo));
+para(ca,{tipo:'aceite',de:'b',para:'a',nome:'B',nivel:5,classe:'lamina',zona:'serra_prisma'});b.aceitarDupla('a','A',5,'lamina');
+assert.equal(a.partyLista().length,1);assert.equal(b.partyLista().length,1);
+cb.handlers.join({key:'a',newPresences:[{...ca.d,seq:9e15,zona:'serra_prisma'}]});b.mudarZona('serra_prisma',3,3);
+assert.equal(b.partyTamanho('serra_prisma'),2);
+b.partyLista();const antes=sent.length;
+const a2=ctx.criarRede(sb,'a',{id:'a',zona:'serra_prisma'});await sleep(300);
+assert.equal(a2.partyLista()[0]?.id,'b','grupo perdido ao recarregar');assert.equal(a2.partyLista()[0].ausente,true);
+const ca2=channels.filter(c=>c.topic==='realtime:mundo').at(-1);
+ca2.handlers.join({key:'b',newPresences:[{...cb.d,seq:9e15}]});await sleep(20);
+assert.equal(a2.partyLista()[0].ausente,false,'não voltou a contar');
+para(cb,{tipo:'voltei',de:'a',para:'b'});assert.equal(b.partyLista().length,1);
+b.sairDupla();para(ca2,{tipo:'sair',de:'b',para:'a',nome:'B'});assert.equal(a2.partyLista().length,0);
+assert.equal(guardado.has('prizmax_party_a'),false);
+await a2.sair();
+}
 console.log('Rede simulada OK');
 }finally{await a.sair();await b.sair();assert.equal(channels.length,0)}})()

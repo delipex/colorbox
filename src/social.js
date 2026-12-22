@@ -64,7 +64,7 @@ const SOCIAL = {
     }catch{return {erro:'Falha de conexão.'};}
   },
   async reunir(c,batalha,convite) {
-    const destinos=c.rede.partyLista().filter(m=>m.zona===c.zona).map(m=>m.id);
+    const destinos=c.rede.partyLista().filter(m=>m.zona===c.zona&&!m.ausente).map(m=>m.id);
     const ap=typeof VISUAL!=='undefined'?VISUAL.aparenciaDe(c.personagem):c.personagem.aparencia||null;
     const cor=typeof VISUAL!=='undefined'?VISUAL.corPrincipal(c.personagem):'neutro';
     let r=await this.pedir(c,convite?{op:'entrar',tipo:'party',sala:convite.salaId,sementeDungeon:batalha.sementeDungeon,faixaTier:batalha.faixaTier,aparencia:ap,cor}:{op:'party',destinos,batalha,aparencia:ap,cor});

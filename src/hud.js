@@ -42,7 +42,8 @@ const HUD = (() => {
       const cabDupla = listaParty.length
         ? `<div class="on-dupla"><span>🤝 Party (${listaParty.length + 1}/4): <b>${listaParty.map((m) => escapar(m.nome)).join(', ')}</b></span><button type="button" data-sair-dupla>Sair</button></div>`
         : '';
-      const itens = (lista || []).map((o) => {
+      const amigos = c?.personagem?.estado_servidor?.amigos || [], idsAmigos = new Set(amigos.map((a) => String(a.id)));
+      const item = (o) => {
         const nomeZ = (ZONAS[o.zona] && ZONAS[o.zona].nome) || o.zona || '';
         const corG = COR_MATIZ[o.cor] || COR_MATIZ.neutro;
         const naParty = !o.eu && idsParty.has(String(o.id));
@@ -51,9 +52,23 @@ const HUD = (() => {
         const btnDup = (!o.eu && !naParty && listaParty.length < 3)
           ? `<button type="button" class="btn-dupla" data-conv-dupla="${escapar(o.id)}" title="Convidar para Party (até 4 jogadores)">🤝</button>`
           : '';
-        return `<div class="on-item ${o.eu ? 'eu' : ''} ${naParty ? 'na-party' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b>${tagParty}<small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnVer}${btnDup}</div>`;
-      }).join('');
-      box.innerHTML = cabDupla + (itens || '<small class="on-vazio">Apenas você online.</small>');
+        const amigo = idsAmigos.has(String(o.id));
+        const btnAmigo = !o.eu && c?.rede ? `<button type="button" class="btn-dupla btn-amigo ${amigo ? 'sim' : ''}" data-amigo="${escapar(o.id)}" title="${amigo ? 'Tirar da lista de amigos' : 'Adicionar aos amigos'}" aria-label="${amigo ? 'Tirar da lista de amigos' : 'Adicionar aos amigos'}">${amigo ? '★' : '☆'}</button>` : '';
+        return `<div class="on-item ${o.eu ? 'eu' : ''} ${naParty ? 'na-party' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b>${tagParty}<small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnAmigo}${btnVer}${btnDup}</div>`;
+      };
+      const online = new Set((lista || []).map((o) => String(o.id))), daLista = (lista || []).filter((o) => idsAmigos.has(String(o.id)));
+      const fora = amigos.filter((a) => !online.has(String(a.id))).map((a) => `<div class="on-item fora"><i class="gem"></i><b>${escapar(a.nome)}</b><small>offline</small><button type="button" class="btn-dupla btn-amigo sim" data-amigo="${escapar(a.id)}" title="Tirar da lista de amigos" aria-label="Tirar da lista de amigos">★</button></div>`);
+      const secaoAmigos = amigos.length ? `<div class="on-titulo">Amigos · ${daLista.length} de ${amigos.length} online</div>${daLista.map(item).join('')}${fora.join('')}<div class="on-titulo">No mundo agora</div>` : '';
+      const itens = (lista || []).filter((o) => !idsAmigos.has(String(o.id))).map(item).join('');
+      box.innerHTML = cabDupla + secaoAmigos + (itens || '<small class="on-vazio">Apenas você online.</small>') + (!amigos.length && (lista || []).length > 1 ? '<small class="on-vazio">Toque em ☆ para guardar alguém como amigo.</small>' : '');
+      box.querySelectorAll('[data-amigo]').forEach((b) => {
+        b.onclick = async (ev) => {
+          ev.stopPropagation();
+          b.disabled = true;
+          const id = b.dataset.amigo, quem = (lista || []).find((x) => String(x.id) === id) || amigos.find((x) => String(x.id) === id);
+          await c?.mudarAmigo?.(id, quem?.nome || 'Jogador', idsAmigos.has(id));
+        };
+      });
       box.querySelector('[data-sair-dupla]')?.addEventListener('click', (ev) => { ev.stopPropagation(); c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
       box.querySelectorAll('[data-ver-jog]').forEach((b) => {
         b.onclick = (ev) => {
@@ -77,7 +92,7 @@ const HUD = (() => {
           hudP.innerHTML = `<div class="hp-topo"><b>🤝 Party (${listaParty.length + 1}/4)</b><button type="button" id="btn-sair-party-hud" title="Sair da Party">×</button></div>`
             + listaParty.map((m) => {
               const nmZ = (ZONAS[m.zona] && ZONAS[m.zona].nome) || '';
-              return `<div class="hp-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 13) : ''}<span>${escapar(m.nome)}</span><small>Nv ${m.nivel}${nmZ ? ' · ' + escapar(nmZ.split(' ')[0]) : ''}</small><button type="button" class="hp-ver" data-hp-ver="${escapar(m.id)}" title="Ver itens de ${escapar(m.nome)}">👁</button></div>`;
+              return `<div class="hp-mem">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(m.classe, 13) : ''}<span>${escapar(m.nome)}</span><small>${m.ausente ? 'reconectando' : `Nv ${m.nivel}${nmZ ? ' · ' + escapar(nmZ.split(' ')[0]) : ''}`}</small><button type="button" class="hp-ver" data-hp-ver="${escapar(m.id)}" title="Ver itens de ${escapar(m.nome)}">👁</button></div>`;
             }).join('');
           $('btn-sair-party-hud')?.addEventListener('click', () => { c?.rede?.sairDupla?.(); c?.atualizarOnline?.(); });
           hudP.querySelectorAll('[data-hp-ver]').forEach((b) => {

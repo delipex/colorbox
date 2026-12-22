@@ -55,6 +55,19 @@ const ACOES = (() => {
     est.veios = est.veios || {};
 
     switch (acao) {
+      // lista de amigos: fica no próprio personagem e vale em qualquer aparelho
+      case 'amigo': {
+        const id = String(dados.id || ''), nome = String(dados.nome || '').replace(/[^A-Za-zÀ-ÿ0-9_ ]/g, '').trim().slice(0, 16);
+        const lista = Array.isArray(est.amigos) ? est.amigos : [];
+        if (!/^[a-f0-9-]{36}$/i.test(id) || id === String(p.id)) return { erro: 'Jogador inválido.' };
+        if (dados.op === 'tirar') est.amigos = lista.filter((a) => a.id !== id);
+        else if (lista.some((a) => a.id === id)) est.amigos = lista.map((a) => a.id === id && nome ? { id, nome } : a);
+        else if (!nome) return { erro: 'Jogador inválido.' };
+        else if (lista.length >= 50) return { erro: 'Sua lista de amigos está cheia (50).' };
+        else est.amigos = [...lista, { id, nome }];
+        return { resposta: { amigos: est.amigos } };
+      }
+
       case 'investir': {
         const n = REGRAS.investir(p, dados.matiz, dados.qtd || 1);
         return n ? { resposta: { qtd: n } } : { erro: 'Não dá para investir nessa matiz (limite de cores ativas atingido).' };
