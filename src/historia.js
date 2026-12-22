@@ -144,6 +144,11 @@ const HISTORIA = (() => {
         corpo = `
           <div class="historia-texto">
             <h4>📋 Notas de Atualização · KROMATIKE</h4>
+            <div class="card-cidade" style="--c:#ff9526">
+              <div class="cid-topo"><b>KROMATIKE · Oficina e raridades</b></div>
+              <p>• <b>Oficina:</b> as peças fabricadas agora ficam no nível de um drop Comum a Raro do mesmo nível. As que você já tinha foram ajustadas; runas e melhorias continuam.</p>
+              <p>• <b>Raridades, da menor para a maior:</b> <b style="color:#b970ff">Épico</b>, <b style="color:#ff4d4d">Mítico</b> e <b style="color:#ff9526">Lendário</b>. O que se chamava Mítico agora é Lendário, e vice-versa. Nenhum item dropado perdeu força.</p>
+            </div>
             <div class="card-cidade" style="--c:#ff5ea8">
               <div class="cid-topo"><b>Atualização v25 · Dungeons Aleatórias, Modo Dupla &amp; Drops Míticos</b></div>
               <p>• <b>Dungeons sempre aleatorizadas + Modo Dupla (2 jogadores):</b> cada entrada sorteia layout, espelhamento, pilares e posições; jogue em <b>Dupla (🤝 na lista online)</b> para enfrentar dungeons mais difíceis (+45% vida / +20% dano) com <b>+25% XP</b> e <b>+15% sorte de drop</b>.</p>

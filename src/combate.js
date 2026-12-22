@@ -173,8 +173,8 @@ class CenaCombate extends Phaser.Scene {
     const apJogC = this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null;
     const rarJogC = apJogC && apJogC.raridadeTopo;
     if (rarJogC === 'epico' || rarJogC === 'lendario' || rarJogC === 'mitico') {
-      const corR = rarJogC === 'mitico' ? 0xff5ea8 : rarJogC === 'lendario' ? 0xffc842 : 0xb874ff;
-      const corB = rarJogC === 'mitico' ? 0xffd166 : rarJogC === 'lendario' ? 0xfff0a8 : 0xe6c8ff;
+      const corR = rarJogC === 'mitico' ? 0xff9526 : rarJogC === 'lendario' ? 0xff4d4d : 0xb874ff;
+      const corB = rarJogC === 'mitico' ? 0xffe0a0 : rarJogC === 'lendario' ? 0xffb8a8 : 0xe6c8ff;
       const wAura = rarJogC === 'mitico' ? 40 : rarJogC === 'lendario' ? 36 : 31;
       const hAura = rarJogC === 'mitico' ? 18 : rarJogC === 'lendario' ? 16 : 14;
       this.auraJogador = this.add.ellipse(0, 0, wAura, hAura, corR, 0.25)

@@ -99,7 +99,7 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
     const cheia=R.normalizar({classe:'lamina',nivel:60,inventario:{itens:Array.from({length:R.MAX_MOCHILA},(_,i)=>({id:'m'+i,slot:'anel',nome:'x',atributos:{}}))}});
     assert.match(ctx.ac.executar(cheia,'abrirBau',{zona:'bosque',vaga:b.vaga,turno:b.turno},{agora:g,rnd:Math.random}).erro,/mochila/);
     const sorte=v=>{const l=[.7,.5,.5,v];return()=>l.length?l.shift():.5},item=(faixa,nivel,v)=>R.premioBau({classe:'guardiao',nivel},faixa,sorte(v)).item?.raridade||null;
-    assert.equal(item([50,55],55,.0001),'mitico');assert.equal(item([50,55],55,.001),'epico');assert.equal(item([50,55],55,.01),null);
+    assert.equal(item([50,55],55,.0001),'lendario');assert.equal(item([50,55],55,.001),'epico');assert.equal(item([50,55],55,.01),null);
     assert.equal(item([30,44],40,.0001),'epico');assert.equal(item([21,27],60,.0001),null);assert.equal(item([50,55],10,.0001),null);
   }
   // amigos: guarda, não repete, não aceita a si mesmo nem lixo, tira
@@ -113,6 +113,18 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   }
   // venda: sobe com raridade e nível, e forjar só para vender não dá lucro exagerado
   {
+    // oficina nunca passa do drop raro do mesmo nível, e a peça antiga desce para o teto sem perder a runa
+    {
+      const F=(a,nv)=>{const v=k=>Array.isArray(a[k])?a[k][1]:(a[k]||0);return v('dano')+v('critico')*.5+v('reducao')*1.1+v('vida')/(60+14*nv);};
+      for(const [id,r] of Object.entries(R.RECEITAS)){const nv=R.nivelRequeridoEquip(r);if(!R.emUso(r)||nv<15)continue;
+        const L=R.ARSENAL.filter(a=>a.slot===r.slot&&a.tipoEquip===r.tipoEquip&&a.nivelReq<=nv),top=L.at(-1).nivelReq,m=Math.max(...L.filter(a=>a.nivelReq===top).map(a=>F(a.atributos,nv)));
+        assert.ok(F(r.atributos,nv)<=m*1.06+.004,id+' oficina acima do drop raro '+F(r.atributos,nv).toFixed(3)+' '+m.toFixed(3));}
+      const teto=R.RECEITAS.arma_guardiao_rubro.atributos.dano[1];
+      const p={classe:'guardiao',nivel:20,equipados:{arma:'a'},inventario:{itens:[{id:'a',receita:'arma_guardiao_rubro',slot:'arma',tipoEquip:'arma_pesada',classe:'guardiao',nivelReq:15,generalista:true,runa:'runa_rubro',atributos:{dano:.23,matiz:5},baseEngaste:{dano:.19},aprimoramento:3}]}};
+      const a=structuredClone(R.normalizar(p).inventario.itens[0]),b=R.normalizar(p).inventario.itens[0];
+      assert.ok(teto<.19&&a.baseEngaste.dano===teto&&Math.abs(a.atributos.dano-teto-.04)<1e-6&&a.aprimoramento===3);assert.deepEqual(a,structuredClone(b));
+      assert.equal(R.ORDEM_RARIDADES.map(k=>R.RARIDADES[k].nome).join(),'Comum,Incomum,Raro,Épico,Mítico,Lendário');
+    }
     const O=['comum','incomum','raro','epico','lendario','mitico'],V=(n,r,a=0)=>R.valorVendaItem({nivelReq:n,raridade:r,atributos:{},aprimoramento:a});
     for(const n of [1,15,30,60])for(let i=1;i<O.length;i++)assert.ok(V(n,O[i])>V(n,O[i-1]),n+O[i]);
     assert.ok(V(60,'comum')>V(15,'comum')&&V(30,'raro',5)>V(30,'raro'));

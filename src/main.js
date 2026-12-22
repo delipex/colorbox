@@ -903,9 +903,9 @@ class CenaMundo extends Phaser.Scene {
     const rar = ap && ap.raridadeTopo;
     if (rar !== 'epico' && rar !== 'lendario' && rar !== 'mitico') return;
     const cfg = rar === 'mitico'
-      ? { c1: 0xff5ea8, c2: 0xffd166, r1: 40, r2: 28, a1: 0.28, part: 500 }
+      ? { c1: 0xff9526, c2: 0xffe0a0, r1: 40, r2: 28, a1: 0.28, part: 500 }
       : rar === 'lendario'
-        ? { c1: 0xffc842, c2: 0xfff0a8, r1: 36, r2: 25, a1: 0.26, part: 620 }
+        ? { c1: 0xff4d4d, c2: 0xffb8a8, r1: 36, r2: 25, a1: 0.26, part: 620 }
         : { c1: 0xb874ff, c2: 0xe6c8ff, r1: 30, r2: 20, a1: 0.20, part: 950 };
     const anelExt = this.add.ellipse(0, 0, cfg.r1, cfg.r1 * 0.46, cfg.c1, cfg.a1)
       .setStrokeStyle(1.6, cfg.c2, 0.88);
@@ -1423,7 +1423,7 @@ class CenaMundo extends Phaser.Scene {
   droparLootNoChao(x, y, textoDrops, reliquia) {
     const p = isoParaTela(x, y);
     const ehRel = !!reliquia;
-    const corHex = ehRel ? (reliquia.raridade === 'mitico' ? 0xff5ea8 : reliquia.raridade === 'lendario' ? 0xffa83c : reliquia.raridade === 'epico' ? 0xc878ff : 0x62b2ff) : 0xf2c14e;
+    const corHex = ehRel ? (reliquia.raridade === 'mitico' ? 0xff9526 : reliquia.raridade === 'lendario' ? 0xff4d4d : reliquia.raridade === 'epico' ? 0xc878ff : 0x62b2ff) : 0xf2c14e;
     const halo = this.add.ellipse(p.x, p.y + 4, ehRel ? 32 : 24, ehRel ? 14 : 11, corHex, 0.25)
       .setStrokeStyle(1.4, corHex, 0.88).setDepth(prof(x, y) + 0.05);
     const g = this.add.graphics();
@@ -1704,7 +1704,7 @@ class CenaMundo extends Phaser.Scene {
     const pos = this.casaLivre(d.x, d.y);
     const p = isoParaTela(pos.x, pos.y);
     const classe = CORES_CLASSE[d.classe] ? d.classe : 'lamina';
-    const corAuraOutro = d.aparencia?.raridadeTopo === 'mitico' ? 0xff5ea8 : d.aparencia?.raridadeTopo === 'lendario' ? 0xffc842 : d.aparencia?.raridadeTopo === 'epico' ? 0xb874ff : 0x78d8ff;
+    const corAuraOutro = d.aparencia?.raridadeTopo === 'mitico' ? 0xff9526 : d.aparencia?.raridadeTopo === 'lendario' ? 0xff4d4d : d.aparencia?.raridadeTopo === 'epico' ? 0xb874ff : 0x78d8ff;
     const aura = this.add.ellipse(p.x, p.y + 4, d.aparencia?.raridadeTopo ? 46 : 34, d.aparencia?.raridadeTopo ? 22 : 16, corAuraOutro, d.aparencia?.raridadeTopo ? 0.32 : 0.22)
       .setStrokeStyle(1.8, corAuraOutro, 0.9).setDepth(prof(pos.x, pos.y) - 0.1);
     const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, d.cor || 'neutro', 'S', d.aparencia || null).setDepth(prof(pos.x, pos.y) + 0.4);

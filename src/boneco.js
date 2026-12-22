@@ -78,8 +78,8 @@ const BONECO = (() => {
     violeta:  { nome: 'Violeta',  pano: '#42285c', metal: '#7e669c', couro: '#342444', brilho: '#d296ff' },
     neutro:   { nome: 'Sem cor',  pano: '#5c564e', metal: '#858078', couro: '#42382f', brilho: '#d8d0be' },
     epico:    { nome: 'Épico',    pano: '#3a2058', metal: '#6a5290', couro: '#2d1c42', brilho: '#d896ff' },
-    lendario: { nome: 'Lendário', pano: '#7a4f18', metal: '#e8bc4a', couro: '#523414', brilho: '#fff2a4' },
-    mitico:   { nome: 'Mítico',   pano: '#54204c', metal: '#e8e4f6', couro: '#3a2042', brilho: '#ff66b8' },
+    lendario: { nome: 'Mítico', pano: '#7a4f18', metal: '#e8bc4a', couro: '#523414', brilho: '#fff2a4' },
+    mitico:   { nome: 'Lendário', pano: '#54204c', metal: '#e8e4f6', couro: '#3a2042', brilho: '#ff66b8' },
   };
   function materiais(cor, cabelo = '#4a3426', pele = '#e6bc98') {
     const C = CORES[cor] || CORES.neutro;
@@ -1184,7 +1184,7 @@ const BONECO = (() => {
     if (subclasse) marcasDaSubclasse(subclasse, add_, F, temCapa);
     // Coroa de cristal sutil no topo apenas para Mítico (a borda luminosa principal agora envolve cada peça no render!)
     if (raridadeTopo === 'mitico') {
-      const mAura = emissivo('#ff5ea8');
+      const mAura = emissivo('#ff9526');
       add_('x', mAura, p => sdEllipsoid(p, v(0, 46.5, -1.6), v(0.85, 1.2, 0.85)));
     }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
@@ -1266,9 +1266,9 @@ const BONECO = (() => {
   function render(S, yaw, dim = DIM) {
     const corAuraDe = (a) => {
       if (!a) return null;
-      if (a.rar === 'mitico') return '#ff5ea8';
-      if (a.rar === 'lendario') return '#ffd166';
-      if (a.rar === 'epico') return '#c882ff';
+      if (a.rar === 'mitico') return '#ff9526';
+      if (a.rar === 'lendario') return '#ff4d4d';
+      if (a.rar === 'epico') return '#b970ff';
       if ((a.apr || 0) >= 3) return a.rar === 'raro' ? '#4f9dff' : a.rar === 'incomum' ? '#7ff09a' : '#f2fbff';
       return null;
     };
@@ -1322,7 +1322,7 @@ const BONECO = (() => {
         if (hit.mat.brilho && spec > 0.95) cor = hit.mat.brilho;
         // Brilho metálico estilo MU Online na superfície da peça (raridade + aprimoramento +5)
         if (hit.aura) {
-          const corRar = hit.aura.rar === 'mitico' ? '#ff6cb8' : hit.aura.rar === 'lendario' ? '#ffd966' : hit.aura.rar === 'epico' ? '#cf8eff' : null, cor5 = corAuraDe(hit.aura);
+          const corRar = hit.aura.rar === 'mitico' ? '#ffa040' : hit.aura.rar === 'lendario' ? '#ff5a52' : hit.aura.rar === 'epico' ? '#cf8eff' : null, cor5 = corAuraDe(hit.aura);
           if (corRar) {
             if (spec > 0.86) cor = mix(cor, '#fff9df', 0.55);
             else if (d2 > 0.35) cor = mix(cor, corRar, 0.30);

@@ -130,8 +130,8 @@ for (const cat of CATEGORIAS) {
 }
 
 md.push('## 8. Drops Procedurais de Monstros (Conjuntos de Cor)');
-md.push('- Qualquer monstro pode dropar versões procedurais (Comum → Incomum → Raro → Épico → Lendário → Mítico) usando a base das receitas compatíveis com a classe e nível do monstro.');
-md.push('- **Visuais especiais em raridade Rara+**: `arma_pesada` → `alabarda` (Raro/Épico) ou `montante` (Lendário/Mítico); `adagas` → `adagasPrismas`; `arco` → `arcoZenite`; `cajado` → `cajadoPrisma`; `escudo` → `escudoTorre`; `pesada` → `placasEpicas`/`elmoChifres` (Raro/Épico) ou `armaduraColosso`/`elmoColosso`/`grevasColosso` (Lendário/Mítico); `couro` → `gibaoEpico`/`capuzInquisidor`; `tecido` → `mantoArcano`/`coroaAlada`; `capa` → `capaRasgada`.');
+md.push('- Qualquer monstro pode dropar versões procedurais (Comum → Incomum → Raro → Épico → Mítico → Lendário) usando a base das receitas compatíveis com a classe e nível do monstro.');
+md.push('- **Visuais especiais em raridade Rara+**: `arma_pesada` → `alabarda` (Raro/Épico) ou `montante` (Mítico/Lendário); `adagas` → `adagasPrismas`; `arco` → `arcoZenite`; `cajado` → `cajadoPrisma`; `escudo` → `escudoTorre`; `pesada` → `placasEpicas`/`elmoChifres` (Raro/Épico) ou `armaduraColosso`/`elmoColosso`/`grevasColosso` (Lendário/Mítico); `couro` → `gibaoEpico`/`capuzInquisidor`; `tecido` → `mantoArcano`/`coroaAlada`; `capa` → `capaRasgada`.');
 md.push('- **Masmorras Temáticas Nv 50–60**: *Bastilha de Obsidiana* prioriza `pesada` + `escudo` + joias; *Claustro da Névoa* prioriza `couro` + `tecido` + 2ª mão mágica/aljava + capas; *Arsenal do Eclipse* prioriza `arma`.');
 md.push('');
 

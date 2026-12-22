@@ -577,8 +577,8 @@ const FAIXAS_DUNGEON = {
   2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
   3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
   4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
-  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
-  6: { id: 6, nome: 'Nv 50–60', titulo: 'Mítico',    cor: '#ffd166', tint: 0xfff0c2, monstros: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo'], minichefe: 'inquisidor_eclipse_elite', chefe: 'arquiteto_eclipse' },
+  5: { id: 5, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
+  6: { id: 6, nome: 'Nv 50–60', titulo: 'Lendário',  cor: '#ff9526', tint: 0xfff0c2, monstros: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo'], minichefe: 'inquisidor_eclipse_elite', chefe: 'arquiteto_eclipse' },
 };
 
 // Monstros da região: posição e tipo. Nas dungeons, por sala (ou pela faixa de nível escolhida), com chefe na última.
@@ -1819,6 +1819,14 @@ const REGRAS = (() => {
       // Peças do catálogo já neutras ganham o encaixe sem rerrolar os atributos.
       if (!it.generalista && (it.codigo||it.receita||it.reliquia) && !it.atributos?.matiz) it.generalista=true;
       if (it.receita === 'anelCobre' && it.slot === 'amuleto') it.slot = 'anel';
+      // Peça de oficina feita antes do reajuste: desce para o máximo atual da receita (runa e melhoria continuam).
+      const rec = it.receita && RECEITAS[it.receita];
+      if (rec && rec.atributos && it.atributos) for (const [k, [, teto]] of Object.entries(rec.atributos)) {
+        const base = (it.baseEngaste || it.atributos)[k], sobra = base - teto;
+        if (!(sobra > 0)) continue;
+        if (it.baseEngaste) it.baseEngaste[k] = teto;
+        it.atributos[k] = Math.round((it.atributos[k] - sobra) * 10000) / 10000;
+      }
     }
     if (equipados.amuleto && !equipados.anel) {
       const it = inventario.itens.find((i) => i.id === equipados.amuleto);
@@ -2243,9 +2251,11 @@ const REGRAS = (() => {
     comum:    { nome: 'Comum',    cor: '#a8a298' },
     incomum:  { nome: 'Incomum',  cor: '#6ed888' },
     raro:     { nome: 'Raro',     cor: '#62b2ff' },
-    epico:    { nome: 'Épico',    cor: '#c882ff' },
-    lendario: { nome: 'Lendário', cor: '#ffd166' },
-    mitico:   { nome: 'Mítico',   cor: '#ff5ea8' },
+    // Do menor para o maior: Épico (roxo), Mítico (vermelho), Lendário (laranja). As chaves gravadas nos itens são antigas:
+    // 'lendario' é o Mítico e 'mitico' é o topo, o Lendário. Assim nenhum item já conquistado muda de força.
+    epico:    { nome: 'Épico',    cor: '#b970ff' },
+    lendario: { nome: 'Mítico',   cor: '#ff4d4d' },
+    mitico:   { nome: 'Lendário', cor: '#ff9526' },
   };
   const ORDEM_RARIDADES = ['comum', 'incomum', 'raro', 'epico', 'lendario', 'mitico'];
   const RELIQUIAS = {
@@ -2512,6 +2522,8 @@ const REGRAS = (() => {
     },
   };
 
+  // força das peças de oficina (ver o ajuste depois de RECEITAS): teto e piso sobre o drop raro do mesmo nível
+  const OFICINA = { teto: 0.95, piso: 0.86, nivelInicial: 11, conjunto: 0.35 };
   const CONJUNTOS = {
     ferro:   { nome: 'Conjunto de Ferro',     cor: 'neutro',  niveis: [{ pecas: 2, bonus: { vida: 12 } }, { pecas: 3, bonus: { vida: 16, reducao: 0.03 } }, { pecas: 4, bonus: { vida: 24, reducao: 0.05, dano: 0.05 } }, { pecas: 6, bonus: { vida: 24, reducao: 0.05, dano: 0.05, energia: 1 } }] },
     leve:    { nome: 'Conjunto do Viajante',  cor: 'neutro',  niveis: [{ pecas: 2, bonus: { vida: 10, critico: 0.03 } }, { pecas: 3, bonus: { vida: 18, critico: 0.06, dano: 0.05 } }, { pecas: 6, bonus: { vida: 18, critico: 0.06, dano: 0.05, energia: 1 } }] },
@@ -2522,6 +2534,14 @@ const REGRAS = (() => {
     colosso: { nome: 'Conjunto do Colosso',   cor: 'rubro',    niveis: [{ pecas: 2, bonus: { vida: 28, reducao: 0.04 } }, { pecas: 3, bonus: { vida: 48, reducao: 0.07, energia: 1 } }, { pecas: 6, bonus: { vida: 48, reducao: 0.07, energia: 2 } }] },
     prisma:  { nome: 'Conjunto do Prisma',    cor: 'lendario', niveis: [{ pecas: 2, bonus: { vida: 36, dano: 0.08, critico: 0.04 } }, { pecas: 3, bonus: { vida: 60, dano: 0.14, critico: 0.07, energia: 1 } }, { pecas: 6, bonus: { vida: 60, dano: 0.14, critico: 0.07, energia: 2 } }] },
   };
+
+  // Bônus de conjunto de oficina: pequeno, para somar com as peças sem passar do drop raro. Energia só com 6 peças.
+  for (const id of ['ferro','leve','brasa','solaria','mare','sombra','colosso']) for (const n of CONJUNTOS[id].niveis) {
+    for (const [k,v] of Object.entries(n.bonus)) {
+      if (k==='energia') { if (n.pecas<6) delete n.bonus.energia; else n.bonus.energia=1; }
+      else n.bonus[k]=k==='vida'?Math.max(1,Math.round(v*OFICINA.conjunto)):Math.max(.005,Math.round(v*OFICINA.conjunto*200)/200);
+    }
+  }
 
   // Arsenal • ordem persistente dos códigos PX e efeitos de 8 peças.
   const seriesPX = [
@@ -2719,7 +2739,7 @@ const REGRAS = (() => {
     if (r < 0.80) premio.moedas = Math.max(3, Math.round(media * (1.2 + rnd() * 1.6)));
     if (r >= 0.55) premio.pocoes = 1 + (rnd() < 0.25 ? 1 : 0);
     const alto = faixa[0] >= BAU_NV_EPICO && nivel >= faixa[0] - 5, sorte = rnd();
-    const raridade = !alto ? null : faixa[0] >= BAU_NV_MITICO && sorte < BAU_MITICO ? 'mitico' : sorte < BAU_MITICO + BAU_EPICO ? 'epico' : null;
+    const raridade = !alto ? null : faixa[0] >= BAU_NV_MITICO && sorte < BAU_MITICO ? 'lendario' : sorte < BAU_MITICO + BAU_EPICO ? 'epico' : null;
     if (raridade) {
       const L = ARSENAL.filter((it) => !motivoBloqueioEquip(p, it, true) && it.nivelReq >= NIVEL_VARIACAO && it.nivelReq <= nv), topo = Math.max(...L.map((it) => it.nivelReq));
       const bons = L.filter((it) => it.nivelReq >= topo - 5);
@@ -2980,6 +3000,21 @@ const REGRAS = (() => {
     modelo.generalista=true;
     delete modelo.atributos.matiz;
     if(!Object.keys(modelo.atributos).length)modelo.atributos.vida=[3,5];
+  }
+  // Oficina = no máximo um drop raro do mesmo nível. Cada peça mantém o seu estilo, mas o total de força dela
+  // é medido contra a peça de drop do mesmo tipo e reduzido para a faixa entre comum e raro. Nunca aumenta.
+  const forcaPeca=(a,nv)=>{const v=(k)=>Array.isArray(a[k])?a[k][1]:(a[k]||0);return v('dano')+v('critico')*.5+v('reducao')*1.1+v('vida')/(60+14*nv);};
+  for (const r of Object.values(RECEITAS)) {
+    if(!r.atributos)continue;
+    const req=nivelRequeridoEquip(r), nv=req<NIVEL_VARIACAO?OFICINA.nivelInicial:req, tipo=tipoEquipDe(r);
+    const iguais=ARSENAL.filter(a=>a.slot===r.slot&&a.tipoEquip===tipo), ref=iguais.filter(a=>a.nivelReq<=nv).at(-1)||iguais[0];
+    if(!ref)continue;
+    const alvo=Math.max(...iguais.filter(a=>a.nivelReq===ref.nivelReq).map(a=>forcaPeca(a.atributos,nv)))*nv/ref.nivelReq*OFICINA.teto;
+    const f=Math.min(1,alvo/forcaPeca(r.atributos,nv));
+    for(const [k,[lo,hi]] of Object.entries(r.atributos)){
+      const h=hi*f,l=Math.min(h,Math.max(lo*f,h*OFICINA.piso));
+      r.atributos[k]=k==='vida'?[Math.max(1,Math.round(l)),Math.max(1,Math.round(h))]:[Math.max(.001,Math.round(l*1000)/1000),Math.max(.001,Math.round(h*1000)/1000)];
+    }
   }
   const MAX_MOCHILA = 50;
   function itensNaMochila(p) {
@@ -3273,7 +3308,7 @@ const REGRAS = (() => {
       dica: 'No Planalto Astral, reúna 3 ou 4 jogadores para enfrentar o Cinzento Devorador.' },
     { faixa: 'Nv 50–60', titulo: 'Fronteiras Astrais & Masmorras Temáticas', zonas: 'Planalto Astral · Fronteira do Eclipse · Bastilha · Claustro · Arsenal',
       foco: 'Conclua a nova prova do Nv 50 para liberar a segunda subclasse. Alcance o Nv 60 (última skill da subclasse) e farme as 3 masmorras focadas em Pesado, Leve/Couro e Armas!',
-      dica: 'Cada masmorra Nv 50–60 foca seus drops num tipo de equipamento e guarda novas Relíquias Lendárias e Míticas.' },
+      dica: 'Cada masmorra Nv 50–60 foca seus drops num tipo de equipamento e guarda novas Relíquias Míticas e Lendárias.' },
   ];
 
   // ---------- Missões guiadas (Provas de Prisma — salvas em estado_servidor.missoes) ----------

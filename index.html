@@ -609,8 +609,8 @@
     .bonus-matiz { font-style: normal; color: #8fe89a; font-size: 11px; margin-left: 4px; }
     .dano-live { color: #ffe08a !important; font-weight: 600; }
     .tag-raridade { display: inline-block; font: 400 12px/1 'Jersey 15', monospace; padding: 1px 5px; margin-left: 4px; color: var(--rc, #ffd166); background: #16110d; box-shadow: inset 0 0 0 1px var(--rc, #ffd166); vertical-align: 1px; }
-    .linha.raro, .linha.epico, .linha.lendario { box-shadow: inset 0 0 0 1px var(--rc, #ffd166) !important; }
-    .doll-slot.raro .icone-equip, .doll-slot.epico .icone-equip, .doll-slot.lendario .icone-equip { box-shadow: 0 0 8px var(--c, #ffd166); }
+    .linha.raro, .linha.epico, .linha.lendario { box-shadow: inset 0 0 0 1px var(--rc, #ff4d4d) !important; }
+    .doll-slot.raro .icone-equip, .doll-slot.epico .icone-equip, .doll-slot.lendario .icone-equip { box-shadow: 0 0 8px var(--c, #ff4d4d); }
     .faixa-zona { font: 400 15px/1 'Jersey 15', monospace; color: #d8c39a; margin-left: 6px; }
     .abas-hist6 { grid-template-columns: repeat(3, 1fr) !important; }
     .lista-rels { display: flex; flex-direction: column; gap: 4px; }
@@ -661,7 +661,7 @@
     .icone-equip img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
     .icone-equip svg { width: 24px; height: 24px; }
     /* miniatura tirada do modelo do personagem: folha com 5 cores e 52 modelos */
-    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b108) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
+    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b109) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
     .icone-equip.vazio { --c: transparent; }
     .icone-equip.vazio svg { width: 20px; height: 20px; fill: #5e4f3b; color: #5e4f3b; opacity: .7; }
     .receita.com-icone { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
@@ -954,7 +954,7 @@
     .on-dupla { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; margin-bottom: 3px; background: #1e2836; border: 1px solid #568ec8; font-size: 11px; color: #bfe4ff; }
     .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: 10.5px !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
     /* Ícones de Classe e Subclasse */
-    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b108) no-repeat; image-rendering: pixelated; }
+    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b109) no-repeat; image-rendering: pixelated; }
     .linha-ico-cl, .sub-linha-ico { display: inline-flex; align-items: center; gap: 5px; }
     /* Mochila limpa em grade de slots + brilho de raridade (Épico, Lendário, Mítico) */
     .mochila-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 4px 0 8px; }
@@ -973,10 +973,10 @@
     .mochila-slot .mini-nv.bloq { color: #ff8e8e; }
     .mochila-slot .mini-lock { position: absolute; bottom: 1px; right: 2px; font-size: 9px; line-height: 1; }
     /* Efeitos visuais ricos de raridade (slots e inspetor) */
-    .epico { box-shadow: inset 0 0 12px #c882ff55, 0 0 6px #c882ff44 !important; border-color: #c882ff !important; }
-    .lendario { box-shadow: inset 0 0 14px #ffd16666, 0 0 8px #ffd16666 !important; border-color: #ffd166 !important; }
-    .mitico { box-shadow: inset 0 0 16px #ff5ea877, 0 0 10px #ff5ea888 !important; border-color: #ff5ea8 !important; animation: brilhoMitico 2.2s ease-in-out infinite; }
-    @keyframes brilhoMitico { 50% { box-shadow: inset 0 0 18px #ffd16688, 0 0 14px #ff5ea8cc; } }
+    .epico { box-shadow: inset 0 0 12px #b970ff55, 0 0 6px #b970ff44 !important; border-color: #b970ff !important; }
+    .lendario { box-shadow: inset 0 0 14px #ff4d4d66, 0 0 8px #ff4d4d66 !important; border-color: #ff4d4d !important; }
+    .mitico { box-shadow: inset 0 0 16px #ff952677, 0 0 10px #ff952688 !important; border-color: #ff9526 !important; animation: brilhoMitico 2.2s ease-in-out infinite; }
+    @keyframes brilhoMitico { 50% { box-shadow: inset 0 0 18px #ffd16688, 0 0 14px #ff9526cc; } }
     /* HUD da Party */
     .hud-party { position: absolute; left: var(--seguro-e); top: calc(var(--seguro-c) + 158px); min-width: 175px; max-width: 220px; padding: 5px 8px; background: #181e28eb; box-shadow: 0 0 0 1px #0d131a, inset 0 0 0 1px #4b7bb0; display: flex; flex-direction: column; gap: 3px; }
     .hud-party[hidden] { display: none; }
@@ -1108,20 +1108,20 @@
       background: none; color: #fff3c4; font: 400 15px/1 'Jersey 15', monospace; padding: 4px 10px; cursor: pointer;
     }
     .convite-combate [data-cc-nao] { border-image-source: url(arte/ui/botao.png?v=b16); padding: 4px 7px; }
-    .doll-slot.epico .icone-equip, .mochila-slot.epico { box-shadow: inset 0 0 0 1.5px #c882ff, 0 0 10px #c882ff77 !important; }
-    .doll-slot.lendario .icone-equip, .mochila-slot.lendario { box-shadow: inset 0 0 0 1.5px #ffd166, 0 0 13px #ffd16699 !important; }
-    .doll-slot.mitico .icone-equip, .mochila-slot.mitico { box-shadow: inset 0 0 0 1.5px #ff5ea8, 0 0 16px #ff5ea8aa !important; }
+    .doll-slot.epico .icone-equip, .mochila-slot.epico { box-shadow: inset 0 0 0 1.5px #b970ff, 0 0 10px #b970ff77 !important; }
+    .doll-slot.lendario .icone-equip, .mochila-slot.lendario { box-shadow: inset 0 0 0 1.5px #ff4d4d, 0 0 13px #ff4d4d99 !important; }
+    .doll-slot.mitico .icone-equip, .mochila-slot.mitico { box-shadow: inset 0 0 0 1.5px #ff9526, 0 0 16px #ff9526aa !important; }
     /* Borda luminosa estilo MU ao redor da silhueta do próprio item (SVG) + brilho especial +5 */
     .icone-equip { overflow: hidden; }
     .icone-equip.rar-epico svg, .icone-equip.rar-epico i {
-      filter: drop-shadow(0 0 1.5px #e6b8ff) drop-shadow(0 0 4px #c882ffdd) drop-shadow(0 0 7px #9f52ff99);
+      filter: drop-shadow(0 0 1.5px #e6b8ff) drop-shadow(0 0 4px #b970ffdd) drop-shadow(0 0 7px #9f52ff99);
     }
     .icone-equip.rar-lendario svg, .icone-equip.rar-lendario i {
-      filter: drop-shadow(0 0 1.5px #fff5b8) drop-shadow(0 0 4.5px #ffd166ee) drop-shadow(0 0 9px #ff9d00aa);
+      filter: drop-shadow(0 0 1.5px #ffd0c8) drop-shadow(0 0 4.5px #ff4d4dee) drop-shadow(0 0 9px #c81e1eaa);
       animation: muLendarioItem 2.4s ease-in-out infinite;
     }
     .icone-equip.rar-mitico svg, .icone-equip.rar-mitico i {
-      filter: drop-shadow(0 0 1.5px #ffd4ee) drop-shadow(0 0 5px #ff5ea8f0) drop-shadow(0 0 10px #ffd166aa);
+      filter: drop-shadow(0 0 1.5px #fff0d0) drop-shadow(0 0 5px #ff9526f0) drop-shadow(0 0 10px #ffd166aa);
       animation: muMiticoItem 2s ease-in-out infinite;
     }
     .icone-equip.aprim-3 svg, .icone-equip.aprim-3 i {
@@ -1135,10 +1135,10 @@
       animation: muMaisCincoItem 1.8s ease-in-out infinite;
     }
     .icone-equip.rar-lendario.aprim-5 svg, .icone-equip.rar-lendario.aprim-5 i {
-      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4.5px #ffd166ff) drop-shadow(0 0 8px #7ef9ffdd);
+      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4.5px #ff4d4dff) drop-shadow(0 0 8px #7ef9ffdd);
     }
     .icone-equip.rar-mitico.aprim-5 svg, .icone-equip.rar-mitico.aprim-5 i {
-      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 5px #ff5ea8ff) drop-shadow(0 0 9px #7ef9ffdd);
+      filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 5px #ff9526ff) drop-shadow(0 0 9px #7ef9ffdd);
     }
     .icone-equip.aprim-5::after {
       content: "";
@@ -1154,12 +1154,12 @@
       box-shadow: 0 0 6px #5ef2ffaa, inset 0 0 0 1px #7ef9ffaa;
     }
     @keyframes muLendarioItem {
-      0%, 100% { filter: drop-shadow(0 0 1.5px #fff5b8) drop-shadow(0 0 4.5px #ffd166ee) drop-shadow(0 0 8px #ff9d0099); }
-      50% { filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 6px #ffe07aff) drop-shadow(0 0 12px #ffaa00cc); }
+      0%, 100% { filter: drop-shadow(0 0 1.5px #ffd0c8) drop-shadow(0 0 4.5px #ff4d4dee) drop-shadow(0 0 8px #c81e1e99); }
+      50% { filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 6px #ff8a7aff) drop-shadow(0 0 12px #e02a2acc); }
     }
     @keyframes muMiticoItem {
-      0%, 100% { filter: drop-shadow(0 0 1.5px #ffd4ee) drop-shadow(0 0 5px #ff5ea8f0) drop-shadow(0 0 9px #ffd16699); }
-      50% { filter: drop-shadow(0 0 2.2px #ffffff) drop-shadow(0 0 7px #ff78beff) drop-shadow(0 0 13px #ffe280cc); }
+      0%, 100% { filter: drop-shadow(0 0 1.5px #fff0d0) drop-shadow(0 0 5px #ff9526f0) drop-shadow(0 0 9px #ffd16699); }
+      50% { filter: drop-shadow(0 0 2.2px #ffffff) drop-shadow(0 0 7px #ffb050ff) drop-shadow(0 0 13px #ffe280cc); }
     }
     @keyframes muMaisCincoItem {
       0%, 100% { filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4px #7ef9ffdd) drop-shadow(0 0 7px #38d6ff99); }
@@ -1256,7 +1256,7 @@
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b108">
+<link rel="stylesheet" href="src/identidade.css?v=b109">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1337,27 +1337,27 @@
     } catch (_) {}
   </script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b108"></script>
-  <script src="src/regras.js?v=b108"></script>
-  <script src="src/boneco.js?v=b108"></script>
-  <script defer src="src/icones-colecoes.js?v=b108"></script>
-  <script src="src/colecoes.js?v=b108"></script>
-  <script src="src/visual.js?v=b108"></script>
-  <script src="src/acoes.js?v=b108"></script>
-  <script src="src/servidor.js?v=b108"></script>
-  <script src="src/historia.js?v=b108"></script>
-  <script src="src/hud.js?v=b108"></script>
-  <script src="src/monstros-arte.js?v=b108"></script>
-  <script src="src/classes-arte.js?v=b108"></script>
-  <script src="src/cenario-arte.js?v=b108"></script>
-<script src="src/mundo-arte.js?v=b108"></script>
-  <script src="src/social.js?v=b108"></script>
-  <script src="src/main.js?v=b108"></script>
-  <script src="src/combate.js?v=b108"></script>
-  <script src="src/personagem.js?v=b108"></script>
-  <script src="src/itens-arte.js?v=b108"></script>
-  <script src="src/oficios.js?v=b108"></script>
-  <script src="src/rede.js?v=b108"></script>
-  <script src="src/conta.js?v=b108"></script>
+  <script src="src/mapa.js?v=b109"></script>
+  <script src="src/regras.js?v=b109"></script>
+  <script src="src/boneco.js?v=b109"></script>
+  <script defer src="src/icones-colecoes.js?v=b109"></script>
+  <script src="src/colecoes.js?v=b109"></script>
+  <script src="src/visual.js?v=b109"></script>
+  <script src="src/acoes.js?v=b109"></script>
+  <script src="src/servidor.js?v=b109"></script>
+  <script src="src/historia.js?v=b109"></script>
+  <script src="src/hud.js?v=b109"></script>
+  <script src="src/monstros-arte.js?v=b109"></script>
+  <script src="src/classes-arte.js?v=b109"></script>
+  <script src="src/cenario-arte.js?v=b109"></script>
+<script src="src/mundo-arte.js?v=b109"></script>
+  <script src="src/social.js?v=b109"></script>
+  <script src="src/main.js?v=b109"></script>
+  <script src="src/combate.js?v=b109"></script>
+  <script src="src/personagem.js?v=b109"></script>
+  <script src="src/itens-arte.js?v=b109"></script>
+  <script src="src/oficios.js?v=b109"></script>
+  <script src="src/rede.js?v=b109"></script>
+  <script src="src/conta.js?v=b109"></script>
 </body>
 </html>
