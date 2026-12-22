@@ -164,7 +164,10 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
         <img src="${VISUAL.imagemURL(p.classe, a.primaria || 'neutro', VISUAL.aparenciaDe(p), Math.PI / 4)}" alt="">
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
         <span class="jogar">Jogar</span></button>
-        <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">🗑 Excluir</button></div>`;
+        <div class="vaga-acoes">
+          <button type="button" class="btn-editar-char" data-editar="${p.id}" title="Mudar nick e aparência">✎ Editar</button>
+          <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">🗑 Excluir</button>
+        </div></div>`;
     };
     el(`
       <div class="caixa caixa-entrada caixa-lobby">
@@ -174,6 +177,10 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
         <button type="button" class="secundario" id="sair-conta">Sair da conta</button>
       </div>`);
     tela.querySelectorAll('[data-jogar]').forEach((b) => b.onclick = () => entrar(user, lista.find((p) => p.id === b.dataset.jogar)));
+    tela.querySelectorAll('[data-editar]').forEach((b) => b.onclick = () => {
+      const alvo = lista.find((p) => p.id === b.dataset.editar);
+      if (alvo) mostrarEdicao(user, alvo, lista);
+    });
     tela.querySelectorAll('[data-criar]').forEach((b) => b.onclick = () => mostrarCriacao(user, Number(b.dataset.criar), lista));
     tela.querySelectorAll('[data-excluir]').forEach((b) => b.onclick = async () => {
       const nomeC = b.dataset.nome || 'este personagem';
@@ -195,6 +202,83 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       } catch (e) { erro('Falha de conexão ao excluir.'); b.disabled = false; }
     });
     document.getElementById('sair-conta').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  }
+
+  function mostrarEdicao(user, personagem, lista = []) {
+    const p = REGRAS.normalizar(personagem);
+    const a = REGRAS.atributos(p);
+    const apBase = VISUAL.aparenciaDe(p);
+    const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
+    const amostras = (nome, cores) => cores.map((c, i) => `<button type="button" class="amostra" data-${nome}="${c}" style="background:${c}" aria-label="cor ${i + 1}"></button>`).join('');
+    const estilos = Object.entries(BONECO.ESTILOS_CABELO).map(([id, n]) => `<button type="button" class="opcao" data-estilo="${id}">${n}</button>`).join('');
+    el(`
+      <form class="caixa caixa-entrada caixa-criacao" id="form-edicao">
+        ${logo(`Editar ${p.nome} · ${k.nome} Nv ${p.nivel || 1}`)}
+        <div class="criacao">
+          <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem</small></div>
+          <div class="escolhas">
+            <label>Nick<input id="nome" value="${p.nome}" minlength="5" maxlength="12" placeholder="5 a 12 letras/números" required></label>
+            <div class="grupo"><span>Corpo</span><div class="linha"><button type="button" class="opcao" data-sexo="m">Masculino</button><button type="button" class="opcao" data-sexo="f">Feminino</button></div></div>
+            <div class="grupo"><span>Pele</span><div class="linha">${amostras('pele', BONECO.PELES)}</div></div>
+            <div class="grupo"><span>Cabelo</span><div class="linha quebra">${estilos}</div><div class="linha">${amostras('corcabelo', BONECO.CORES_CABELO)}</div></div>
+          </div>
+        </div>
+        <p id="erro" class="erro" role="alert"></p>
+        <div class="acoes">
+          <button type="button" class="secundario" id="voltar-lobby">Voltar</button>
+          <button type="submit" class="principal">Salvar alterações</button>
+        </div>
+      </form>`);
+    const ap = {
+      sexo: apBase.sexo || 'm',
+      pele: apBase.pele || BONECO.PELES[0],
+      cabelo: { ...(apBase.cabelo || BONECO.KITS[p.classe]?.cabelo || { estilo: 'curto', cor: '#4a3426' }) },
+    };
+    const VISTAS = [0, Math.PI / 4, Math.PI / 2, Math.PI * 0.75, Math.PI, -Math.PI * 0.75, -Math.PI / 2, -Math.PI / 4];
+    let vista = 1;
+    const marcar = () => {
+      tela.querySelectorAll('[data-sexo]').forEach((b) => b.classList.toggle('ativa', b.dataset.sexo === ap.sexo));
+      tela.querySelectorAll('[data-pele]').forEach((b) => b.classList.toggle('ativa', b.dataset.pele === ap.pele));
+      tela.querySelectorAll('[data-estilo]').forEach((b) => b.classList.toggle('ativa', b.dataset.estilo === ap.cabelo.estilo));
+      tela.querySelectorAll('[data-corcabelo]').forEach((b) => b.classList.toggle('ativa', b.dataset.corcabelo === ap.cabelo.cor));
+    };
+    const img = document.getElementById('previa');
+    const atualizar = () => {
+      marcar();
+      const apPreview = { ...apBase, sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo } };
+      img.src = VISUAL.imagemURL(p.classe, a.primaria || 'neutro', apPreview, VISTAS[vista]);
+    };
+    img.onclick = () => { vista = (vista + 1) % VISTAS.length; atualizar(); };
+    tela.querySelectorAll('[data-sexo]').forEach((b) => b.onclick = () => { ap.sexo = b.dataset.sexo; atualizar(); });
+    tela.querySelectorAll('[data-pele]').forEach((b) => b.onclick = () => { ap.pele = b.dataset.pele; atualizar(); });
+    tela.querySelectorAll('[data-estilo]').forEach((b) => b.onclick = () => { ap.cabelo = { ...ap.cabelo, estilo: b.dataset.estilo }; atualizar(); });
+    tela.querySelectorAll('[data-corcabelo]').forEach((b) => b.onclick = () => { ap.cabelo = { ...ap.cabelo, cor: b.dataset.corcabelo }; atualizar(); });
+    document.getElementById('voltar-lobby').onclick = () => mostrarLobby(user, lista);
+    document.getElementById('nome')?.addEventListener('input', (ev) => {
+      const limpo = ev.target.value.replace(/[^A-Za-zÀ-ÿ0-9]/g, '');
+      if (ev.target.value !== limpo) ev.target.value = limpo;
+    });
+    atualizar();
+
+    document.getElementById('form-edicao').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const nome = document.getElementById('nome').value.trim();
+      if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return erro('Nome com 5 a 12 letras e números (sem espaços ou símbolos).');
+      erro('Salvando alterações...');
+      const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo } };
+      const { data, error } = await sb
+        .from('personagens')
+        .update({ nome, aparencia })
+        .eq('id', p.id)
+        .eq('user_id', user.id)
+        .select()
+        .single();
+      if (error) {
+        return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro ao salvar: ' + error.message);
+      }
+      const novaLista = lista.map((item) => (item.id === p.id ? data : item));
+      mostrarLobby(user, novaLista);
+    };
   }
 
   function mostrarCriacao(user, vaga = 1, lista = []) {
