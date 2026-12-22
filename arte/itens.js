@@ -211,11 +211,16 @@ function modelos(R) {
 }
 const paraImg = q => { const i = new Img(q.w, q.h); i.p = q.px.map(p => p && p.slice()); return i; };
 
-// armas das coleções (PX): mesma miniatura, regravada em src/icones-colecoes.js
-const ARMAS_PX = [9, 10, 11, 12, 20, 21, 22, 23];
+// peças das coleções (PX): mesma miniatura do corpo atual, regravada em src/icones-colecoes.js
+const ANEIS_PX = ['liso', 'garra', 'trio', 'sinete', 'prisma'], AMULETOS_PX = ['disco', 'gota', 'lua', 'cristal', 'fragmento', 'medalhao'];
 function armasPX() {
   const C = require('../src/colecoes')(B);
-  return C.rows.filter(r => ARMAS_PX.includes(r.indice)).map(r => ({ codigo: r.code, base: B.ITENS.arma[r.code].baseVisual, cor: r.cor }));
+  return C.rows.map(r => ({ codigo: r.code, slot: r.slot, set: r.set, indice: r.indice, espaco: r.espaco, base: B.ITENS[r.espaco]?.[r.code]?.baseVisual, cor: r.cor }));
+}
+function pecaPX(r) {
+  if (r.base) return peca(r.espaco, r.codigo, r.cor, r.base);
+  const c = B.CORES[r.cor]; PEDRA[r.cor] = c.brilho; METAL[r.cor] = c.metal;
+  return r.slot === 'Anel' ? anel(ANEIS_PX[(r.set + r.indice) % ANEIS_PX.length], r.cor, r.cor) : amuleto(AMULETOS_PX[(r.set + r.indice) % AMULETOS_PX.length], r.cor, r.cor);
 }
 if (require.main === module && process.argv[2] === 'px') {
   const { fork } = require('child_process'), partes = 6, arq = path.join(__dirname, '../src/icones-colecoes.js');
@@ -224,12 +229,12 @@ if (require.main === module && process.argv[2] === 'px') {
     if (process.argv[3]) { for (const [k, v] of Object.entries(novos)) fs.writeFileSync(path.join(__dirname, 'aprovacao', k + '.png'), Buffer.from(v, 'base64')); return console.log('prova', Object.keys(novos).join(' ')); }
     const txt = fs.readFileSync(arq, 'utf8'), ini = txt.indexOf('{'), fim = txt.lastIndexOf('}') + 1, atual = JSON.parse(txt.slice(ini, fim));
     for (const k of Object.keys(novos)) if (!atual[k]) throw Error('código desconhecido ' + k);
-    fs.writeFileSync(arq, txt.slice(0, ini) + JSON.stringify({ ...atual, ...novos }) + txt.slice(fim)); console.log('ok', Object.keys(novos).length, 'armas');
+    fs.writeFileSync(arq, txt.slice(0, ini) + JSON.stringify({ ...atual, ...novos }) + txt.slice(fim)); console.log('ok', Object.keys(novos).length, 'peças');
   });
 } else if (require.main === module && process.argv[2] === 'px-parte') {
   const [i, n, ...so] = process.argv.slice(3), out = {}, os = require('os');
   armasPX().filter(r => !so.length || so.includes(r.codigo)).filter((_, k) => k % n === +i).forEach(r => {
-    const { S, yaw } = peca('arma', r.codigo, r.cor, r.base);
+    const { S, yaw } = pecaPX(r);
     salvar(paraImg(desenhar(S, yaw, 64)), 1, 'prizmak-' + r.codigo, os.tmpdir());
     const f = path.join(os.tmpdir(), 'prizmak-' + r.codigo + '.png'); out[r.codigo] = fs.readFileSync(f).toString('base64'); fs.unlinkSync(f);
   });

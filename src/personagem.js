@@ -43,7 +43,7 @@ function alternarPainelPontos(cena) {
       const bonusPct = Math.round(((a.forcaCor[m] || 1) - 1) * 100);
       const pode = REGRAS.podeInvestir(p, m);
       return `<div class="matiz ${pts ? 'usada' : ''}">
-        <span class="cor" style="background:${corCss(info.cor)}"></span>
+        <i class="ico-el g ${m}"></i>
         <div class="txt"><b>${info.nome}${bonusPct ? ` <em class="bonus-matiz">+${bonusPct}%</em>` : ''}</b><small>${info.bonus}</small></div>
         <span class="pts" title="${ptsEq ? `${pts} base + ${ptsEq} de equipamentos` : ''}">${pts}${ptsEq ? ` <em class="eq-bonus">(+${ptsEq})</em>` : ''}</span>
         <div class="btns-lote">

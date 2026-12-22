@@ -54,10 +54,10 @@ const HUD = (() => {
           : '';
         const amigo = idsAmigos.has(String(o.id));
         const btnAmigo = !o.eu && c?.rede ? `<button type="button" class="btn-dupla btn-amigo ${amigo ? 'sim' : ''}" data-amigo="${escapar(o.id)}" title="${amigo ? 'Tirar da lista de amigos' : 'Adicionar aos amigos'}" aria-label="${amigo ? 'Tirar da lista de amigos' : 'Adicionar aos amigos'}">${amigo ? '★' : '☆'}</button>` : '';
-        return `<div class="on-item ${o.eu ? 'eu' : ''} ${naParty ? 'na-party' : ''}"><i class="gem" style="--c:${corG}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b>${tagParty}<small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnAmigo}${btnVer}${btnDup}</div>`;
+        return `<div class="on-item ${o.eu ? 'eu' : ''} ${naParty ? 'na-party' : ''}"><i class="ico-el ${COR_MATIZ[o.cor] ? o.cor : ''}"></i><b>${escapar(o.nome || 'Portador')}${o.eu ? ' (você)' : ''}</b>${tagParty}<small>Nv ${o.nivel || 1} · ${escapar(nomeZ)}</small>${btnAmigo}${btnVer}${btnDup}</div>`;
       };
       const online = new Set((lista || []).map((o) => String(o.id))), daLista = (lista || []).filter((o) => idsAmigos.has(String(o.id)));
-      const fora = amigos.filter((a) => !online.has(String(a.id))).map((a) => `<div class="on-item fora"><i class="gem"></i><b>${escapar(a.nome)}</b><small>offline</small><button type="button" class="btn-dupla btn-amigo sim" data-amigo="${escapar(a.id)}" title="Tirar da lista de amigos" aria-label="Tirar da lista de amigos">★</button></div>`);
+      const fora = amigos.filter((a) => !online.has(String(a.id))).map((a) => `<div class="on-item fora"><i class="ico-el"></i><b>${escapar(a.nome)}</b><small>offline</small><button type="button" class="btn-dupla btn-amigo sim" data-amigo="${escapar(a.id)}" title="Tirar da lista de amigos" aria-label="Tirar da lista de amigos">★</button></div>`);
       const secaoAmigos = amigos.length ? `<div class="on-titulo">Amigos · ${daLista.length} de ${amigos.length} online</div>${daLista.map(item).join('')}${fora.join('')}<div class="on-titulo">No mundo agora</div>` : '';
       const itens = (lista || []).filter((o) => !idsAmigos.has(String(o.id))).map(item).join('');
       box.innerHTML = cabDupla + secaoAmigos + (itens || '<small class="on-vazio">Apenas você online.</small>') + (!amigos.length && (lista || []).length > 1 ? '<small class="on-vazio">Toque em ☆ para guardar alguém como amigo.</small>' : '');
@@ -406,7 +406,7 @@ const HUD = (() => {
       const corGem = COR_MATIZ[msg.cor] || COR_MATIZ.neutro;
       const ehParty = msg.canal === 'party';
       linha.className = 'msg' + (msg.meu ? ' minha' : '') + (ehParty ? ' party' : '');
-      linha.innerHTML = `<time>${horaAgora()}</time>${ehParty ? '<em class="tag-chat-party">[Party]</em>' : `<i class="gem" style="--c:${corGem}"></i>`}<b>${escapar(msg.nome)}</b><span>${escapar(msg.texto)}</span>`;
+      linha.innerHTML = `<time>${horaAgora()}</time>${ehParty ? '<em class="tag-chat-party">[Party]</em>' : `<i class="ico-el ${COR_MATIZ[msg.cor] ? msg.cor : ''}"></i>`}<b>${escapar(msg.nome)}</b><span>${escapar(msg.texto)}</span>`;
     }
     box.appendChild(linha);
     while (box.children.length > 50) box.firstChild.remove();
