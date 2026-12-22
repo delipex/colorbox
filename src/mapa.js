@@ -275,6 +275,8 @@ function gerarCampo(cfg) {
   }
   // Área inicial livre (praça central ampla o bastante para nenhuma árvore cobrir NPCs)
   const raioPraca = cfg.bigorna ? 5.8 : 3.2;
+  // estrada livre: árvore ou pedra em cima dela tampava a placa da saída
+  for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if ((mapa[y][x] === T.ARVORE || mapa[y][x] === T.PEDRA) && estradaDoCampo(x, y, cfg)) mapa[y][x] = T.CHAO;
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (!longeDoInicio(x, y, raioPraca)) mapa[y][x] = T.CHAO;
   if (cfg.bigorna) {
     mapa[centro - 3][centro + 3] = T.BIGORNA;
