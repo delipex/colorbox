@@ -2,6 +2,15 @@
 // Online: manda a ação para a Edge Function "jogo", que confere e grava no banco.
 // Offline (?offline): roda as mesmas ações aqui mesmo, só para testar.
 
+// A função roda na mesma região do banco (EUA). Sem isso ela roda em São Paulo e cada ação
+// atravessa o caminho até o banco três vezes. Se a região sair do ar, volta para a automática.
+const FUNCAO_JOGO = {
+  nome: 'jogo?forceFunctionRegion=us-east-1',
+  conferir(erro) {
+    if (erro?.name === 'FunctionsRelayError' || [502, 503, 504].includes(erro?.context?.status)) this.nome = 'jogo';
+  },
+};
+
 const SERVIDOR = {
   contextoLocal(cena) {
     const chaveLocal = `${cena.zona}:${cena.sementeDungeon || 0}:${cena.faixaDungeon || 0}`;
@@ -38,10 +47,11 @@ const SERVIDOR = {
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };
     }
     try {
-      const chamada = cena.rede.sb.functions.invoke('jogo', { body: { acao, dados, personagem: cena.personagem.id } });
+      const chamada = cena.rede.sb.functions.invoke(FUNCAO_JOGO.nome, { body: { acao, dados, personagem: cena.personagem.id } });
       const limite = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000));
       const { data, error } = await Promise.race([chamada, limite]);
       if (error) {
+        FUNCAO_JOGO.conferir(error);
         let msg = 'O servidor não respondeu. Tente de novo.';
         try { const corpo = await error.context.json(); if (corpo?.erro) msg = corpo.erro; } catch (_) { /* sem corpo */ }
         return { erro: msg };

@@ -43,8 +43,9 @@ const SOCIAL = {
     try {
       const controle=new AbortController();
       const prazo=setTimeout(()=>controle.abort(),12000);
-      const {data,error}=await c.rede.sb.functions.invoke('jogo',{signal:controle.signal,body:{acao:'sessaoPX',dados:d,personagem:c.personagem.id}}).finally(()=>clearTimeout(prazo));
+      const {data,error}=await c.rede.sb.functions.invoke(FUNCAO_JOGO.nome,{signal:controle.signal,body:{acao:'sessaoPX',dados:d,personagem:c.personagem.id}}).finally(()=>clearTimeout(prazo));
       if(error) {
+        FUNCAO_JOGO.conferir(error);
         let msg;
         try{msg=(await error.context.json()).erro;}catch{}
         if(!d.repetiu && (msg?.includes('Progresso alterado')||!msg) && ['ler','entrar'].includes(d.op)) {

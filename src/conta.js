@@ -192,7 +192,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       erro('Excluindo personagem...');
       try {
         const { data: ses } = await sb.auth.getSession();
-        const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/jogo`, {
+        const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/${FUNCAO_JOGO.nome}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, Authorization: `Bearer ${ses?.session?.access_token || ''}` },
           body: JSON.stringify({ acao: 'excluirPersonagem', personagem: b.dataset.excluir }),
@@ -271,7 +271,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo }, editado_uma_vez: true };
       try {
         const { data: ses } = await sb.auth.getSession();
-        const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/jogo`, {
+        const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/${FUNCAO_JOGO.nome}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, Authorization: `Bearer ${ses?.session?.access_token || ''}` },
           body: JSON.stringify({ acao: 'editarPersonagem', personagem: p.id, dados: { nome, aparencia } }),
