@@ -1,6 +1,6 @@
 // PRIZMAK: monstros no mesmo estilo dos personagens (modelo 3D em pixel, src/boneco.js).
 // Criaturas que perderam a cor: cinza, osso e cinza-azulado, com só um brilho fraco nos olhos.
-// Uso: node arte/monstros.js  → arte/monstros/<tipo>.png e src/monstros-arte.js (origem de cada imagem)
+// Uso: node arte/monstros.js draco_crepusculo aranha (só esses; "todos" redesenha a lista inteira)  → arte/monstros/<tipo>.png e src/monstros-arte.js (origem de cada imagem)
 const fs = require('fs');
 const path = require('path');
 const B = require('../src/boneco');
@@ -729,12 +729,13 @@ const MONSTROS = {
   cacador_cinzento: { f: cacadorCinzento, sombra: [14, 4.8] },
   inquisidor_cinza: { f: inquisidorCinza, sombra: [17, 5.8] },
   cinzento_devorador: { f: cinzentoDevorador, sombra: [22, 7.2] },
+  ...require('./monstros-finais'),
 };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
 function desenhar(tipo) {
   const cfg = MONSTROS[tipo];
-  const dim = { W: 160, H: 190, ESC: B.DIM.ESC, CY: 170, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
+  const dim = { W: 160, H: 190, CY: 170, ...cfg.dim, ESC: B.DIM.ESC, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
   const img = B.espelhar(B.render(cfg.f(), Math.PI / 4, dim));
   let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
   img.px.forEach((p, i) => { if (!p) return; const x = i % img.w, y = Math.floor(i / img.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
@@ -744,16 +745,25 @@ function desenhar(tipo) {
   return { img: out, ox: (img.w / 2 - x0) / w, oy: (dim.CY - y0) / h };
 }
 
+// Várias imagens do repositório receberam retoques depois de geradas: por isso é preciso dizer quais redesenhar.
 if (require.main === module) {
-  const PASTA = path.join(__dirname, 'monstros');
+  const PASTA = path.join(__dirname, 'monstros'), DADOS = path.join(__dirname, '..', 'src', 'monstros-arte.js');
   fs.mkdirSync(PASTA, { recursive: true });
-  const origens = {};
-  for (const tipo of Object.keys(MONSTROS)) {
-    const r = desenhar(tipo);
-    salvar(r.img, 1, tipo, PASTA);
-    origens[tipo] = { ox: +r.ox.toFixed(4), oy: +r.oy.toFixed(4), w: r.img.w, h: r.img.h };
-    console.log(tipo, r.img.w + 'x' + r.img.h);
-  }
-  fs.writeFileSync(path.join(__dirname, '..', 'src', 'monstros-arte.js'),
-    `// gerado por arte/monstros.js: ponto do chão (pés) de cada imagem de monstro\nconst ARTE_MONSTROS = ${JSON.stringify(origens)};\n`);
+  const pedidos = process.argv.slice(2);
+  if (pedidos[0] === '--um') {
+    const r = desenhar(pedidos[1]);
+    salvar(r.img, 1, pedidos[1], PASTA);
+    console.log(JSON.stringify({ ox: +r.ox.toFixed(4), oy: +r.oy.toFixed(4), w: r.img.w, h: r.img.h }));
+  } else if (!pedidos.length) console.log('Diga quais monstros redesenhar, ou "todos".');
+  else (async () => {
+    const { execFile } = require('child_process');
+    const fila = pedidos[0] === 'todos' ? Object.keys(MONSTROS) : pedidos.slice(), novos = {};
+    const origens = new Function(fs.readFileSync(DADOS, 'utf8') + ';return ARTE_MONSTROS;')();
+    const operario = async () => {
+      for (let t; (t = fila.shift());) novos[t] = JSON.parse(await new Promise((ok, erro) => execFile(process.execPath, [__filename, '--um', t], (e, out) => e ? erro(e) : ok(out.trim().split('\n').pop()))));
+    };
+    await Promise.all(Array.from({ length: 8 }, operario));
+    for (const t of Object.keys(MONSTROS)) if (novos[t]) { origens[t] = novos[t]; console.log(t, novos[t].w + 'x' + novos[t].h); }
+    fs.writeFileSync(DADOS, `// gerado por arte/monstros.js: ponto do chão (pés) de cada imagem de monstro\nconst ARTE_MONSTROS = ${JSON.stringify(origens)};\n`);
+  })();
 }

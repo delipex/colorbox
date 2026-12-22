@@ -2,11 +2,11 @@
 // A barra de ações é HTML (#ui-combate), para funcionar bem no celular.
 
 // imagens dos monstros (arte/monstros.js); o ponto de origem fica nos pés
-const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => {
-  const cfg = REGRAS.MONSTROS[String(tipo)];
-  const visual = cfg?.baseTipo || String(tipo);
-  return 'mon_' + visual;
-}});
+// Quem tem desenho próprio usa o seu, sem tinta por cima; os outros usam o desenho do monstro de origem, pintado.
+const ARTE_EMPRESTADA = { errante_astral: 'quimera_astral', espreita_eclipse: 'inquisidor_eclipse_elite', vigia_nucleo: 'sentinela_astral_elite' };
+const arteMonstro = (tipo) => ARTE_MONSTROS[tipo] ? tipo : ARTE_EMPRESTADA[tipo] || REGRAS.MONSTROS[tipo]?.baseTipo || tipo;
+const tintaMonstro = (tipo) => ARTE_MONSTROS[tipo] ? null : REGRAS.MONSTROS[tipo]?.tint;
+const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => 'mon_' + arteMonstro(String(tipo)) });
 // Composição por espécie, compartilhada pelo mundo e pela arena.
 function texturaDeCriatura(cena,tipo){
   const m=REGRAS.MONSTROS[tipo],base=TEXTURA_MONSTRO[tipo],key='px-criatura-'+tipo;
@@ -43,14 +43,12 @@ const ESCALA_MONSTRO = {
 const escalaMonstro = (tipo) => {
   const m = REGRAS.MONSTROS[tipo];
   const base = m?.escala || ESCALA_MONSTRO[tipo] || 1;
-  if (m?.raid) return Math.max(2.1, base * 1.85);
+  if (m?.raid) return Math.min(Math.max(2.1, base * 1.85), 330 / origemMonstro(tipo).h);
   if (m?.chefe) return Math.max(1.38, base * 1.18);
   return base;
 };
 const origemMonstro = (tipo) => {
-  const cfg = REGRAS.MONSTROS[tipo];
-  const visual = cfg?.baseTipo || tipo;
-  return ARTE_MONSTROS[visual] || { ox: 0.5, oy: 1, h: 40 };
+  return ARTE_MONSTROS[arteMonstro(tipo)] || { ox: 0.5, oy: 1, h: 40 };
 };
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
@@ -170,7 +168,7 @@ class CenaCombate extends Phaser.Scene {
       const escM = escalaMonstro(mo.tipo);
       const cfgMo = REGRAS.MONSTROS[mo.tipo];
       this.sprites[mid] = this.add.image(0, 0, texturaDeCriatura(this,mo.tipo)).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
-      if (cfgMo?.tint) this.sprites[mid].setTint(cfgMo.tint);
+      if (tintaMonstro(mo.tipo)) this.sprites[mid].setTint(tintaMonstro(mo.tipo));
       this.escudos[mid] = this.add.ellipse(0, 0, 46 * escM, 54 * escM).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
       const anel = this.add.ellipse(0, 0, 44 * escM, 20 * escM, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
       this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });

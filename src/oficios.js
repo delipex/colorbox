@@ -37,8 +37,8 @@ Object.assign(CenaMundo.prototype, {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
-        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
-        this.add.text(p.x, p.y - 46, 'Ferreiro', {
+        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'praca_ferreiro').setOrigin(0.6, 0.8381).setDepth(prof(x, y) + 0.5) };
+        this.add.text(p.x, p.y - 88, 'Ferreiro', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
@@ -226,35 +226,10 @@ Object.assign(CenaMundo.prototype, {
 // ---------- Ícones de equipamentos, classes e subclasses ----------
 const COR_ICONE = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#b892e8', neutro: '#c9c4bc' };
 
-const SVG_CLASSE_SUB = {
-  // Classes base
-  guardiao:   { cor: '#7da6d8', svg: '<path d="M12 2l8 3.5v6c0 5-3.4 9-8 10.5C7.4 20.5 4 16.5 4 11.5v-6L12 2z" fill="currentColor" opacity=".28"/><path d="M12 2l8 3.5v6c0 5-3.4 9-8 10.5C7.4 20.5 4 16.5 4 11.5v-6L12 2zm0 4v12" fill="none" stroke="currentColor" stroke-width="1.8"/>' },
-  lamina:     { cor: '#e0503c', svg: '<path d="M5 19L19 5m0 0h-5m5 0v5M19 19L5 5m0 0h5M5 5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  atirador:   { cor: '#f2dc96', svg: '<path d="M6 18C6 10 10 6 18 6M6 18l12-12m-4 0h4v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor"/>' },
-  tecelao:    { cor: '#b892e8', svg: '<polygon points="12,2 15.5,8.5 22,12 15.5,15.5 12,22 8.5,15.5 2,12 8.5,8.5" fill="currentColor" opacity=".32" stroke="currentColor" stroke-width="1.6"/>' },
-  // Subclasses (Nv 20 e Nv 40)
-  vanguarda:  { cor: '#7ec8ff', svg: '<path d="M12 2l7 4v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7l3 5-3 5-3-5z" fill="currentColor"/>' },
-  colosso:    { cor: '#ffd166', svg: '<path d="M4 17l3-9 5 3 5-3 3 9z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.8"/><path d="M6 20h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
-  duelista:   { cor: '#ffe08a', svg: '<path d="M4 20L20 4m-9 4l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="5" r="2" fill="currentColor"/>' },
-  ceifadora:  { cor: '#ff5e7a', svg: '<path d="M18 4C11 4 6 8 5 14c4-3 8-3 11-1l-9 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  batedor:    { cor: '#9fd8a8', svg: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2" fill="currentColor"/>' },
-  olhoFalcao: { cor: '#ffd166', svg: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>' },
-  arcanista:  { cor: '#88c8ff', svg: '<polygon points="12,3 20,17 4,17" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="12,21 20,7 4,7" fill="none" stroke="currentColor" stroke-width="1.6"/>' },
-  arquimago:  { cor: '#ff88e8', svg: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8l3 3M19 5l-3 3m-8 8l-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
-  baluarte:      { cor: '#78b8ff', svg: '<path d="M12 2l9 4v6c0 5-4 9-9 10-5-1-9-5-9-10V6l9-4z" fill="currentColor"/><path d="M12 6v12M7 11h10" stroke="#18120c" stroke-width="2"/>' },
-  destruidor:    { cor: '#ff6e52', svg: '<polygon points="12,2 21,9 17,21 7,21 3,9" fill="currentColor"/><path d="M8 9l8 8M16 9l-8 8" stroke="#18120c" stroke-width="2"/>' },
-  mestreLaminas: { cor: '#ffd166', svg: '<path d="M4 20L19 5l1 1L5 21zM20 20L5 5l-1 1 15 15z" fill="currentColor"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>' },
-  sombra:        { cor: '#c888ff', svg: '<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/><circle cx="15" cy="9" r="2" fill="#fff"/>' },
-  cacador:       { cor: '#82d896', svg: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.8"/>' },
-  guardiaoCaca:  { cor: '#58e2a8', svg: '<polygon points="12,2 20,8 17,20 7,20 4,8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>' },
-  clerigo:       { cor: '#ffe48a', svg: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.5"/>' },
-  sumoArcanista: { cor: '#fff0a8', svg: '<polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="#18120c"/>' },
-  invocador:     { cor: '#ff8a5e', svg: '<polygon points="12,3 19,14 12,21 5,14" fill="currentColor"/><circle cx="12" cy="13" r="2.5" fill="#fff"/>' },
-};
-
+// Ícones de 16x16 (arte/classes.js), sempre no tamanho original ou no dobro, para o pixel não borrar.
 function iconeClasseHtml(id, tamanho = 16) {
-  const info = SVG_CLASSE_SUB[id] || SVG_CLASSE_SUB.guardiao;
-  return `<span class="ico-classe" style="color:${info.cor};width:${tamanho}px;height:${tamanho}px"><svg viewBox="0 0 24 24" width="${tamanho}" height="${tamanho}" aria-hidden="true">${info.svg}</svg></span>`;
+  const n = Math.max(0, ORDEM_CLASSES.indexOf(id)), k = tamanho >= 28 ? 2 : 1;
+  return `<span class="ico-classe" style="width:${16 * k}px;height:${16 * k}px;background-size:auto ${16 * k}px;background-position:-${n * 16 * k}px 0" aria-hidden="true"></span>`;
 }
 
 // Ícones SVG detalhados para todos os espólios e materiais (substitui quadrados simples)

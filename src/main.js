@@ -126,12 +126,12 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b24';
+    const V = '?v=b25';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
-    if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
+    if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
-    pecas.push('bigorna', 'veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
+    pecas.push('veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
     for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
     for (const t of ['rubro', 'aureo', 'anil', 'violeta', 'cinza', 'cripta']) carregar('c_portal_' + t, `arte/cenario/portal_${t}.png${V}`);
     const chaos = T ? [T.chao, T.agua, T.rua] : [cfg.tema, 'terra', 'agua'];
@@ -825,7 +825,7 @@ class CenaMundo extends Phaser.Scene {
         gm.alertado = false;
         const infoResp = REGRAS.MONSTROS[gm.tipo];
         gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setAlpha(1).setVisible(true);
-        if (infoResp?.tint) gm.sprite.setTint(infoResp.tint); else gm.sprite.clearTint();
+        if (tintaMonstro(gm.tipo)) gm.sprite.setTint(tintaMonstro(gm.tipo)); else gm.sprite.clearTint();
         gm.rotulo.setPosition(p.x, p.y - alturaMonstro(gm.tipo) - 4).setText(gm.rotuloOriginal || gm.rotulo.text).setAlpha(1).setVisible(true);
         if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) - 0.1).setAlpha(0.22).setVisible(true);
         gm.vivo = true;
@@ -848,7 +848,7 @@ class CenaMundo extends Phaser.Scene {
     }
     const sprite = this.add.image(p.x, p.y + 4, texturaDeCriatura(this,tipo)).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
       .setScale(escM).setFlipX(Math.random() < 0.5);
-    if (info.tint) sprite.setTint(info.tint);
+    if (tintaMonstro(tipo)) sprite.setTint(tintaMonstro(tipo));
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
     const rotuloTxt = info.raid ? `⚔ RAID 3+ · ${info.nome} · Nv ${info.nivel}` : info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
