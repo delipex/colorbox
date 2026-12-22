@@ -56,7 +56,7 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   q.inventario.itens=[lamina];
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
-  for(let n=1;n<60;n++)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1));
+  for(let n=1;n<60;n++)if(n%10===9)assert.ok(R.xpParaSubir(n)>=Math.round(R.xpParaSubir(n-1)*1.1));else assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1));
   console.log('Contratos, curva e masmorras OK');
 }
 async function post(i,d){

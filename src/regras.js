@@ -784,14 +784,17 @@ const REGRAS = (() => {
   // Diferente da curva antiga, chegar ao Nv 50 exige várias regiões, missões e bosses.
   function xpParaSubir(nivel) {
     const n = Math.max(1, Math.floor(Number(nivel) || 1));
-    if (n <= 5)  return 130 + 180 * (n - 1);
-    if (n <= 10) return 850 + 390 * (n - 5);
-    if (n <= 20) return 2800 + 820 * (n - 10);
-    if (n <= 25) return 11000 + 1400 * (n - 20);
-    if (n <= 30) return 18000 + 4000 * (n - 25);
-    if (n <= 40) return 38000 + 5200 * (n - 30) + 120 * (n - 30) ** 2;
-    if (n <= 50) return 102000 + 10800 * (n - 40);
-    return 210000 + 22000 * (n - 50) + 700 * (n - 50) ** 2;
+    let base;
+    if (n <= 5)       base = 130 + 180 * (n - 1);
+    else if (n <= 10) base = 850 + 390 * (n - 5);
+    else if (n <= 20) base = 2800 + 820 * (n - 10);
+    else if (n <= 25) base = 11000 + 1400 * (n - 20);
+    else if (n <= 30) base = 18000 + 4000 * (n - 25);
+    else if (n <= 40) base = 38000 + 5200 * (n - 30) + 120 * (n - 30) ** 2;
+    else if (n <= 50) base = 102000 + 10800 * (n - 40);
+    else              base = 210000 + 22000 * (n - 50) + 700 * (n - 50) ** 2;
+    // Virada de dezena (Nv 9, 19, 29, 39, 49, 59): +15% de XP para marcar a passagem de faixa
+    return n % 10 === 9 ? Math.round(base * 1.15) : base;
   }
 
   // XP diminui muito ao farmar conteúdo muito abaixo do nível do personagem.
