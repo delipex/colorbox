@@ -515,10 +515,17 @@ function alternarBolsa(cena) {
     const vidaAtual = REGRAS.vidaAtual ? REGRAS.vidaAtual(p) : REGRAS.atributos(p).vidaMax;
     const vidaMax = REGRAS.atributos(p).vidaMax;
     const podeBeberBolsa = vidaAtual < vidaMax && (inv.pocoes || 0) > 0;
+    const qtdElixir = (inv.materiais && inv.materiais.elixir_xp_3h) || 0;
+    const boostMs = Math.max(0, (Number(p.estado_servidor?.xp_boost_ate) || 0) - Date.now());
+    const boostTxt = boostMs > 0 ? `${Math.floor(boostMs / 3600000)}h ${Math.ceil((boostMs % 3600000) / 60000)}m` : '';
+    const blocoElixir = (qtdElixir > 0 || boostMs > 0)
+      ? `<div style="margin:6px 0;padding:6px 8px;background:#231b10;border:1px solid #8a6b35;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#ffe6a0"><span>🧪 ${boostMs > 0 ? `<b>+10% XP ativo</b> (${boostTxt})` : `Elixir +10% XP (3h)`}${qtdElixir > 0 ? ` · <b>${qtdElixir}x</b>` : ''}</span>${qtdElixir > 0 ? '<button type="button" class="btn-beber-bolsa" data-usar-elixir>Usar (+3h)</button>' : ''}</div>`
+      : '';
 
     painel.innerHTML = `
       <div class="cabeca"><div><h2>Bolsa</h2><small class="linha-ico-cl">${icoClB} ${p.nome} · ${subAtualB ? subAtualB.nome : (REGRAS.CLASSES[p.classe]?.nome || p.classe)} · Nv ${p.nivel}</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-abrir-compendio>📚 Compêndio</button><button class="fechar" aria-label="Fechar">×</button></div></div>
       <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções (${vidaAtual}/${vidaMax})</small>${podeBeberBolsa ? '<button type="button" class="btn-beber-bolsa" data-beber-pocao>Beber</button>' : ''}</div></div>
+      ${blocoElixir}
       <div class="titulo-equipamento">
         <h3>Equipamento</h3>
         <button type="button" data-elmo-visual title="Só altera a aparência. Os bônus continuam ativos.">${ap?.ocultarElmo ? 'Mostrar elmo' : 'Ocultar elmo'}</button>
@@ -548,6 +555,7 @@ function alternarBolsa(cena) {
       <div class="grade-mats">${mats}</div>`;
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelector('[data-abrir-compendio]').onclick = () => abrirCompendio(cena);
+    painel.querySelector('[data-usar-elixir]')?.addEventListener('click', () => pedir('usarElixirXp', {}));
     const girar = (d) => { idxAng = (idxAng + d + ANGULOS.length) % ANGULOS.length; desenhar(); };
     painel.querySelector('[data-elmo-visual]').onclick = () => {
       const salvo = VISUAL.definirElmoOculto(p, !VISUAL.elmoOculto(p));

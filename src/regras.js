@@ -1035,6 +1035,7 @@ const REGRAS = (() => {
     quitina: { nome: 'Casca de geada' },
     ametista: { nome: 'Ametista' },
     seda:    { nome: 'Seda de sombra' },
+    elixir_xp_3h: { nome: 'Elixir de Experiência (+10% XP · 3h)' },
     essencia: { nome: 'Essência do vazio' },
   };
 

@@ -81,6 +81,16 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
+      case 'usarElixirXp': {
+        const qtd = (p.inventario?.materiais?.elixir_xp_3h) || 0;
+        if (qtd < 1) return { erro: 'Você não possui Elixir de Experiência na bolsa.' };
+        p.inventario.materiais.elixir_xp_3h = qtd - 1;
+        if (p.inventario.materiais.elixir_xp_3h <= 0) delete p.inventario.materiais.elixir_xp_3h;
+        const base = Math.max(Number(est.xp_boost_ate) || 0, ctx.agora);
+        est.xp_boost_ate = base + 3 * 3600 * 1000;
+        return { resposta: { xp_boost_ate: est.xp_boost_ate, restante: p.inventario.materiais.elixir_xp_3h || 0 } };
+      }
+
       case 'descobrirTeleporte': {
         const zId = String(dados?.zona || '');
         const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === zId);
@@ -271,7 +281,8 @@ const ACOES = (() => {
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         const reliquia = reliquias[0] || null;
-        const xp = Math.round(xpBase * multGrupo * multParty);
+        const multElixir = (Number(est.xp_boost_ate) || 0) > ctx.agora ? 1.10 : 1;
+        const xp = Math.round(xpBase * multGrupo * multParty * multElixir);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;

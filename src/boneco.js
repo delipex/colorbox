@@ -431,6 +431,19 @@ const BONECO = (() => {
         a('x', M.brilho, p => sdEllipsoid(p, v(0, 40.7, 5.1), v(0.58, 0.72, 0.28)));
         a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 32.1, 0.1), v(4.25, 1.25, 3.85)));
       } },
+      elmoPato: { nome: 'Elmo do Pato Dourado', nivel: 'lendário', f: (a) => {
+        const matP = material('#ffd836'), matPE = material('#d49e16'), matB = material('#ff7e1a'), matO = material('#16141a'), matBr = emissivo('#fff08a');
+        a('x', matP, p => sdEllipsoid(p, v(0, 39.2, -0.2), v(5.45, 4.9, 5.45)));
+        a('x', matPE, p => sdRoundCone(p, v(0, 43.4, -0.3), v(0.4, 46.2, -1.6), 1.35, 0.25));
+        a('x', matP, p => sdRoundCone(p, v(-1.1, 43.0, -0.4), v(-2.0, 45.2, -1.4), 0.95, 0.2));
+        a('x', matB, p => sdEllipsoid(p, v(0, 38.6, 5.4), v(2.9, 1.15, 2.35)));
+        a('x', matB, p => sdEllipsoid(p, v(0, 37.9, 4.9), v(2.3, 0.75, 1.85)));
+        for (const s of [-1, 1]) {
+          a('x', matO, p => sdEllipsoid(p, v(s * 2.55, 40.3, 4.35), v(0.72, 0.78, 0.55)));
+          a('x', matBr, p => sdEllipsoid(p, v(s * 2.35, 40.6, 4.75), v(0.24, 0.24, 0.2)));
+          a('x', matPE, p => sdEllipsoid(p, v(s * 5.3, 39.0, -0.8), v(0.95, 1.9, 2.4)));
+        }
+      } },
     },
     peitoral: {
       gibao: { nome: 'Gibão de couro', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
@@ -542,6 +555,40 @@ const BONECO = (() => {
         a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.4, F ? 3.32 : 3.48), v(0.85, 1.25, 0.35)));
         a('x', M.brilho, caixa(v(0, 21.5, F ? 3.55 : 4.02), v(0, 5.5, F ? 6.2 : 6.48), 0.42, 0.24, 0.08, [1, 0, 0]));
       } },
+      couracaGuardiaoPro: { nome: 'Couraça do Guardião', nivel: 'comum', manga: 'metal', f: (a, M, ctx = {}) => {
+        ITENS.peitoral.couracaFerro.f(a, M, ctx);
+        const F = !!ctx.F;
+        a('x', M.metal, casca(v(0, 31.6, -0.4), F ? v(4.5, 2.3, 4.0) : v(5.1, 2.5, 4.4), 0.65));
+        for (const s of [-1, 1]) {
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.9 : 5.7), 30.6, 0), F ? v(2.2, 1.7, 2.3) : v(2.8, 2.0, 2.75)));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 5.1 : 6.0), 31.2, 0.9), v(0.55, 0.55, 0.45)));
+        }
+        a('x', M.brilho, p => sdRoundBox(p, v(0, 27.6, F ? 3.25 : 3.55), v(1.1, 1.5, 0.35), 0.16));
+      } },
+      gibaoLaminaPro: { nome: 'Gibão do Lâmina', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
+        ITENS.peitoral.gibao.f(a, M, ctx);
+        const F = !!ctx.F;
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 31.5, 0.2), F ? v(4.2, 1.7, 3.8) : v(4.6, 1.85, 4.1)));
+        a('x', M.pano, caixa(v(1.6, 30.8, -2.8), v(3.0, 17.5, -5.8), 1.65, 0.32, 0.22, [0, 0, 1]));
+        a('x', M.brilho, caixa(v(-3.0, 30.0, F ? 2.8 : 3.1), v(2.6, 22.8, F ? 2.8 : 3.1), 0.34, 0.22, 0.1, [0, 0, 1]));
+        a('x', M.metal, p => sdEllipsoid(p, v(-(F ? 4.5 : 5.2), 30.4, 0), v(1.9, 1.35, 2.0)));
+      } },
+      gibaoAtiradorPro: { nome: 'Gibão do Atirador', nivel: 'comum', manga: 'couro', f: (a, M, ctx = {}) => {
+        ITENS.peitoral.gibao.f(a, M, ctx);
+        const F = !!ctx.F;
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 30.9, -0.4), F ? v(4.6, 1.8, 3.9) : v(5.2, 1.95, 4.2)));
+        a('x', M.panoEsc, caixa(v(-1.8, 30.5, -2.5), v(-3.2, 15.5, -4.8), 2.4, 0.34, 0.22, [0, 0, 1]));
+        a('x', M.brilho, p => sdEllipsoid(p, v(F ? 3.8 : 4.4, 30.5, 1.2), v(0.65, 0.65, 0.45)));
+        a('x', M.metal, p => sdRoundBox(p, v(0, 22.6, F ? 2.7 : 3.0), v(1.1, 0.72, 0.26), 0.14));
+      } },
+      mantoTecelaoPro: { nome: 'Casaco do Tecelão', nivel: 'comum', manga: 'pano', f: (a, M, ctx = {}) => {
+        ITENS.peitoral.mantoMago.f(a, M, ctx);
+        const F = !!ctx.F;
+        a('x', M.metal, casca(v(0, 32.2, -0.7), F ? v(4.7, 2.8, 4.1) : v(4.9, 3.0, 4.3), 0.62));
+        for (const s of [-1, 1]) {
+          a('x', M.brilho, caixa(v(s * (F ? 2.1 : 2.3), 30.4, F ? 2.9 : 3.1), v(s * (F ? 2.2 : 2.4), 17.0, F ? 2.9 : 3.1), 0.48, 0.22, 0.08, [0, 0, 1]));
+        }
+      } },
     },
     capa: {
       capaLonga: { nome: 'Capa longa', nivel: 'comum', f: (a, M, ctx = {}) => {
@@ -613,10 +660,10 @@ const BONECO = (() => {
 
   // kit inicial de cada classe (o visual que ela tem antes de trocar equipamento)
   const KITS = {
-    guardiao: { cabelo: { estilo: 'espetado', cor: '#d6b25c' }, equip: { botas: 'botasFerro', peitoral: 'couracaFerro', arma: 'espada', secundaria: 'escudo' } },
-    lamina:   { cabelo: { estilo: 'curto', cor: '#2a2026' }, equip: { botas: 'botasCouro', peitoral: 'gibao', elmo: 'capuz', arma: 'adagas' } },
-    atirador: { cabelo: { estilo: 'rabo', cor: '#8a3c22' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga', arma: 'arco', secundaria: 'aljava' } },
-    tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { botas: 'botasTecido', peitoral: 'mantoMago', arma: 'cajado', secundaria: 'orbe' } },
+    guardiao: { cabelo: { estilo: 'espetado', cor: '#d6b25c' }, equip: { botas: 'botasFerro', peitoral: 'couracaGuardiaoPro', arma: 'espada', secundaria: 'escudo' } },
+    lamina:   { cabelo: { estilo: 'curto', cor: '#2a2026' }, equip: { botas: 'botasCouro', peitoral: 'gibaoLaminaPro', elmo: 'capuz', arma: 'adagas' } },
+    atirador: { cabelo: { estilo: 'rabo', cor: '#8a3c22' }, equip: { botas: 'botasCouro', peitoral: 'gibaoAtiradorPro', capa: 'capaLonga', arma: 'arco', secundaria: 'aljava' } },
+    tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { botas: 'botasTecido', peitoral: 'mantoTecelaoPro', arma: 'cajado', secundaria: 'orbe' } },
     vendedor: { cabelo: { estilo: 'coque', cor: '#bdb8b0' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga' } },
     escultor: { cabelo: { estilo: 'curto', cor: '#6b4a32' }, equip: { botas: 'botasCouro', peitoral: 'gibao', arma: 'cajado', secundaria: 'grimorio' } },
     artesa:   { cabelo: { estilo: 'longo', cor: '#7d3a58' }, equip: { botas: 'botasCouro', peitoral: 'mantoMago', capa: 'mantoPele', elmo: 'coroaAlada' } },
