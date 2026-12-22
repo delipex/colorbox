@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 194" role="img" aria-label="Prizmak">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 194" role="img" aria-label="Prizmak">
 <defs>
 <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fffcdc"/><stop offset=".21" stop-color="#ffec9e"/><stop offset=".49" stop-color="#ffdc79"/><stop offset=".50" stop-color="#e1973b"/><stop offset=".8" stop-color="#ffc554"/><stop offset="1" stop-color="#ffe7a3"/></linearGradient>
 <g id="wing"><path fill="#281937" stroke="#da9a47" stroke-width="2" d="M220 61 181 52 137 24 142 42 157 57 151 57 160 69 185 79 177 81 196 89 225 85Z"/>
@@ -10,9 +10,9 @@ M156 93H187L181 101V157L187 164H156L162 157V101Z
 M194 94H250V108L217 148H239L251 138L247 164H191V149L224 110H202L194 118Z
 M256 94H276L296 120L316 94H336L332 101V157L337 164H308L314 157V123L296 146L277 123V157L282 164H256L260 157V101Z
 M338 165L360 99L355 92H389L385 99L407 165H383L386 159L382 147H361L357 159L360 165ZM365 133H378L371 111Z
-M399 90H434L429 98V120L453 94 449 86H490L473 100 451 125 477 162 489 182 458 170 436 138 429 146V161L435 168H410V146L407 128 399 104Z"/>
+M411 91H442L436 100V121L464 96 457 86H501L486 98 460 124 481 154 495 183 463 170 440 136 436 140V157L442 165H411L417 157V100Z"/>
 </defs>
-<use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(500) scale(-1 1)"/>
+<g transform="translate(6)"><use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(500) scale(-1 1)"/>
 <path fill="#20192f" stroke="#dda053" stroke-width="3" d="M250 6 301 66 280 100H220L199 66Z"/>
 <g transform="translate(207 5) scale(1.075)">
 <path fill="#161023" stroke="#f5bc57" stroke-width="2" d="M40 2 75 43 40 94 5 43Z"/>
@@ -21,7 +21,7 @@ M399 90H434L429 98V120L453 94 449 86H490L473 100 451 125 477 162 489 182 458 170
 <path fill="#9c3968" d="M10 43 31 40 40 87Z"/><path fill="#8b52ef" d="M40 87 31 40 49 40Z"/>
 <path fill="#3997fc" d="M40 87 49 40 70 43Z"/><path fill="#623fc1" d="M70 43 40 87 60 45Z"/>
 <path fill="#ffc9ff" d="M31 40 40 87 40 57Z"/><path fill="#d0feff" d="M49 40 40 87 40 57Z"/>
-<path fill="#fffbe8" d="M40 20 44 38 63 41 44 44 40 62 36 44 17 41 36 38Z"/></g>
+<path fill="#fffbe8" d="M40 20 44 38 63 41 44 44 40 62 36 44 17 41 36 38Z"/></g></g>
 <g stroke-linejoin="round"><use xlink:href="#letras" stroke="#080716" stroke-width="12" transform="translate(0 6)"/><use xlink:href="#letras" stroke="#32192a" stroke-width="9"/><use xlink:href="#letras" stroke="#91451d" stroke-width="4" fill="#743516" transform="translate(0 4)"/><use xlink:href="#letras" fill="url(#metal)" stroke="#fff1a9" stroke-width="1.6"/></g>
-<path fill="#fffde2" d="M43 74 46 85 60 88 46 91 43 104 40 91 27 88 40 85ZM408 74 411 87 421 89 411 92 408 103 406 92 396 89 406 87Z"/>
+<path fill="#fffde2" d="M43 74 46 85 60 88 46 91 43 104 40 91 27 88 40 85ZM469 74 472 87 482 89 472 92 469 103 467 92 457 89 467 87Z"/>
 </svg>
