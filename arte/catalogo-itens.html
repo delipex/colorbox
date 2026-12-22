@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRIZMAX — Catálogo Visual de Itens (Craft & Drops)</title>
+<style>
+  :root { --bg:#131118; --card:#1d1a24; --borda:#3b3348; --txt:#efe8d8; --sub:#b5ab99; --ouro:#f2c14e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:18px; background:var(--bg); color:var(--txt); font:14px/1.4 system-ui,sans-serif; }
+  h1 { margin:0 0 4px; color:var(--ouro); font-size:22px; }
+  .topo { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 16px; }
+  button, select, input { background:#252030; color:var(--txt); border:1px solid var(--borda); border-radius:7px; padding:6px 11px; font:inherit; cursor:pointer; }
+  button.ativa { background:#4a3920; border-color:var(--ouro); color:#ffe7a0; font-weight:600; }
+  .resumo { color:var(--sub); font-size:13px; margin-bottom:10px; }
+  .grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(275px,1fr)); gap:10px; }
+  .item { background:var(--card); border:1px solid var(--borda); border-radius:10px; padding:10px; display:flex; gap:10px; align-items:flex-start; }
+  .prev { width:68px; min-width:68px; height:78px; background:#100e14; border:1px solid #2e2838; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+  .prev img { max-width:62px; max-height:66px; image-rendering:pixelated; }
+  .prev .icone-equip, .prev svg { display:block; width:100%; height:100%; }
+  .prev > .icone-equip { width:38px; height:38px; }
+  .prev .ico { position:absolute; right:3px; bottom:3px; width:20px; height:20px; }
+  .info { flex:1; min-width:0; }
+  .info b { display:block; font-size:14px; }
+  .tags { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0; font-size:11px; }
+  .tag { padding:1px 6px; border-radius:4px; background:#2a2436; color:#d8cfe6; }
+  .rar-comum { color:#cfc8bc; border-color:#5a554c; }
+  .rar-incomum { color:#7cd992; border-color:#356b43; }
+  .rar-raro { color:#62b2ff; border-color:#2d5d8f; }
+  .rar-epico { color:#c878ff; border-color:#69398f; }
+  .rar-lendario { color:#ffb340; border-color:#966217; }
+  .rar-mitico { color:#ff5ea8; border-color:#9c2c61; }
+  .meta { color:var(--sub); font-size:12px; margin-top:3px; }
+  code { background:#110f16; padding:1px 5px; border-radius:4px; font-size:11px; color:#9fd8ff; }
+</style>
+</head>
+<body>
+<h1>PRIZMAX — Catálogo Visual de Equipamentos</h1>
+<div class="resumo" id="resumo">Carregando itens e gerando prévias 3D...</div>
+<div class="topo" id="abas"></div>
+<div class="topo">
+  <select id="f-origem">
+    <option value="todos">Origem: Todos (Craft + Drops)</option>
+    <option value="craft">Só Craft (Oficinas)</option>
+    <option value="drop">Só Relíquias / Drops Fixos</option>
+  </select>
+  <select id="f-rar">
+    <option value="todas">Raridade: Todas</option>
+    <option value="comum">Comum</option>
+    <option value="incomum">Incomum</option>
+    <option value="raro">Raro</option>
+    <option value="epico">Épico</option>
+    <option value="lendario">Lendário</option>
+    <option value="mitico">Mítico</option>
+  </select>
+  <input id="busca" placeholder="Buscar nome, ID, conjunto ou visual..." style="min-width:230px">
+</div>
+<div class="grade" id="grade"></div>
+
+<script src="../src/mapa.js"></script>
+<script src="../src/regras.js"></script>
+<script src="../src/boneco.js"></script>
+<script src="../src/visual.js"></script>
+<script>function CenaMundo() {}</script>
+<script src="../src/oficios.js"></script>
+<script>
+const CATS = [
+  ['todos', 'Todos'],
+  ['pesada', 'Pesado'],
+  ['couro', 'Couro'],
+  ['tecido', 'Tecido'],
+  ['arma', 'Armas 1ª Mão'],
+  ['secundaria', '2ª Mão'],
+  ['capa', 'Capas'],
+  ['joia', 'Anéis & Amuletos'],
+];
+let catAtiva = 'todos';
+
+const CLASSE_PREVIEW = {
+  pesada: 'guardiao', arma_pesada: 'guardiao', escudo: 'guardiao',
+  couro: 'lamina', adagas: 'lamina',
+  arco: 'atirador', aljava: 'atirador',
+  tecido: 'tecelao', cajado: 'tecelao', grimorio: 'tecelao', orbe: 'tecelao',
+  livre: 'guardiao',
+};
+
+const fmtAtrib = (at) => Object.entries(at || {}).map(([k, v]) => {
+  const f = (x) => (k === 'vida' || k === 'matiz' || k === 'energia') ? `${x}` : `${Math.round(x * 1000) / 10}%`;
+  return Array.isArray(v) ? `${k} ${f(v[0])}–${f(v[1])}` : `${k} ${f(v)}`;
+}).join(' · ');
+
+const itens = [];
+for (const [id, r] of Object.entries(REGRAS.RECEITAS)) {
+  const te = REGRAS.tipoEquipDe(r);
+  const nv = REGRAS.nivelRequeridoEquip(r);
+  const rar = r.raridade || (nv >= 30 ? 'epico' : nv >= 18 ? 'raro' : nv >= 8 ? 'incomum' : 'comum');
+  itens.push({ id, nome: r.nome, oculta: !!r.oculta, modo: 'craft', origemTxt: `Craft · ${r.oficina} (prof Nv ${r.nivel})`, slot: r.slot, tipo: te, nv, rar, conjunto: r.conjunto || '—', visual: r.visual || null, cor: r.cor || r.visual?.cor || 'neutro', atrib: fmtAtrib(r.atributos) });
+}
+for (const [id, r] of Object.entries(REGRAS.RELIQUIAS)) {
+  const te = REGRAS.tipoEquipDe(r);
+  const nv = REGRAS.nivelRequeridoEquip(r);
+  itens.push({ id, nome: r.nome, oculta: false, modo: 'drop', origemTxt: `Drop · ${r.origem || ''}`, slot: r.slot, tipo: te, nv, rar: r.raridade || 'raro', conjunto: r.conjunto || '—', visual: r.visual || null, cor: r.cor || r.visual?.cor || 'neutro', atrib: fmtAtrib(r.atributos) });
+}
+itens.sort((a, b) => a.nv - b.nv || a.slot.localeCompare(b.slot) || a.id.localeCompare(b.id));
+
+function previewBoneco(it) {
+  const slot = it.slot === 'armadura' ? 'peitoral' : it.slot;
+  const cls = CLASSE_PREVIEW[it.tipo] || 'guardiao';
+  const cor = BONECO.CORES[it.cor] ? it.cor : 'neutro';
+  const ap = { equip: { [slot]: { id: it.visual.id, cor, rar: it.rar } } };
+  return VISUAL.imagemURL(cls, cor, ap, slot === 'capa' ? 3 * Math.PI / 4 : Math.PI / 4);
+}
+
+// Desenha apenas os modelos próximos da área visível, sem bloquear a busca.
+const observador = new IntersectionObserver((entradas) => {
+  for (const { target, isIntersecting } of entradas) {
+    if (!isIntersecting || !target.isConnected) continue;
+    observador.unobserve(target);
+    const it = itens.find(i => i.id === target.dataset.modelo && i.modo === target.dataset.modo);
+    const img = document.createElement('img');
+    img.alt = it.nome;
+    img.src = previewBoneco(it);
+    target.prepend(img);
+  }
+}, { rootMargin: '120px' });
+
+const abasEl = document.getElementById('abas');
+CATS.forEach(([id, nome]) => {
+  const b = document.createElement('button');
+  b.textContent = nome;
+  b.dataset.cat = id;
+  b.onclick = () => { catAtiva = id; render(); };
+  abasEl.appendChild(b);
+});
+document.getElementById('f-origem').onchange = render;
+document.getElementById('f-rar').onchange = render;
+document.getElementById('busca').oninput = render;
+
+function render() {
+  [...abasEl.children].forEach((b) => b.classList.toggle('ativa', b.dataset.cat === catAtiva));
+  const fOrig = document.getElementById('f-origem').value;
+  const fRar = document.getElementById('f-rar').value;
+  const q = document.getElementById('busca').value.trim().toLowerCase();
+  const lista = itens.filter((it) => {
+    if (catAtiva === 'pesada' && it.tipo !== 'pesada') return false;
+    if (catAtiva === 'couro' && it.tipo !== 'couro') return false;
+    if (catAtiva === 'tecido' && it.tipo !== 'tecido') return false;
+    if (catAtiva === 'arma' && it.slot !== 'arma') return false;
+    if (catAtiva === 'secundaria' && it.slot !== 'secundaria') return false;
+    if (catAtiva === 'capa' && it.slot !== 'capa') return false;
+    if (catAtiva === 'joia' && it.slot !== 'anel' && it.slot !== 'amuleto') return false;
+    if (fOrig !== 'todos' && it.modo !== fOrig) return false;
+    if (fRar !== 'todas' && it.rar !== fRar) return false;
+    if (q && !`${it.id} ${it.nome} ${it.conjunto} ${it.tipo} ${it.visual?.id || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('resumo').textContent = `Exibindo ${lista.length} de ${itens.length} itens cadastrados (Craft + Relíquias).`;
+  observador.disconnect();
+  document.getElementById('grade').innerHTML = lista.map((it) => {
+    const ico = iconeEquipamentoHtml({ ...it, tipoEquip: it.tipo, raridade: it.rar });
+    const visTxt = it.visual ? `${it.visual.id} (${it.visual.cor || 'neutro'})` : `sem sprite 3D (${it.cor})`;
+    return `<div class="item rar-${it.rar}">
+      <div class="prev" ${it.visual ? `data-modelo="${it.id}" data-modo="${it.modo}"` : ""}>${it.visual ? `<span class="ico">${ico}</span>` : ico}</div>
+      <div class="info">
+        <b class="rar-${it.rar}">${it.nome}${it.oculta ? ' <small>(oculta)</small>' : ''}</b>
+        <div class="tags">
+          <span class="tag">Nv ${it.nv}</span>
+          <span class="tag rar-${it.rar}">${it.rar}</span>
+          <span class="tag">${it.slot} · ${it.tipo}</span>
+          <span class="tag">conj: ${it.conjunto}</span>
+        </div>
+        <div class="meta">Visual: <code>${visTxt}</code> · ID: <code>${it.id}</code></div>
+        <div class="meta">${it.atrib}</div>
+        <div class="meta">${it.origemTxt}</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-modelo]').forEach(el => observador.observe(el));
+}
+render();
+</script>
+</body>
+</html>

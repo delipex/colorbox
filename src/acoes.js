@@ -113,22 +113,20 @@ const ACOES = (() => {
 
       case 'contrato': {
         if(est.combate) return {erro:'Termine o combate primeiro.'};
-        if(dados.id==='inicial') {
-          if(est.iniciacaoRuna || !Object.hasOwn(REGRAS.RUNAS_ITEM,dados.runa)) return {erro:'Runa indisponível.'};
-          est.iniciacaoRuna=true;
-          REGRAS.adicionarMaterial(p,dados.runa,1);
-          return {resposta:{mensagem:'Runa recebida. Abra a Bolsa e escolha uma peça do Vazio.'}};
-        }
         const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
         if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
         est.diarias.pagos.push(tarefa.id);
         p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
-        if(tarefa.runa) REGRAS.adicionarMaterial(p,tarefa.runa,1);
+
         REGRAS.ganharXp(p,tarefa.xp);
         return {resposta:{mensagem:'Contrato entregue · +'+tarefa.xp+' XP · +'+tarefa.moedas+' moedas'}};
       }
       case 'engastar': {
         if (est.combate) return {erro:'Termine o combate antes de engastar.'};
+        const mapa=ctx.zonas?.[p.zona]?.mapa||ctx.mapa;
+        if(dados.oficina!=='ferreiro'||!ZONAS[p.zona]?.bigorna||!mapa||
+           !Number.isInteger(p.x)||!Number.isInteger(p.y)||!hexVizinhos(p).some(q=>mapa[q.y]?.[q.x]===T.BIGORNA))
+          return {erro:'Fique junto à bigorna do ferreiro e tente novamente.'};
         const erro=REGRAS.engastar(p,dados.item,dados.runa);
         return erro ? {erro} : {resposta:{}};
       }

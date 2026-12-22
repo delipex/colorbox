@@ -931,7 +931,7 @@ class CenaMundo extends Phaser.Scene {
 
   // Clicou num monstro: anda até o lado dele e a luta começa.
   atacarMonstro(m) {
-    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
+    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || (!m.vivo && !conviteParty)) return;
     this.alvoCombate = m;
     if (m.sprite && this.jogador) m.sprite.setFlipX(this.jogador.x > m.sprite.x);
     this.marcarAlvo(m);
@@ -951,7 +951,7 @@ class CenaMundo extends Phaser.Scene {
 
   // A luta só começa depois que o servidor sorteia a semente (assim ele consegue refazê-la depois).
   async iniciarCombate(m, conviteParty = null) {
-    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
+    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || (!m.vivo && !conviteParty)) return;
     if(document.getElementById('px-troca')) return;
     this.iniciandoCombate = true;
     this.alvoCombate = null;
@@ -1031,9 +1031,11 @@ class CenaMundo extends Phaser.Scene {
     this.cameras.main.removeBounds();
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(false);
     for (const gm of grupo) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(false);
-    // O fundo da arena compartilha a cena do mapa. Ocultar apenas rótulos visíveis.
+    // O fundo da arena compartilha a cena do mapa. Ocultar rótulos, monstros e outros jogadores fora da luta.
     this.rotulosDaPraca=this.children.list.filter(o=>o.type==='Text' && o.visible);
     for(const m of this.monstros)for(const o of [m.sprite,m.aura])if(o?.visible)this.rotulosDaPraca.push(o);
+    for(const op of this.outros.values())for(const o of [op.sprite,op.aura,op.nome])if(o?.visible)this.rotulosDaPraca.push(o);
+    if(this.baloes)for(const b of this.baloes.values())if(b.cont?.visible)this.rotulosDaPraca.push(b.cont);
     for(const txt of this.rotulosDaPraca)txt.setVisible(false);
     this.scene.pause();
     this.scene.launch('combate', {
@@ -1134,7 +1136,12 @@ class CenaMundo extends Phaser.Scene {
       const todosDrops=res.reliquias||[res.reliquia].filter(Boolean);
       const relTxt=todosDrops.map(i=>' · ★ '+i.nome).join('');
       const grpTxt=lista.length>1?' ('+lista.length+' monstros)':'';
-      if(itens||relTxt) HUD.sistema('Na Bolsa · '+itens+relTxt);
+      HUD.sistema(`Vitória${grpTxt}: +${res.xp} XP${res.moedas ? ` · +${res.moedas} moedas` : ''}${res.subiu ? ` · Subiu para Nv ${this.personagem.nivel}!` : ''}`);
+      for (const it of todosDrops) {
+        const rar = REGRAS.RARIDADES?.[it.raridade]?.nome || it.raridade || 'Item';
+        HUD.sistema(`★ Drop [${rar}]: ${it.nome}${it.nivel ? ` (Nv ${it.nivel})` : ''}`);
+      }
+      if (itens) HUD.sistema(`📦 Materiais: ${itens}`);
       const miticos=todosDrops.filter(i=>i.raridade==='mitico');
       if(miticos.length) this.rede?.enviarChat?.('★ '+this.personagem.nome+' obteve '+miticos.map(i=>i.nome).join(', '));
       this.mostrarAviso((res.subiu
@@ -1249,7 +1256,7 @@ class CenaMundo extends Phaser.Scene {
         return;
       }
       if (ev.tipo === 'convite' && !this.iniciandoCombate && ev.zona === this.zona) {
-        const alvoM = (this.monstros || []).find((x) => x.indice === ev.monstroIdx && x.vivo)
+        const alvoM = (this.monstros || []).find((x) => x.indice === ev.monstroIdx)
           || (this.monstros || []).find((x) => x.vivo);
         if (!alvoM) return;
         this.mostrarConviteFlutuante({
@@ -1416,6 +1423,10 @@ class CenaMundo extends Phaser.Scene {
     const nome = this.criarRotulo('◆ ' + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''), false);
     this.outros.set(id, { sprite, nome, aura, pos, dados: { ...d, id }, fila: [], andando: false });
     this.aplicarEstiloNomeOutro(id, this.outros.get(id));
+    if (this.emCombate) {
+      this.rotulosDaPraca = this.rotulosDaPraca || [];
+      for (const o of [sprite, aura, nome]) if (o) { o.setVisible(false); this.rotulosDaPraca.push(o); }
+    }
     this.atualizarOnline();
   }
 

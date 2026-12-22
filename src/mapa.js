@@ -567,11 +567,29 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });
   }
-  const campo={serra_prisma:['andarilho_vidro','mae_prisma'],planalto_astral:['errante_astral','leviata_celeste'],fronteira_eclipse:['espreita_eclipse','sol_negro']}[id];
-  if(campo) {
-    const opcoes=lista.filter(m=>!m.tipo.includes('elite')).sort((a,b)=>hexDist(b,{x:c,y:c})-hexDist(a,{x:c,y:c}));
-    if(id==='planalto_astral' && opcoes[3]) opcoes[3].tipo='cinzento_devorador';
-    if(opcoes.length>=3) { opcoes[0].tipo=campo[1]; opcoes[1].tipo=opcoes[2].tipo=campo[0]; }
+  // Minichefes vagantes em todos os mapas abertos + Boss Raids 3+ separadas das dungeons nos mapas endgame
+  const campo = {
+    clareira: ['alfa_cinzento'],
+    bosque: ['corvo_ancio'],
+    margem: ['espectro_mare'],
+    brasaforte: ['colosso_brasa'],
+    marefunda: ['leviata_geada'],
+    solaria: ['guardiao_sol'],
+    vesperia: ['viuva_eclipse'],
+    serra_prisma: ['andarilho_vidro', 'mae_prisma'],
+    planalto_astral: ['errante_astral', 'leviata_celeste'],
+    fronteira_eclipse: ['espreita_eclipse', 'sol_negro'],
+  }[id];
+  if (campo) {
+    const opcoes = lista.filter((m) => !m.tipo.includes('elite')).sort((a, b) => hexDist(b, { x: c, y: c }) - hexDist(a, { x: c, y: c }));
+    if (campo.length === 2) {
+      if (id === 'planalto_astral' && opcoes[3]) opcoes[3].tipo = 'cinzento_devorador';
+      if (opcoes.length >= 3) { opcoes[0].tipo = campo[1]; opcoes[1].tipo = opcoes[2].tipo = campo[0]; }
+    } else if (opcoes.length >= 2) {
+      // 1 a 2 minichefes vagantes espalhados nas bordas do mapa
+      opcoes[0].tipo = campo[0];
+      if (opcoes.length >= 6 && rnd() < 0.65) opcoes[Math.min(5, opcoes.length - 1)].tipo = campo[0];
+    }
   }
   return lista;
 }

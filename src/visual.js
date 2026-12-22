@@ -14,7 +14,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b64');
+      worker = new Worker('src/boneco-worker.js?v=b66');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,7 +30,7 @@ const VISUAL = (() => {
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b25';
+  const VERSAO_ARTE = 'b26';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -184,7 +184,7 @@ const VISUAL = (() => {
   const MAPA_SLOT_BONECO = { elmo: 'elmo', armadura: 'peitoral', capa: 'capa', botas: 'botas', arma: 'arma', secundaria: 'secundaria' };
   const ORDEM_RAR = { mitico: 4, lendario: 3, epico: 2, raro: 1 };
   function corDaRuna(item) {
-    const cor = typeof item.runa === 'string' ? item.runa.replace(/^runa_/, '') : item.runa?.cor;
+    const cor = REGRAS.RUNAS_ITEM[item.runa]?.cor || item.runa?.cor;
     return ['rubro','aureo','anil','violeta'].includes(cor) ? cor : '';
   }
   function corPorAtributos(item, fallback = 'neutro') {

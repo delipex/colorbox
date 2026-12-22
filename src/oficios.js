@@ -216,6 +216,7 @@ Object.assign(CenaMundo.prototype, {
       }
       this.salvarProgresso();
       const nomeMat = REGRAS.MATERIAIS[r.material].nome;
+      HUD.sistema(`⛏ +${r.qtd} ${nomeMat} · +${r.xp} XP Minerador${r.subiu ? ` (Nv ${this.personagem.profissoes.minerador.nivel}!)` : ''}`);
       this.mostrarAviso(`+${r.qtd} ${nomeMat} · +${r.xp} XP de Minerador`
         + (r.subiu ? ` · Minerador subiu para o nível ${this.personagem.profissoes.minerador.nivel}!` : ''));
     });
@@ -399,7 +400,7 @@ function compararItensHtml(novo, equipado) {
     const out = {};
     for (const [k, v] of Object.entries(obj.atributos || {})) {
       if (Array.isArray(v)) out[k] = (v[0] + v[1]) / 2;
-      else out[k] = REGRAS.valorItem ? REGRAS.valorItem(obj, k) : v;
+      else out[k==='matiz'&&obj.matiz?'cor_'+obj.matiz:k] = REGRAS.valorItem ? REGRAS.valorItem(obj, k) : v;
     }
     return out;
   };
@@ -412,6 +413,7 @@ function compararItensHtml(novo, equipado) {
     if (k === 'reducao') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% def`;
     if (k === 'vida') return `${s}${Math.round(d)} vida`;
     if (k === 'energia') return `${s}${Math.round(d)} EN`;
+    if(k.startsWith('cor_'))return s+Math.round(d)+' '+REGRAS.INFO_MATIZ[k.slice(4)].nome;
     if (k === 'matiz') return `${s}${Math.round(d)} matiz`;
     return `${s}${Math.round(d)} ${k}`;
   };
@@ -509,8 +511,8 @@ function abrirLoja(cena) {
         </div>
       </div>
       <section class="px-contratos">
-        ${!p.estado_servidor?.iniciacaoRuna?'<b>Primeira inscrição</b><p>Escolha uma runa para engastar na Bolsa. Você pode trocar a cor sem perder a runa.</p>'+Object.entries(REGRAS.RUNAS_ITEM).map(([id,r])=>'<button data-inicio="'+id+'">'+r.nome+'</button>').join(''):''}
-        ${p.nivel>=30?'<b>Contratos diários</b><small>Automáticos · renovam à meia-noite de Brasília</small>'+REGRAS.contratos(p).map(t=>'<div>'+t.nome+' · '+t.feito+'/'+t.meta+'<small>'+t.xp+' XP · '+t.moedas+' moedas'+(t.runa?' · '+REGRAS.RUNAS_ITEM[t.runa].nome:'')+'</small><button data-dia="'+t.dia+'" data-tarefa="'+t.id+'" '+(t.pago||t.feito<t.meta?'disabled':'')+'>'+(t.pago?'Entregue':t.feito===t.meta?'Receber':'Em curso')+'</button></div>').join(''):'<small>Contratos diários a partir do Nv 30</small>'}
+
+        ${p.nivel>=30?'<b>Contratos diários</b><small>Automáticos · renovam à meia-noite de Brasília</small>'+REGRAS.contratos(p).map(t=>'<div>'+t.nome+' · '+t.feito+'/'+t.meta+'<small>'+t.xp+' XP · '+t.moedas+' moedas'+'</small><button data-dia="'+t.dia+'" data-tarefa="'+t.id+'" '+(t.pago||t.feito<t.meta?'disabled':'')+'>'+(t.pago?'Entregue':t.feito===t.meta?'Receber':'Em curso')+'</button></div>').join(''):'<small>Contratos diários a partir do Nv 30</small>'}
       </section>
       ${blocoTut}
       <div class="bolsa"><span class="moeda"></span><b>${inv.moedas || 0}</b> moedas <span class="sep">·</span> <b>${inv.pocoes || 0}</b> poções</div>
@@ -541,7 +543,7 @@ function abrirLoja(cena) {
       <h4>Treinamento (Base da Cidade)</h4>
       ${blocoResetPontosHtml(p)}
       <p class="aviso-painel">${msg}</p>`;
-    painel.querySelectorAll('[data-inicio]').forEach(b=>b.onclick=()=>agir('contrato',{id:'inicial',runa:b.dataset.inicio}));
+
     painel.querySelectorAll('[data-tarefa]').forEach(b=>b.onclick=()=>agir('contrato',{id:Number(b.dataset.tarefa),dia:b.dataset.dia}));
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-toggle-tut]').onclick = () => { verTut = !verTut; desenhar(); };
@@ -569,6 +571,60 @@ function abrirLoja(cena) {
 }
 
 function abrirFerraria(cena) { abrirOficina(cena, 'ferreiro'); }
+
+function montarEngaste(painel,cena,desenhar) {
+  const raiz=painel.querySelector('[data-forja-runa]');
+  if(!raiz)return;
+  const p=cena.personagem, inv=p.inventario;
+  const itens=inv.itens.filter(i=>i.generalista);
+  const runas=Object.entries(REGRAS.RUNAS_ITEM).filter(([id])=>inv.materiais[id]>0);
+  const estado=painel.selecaoRuna||={item:'',runa:'',aberto:false};
+  const item=itens.find(i=>i.id===estado.item);
+  const opcao=runas.find(([id])=>id===estado.runa);
+  const runa=opcao?.[1],atual=REGRAS.RUNAS_ITEM[item?.runa];
+  const mostrar=()=>montarEngaste(painel,cena,desenhar);
+  const resumo=i=>descricaoDesmonte(i)+(Object.values(p.equipados).includes(i.id)?' · equipado':'');
+  const pedra=r=>'<i style="color:'+COR_ICONE[r.cor]+'">◆</i>';
+  const linha=(i,rotulo)=>'<small><strong>'+rotulo+'</strong> '+REGRAS.descreverItem(i)+'</small>';
+  raiz.innerHTML='<button class="px-abrir" aria-expanded="'+estado.aberto+'">◆ Engastar runas <span>'+(estado.aberto?'−':'+')+'</span></button>';
+  raiz.querySelector('button').onclick=()=>{estado.aberto=!estado.aberto;mostrar()};
+  if(!estado.aberto)return;
+  raiz.insertAdjacentHTML('beforeend','<div class="px-encaixes"><button data-espaco="item">'+(item?iconeEquipamentoHtml(item):'<i>＋</i>')+'<b>'+(item?resumo(item):'Escolher peça')+'</b></button><span>＋</span><button data-espaco="runa">'+(runa?pedra(runa):'<i>◇</i>')+'<b>'+(runa?runa.nome:'Escolher runa')+'</b></button></div><div class="px-escolhas"></div><div class="px-previa"></div>');
+  const escolhas=raiz.querySelector('.px-escolhas'),previa=raiz.querySelector('.px-previa');
+  function listar(tipo){
+    escolhas.innerHTML='';
+    const pecas=tipo==='item',lista=pecas?itens:runas;
+    if(!lista.length)escolhas.textContent=pecas?'Nenhuma peça compatível.':'Sem runas na bolsa. Procure as masmorras de cor.';
+    for(const obj of lista){
+      const b=document.createElement('button');b.type='button';
+      b.innerHTML=pecas?iconeEquipamentoHtml(obj)+'<span>'+resumo(obj)+'<small>'+(REGRAS.RARIDADES[obj.raridade]?.nome||'Oficina')+' · '+(REGRAS.RUNAS_ITEM[obj.runa]?.nome||'Encaixe livre')+'</small></span>':pedra(obj[1])+'<span>'+obj[1].nome+' ×'+inv.materiais[obj[0]]+'<small>'+REGRAS.descreverBonus(obj[1].bonus)+'</small></span>';
+      b.onclick=()=>{estado[tipo]=pecas?obj.id:obj[0];mostrar()};
+      escolhas.append(b);
+    }
+  }
+  raiz.querySelectorAll('[data-espaco]').forEach(b=>b.onclick=()=>listar(b.dataset.espaco));
+  if(!item)listar('item');else if(!runa)listar('runa');
+  const trocar=item&&runa&&item.runa!==estado.runa;
+  previa.innerHTML=(item?linha(item,'Atual'):'')+(trocar?linha(REGRAS.aplicarRuna(item,estado.runa),'Depois'):'')+
+    (atual?'<small>A runa atual volta para a bolsa ao trocar ou retirar.</small>':'')+
+    '<button data-aplicar '+(trocar?'':'disabled')+'>'+(atual?'Trocar runa':'Engastar')+'</button>'+(atual?' <button data-retirar>Retirar runa</button>':'')+
+    '<small>Masmorras de cor · pequena até Nv 19, média do 20 ao 39 e grande do 40 em diante, conforme o inimigo. Chefes sempre deixam uma runa.</small><small role="status"></small>';
+  async function aplicar(id){
+    painel.querySelectorAll('button:not(.fechar)').forEach(b=>b.disabled=true);
+    const resp=await SERVIDOR.acao(cena,'engastar',{oficina:'ferreiro',item:item.id,runa:id});
+    if(!resp.erro){estado.runa='';cena.salvarProgresso();cena.atualizarHud()}
+    if(!painel.isConnected)return;
+    desenhar();
+    painel.querySelector('[data-forja-runa] [role=status]').textContent=resp.erro||(id?'Runa engastada.':'Runa devolvida à bolsa.');
+  }
+  previa.querySelector('[data-aplicar]').onclick=()=>aplicar(estado.runa);
+  previa.querySelector('[data-retirar]')?.addEventListener('click',()=>aplicar(null));
+}
+
+function descricaoDesmonte(it) {
+  const refino = it.aprimoramento ? ' +' + it.aprimoramento : '';
+  return it.nome + refino + ' · Nv ' + REGRAS.nivelRequeridoEquip(it);
+}
 
 function abrirOficina(cena, oficina = 'ferreiro') {
   if (cena.emCombate) return;
@@ -678,6 +734,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
       </div>
+      ${oficina==='ferreiro'?'<section data-forja-runa></section>':''}
       ${blocoTut}
       ${bannerClasse}
       <p class="msg-painel">${msg}</p>
@@ -705,8 +762,8 @@ function abrirOficina(cena, oficina = 'ferreiro') {
           return `<div class="receita com-icone ${it.raridade || ''}">
             ${iconeEquipamentoHtml(it)}
             <div class="receita-corpo">
-              <div><b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}</b> <small>${REGRAS.SLOTS[it.slot] || it.slot}</small></div>
-              <small>Recupera: <b>${recTxt}</b></small>
+              <div><b>${descricaoDesmonte(it)}</b> <small>${REGRAS.SLOTS[it.slot] || it.slot}</small></div>
+              <small>Recupera: <b>${recTxt}</b>${it.runa?' · '+REGRAS.RUNAS_ITEM[it.runa].nome:''}</small>
               <button type="button" data-desmontar="${it.id}">Desmontar</button>
             </div>
           </div>`;
@@ -714,8 +771,11 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       })()}</div>
       ${oficina === 'ferreiro' ? `<h3>Treinamento (Base da Cidade)</h3>${blocoResetPontosHtml(p)}` : ''}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    montarEngaste(painel,cena,desenhar);
     painel.querySelectorAll('[data-desmontar]').forEach((b) => b.onclick = async () => {
-      if (!confirm('Destruir este equipamento e recuperar os materiais?')) return;
+      const item = cena.personagem.inventario.itens.find(it => it.id === b.dataset.desmontar);
+      if (!item) return desenhar();
+      if (!confirm('Desmontar ' + descricaoDesmonte(item) + ' e recuperar os materiais?')) return;
       travar();
       const resp = await SERVIDOR.acao(cena, 'desmontarItem', { item: b.dataset.desmontar });
       if (resp.erro) msg = resp.erro;

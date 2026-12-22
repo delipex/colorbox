@@ -197,7 +197,7 @@ class CenaCombate extends Phaser.Scene {
       this.hoverCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.on('pointerup', (ptr) => {
-      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
+      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 8 * DPR()) return;
       this.clicouCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.keyboard.on('keydown', (ev) => {
@@ -206,6 +206,7 @@ class CenaCombate extends Phaser.Scene {
       if (n >= 1 && n <= j.habilidades.length) this.selecionar(j.habilidades[n - 1]);
       else if (k === 'q') this.beberPocao();
       else if (k === 'r') this.alternarPerigo();
+      else if (k === 't') { this.modoRaioX = !this.modoRaioX; this.atualizarTransparenciaHover(this.ultimaCasaHover); this.mensagem(this.modoRaioX ? '👁 Transparência tática ligada (T para desligar).' : '👁 Transparência tática desligada.'); }
       else if (k === 'l') this.alternarLog();
       else if (ev.key === ' ' || ev.key === 'Enter') this.encerrarTurno();
       else if (ev.key === 'Escape') this.selecionar(null);
@@ -237,31 +238,38 @@ class CenaCombate extends Phaser.Scene {
     const s=this.sessaoPX;
     if(cmd && cmd.op!=='cancelar' && s.ativo!==this.meuIdCombate()) return;
     this.pxOcupado=true;
+    if(cmd && cmd.op!=='cancelar'){ this.ocupado=true; this.limparRealces(); }
     try {
       const r=await SOCIAL.pedir(this.dados.mundo,{sala:s.sala,v:s.v,op:cmd?'jogar':'ler',...cmd});
       if(!this.sys?.isActive()||this.sessaoPX!==s)return;
       if(r.erro) {
+        this.ocupado=false;
         this.errosPX=(this.errosPX||0)+1;
-        this.consultaPX=Date.now()+Math.min(30000,1500*2**Math.min(5,this.errosPX));
+        this.consultaPX=Date.now()+Math.min(15000,1000*2**Math.min(4,this.errosPX));
         if(cmd)this.pxPendente=true;
         this.mensagem(r.erro.includes('conexão')?'Reconectando à Party…':r.erro);
         if(r.erro.includes('expirada')) this.sairPX({fim:'abandono'});
+        this.mostrarRealces();
         return;
       }
       this.errosPX=0;
-      this.consultaPX=Date.now()+(this.canalPX?.conectado()?35000:8500);
+      this.consultaPX=Date.now()+(this.canalPX?.conectado()?2500:1500);
       if(r.mudou)this.canalPX?.publicar(r.v);
       if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'});
+      if(typeof r.v==='number' && typeof s.v==='number' && r.v<s.v) return;
       if(r.arena) {
-        this.habSelecionada=null;
+        if(cmd || r.ativo!==this.meuIdCombate()) this.habSelecionada=null;
         this.aplicarPX(r);
+      } else {
+        if(r.ate && r.agora) this.prazoPX=Date.now()+r.ate-r.agora;
+        if(cmd) { this.ocupado=false; if(!this.esperandoAliado) this.mostrarRealces(); }
       }
     } finally {
       if(this.sessaoPX?.sala===s.sala){
         this.pxOcupado=false;
         const fila=this.pxFila, ler=this.pxPendente;
         this.pxFila=null;this.pxPendente=false;
-        if((fila||ler)&&!this.fimMostrado)this.time.delayedCall(140,()=>this.sincronizarPX(fila));
+        if((fila||ler)&&!this.fimMostrado)this.time.delayedCall(25,()=>this.sincronizarPX(fila));
       }
     }
   }
@@ -313,7 +321,13 @@ class CenaCombate extends Phaser.Scene {
         this.posicionar(a.id);
         this.sprites[a.id].setVisible(a.vida>0);
       }else if(a.uid){
-        if(!this.aliados.has(a.uid))this.adicionarAliadoArena({...a,de:a.uid});
+        if(!this.aliados.has(a.uid)){
+          const outroM=this.dados.mundo?.outros?.get(String(a.uid));
+          const mem=r.membros?.[a.uid];
+          const apAliado=a.aparencia||mem?.aparencia||outroM?.dados?.aparencia||null;
+          const corAliado=a.cor||mem?.cor||a.atrib?.primaria||outroM?.dados?.cor||'neutro';
+          this.adicionarAliadoArena({...a,de:a.uid,aparencia:apAliado,cor:corAliado});
+        }
         const o=this.aliados.get(a.uid), pt=this.tela(a.x,a.y);
         o.x=a.x;o.y=a.y;
         o.sprite.setPosition(pt.x,pt.y+6).setVisible(a.vida>0).setDepth(prof(a.x,a.y)+0.45);
@@ -324,11 +338,13 @@ class CenaCombate extends Phaser.Scene {
     if(antes && antes!==r.arena)this.efeitosPartyPX(r,antes);
     this.desenharChao();
     this.atualizarUi();
-    this.mensagem((this.esperandoAliado?'Vez de '+r.membros[r.ativo].nome:'Sua vez')+' · '+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s');
+    if(!this.esperandoAliado && !this.estado.fim) this.mostrarRealces();
+    else this.limparRealces();
+    this.mensagem((this.esperandoAliado?'Vez de '+(r.membros?.[r.ativo]?.nome||'Aliado'):'Sua vez')+' · '+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s');
   }
   iniciarPX(){
     this.pxFila=null;this.pxPendente=false;this.errosPX=0;
-    this.consultaPX=Date.now()+8500;
+    this.consultaPX=Date.now()+1800;
     this.aplicarPX(this.sessaoPX);
     this.canalPX=SOCIAL.observar(this.dados.mundo,this.sessaoPX.sala,()=>this.sessaoPX.v,()=>this.sincronizarPX());
     if(this.sessaoPX.mudou)this.canalPX.publicar(this.sessaoPX.v);
@@ -338,7 +354,7 @@ class CenaCombate extends Phaser.Scene {
       const agora=Date.now();
       if(document.hidden || this.pxOcupado)return;
       if(agora>=this.consultaPX || (!this.errosPX && agora>=this.prazoPX+150+this.sessaoPX.inicio.ordem.indexOf(this.meuIdCombate())*380)){
-        this.consultaPX=agora+8500;
+        this.consultaPX=agora+2500;
         this.sincronizarPX();
       }
     },800);
@@ -672,7 +688,28 @@ class CenaCombate extends Phaser.Scene {
     el.innerHTML = `<div class="pv-topo"><b>${h.nome}</b><span>${tags.join(' · ')}</span></div><div class="pv-nums">${nums.join('')}</div><small>${h.desc}</small>`;
   }
 
+  atualizarTransparenciaHover(c) {
+    if (!this.estado || !this.sprites) return;
+    const e = this.estado;
+    const valido = !!(c && c.x >= 0 && c.y >= 0 && c.x < e.tamanho && c.y < e.tamanho);
+    const cp = valido ? this.tela(c.x, c.y) : null;
+    for (const a of Object.values(e.atores)) {
+      const sp = this.sprites[a.id] || (a.uid && this.aliados?.get(a.uid)?.sprite);
+      if (!sp || !sp.scene || a.vida <= 0) continue;
+      let alpha = a.invisivel ? 0.35 : (this.modoRaioX ? 0.45 : 1);
+      if (cp) {
+        const pt = this.tela(a.x, a.y);
+        const mesmaCasa = a.x === c.x && a.y === c.y;
+        const cobreCasa = pt.y >= cp.y - 12 && pt.y <= cp.y + 135 && Math.abs(pt.x - cp.x) <= 58;
+        if (mesmaCasa || cobreCasa) alpha = Math.min(alpha, 0.36);
+      }
+      if (sp.alpha !== alpha) sp.setAlpha(alpha);
+    }
+  }
+
   hoverCasa(c) {
+    this.ultimaCasaHover = c;
+    this.atualizarTransparenciaHover(c);
     if (!this.estado || this.estado.fim || (this.ocupado && !this.emPreparacao) || this.estado.vez !== 'jogador') return;
     const e = this.estado, j = e.atores.jogador;
     if (!c || c.x < 0 || c.y < 0 || c.x >= e.tamanho || c.y >= e.tamanho) {
@@ -1181,9 +1218,20 @@ class CenaCombate extends Phaser.Scene {
 
   async clicouCasa(c) {
     if(this.sessaoPX){
+      if(this.ocupado || this.pxOcupado || this.esperandoAliado || this.estado.fim) return;
       const alvo=REGRAS.monstrosVivos(this.estado).find(a=>a.x===c.x&&a.y===c.y);
       if(!this.habSelecionada && alvo){this.alvoFoco=alvo.id;this.atualizarUi();return;}
-      return this.sincronizarPX({acao:this.habSelecionada?'h':'m',hab:this.habSelecionada,x:c.x,y:c.y});
+      const j=this.estado.atores.jogador;
+      if(this.habSelecionada){
+        const {alvos}=REGRAS.areaHabilidade(this.estado,j,this.habSelecionada);
+        if(!alvos.some(p=>p.x===c.x&&p.y===c.y)){
+          this.mensagem('Alvo fora de alcance · Esc cancela.');
+          return;
+        }
+        return this.sincronizarPX({acao:'h',hab:this.habSelecionada,x:c.x,y:c.y});
+      }
+      if(!REGRAS.alcancaveis(this.estado,j).has(REGRAS.chave(c.x,c.y))) return;
+      return this.sincronizarPX({acao:'m',x:c.x,y:c.y});
     }
     const e = this.estado;
     if (e.vez !== 'jogador' || e.fim || this.ocupado) return;

@@ -78,7 +78,7 @@ function criar(r,n) {
  Object.assign(r,{modelo:r.code,espaco:slot,cor,indice:n});
  const base=material('#'+escuro),borda=material('#'+metal),gema=material(acento),luz=emissivo(acento);
  function f(a,_,ctx={}){
-   const M=B.materiais(cor);
+   const M=B.materiais(ctx.corRuna||cor);
    Object.assign(M,{lamina:borda,arco:borda,madeira:base,pelo:gema,osso:gema});
    const linha=(m,A,C,u,t=u,fixo=false)=>a('x',m,p=>sdRoundCone(p,A,C,u,t),fixo);
    const bloco=(m,x,y,z,w,h,d)=>a('x',m,p=>sdRoundBox(p,[x,y,z],[w,h,d],.1));

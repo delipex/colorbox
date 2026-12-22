@@ -11,7 +11,7 @@ const SOCIAL = {
       timer=setTimeout(()=>{
         ultimo=Date.now();
         avisar();
-      },Math.max(90,650-(Date.now()-ultimo)));
+      },Math.max(15,60-(Date.now()-ultimo)));
     };
     function publicar(v) {
       if(fechado)return;
@@ -64,11 +64,13 @@ const SOCIAL = {
   },
   async reunir(c,batalha,convite) {
     const destinos=c.rede.partyLista().filter(m=>m.zona===c.zona).map(m=>m.id);
-    let r=await this.pedir(c,convite?{op:'entrar',tipo:'party',sala:convite.salaId,sementeDungeon:batalha.sementeDungeon,faixaTier:batalha.faixaTier}:{op:'party',destinos,batalha});
+    const ap=typeof VISUAL!=='undefined'?VISUAL.aparenciaDe(c.personagem):c.personagem.aparencia||null;
+    const cor=typeof VISUAL!=='undefined'?VISUAL.corPrincipal(c.personagem):'neutro';
+    let r=await this.pedir(c,convite?{op:'entrar',tipo:'party',sala:convite.salaId,sementeDungeon:batalha.sementeDungeon,faixaTier:batalha.faixaTier,aparencia:ap,cor}:{op:'party',destinos,batalha,aparencia:ap,cor});
     if(!r.erro && !convite) c.rede.convidarCombateParty({salaId:r.sala,zona:c.zona,monstroIdx:batalha.monstro,centro:batalha.centro});
     while(!r.erro && !r.fim && !r.arena && c.sys.isActive()) {
       c.mostrarAviso('Party · '+Object.keys(r.membros).length+' na sala · aguardando convites ('+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s)',1800);
-      await new Promise(resolve=>setTimeout(resolve,Math.min(3200,Math.max(400,r.ate-r.agora+150))));
+      await new Promise(resolve=>setTimeout(resolve,Math.min(900,Math.max(250,r.ate-r.agora+120))));
       r=await this.pedir(c,{op:'ler',sala:r.sala,v:r.v});
     }
     if(r.fim && r.resultado)c.mostrarAviso('Batalha encerrada · '+r.fim,4000);

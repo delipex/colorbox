@@ -32,6 +32,7 @@ const SERVIDOR = {
   async acao(cena, acao, dados = {}) {
     const nivelAntes = cena?.personagem?.nivel;
     if (!cena.rede) {
+      if(acao==='engastar')Object.assign(cena.personagem,{zona:cena.zona,x:cena.pos.x,y:cena.pos.y});
       const r = ACOES.executar(cena.personagem, acao, dados, this.contextoLocal(cena));
       if (!r.erro) this.sincronizarPersonagem(cena, nivelAntes);
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };

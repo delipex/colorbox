@@ -876,7 +876,7 @@ const BONECO = (() => {
         ? (grupo, mat, f, fixo = false) => c.S.push({ grupo, mat, f, fixo, cabeca: CABECA, aura: auraItem })
         : add_;
       const inicio = c.S.length;
-      it.f(addItem, materiais(it.cor, cabelo.cor, pele), ctx);
+      it.f(addItem, materiais(it.cor, cabelo.cor, pele), {...ctx,corRuna:it.runa});
       for (let j=inicio; j<c.S.length; j++) {
         c.S[j].slot = it.espaco;
         c.S[j].modelo = it.baseVisual || it.id;

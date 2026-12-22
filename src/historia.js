@@ -259,6 +259,7 @@ const HISTORIA = (() => {
         else {
           const d = r.resposta;
           msg = `Missão "${d.nome}" resgatada! +${d.xp} XP${d.moedas ? `, +${d.moedas} moedas` : ''}${d.pocoes ? `, +${d.pocoes} poções` : ''}${d.subiu ? ` · Subiu para o nível ${cena.personagem.nivel}!` : ''}`;
+          HUD.sistema(`📜 Missão "${d.nome}": +${d.xp} XP${d.moedas ? ` · +${d.moedas} moedas` : ''}${d.subiu ? ` · Subiu para Nv ${cena.personagem.nivel}!` : ''}`);
           cena.salvarProgresso(); cena.atualizarHud();
         }
         if (document.body.contains(painel)) desenhar();
@@ -342,8 +343,6 @@ const HISTORIA = (() => {
         </div>
         <div class="abas-historia abas-rank">
           <button data-aba="nivel" class="${aba === 'nivel' ? 'ativa' : ''}">Nível</button>
-          <button data-aba="ferreiro" class="${aba === 'ferreiro' ? 'ativa' : ''}">Ferreiro</button>
-          <button data-aba="escultor" class="${aba === 'escultor' ? 'ativa' : ''}">Escultor</button>
           <button data-aba="minerador" class="${aba === 'minerador' ? 'ativa' : ''}">Minerador</button>
         </div>
         <div class="lista-rank">${listaHtml}</div>`;

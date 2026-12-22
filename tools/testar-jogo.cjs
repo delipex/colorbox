@@ -23,7 +23,7 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   const q=R.normalizar({classe:'guardiao',nivel:30,matizes:{anil:12}});
   const chamar=dados=>ctx.ac.executar(q,'contrato',dados,opts);
   const ini={id:'inicial',runa:'runa_anil'};
-  assert.ok(chamar(ini).resposta);assert.ok(chamar(ini).erro);
+  assert.ok(chamar(ini).erro);
   for(let n=0;n<5;n++)R.contratos(q,opts.agora,'minerar');
   const t=R.contratos(q,opts.agora)[1];
   assert.ok(chamar(t).resposta);assert.ok(chamar(t).erro);
@@ -38,7 +38,24 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
     for(const it of d.reliquias)if(it.generalista){gen++;assert.ok(!it.matiz&&!it.cor&&!it.conjunto);}
   }
   console.log('5000 desbotados',runas,'runas',gen,'generalistas');
-  assert.ok(gen>100&&runas>120&&runas<300);
+  assert.ok(gen>80&&gen<300&&runas===0,'Taxa esperada ~3.5%: '+gen);
+  assert.equal(Object.keys(R.RUNAS_ITEM).length,12);
+  for(const def of [...R.ARSENAL,...Object.values(R.RECEITAS),...Object.values(R.RELIQUIAS)]){
+    assert.ok(def.generalista&&!def.matiz&&!def.atributos.matiz&&Object.keys(def.atributos).length,def.nome);
+  }
+  for(const [zona,cor] of Object.entries({fornalha:'rubro',santuario:'anil',abismo_vesp:'violeta',cidadela_sol:'aureo'})){
+    for(const [mob,suf] of [['senhor_brasa','_pequena'],['arconte_solar',''],['vigia_nucleo','_grande']]){
+      assert.equal(R.premios(q,[mob],()=>0.05,1,zona).drops['runa_'+cor+suf],1);
+      assert.equal(R.premios(q,[mob],()=>0.90,1,zona).drops['runa_'+cor+suf],undefined);
+    }
+  }
+  const lamina=R.parearItem({id:'teste',tipoEquip:'adagas',slot:'arma',nivelReq:35,raridade:'raro',aprimoramento:4,
+    atributos:{dano:.394,critico:.066,matiz:5},runa:'runa_rubro'});
+  assert.equal(lamina.referenciaPX,'PX111');assert.equal(lamina.baseEngaste.dano,.16);
+  assert.equal(R.valorItem(lamina,'matiz'),5);assert.equal(Math.round(1000*R.valorItem(lamina,'dano')),296);
+  q.inventario.itens=[lamina];
+  assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
+  console.log('Neutralidade, equivalência PX e 12 runas OK');
   for(let n=1;n<60;n++)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1));
   console.log('Contratos, curva e masmorras OK');
 }
@@ -60,9 +77,14 @@ console.log(total,'combinações de classe e conjunto OK');
 for(const id of ids){
 const p=rows.get(id);
 for(const mon of Object.keys(R.MONSTROS)){
-const item=R.premios(p,[mon],()=>.5,1,zona);
-if(R.MONSTROS[mon].chefe && R.MONSTROS[mon].nivel>=40)assert.ok(item.reliquias.some(it=>it.atributos.matiz && ['lendario','mitico'].includes(it.raridade)),mon);
+const item=R.premios(p,[mon],()=>.02,1,zona);
+if(R.MONSTROS[mon].raid)assert.equal(item.reliquias.length,1,mon+' raid deve dar 100% 1 item');
 }
+// Verifica que Raid pode dropar qualquer raridade e qualquer classe
+const rarsRaid=new Set(), tiposRaid=new Set();
+let sr=99;const rndR=()=>((sr=Math.imul(sr,1664525)+1013904223>>>0)/4294967296);
+for(let k=0;k<200;k++){const d=R.premios(p,['mae_prisma'],rndR,1,'serra_prisma');assert.equal(d.reliquias.length,1);rarsRaid.add(d.reliquias[0].raridade);tiposRaid.add(d.reliquias[0].tipoEquip);}
+assert.ok(rarsRaid.size>=5 && tiposRaid.size>=5,'Raid deve variar raridade e classe');
 const it=copy(R.GENERALISTAS[0]);it.id=id;p.inventario.itens.push(it);
 for(const r of Object.keys(R.RUNAS_ITEM)){p.inventario.materiais[r]=1;assert.equal(R.engastar(p,id,r),null);assert.equal(it.matiz,R.RUNAS_ITEM[r].cor)}
 assert.equal(R.engastar(p,id,null),null);assert.ok(!it.matiz);assert.deepEqual(copy(it.atributos),copy(R.GENERALISTAS[0].atributos));
@@ -86,5 +108,16 @@ await enviar(2,'jogar',{acao:'p'});await enviar(3,'jogar',{acao:'p'});
 console.log('Party rodada',r.arena.turno,'jogadores',r.inicio.ordem.length,'alvos',r.efeitos);
 opts.agora+=46000; await enviar(0,'ler');assert.equal(r.ativo,ids[2]);
 opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
+// Regressão: monstro em grupo ataca aliado adjacente em vez de ignorar e focar só o líder distante
+{
+  const eTest=R.criarCombate(ctx.z[zona].mapa,{x:8,y:8},R.normalizar(rows.get(ids[0])),['desbotado'],42,null,2);
+  eTest.atores.jogador.x=1; eTest.atores.jogador.y=5; eTest.atores.jogador.ameaca=120;
+  const ali=copy(eTest.atores.jogador); ali.id='ali2'; ali.uid='ali2'; ali.x=6; ali.y=5; ali.ameaca=0; ali.vida=ali.vidaMax;
+  eTest.atores.ali2=ali;
+  eTest.atores.monstro.x=7; eTest.atores.monstro.y=5; eTest.atores.monstro.energia=6;
+  eTest.casas[5][6]=0; eTest.casas[5][7]=0;
+  const rM=R.turnoMonstro(eTest,()=>0.5);
+  assert.ok(rM.eventos.some(ev=>ev.tipo==='dano' && ev.alvo==='ali2'),'Monstro deve atacar aliado próximo em vez de ignorá-lo');
+}
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -66,7 +66,7 @@ async function sessaoPX(admin,p,d,ctx) {
   const nova=['party','troca'].includes(op);
   const id=nova?crypto.randomUUID():d.sala;
   let v=0,s,gravar=true,fichas=[];
-  const membro={id:p.id,nome:p.nome};
+  const membro={id:p.id,nome:p.nome,aparencia:d.aparencia||p.aparencia||null,cor:d.cor||null};
   if(nova) {
     const convites=[...new Set([u,...(Array.isArray(d.destinos)?d.destinos:[])])];
     exigirPX(convites.length>=2 && convites.length<=(op==='troca'?2:4) && convites.every(x=>typeof x==='string' && /^[a-f0-9-]{36}$/i.test(x)));
@@ -137,7 +137,8 @@ async function sessaoPX(admin,p,d,ctx) {
     if(!s.arena && (ids.length===s.convites.length || agora>=s.ate)) {
       gravar=true;
       const grupo=await carregar();
-      if(grupo.length<2 || new Set(grupo.map(q=>q.user_id)).size!==grupo.length) s.fim='Faltam participantes de contas diferentes.';
+      if(grupo.length<2) s.fim='Nenhum aliado entrou a tempo na sala.';
+      else if(new Set(grupo.map(q=>q.user_id)).size!==grupo.length) s.fim='A Party exige personagens de contas diferentes.';
       s.ordem=ids; s.ativo=ids[0];
       for(const [i,q] of grupo.entries()) {
         if(s.fim) break;

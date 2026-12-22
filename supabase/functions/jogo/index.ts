@@ -572,11 +572,29 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const d = Math.hypot(x - c, y - c), r = rnd();
     lista.push({ x, y, tipo: cfg.monstros.tipos(d, r) });
   }
-  const campo={serra_prisma:['andarilho_vidro','mae_prisma'],planalto_astral:['errante_astral','leviata_celeste'],fronteira_eclipse:['espreita_eclipse','sol_negro']}[id];
-  if(campo) {
-    const opcoes=lista.filter(m=>!m.tipo.includes('elite')).sort((a,b)=>hexDist(b,{x:c,y:c})-hexDist(a,{x:c,y:c}));
-    if(id==='planalto_astral' && opcoes[3]) opcoes[3].tipo='cinzento_devorador';
-    if(opcoes.length>=3) { opcoes[0].tipo=campo[1]; opcoes[1].tipo=opcoes[2].tipo=campo[0]; }
+  // Minichefes vagantes em todos os mapas abertos + Boss Raids 3+ separadas das dungeons nos mapas endgame
+  const campo = {
+    clareira: ['alfa_cinzento'],
+    bosque: ['corvo_ancio'],
+    margem: ['espectro_mare'],
+    brasaforte: ['colosso_brasa'],
+    marefunda: ['leviata_geada'],
+    solaria: ['guardiao_sol'],
+    vesperia: ['viuva_eclipse'],
+    serra_prisma: ['andarilho_vidro', 'mae_prisma'],
+    planalto_astral: ['errante_astral', 'leviata_celeste'],
+    fronteira_eclipse: ['espreita_eclipse', 'sol_negro'],
+  }[id];
+  if (campo) {
+    const opcoes = lista.filter((m) => !m.tipo.includes('elite')).sort((a, b) => hexDist(b, { x: c, y: c }) - hexDist(a, { x: c, y: c }));
+    if (campo.length === 2) {
+      if (id === 'planalto_astral' && opcoes[3]) opcoes[3].tipo = 'cinzento_devorador';
+      if (opcoes.length >= 3) { opcoes[0].tipo = campo[1]; opcoes[1].tipo = opcoes[2].tipo = campo[0]; }
+    } else if (opcoes.length >= 2) {
+      // 1 a 2 minichefes vagantes espalhados nas bordas do mapa
+      opcoes[0].tipo = campo[0];
+      if (opcoes.length >= 6 && rnd() < 0.65) opcoes[Math.min(5, opcoes.length - 1)].tipo = campo[0];
+    }
   }
   return lista;
 }
@@ -1337,22 +1355,41 @@ const REGRAS = (() => {
                       especial: { nome: 'Convergência do Eclipse', custo: 4, alcance: [1, 5], visao: false, dano: [78, 104], ignoraEscudo: true, corrosao: 2, escudoSi: 260, regen: { valor: 90, turnos: 2 }, recarga: 2 } },
   };
 
-  MONSTROS.vigia_nucleo={...MONSTROS.inquisidor_cinza,nome:'Vigia do Núcleo',nivel:50,vida:2650,xp:5800,
-    baseTipo:'inquisidor_cinza',tint:0xaebeff,escala:1.25};
-  MOEDAS_MONSTRO.vigia_nucleo=[180,260];
-  // Os encontros de campo usam os modelos e ataques já carregados pelo cliente.
-  for(const [id,base,nome,nivel,vida,raid,tint] of [
-    ['andarilho_vidro','tita_cristal_elite','Andarilho de Vidro',41,1850,false,0x78fbe6],
-    ['mae_prisma','gargula_prisma_elite','Matriarca do Prisma',44,4900,true,0xffac68],
-    ['errante_astral','quimera_astral','Errante Astral',53,2850,false,0xa3bfff],
-    ['leviata_celeste','soberano_obsidiana','Leviatã Celeste',55,7400,true,0x93ecff],
-    ['espreita_eclipse','inquisidor_eclipse_elite','Espreita do Eclipse',58,3650,false,0xc187fc],
-    ['sol_negro','arquiteto_eclipse','Soberano do Sol Negro',60,9200,true,0xff77a6]
+  const clonarMonstro = (m, extra) => ({
+    ...m,
+    ataque: m.ataque ? { ...m.ataque, dano: m.ataque.dano ? [...m.ataque.dano] : undefined } : undefined,
+    especial: m.especial ? { ...m.especial, dano: m.especial.dano ? [...m.especial.dano] : undefined } : undefined,
+    res: m.res ? { ...m.res } : undefined,
+    ...extra,
+  });
+  MONSTROS.vigia_nucleo = clonarMonstro(MONSTROS.inquisidor_cinza, {
+    nome: 'Vigia do Núcleo', nivel: 50, vida: 2650, xp: 5800,
+    baseTipo: 'inquisidor_cinza', tint: 0xaebeff, escala: 1.25,
+  });
+  MOEDAS_MONSTRO.vigia_nucleo = [180, 260];
+  // Encontros de campo (Minichefes vagantes em todos os mapas abertos + Boss Raids 3+ separadas das dungeons)
+  for (const [id, base, nome, nivel, vida, raid, tint] of [
+    ['alfa_cinzento', 'lobo_desbotado', 'Alfa Desbotado', 6, 165, false, 0xd8c8ff],
+    ['corvo_ancio', 'corvo_cinza', 'Corvo Ancestral', 8, 210, false, 0xffc88a],
+    ['espectro_mare', 'espectro_tinta', 'Espectro da Margem', 9, 250, false, 0x8ce0ff],
+    ['colosso_brasa', 'golem_brasa', 'Bruto de Magma', 11, 310, false, 0xff8052],
+    ['leviata_geada', 'serpente_gelo', 'Serpente Abissal', 15, 420, false, 0x76f0ff],
+    ['guardiao_sol', 'sentinela', 'Guardião Dourado', 20, 620, false, 0xffe478],
+    ['viuva_eclipse', 'aranha', 'Viúva do Crepúsculo', 26, 860, false, 0xd48cff],
+    ['andarilho_vidro', 'tita_cristal_elite', 'Andarilho de Vidro', 41, 1850, false, 0x78fbe6],
+    ['mae_prisma', 'gargula_prisma_elite', 'Matriarca do Prisma', 44, 5400, true, 0xffac68],
+    ['errante_astral', 'quimera_astral', 'Errante Astral', 53, 2850, false, 0xa3bfff],
+    ['leviata_celeste', 'soberano_obsidiana', 'Leviatã Celeste', 55, 8200, true, 0x93ecff],
+    ['espreita_eclipse', 'inquisidor_eclipse_elite', 'Espreita do Eclipse', 58, 3650, false, 0xc187fc],
+    ['sol_negro', 'arquiteto_eclipse', 'Soberano do Sol Negro', 60, 10200, true, 0xff77a6],
   ]) {
-    const m=MONSTROS[base];
-    MONSTROS[id]={...m,nome,nivel,vida,raid,minPartyRaid:3,chefe:raid,minichefe:!raid,
-      campo:true,tint,baseTipo:m.baseTipo||base,escala:raid?1.48:1.15,focoDrop:null,xp:Math.round(m.xp*(raid?1.5:1))};
-    MOEDAS_MONSTRO[id]=[nivel*4,nivel*7];
+    const m = MONSTROS[base];
+    MONSTROS[id] = clonarMonstro(m, {
+      nome, nivel, vida, raid, minPartyRaid: 3, chefe: raid, minichefe: !raid,
+      campo: true, tint, baseTipo: m.baseTipo || base, escala: raid ? 1.36 : 1.18,
+      focoDrop: null, xp: Math.round(m.xp * (raid ? 1.5 : 1.25)),
+    });
+    MOEDAS_MONSTRO[id] = [nivel * 4, nivel * 7];
   }
 
   // ---------- Progressão ----------
@@ -1401,6 +1438,8 @@ const REGRAS = (() => {
     const equipados = { ...(p.equipados || {}) };
     // compatibilidade: anelCobre antigo ficava no slot amuleto; migra para anel
     for (const it of inventario.itens) {
+      // Peças do catálogo já neutras ganham o encaixe sem rerrolar os atributos.
+      if (!it.generalista && (it.codigo||it.receita||it.reliquia) && !it.atributos?.matiz) it.generalista=true;
       if (it.receita === 'anelCobre' && it.slot === 'amuleto') it.slot = 'anel';
     }
     if (equipados.amuleto && !equipados.anel) {
@@ -1446,11 +1485,13 @@ const REGRAS = (() => {
   }
 
   // Matizes com pontos, da maior para a menor
-  // Escalada de dificuldade dos monstros: combates mais táticos e desafiadores
+  // Escalada única de dificuldade dos monstros (sem duplicar referências de ataque/especial)
   for (const [idM, m] of Object.entries(MONSTROS)) {
+    if (m._escalado) continue;
+    m._escalado = true;
     const chefeOuMini = !!(m.chefe || m.minichefe);
-    const fVida = idM === 'desbotado' ? 1.16 : chefeOuMini ? 1.35 : 1.28;
-    const fDano = idM === 'desbotado' ? 1.15 : chefeOuMini ? 1.30 : 1.24;
+    const fVida = idM === 'desbotado' ? 1.10 : m.raid ? 1.24 : chefeOuMini ? 1.22 : 1.16;
+    const fDano = idM === 'desbotado' ? 1.08 : m.raid ? 1.14 : chefeOuMini ? 1.14 : 1.10;
     m.vida = Math.round(m.vida * fVida);
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
     if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
@@ -1528,15 +1569,23 @@ const REGRAS = (() => {
     const sinergia = !!(prim && sec && vizinhas(prim[0], sec[0]));
     const pas = passivasDe(p.classe, p.nivel, p);
     const forcaCor = {};
-    for (const c of MATIZES) forcaCor[c] = 1 + 0.03 * (m[c] || 0) + (sinergia && (c === prim[0] || c === sec[0]) ? 0.08 : 0);
-    // Habilidades neutras também escalam com +1% por ponto na cor principal
-    forcaCor.neutra = 1 + 0.01 * (prim ? prim[1] : 0);
+    // Curva de matiz controlada com retorno decrescente acima de 60 pts (evita multiplicadores explosivos no endgame)
+    for (const c of MATIZES) {
+      const pts = m[c] || 0;
+      const bonusPts = Math.min(pts, 60) * 0.015 + Math.max(0, pts - 60) * 0.0075;
+      forcaCor[c] = 1 + bonusPts + (sinergia && (c === prim[0] || c === sec[0]) ? 0.06 : 0);
+    }
+    const ptsPrim = prim ? prim[1] : 0;
+    forcaCor.neutra = 1 + Math.min(ptsPrim, 60) * 0.005 + Math.max(0, ptsPrim - 60) * 0.0025;
     const multNivel = 1 + 0.03 * (p.nivel - 1);
     const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.1 : 1);
-    const vidaBase = (CLASSES[p.classe].vida + 9 * (p.nivel - 1) + Math.max(0,p.nivel-30)*(p.classe==='guardiao'?5:3)) * multVidaSub;
+    const hpPorNv = p.classe === 'guardiao' ? 12 : p.classe === 'lamina' ? 10 : 9;
+    const hpPos30 = p.classe === 'guardiao' ? 6 : p.classe === 'lamina' ? 4 : 3;
+    const vidaBase = (CLASSES[p.classe].vida + hpPorNv * (p.nivel - 1) + Math.max(0, p.nivel - 30) * hpPos30) * multVidaSub;
     const vidaEquip = eq.vida * multVidaSub;
     const vida = vidaBase + vidaEquip;
-    const critNivel = Math.floor((p.nivel - 1) / 2) * 0.004;
+    const critBase = p.classe === 'lamina' ? 0.08 : p.classe === 'atirador' ? 0.07 : 0.05;
+    const critNivel = Math.floor((p.nivel - 1) / 3) * 0.004;
     const redNivel = Math.min(0.10, Math.floor((p.nivel - 1) / 4) * 0.01);
     const bonusDanoSub = (pas.vanguarda ? 0.12 : 0) + (pas.guardiaoCaca ? 0.12 : 0) + (pas.cacador ? 0.06 : 0);
     const bonusCritSub = (pas.mestreLaminas ? 0.08 : 0) + (pas.sombra ? 0.08 : 0) + (pas.guardiaoCaca ? 0.10 : 0);
@@ -1544,15 +1593,16 @@ const REGRAS = (() => {
     const multCuraSub = (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
     const multEscSub = (pas.baluarte ? 1.15 : 1) * (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
     const enBaseMelee = (p.classe === 'guardiao' || p.classe === 'lamina') ? 11 : 10;
+    const redMax = p.classe === 'guardiao' ? 0.55 : 0.48;
     return {
       vidaMax: Math.round(vida),
       energiaMax: enBaseMelee + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
       multNivel,
       multDano: multNivel * (1 + eq.dano + bonusDanoSub),
       danoEquip: eq.dano,
-      roubo: pas.mestreLaminas ? 0.12 : 0, critico: Math.min(.75,0.05 + critNivel + eq.critico + bonusCritSub),
+      roubo: pas.mestreLaminas ? 0.12 : 0, critico: Math.min(0.60, critBase + critNivel + eq.critico + bonusCritSub),
       multCura: multNivel * multCuraSub, multEscudo: multNivel * multEscSub,
-      reducao: Math.min(0.50, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
+      reducao: Math.min(redMax, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
       conjunto:eq.conjunto, matizesEfetivas: m,
       eq: { vida: Math.round(vidaEquip), dano: eq.dano, critico: eq.critico, reducao: eq.reducao, energia: eq.energia || 0, matiz: matizEq },
       primaria: prim ? prim[0] : null, pontosPrim: prim ? prim[1] : 0,
@@ -1848,38 +1898,15 @@ const REGRAS = (() => {
     matriarca_nevoa: [{ id: 'manto_nevoa', chance: 0.024 }, { id: 'elmo_inquisidor', chance: 0.018, porClasse: 'elmo_inquisidor' }],
     arquiteto_eclipse: [{ id: 'coroa_eclipse', chance: 0.010 }, { id: 'cetro_prisma', chance: 0.008, porClasse: 'arma_prisma' }],
   };
-  function aplicarRollAleatorio(atrib, raridade, nvMon, rnd, p) {
-    // Aleatoriza cada atributo (72%–132%) e adiciona afixo bônus conforme raridade para incentivar farmar bons rolls
-    const out = {};
-    for (const [k, v] of Object.entries(atrib)) {
-      if (k === 'energia') { out[k] = Math.min(1, Math.max(0, Math.round(v))); continue; }
-      const mult = 0.72 + rnd() * 0.60;
-      const nv = v * mult;
-      out[k] = (k === 'vida' || k === 'matiz') ? Math.max(1, Math.round(nv)) : Math.max(0.01, Math.round(nv * 1000) / 1000);
-    }
-    const chanceAfixo = raridade === 'comum' ? 0.15 : raridade === 'incomum' ? 0.35 : raridade === 'raro' ? 0.60 : 0.85;
-    if (rnd() < chanceAfixo) {
-      const pool = ['dano', 'vida', 'critico', 'reducao', 'matiz'];
-      const extra = pool[Math.floor(rnd() * pool.length)];
-      const esc = Math.max(1, nvMon / 12);
-      if (extra === 'vida') out.vida = (out.vida || 0) + Math.max(4, Math.round((4 + rnd() * 7) * esc));
-      else if (extra === 'matiz') out.matiz = (out.matiz || 0) + Math.max(1, Math.round((1 + rnd() * 2) * esc));
-      else if (extra === 'dano') out.dano = Math.round(((out.dano || 0) + (0.015 + rnd() * 0.025) * Math.min(2.2, esc)) * 1000) / 1000;
-      else if (extra === 'critico') out.critico = Math.round(((out.critico || 0) + (0.01 + rnd() * 0.02) * Math.min(2, esc)) * 1000) / 1000;
-      else if (extra === 'reducao') out.reducao = Math.round(((out.reducao || 0) + (0.01 + rnd() * 0.018) * Math.min(2, esc)) * 1000) / 1000;
-    }
-    return out;
-  }
-
   function sortearEquipamentoMonstro(p, tipoMonstro, rnd, bonusSorte = 1, zonaId = null) {
     const mon = MONSTROS[tipoMonstro];
     if (!mon) return null;
     const nvMon = mon.nivel || 1;
-    // Taxa por tier do monstro: fracos (Nv 1–9) 18% comum, médios (Nv 10–24) 14% incomum/raro, difíceis/chefes 10–18%
-    const chanceBase = mon.chefe ? (nvMon >= 50 ? 0.22 : 0.16) : mon.minichefe ? (nvMon >= 50 ? 0.16 : 0.12) : nvMon <= 9 ? 0.18 : nvMon <= 24 ? 0.14 : 0.11;
-    if (rnd() >= Math.min(0.45, chanceBase * (bonusSorte || 1))) return null;
+    // Taxa reduzida e equilibrada (drops de equipamento são raros; Raids têm regra própria em premios())
+    const chanceBase = mon.chefe ? 0.12 : (mon.minichefe || mon.variante || mon.campo) ? 0.07 : 0.032;
+    if (bonusSorte !== Infinity && rnd() >= Math.min(0.25, chanceBase * (bonusSorte || 1))) return null;
 
-    // Conjuntos de Cor dropáveis agora podem vir até Épico, Lendário e Mítico (respeitando o nível do monstro e taxas raras!)
+    // A raridade é independente do elemento e dos atributos do modelo.
     const rollR = rnd();
     let raridade = 'comum';
     if (nvMon >= 50) {
@@ -1907,9 +1934,6 @@ const REGRAS = (() => {
     } else {
       raridade = (mon.chefe || mon.minichefe) && rollR < 0.25 ? 'raro' : (rollR < 0.35 ? 'incomum' : 'comum');
     }
-    const escNivel = nvMon > 38 ? 1 + (nvMon - 38) * 0.014 : 1;
-    const multTier = (raridade === 'comum' ? 0.72 : raridade === 'incomum' ? 1.02 : raridade === 'raro' ? 1.24 : raridade === 'epico' ? 1.42 : raridade === 'lendario' ? 1.65 : 1.92) * escNivel;
-    const prefixos = { comum: 'Gasto', incomum: 'Forjado', raro: 'Fino', epico: 'Supremo' };
     const classe = (p && p.classe) || 'guardiao';
     const foco = (typeof ZONAS !== 'undefined' && zonaId && ZONAS[zonaId]?.focoEquip) || mon.focoDrop || null;
     const casaFoco = (r) => {
@@ -1926,61 +1950,20 @@ const REGRAS = (() => {
       if (filtradas.length) cands = filtradas;
     }
     if (!cands.length) return null;
-    const [, baseRec] = cands[Math.floor(rnd() * cands.length)];
-    const atribBase = {};
-    for (const [k, [a, b]] of Object.entries(baseRec.atributos)) {
-      const v = (a + rnd() * (b - a)) * multTier;
-      atribBase[k] = (k === 'vida' || k === 'matiz' || k === 'energia') ? Math.max(1, Math.round(v)) : Math.max(0.01, Math.round(v * 1000) / 1000);
-    }
-    const atrib = aplicarRollAleatorio(atribBase, raridade, nvMon, rnd, p);
-    const usadas = p ? matizesUsadas(p).map(([m]) => m) : [];
-    const NOMES_DROP_SLOT = {
-      arma:       { arma_pesada: ['Montante Selvagem', 'Lâmina Antiga', 'Cutelo de Guerra', 'Alabarda Perdida'], adagas: ['Presas Gêmeas', 'Adagas Sombrias', 'Garras de Caça', 'Lâminas Ocultas'], arco: ['Arco Selvagem', 'Arco Longo Antigo', 'Arco do Vento', 'Arco de Ossos'], cajado: ['Cajado Ancestral', 'Bastão Rúnico', 'Cetro Esquecido', 'Vara Prismática'] },
-      armadura:   { pesada: ['Placas Ancestrais', 'Couraça de Guerra', 'Peitoral Rúnico'], couro: ['Gibão Selvagem', 'Courinho de Caça', 'Colete Sombrio'], tecido: ['Veste Arcana', 'Manto Esquecido', 'Túnica Rúnica'] },
-      elmo:       { pesada: ['Elmo de Guerra', 'Capacete Rúnico', 'Elmo Ancestral'], couro: ['Capuz do Caçador', 'Máscara Sombria', 'Capuz Selvagem'], tecido: ['Diadema Arcano', 'Capuz Místico', 'Tiara Prismática'] },
-      botas:      { pesada: ['Grevas de Guerra', 'Botas Blindadas', 'Grevas Rúnicas'], couro: ['Botas Ágeis', 'Botas de Caça', 'Botas Silenciosas'], tecido: ['Sandálias Arcanas', 'Sapatos Místicos', 'Botas Etéreas'] },
-      capa:       { livre: ['Manto Selvagem', 'Capa do Viajante', 'Véu Sombrio', 'Capa Rúnica'] },
-      secundaria: { escudo: ['Broquel Antigo', 'Escudo de Guerra', 'Égide Rúnica'], aljava: ['Aljava Selvagem', 'Aljava de Caça'], grimorio: ['Tomo Esquecido', 'Grimório Ancestral'], orbe: ['Orbe Selvagem', 'Esfera Prismática'] },
-      anel:       { livre: ['Sinete Antigo', 'Anel Rúnico', 'Aliança Selvagem', 'Anel Esquecido'] },
-      amuleto:    { livre: ['Talismã Ancestral', 'Amuleto Rúnico', 'Relicário Selvagem', 'Pingente Oculto'] },
+    const [,baseRec]=cands[Math.floor(rnd()*cands.length)];
+    const nivelReq=Math.min(nvMon,Math.max(1,nivelRequeridoEquip(baseRec)));
+    const item={
+      id:'gen_'+Date.now().toString(36)+'_'+Math.floor(rnd()*1e9).toString(36),
+      slot:baseRec.slot,tipoEquip:tipoEquipDe(baseRec),nivelReq,raridade,
+      oficina:baseRec.oficina,base:baseRec.base||'ferro',generalista:true,
+      aprimoramento:0,origem:'Drop · '+mon.nome+' (Nv '+nvMon+')'
     };
-    const sufRar = { comum: 'Gasto', incomum: 'do Ermo', raro: 'Temperado', epico: 'Supremo' };
-    const tipoE = tipoEquipDe(baseRec);
-    const poolNomes = (NOMES_DROP_SLOT[baseRec.slot] && (NOMES_DROP_SLOT[baseRec.slot][tipoE] || NOMES_DROP_SLOT[baseRec.slot].livre)) || ['Relíquia'];
-    const nomeBaseDrop = poolNomes[Math.floor(rnd() * poolNomes.length)];
-    const potenciaRuna=Math.max(5,atrib.matiz||0);
-    delete atrib.matiz;
-    if(!Object.keys(atrib).length) atrib.vida=6+nvMon;
-    const VIS_ALTO_TIPO = {
-      arma_pesada: (raridade === 'lendario' || raridade === 'mitico') ? 'montante' : 'alabarda',
-      adagas: 'adagasPrismas', arco: 'arcoZenite', cajado: 'cajadoPrisma',
-      escudo: 'escudoTorre',
-      couro: baseRec.slot === 'elmo' ? 'capuzInquisidor' : baseRec.slot === 'armadura' ? 'gibaoEpico' : null,
-      tecido: baseRec.slot === 'armadura' ? 'mantoArcano' : baseRec.slot === 'elmo' ? 'coroaAlada' : null,
-      pesada: baseRec.slot === 'armadura' ? ((raridade === 'lendario' || raridade === 'mitico') ? 'armaduraColosso' : 'placasEpicas')
-        : baseRec.slot === 'elmo' ? ((raridade === 'lendario' || raridade === 'mitico') ? 'elmoColosso' : 'elmoChifres')
-          : baseRec.slot === 'botas' ? 'grevasColosso' : null,
-      livre: baseRec.slot === 'capa' ? 'capaRasgada' : null,
-    };
-    const ehRarAlta = raridade === 'raro' || raridade === 'epico' || raridade === 'lendario' || raridade === 'mitico';
-    const visIdDrop = (ehRarAlta && VIS_ALTO_TIPO[tipoE]) || (baseRec.visual && baseRec.visual.id) || null;
-    if (atrib.energia) atrib.energia = 1;
-    const tagRarNome = raridade === 'mitico' ? 'Mítico' : raridade === 'lendario' ? 'Lendário' : raridade === 'epico' ? 'Supremo' : '';
-    const seqUnico = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
-    const item = {
-      id: 'gen_' + Date.now().toString(36) + '_' + seqUnico + '_' + Math.floor(rnd() * 1e9).toString(36),
-      nome: `${nomeBaseDrop} do Vazio ${tagRarNome}`.trim(),
-      slot: baseRec.slot, tipoEquip: tipoE, nivelReq: Math.min(nvMon, Math.max(1, nivelRequeridoEquip(baseRec))),
-      raridade, oficina: baseRec.oficina, base: baseRec.base || 'ferro',
-      generalista:true, potenciaRuna,
-      atributos: atrib, aprimoramento: 0, origem: `Drop · ${mon.nome} (Nv ${nvMon})`,
-    };
-    if (baseRec.classe) item.classe = baseRec.classe;
-    if (visIdDrop) item.visual = { id: visIdDrop, cor: 'neutro' };
-    return item;
+    if(baseRec.classe)item.classe=baseRec.classe;
+    if(baseRec.visual)item.visual={...baseRec.visual};
+    return parearItem(item);
   }
 
-  function sortearReliquia(p, tipoMonstro, rnd, simular = false, bonusSorte = 1, zonaId = null) {
+  function sortearReliquia(p, tipoMonstro, rnd, simular = false, bonusSorte = 1, zonaId = null, soReliquia = false) {
     const tab = DROP_RELIQUIAS[tipoMonstro];
     const nvMon = (MONSTROS[tipoMonstro] && MONSTROS[tipoMonstro].nivel) || 1;
     let item = null;
@@ -2002,8 +1985,8 @@ const REGRAS = (() => {
           const v = a + rnd() * (b - a);
           atribBase[k] = (k === 'vida' || k === 'matiz' || k === 'energia') ? Math.round(v) : Math.round(v * 1000) / 1000;
         }
-        const atrib = aplicarRollAleatorio(atribBase, r.raridade, nvMon, rnd, p);
-        const usadas = p ? matizesUsadas(p).map(([m]) => m) : [];
+        const atrib = atribBase;
+
         const seqRel = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
         item = {
           id: 'rel_' + Date.now().toString(36) + '_' + seqRel + '_' + Math.floor(rnd() * 1e9).toString(36) + '_' + escolhida,
@@ -2011,12 +1994,12 @@ const REGRAS = (() => {
           atributos: atrib, aprimoramento: 0, origem: r.origem,
         };
         if (r.visual) item.visual = { ...r.visual };
-        if (r.cor) item.cor = r.cor;
+        item.generalista=true;
         if (r.conjunto) item.conjunto = r.conjunto;
-        if (atrib.matiz) item.matiz = usadas[0] || MATIZES[Math.floor(rnd() * MATIZES.length)];
+        item=parearItem(item);
       }
     }
-    if (!item) item = sortearEquipamentoMonstro(p, tipoMonstro, rnd, bonusSorte, zonaId);
+    if (!item && !soReliquia) item = sortearEquipamentoMonstro(p, tipoMonstro, rnd, bonusSorte, zonaId);
     if (!item) return null;
     if (!simular && p && p.inventario) {
       if (itensNaMochila(p) >= MAX_MOCHILA) return null; // mochila cheia (30/30)
@@ -2154,28 +2137,28 @@ const REGRAS = (() => {
     ["Máscara",{"critico":0.05,"vida":36}],
     ["Gibão",{"vida":70,"dano":0.08}],
     ["Botas",{"critico":0.04,"dano":0.05}],
-    ["Diadema",{"matiz":7,"vida":32}],
-    ["Túnica",{"vida":55,"matiz":9}],
-    ["Sandálias",{"reducao":0.03,"matiz":5}],
+    ["Diadema",{"critico":0.05,"vida":32}],
+    ["Túnica",{"vida":55,"dano":0.09}],
+    ["Sandálias",{"reducao":0.03,"dano":0.05}],
     ["Montante",{"dano":0.32,"vida":52}],
     ["Adagas",{"dano":0.27,"critico":0.1}],
     ["Arco longo",{"dano":0.31,"critico":0.07}],
-    ["Cajado",{"dano":0.3,"matiz":11}],
+    ["Cajado",{"dano":0.3,"critico":0.07}],
     ["Escudo",{"vida":85,"reducao":0.1}],
-    ["Orbe",{"matiz":7,"critico":0.06}],
+    ["Orbe",{"dano":0.1,"critico":0.06}],
     ["Aljava",{"dano":0.11,"critico":0.05}],
-    ["Grimório",{"vida":44,"matiz":10}],
+    ["Grimório",{"vida":44,"dano":0.08}],
     ["Anel",{"dano":0.07,"critico":0.03}],
     ["Capa",{"vida":52,"reducao":0.04}],
-    ["Amuleto",{"matiz":6,"vida":34}],
+    ["Amuleto",{"reducao":0.035,"vida":34}],
     ["Martelo",{"dano":0.28,"reducao":0.07}],
-    ["Kukris",{"dano":0.31,"matiz":8}],
-    ["Arco curto",{"dano":0.26,"matiz":10}],
-    ["Cetro",{"matiz":14,"vida":66}],
+    ["Kukris",{"dano":0.31,"critico":0.06}],
+    ["Arco curto",{"dano":0.26,"critico":0.11}],
+    ["Cetro",{"dano":0.26,"vida":66}],
     ["Sinete",{"vida":46,"reducao":0.03}],
-    ["Aliança",{"matiz":6,"dano":0.04}],
+    ["Aliança",{"critico":0.045,"dano":0.04}],
     ["Solitário",{"critico":0.05,"vida":25}],
-    ["Sobreveste",{"matiz":7,"dano":0.05}],
+    ["Sobreveste",{"reducao":0.03,"dano":0.05}],
     ["Pelerine",{"critico":0.05,"vida":35}],
     ["Medalhão",{"critico":0.04,"dano":0.06}]
   ];
@@ -2197,18 +2180,21 @@ const REGRAS = (() => {
         atributos[k]=Math.max(1,Math.round(v*escala*nivelReq/60))/escala;
       }
       const codigo='PX'+String(ARSENAL.length+1).padStart(3,'0');
-      const item={codigo,nome:prefixo+' '+sufixo,conjunto,nivelReq,slot,tipoEquip,oficina,base:'cristal',atributos,aprimoramento:0};
-      if (atributos.matiz) item.matiz=['rubro','anil','aureo','violeta'][(i+ARSENAL.length)%4];
+      const item={generalista:true,codigo,nome:prefixo+' '+sufixo,conjunto,nivelReq,slot,tipoEquip,oficina,base:'cristal',atributos,aprimoramento:0};
+
       if (oficina!=='joalheiro') item.visual={id:codigo,cor:'px_'+i};
       ARSENAL.push(item);
     }
   }
-  const RUNAS_ITEM = {
-    runa_rubro:{nome:'Runa Rubra',cor:'rubro',bonus:{matiz:5,dano:0.04}},
-    runa_anil:{nome:'Runa Anil',cor:'anil',bonus:{matiz:5,reducao:0.03}},
-    runa_aureo:{nome:'Runa Áurea',cor:'aureo',bonus:{matiz:5,vida:32}},
-    runa_violeta:{nome:'Runa Violeta',cor:'violeta',bonus:{matiz:5,critico:0.03}}
-  };
+  const RUNAS_ITEM = {};
+  for (const [cor,nome,k,valores] of [
+    ['rubro','Rubra','dano',[.02,.04,.06]],['anil','Anil','reducao',[.015,.03,.045]],
+    ['aureo','Áurea','vida',[16,32,48]],['violeta','Violeta','critico',[.015,.03,.045]]
+  ]) for(const [i,tamanho] of ['pequena','média','grande'].entries()){
+    // A chave original continua válida para runas médias, inclusive no estoque.
+    const id='runa_'+cor+(i===1?'':'_'+tamanho);
+    RUNAS_ITEM[id]={nome:'Runa '+nome+' '+tamanho,cor,tamanho,bonus:{matiz:[3,5,8][i],[k]:valores[i]}};
+  }
   Object.assign(MATERIAIS,RUNAS_ITEM);
   const GENERALISTAS = [
     ['Capa do Vazio','capa',{vida:50,reducao:0.03}],
@@ -2223,18 +2209,55 @@ const REGRAS = (() => {
     if (runa!==null && (typeof runa!=='string'||!Object.hasOwn(RUNAS_ITEM,runa))) return 'Runa inválida.';
     if ((it.runa||null)===runa) return 'O engaste já está assim.';
     if (runa && !(p.inventario.materiais[runa]>=1)) return 'Falta essa runa.';
-    if (it.runa) adicionarMaterial(p,it.runa,1);
-    it.baseEngaste ||= {...it.atributos};
-    it.atributos={...it.baseEngaste};
-    delete it.runa; delete it.matiz; delete it.cor;
-    if (runa) {
-      adicionarMaterial(p,runa,-1);
-      const def=RUNAS_ITEM[runa];
-      it.runa=runa; it.matiz=it.cor=def.cor;
-      for(const [k,v] of Object.entries(def.bonus)) it.atributos[k]=(it.atributos[k]||0)+(k==="matiz"?it.potenciaRuna||v:v);
-    }
-    if (it.visual) it.visual={...it.visual,cor:it.matiz||'neutro'};
+    const pronto=aplicarRuna(it,runa);
+    if(it.runa) adicionarMaterial(p,it.runa,1);
+    if(runa) adicionarMaterial(p,runa,-1);
+    for(const k of ['matiz','cor','runa','potenciaRuna'])delete it[k];
+    Object.assign(it,pronto);
     return null;
+  }
+
+  function aplicarRuna(item,runa){
+    const baseEngaste={...(item.baseEngaste||item.atributos)};
+    delete baseEngaste.matiz;
+    const it={...item,generalista:true,baseEngaste,atributos:{...baseEngaste}};
+    for(const k of ['matiz','cor','runa','potenciaRuna'])delete it[k];
+    if(runa && Object.hasOwn(RUNAS_ITEM,runa)){
+      const def=RUNAS_ITEM[runa];
+      it.runa=runa;it.matiz=it.cor=def.cor;
+      for(const [k,v] of Object.entries(def.bonus))it.atributos[k]=Math.round(((baseEngaste[k]||0)+v)*10000)/10000;
+    }
+    if(it.visual)it.visual={...it.visual,cor:it.matiz||'neutro'};
+    return it;
+  }
+
+  // A referência PX só fornece o modelo e os atributos. O drop avulso não completa conjuntos.
+  function parearItem(item) {
+    const nivel=nivelRequeridoEquip(item),tipo=tipoEquipDe(item);
+    const px=item.codigo&&ARSENAL.find(a=>a.codigo===item.codigo);
+    const fonte=RECEITAS[item.receita]||RELIQUIAS[item.reliquia];
+    const acessorio=!px&&!fonte&&GENERALISTAS.find(i=>i.nome===item.nome&&i.nivelReq===nivel&&i.slot===item.slot);
+    const it={...item};
+    let base;
+    if(px||acessorio)base={...(px||acessorio).atributos};
+    else if(fonte){
+      base={};
+      for(const [k,[lo,hi]] of Object.entries(fonte.atributos)){
+        const v=(item.baseEngaste||item.atributos||{})[k];
+        base[k]=Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo;
+      }
+    } else {
+      const modelos=ARSENAL.filter(a=>a.tipoEquip===tipo&&a.slot===item.slot);
+      const ref=modelos.find(a=>a.nivelReq===nivel)||modelos.filter(a=>a.nivelReq<=nivel).at(-1)||modelos[0];
+      if(!ref)return item;
+      it.referenciaPX=ref.codigo;
+      it.nome=ref.nome+' · Avulso';
+      if(ref.visual)it.visual={...ref.visual};
+      const f=nivel/ref.nivelReq;
+      base=Object.fromEntries(Object.entries(ref.atributos).map(([k,v])=>[k,k==='vida'?Math.max(1,Math.round(v*f)):Math.max(.001,Math.round(v*f*1000)/1000)]));
+    }
+    it.baseEngaste=base;
+    return aplicarRuna(it,item.runa);
   }
 
   function contratos(p,agora=Date.now(),evento=null) {
@@ -2255,7 +2278,7 @@ const REGRAS = (() => {
       ['Espécies diferentes · Nv '+d.min+'+',d.tipos.length,3+indice%2]]
       .map(([nome,feito,meta],id)=>({nome,feito:Math.min(meta,feito),meta,id,dia,pago:d.pagos.includes(id),
         xp:Math.round(xpParaSubir(p.nivel)*[.08,.04,.1][id]),moedas:p.nivel*(id+3),
-        runa:id===2?Object.keys(RUNAS_ITEM)[indice%4]:null}));
+        }));
   }
   function premios(p,tipos,rnd,sorte,zona) {
     const drops={}, reliquias=[];
@@ -2271,29 +2294,56 @@ const REGRAS = (() => {
       const foco=(typeof ZONAS!=='undefined' && ZONAS[zona]?.focoEquip)||mon.focoDrop;
       const criar=(base,raridade)=>({...base,atributos:{...base.atributos},raridade,origem:mon.nome,
         id:'px_'+Date.now().toString(36)+'_'+reliquias.length+'_'+Math.floor(rnd()*1e9).toString(36)});
-      function peca(tema,especial) {
-        const pool=ARSENAL.filter(it=>it.nivelReq<=nv && !motivoBloqueioEquip(p,it,true) &&
+      const sortearRaridadeLivre=()=>{
+        const r=rnd();
+        return r<0.04?'mitico':r<0.14?'lendario':r<0.34?'epico':r<0.62?'raro':r<0.86?'incomum':'comum';
+      };
+      const sortearRaridadeMob=()=>{
+        const r=rnd();
+        if(mon.chefe) return nv>=40?(r<0.04?'mitico':r<0.16?'lendario':r<0.48?'epico':'raro'):(r<0.18?'epico':r<0.55?'raro':'incomum');
+        if(mon.variante||mon.minichefe||mon.campo) return nv>=40?(r<0.02?'mitico':r<0.10?'lendario':r<0.35?'epico':'raro'):(r<0.10?'epico':r<0.45?'raro':'incomum');
+        return nv>=40?(r<0.008?'mitico':r<0.04?'lendario':r<0.18?'epico':'raro'):nv>=20?(r<0.06?'epico':r<0.30?'raro':'incomum'):(r<0.18?'raro':r<0.55?'incomum':'comum');
+      };
+      function peca(tema,qualquerClasse=false,rarForcada=null) {
+        const poolBase=qualquerClasse?[...ARSENAL,...GENERALISTAS]:ARSENAL.filter(it=>!motivoBloqueioEquip(p,it,true));
+        const pool=poolBase.filter(it=>(qualquerClasse||it.nivelReq<=nv) &&
           (!tema || (tema==='armas'?it.slot==='arma':tema==='pesado'?['pesada','escudo'].includes(it.tipoEquip):['couro','tecido','orbe','grimorio','aljava'].includes(it.tipoEquip))));
-        if(!pool.length && tema) return peca(null,especial);
+        if(!pool.length && tema) return peca(null,qualquerClasse,rarForcada);
         if(!pool.length) return;
-        const topo=pool[pool.length-1].nivelReq;
-        const it=criar(escolher(pool.filter(i=>i.nivelReq>=topo-5)),especial?(rnd()<0.1?'mitico':'lendario'):mon.chefe?'epico':'raro');
-        if(especial) {
-          it.matiz=escolher(MATIZES);
-          it.atributos.matiz=Math.max(it.atributos.matiz||0,it.raridade==='mitico'?8:5);
-        }
+        const escolhida=qualquerClasse?escolher(pool):(()=>{const topo=pool[pool.length-1].nivelReq;return escolher(pool.filter(i=>i.nivelReq>=topo-5));})();
+        const it=criar(escolhida,rarForcada||sortearRaridadeMob());
+        it.generalista=true;
         reliquias.push(it);
       }
-      const antes=reliquias.length;
-      if(garantido || (nv>=10 && reliquias.length<vagas && rnd()<(mon.chefe?0.65:mon.variante?0.30:0.09)*sorte)) peca(foco,garantido);
-      if(garantido || mon.campo) {
-        adicionar(escolher(Object.keys(RUNAS_ITEM)));
-        if(mon.raid || rnd()<(mon.campo?0.40:0.25)) reliquias.push(criar(escolher(GENERALISTAS),mon.raid?'mitico':'lendario'));
-        if(foco && rnd()<0.3 && reliquias.length<vagas) peca(null,false);
+      if(mon.raid) {
+        // Boss Raid: 100% de drop garantido, mas pode vir QUALQUER item, para QUALQUER classe e em QUALQUER raridade!
+        if(reliquias.length<vagas) peca(null,true,sortearRaridadeLivre());
+        if(rnd()<0.35) {
+          const corR=MATIZES[Math.floor(rnd()*MATIZES.length)];
+          adicionar('runa_'+corR+(nv>=40?'_grande':nv>=20?'':'_pequena'));
+        }
+      } else {
+        const chanceEquip=(mon.chefe?0.28:(mon.variante||mon.minichefe||mon.campo)?0.14:0.035)*sorte;
+        if(reliquias.length<vagas && rnd()<Math.min(0.45,chanceEquip)) {
+          if(nv>=10) peca(foco,false,null);
+          else {
+            const leg=sortearEquipamentoMonstro(p,tp,rnd,Infinity,zona);
+            if(leg) reliquias.push(leg);
+          }
+        }
+        // Relíquia fixa de chefe/elite (apenas se cair na tabela própria, sem duplicar sorteio aleatório)
+        if(DROP_RELIQUIAS[tp] && reliquias.length<vagas) {
+          const relFixa=sortearReliquia(p,tp,rnd,true,sorte,zona,true);
+          if(relFixa && relFixa.reliquia) reliquias.push(relFixa);
+        }
+        const zonaRuna=typeof ZONAS!=='undefined'&&ZONAS[zona];
+        const corRuna=(zonaRuna?.dungeon&&zonaRuna.corDungeon)||(mon.campo&&mon.cor&&MATIZES.includes(mon.cor)?mon.cor:null);
+        const chanceRuna=mon.chefe?0.30:(mon.variante||mon.minichefe||mon.campo)?0.06:0.015;
+        if(corRuna && rnd()<chanceRuna){
+          const grau=nv>=40?'_grande':nv>=20?'':'_pequena';
+          adicionar('runa_'+corRuna+grau);
+        }
       }
-      else if(mon.chefe || rnd()<(mon.variante ? 0.14 : 0.04)) adicionar(escolher(Object.keys(RUNAS_ITEM)));
-      const antigo=sortearReliquia(p,tp,rnd,true,sorte,zona);
-      if(antigo && (antigo.reliquia||(!foco&&antes===reliquias.length)) && reliquias.length<vagas) reliquias.push(antigo);
     }
     return {drops,reliquias,moedas,xpBase};
   }
@@ -2439,6 +2489,11 @@ const REGRAS = (() => {
       }
     }
   }
+  for (const modelo of [...Object.values(RECEITAS),...Object.values(RELIQUIAS)]){
+    modelo.generalista=true;
+    delete modelo.atributos.matiz;
+    if(!Object.keys(modelo.atributos).length)modelo.atributos.vida=[3,5];
+  }
   const MAX_MOCHILA = 30;
   function itensNaMochila(p) {
     const eq = new Set(Object.values((p && p.equipados) || {}));
@@ -2505,13 +2560,18 @@ const REGRAS = (() => {
 
   // Valor efetivo de um atributo, contando o aprimoramento (+15% por nível; energia fica fixa)
   function valorItem(item, chave) {
-    const base = item.atributos[chave] || 0;
-    if (chave === 'energia') return base;
-    return base * (1 + 0.15 * (item.aprimoramento || 0));
+    const total = item.atributos[chave] || 0;
+    if (chave === 'energia') return total;
+    const base=item.runa&&item.baseEngaste?(item.baseEngaste[chave]||0):total;
+    return total + base * .15 * (item.aprimoramento || 0);
   }
 
   function descreverItem(item) {
-    return Object.keys(item.atributos).map((k) => NOME_ATRIBUTO[k](valorItem(item, k), item)).join(', ') + (item.generalista ? ' · '+(RUNAS_ITEM[item.runa]?.nome || 'Engaste vazio · neutro') : '');
+    const base=item.baseEngaste||item.atributos;
+    const texto=Object.keys(base).map(k=>NOME_ATRIBUTO[k](valorItem({...item,runa:null,atributos:base},k),item)).join(', ');
+    const r=RUNAS_ITEM[item.runa];
+    const efeito=r&&Object.entries(r.bonus).map(([k,v])=>NOME_ATRIBUTO[k](v,{matiz:r.cor})).join(', ');
+    return texto+(r?' · '+r.nome+' ('+efeito+')':item.generalista?' · Engaste vazio':'')+(item.referenciaPX?' · Ref. '+item.referenciaPX:'');
   }
 
   function podeForjar(p, receitaId) {
@@ -2544,8 +2604,7 @@ const REGRAS = (() => {
     };
     if (r.classe) item.classe = r.classe;
     if (r.visual) item.visual = { ...r.visual };
-    if (r.cor) item.cor = r.cor;
-    if (atrib.matiz) item.matiz = usadas[0] || MATIZES[Math.floor(rnd() * MATIZES.length)];
+    Object.assign(item,parearItem(item));
     p.inventario.itens.push(item);
     const subiu = ganharXpProfissao(p, prof, r.xp);
     return { item, xp: r.xp, subiu, profissao: prof };
@@ -2597,6 +2656,8 @@ const REGRAS = (() => {
   }
 
   function descartar(p, itemId) {
+    const item=p.inventario.itens.find(i=>i.id===itemId);
+    if(item?.runa)adicionarMaterial(p,item.runa,1);
     p.inventario.itens = p.inventario.itens.filter((i) => i.id !== itemId);
     for (const [slot, id] of Object.entries(p.equipados)) if (id === itemId) desequipar(p, slot);
   }
@@ -2639,6 +2700,7 @@ const REGRAS = (() => {
     const item = (inv && inv.itens || []).find((i) => i.id === itemId);
     if (!item) return { erro: 'Item não encontrado.' };
     if (Object.values(p.equipados || {}).includes(itemId)) return { erro: 'Desequipe o item na Bolsa antes de vender.' };
+    if(item.runa)adicionarMaterial(p,item.runa,1);
     const ganho = valorVendaItem(item);
     inv.itens = inv.itens.filter((i) => i.id !== itemId);
     inv.moedas = (inv.moedas || 0) + ganho;
@@ -2650,6 +2712,7 @@ const REGRAS = (() => {
     const item = (inv && inv.itens || []).find((i) => i.id === itemId);
     if (!item) return { erro: 'Item não encontrado.' };
     if (Object.values(p.equipados || {}).includes(itemId)) return { erro: 'Desequipe o item na Bolsa antes de desmontar.' };
+    if(item.runa)adicionarMaterial(p,item.runa,1);
     const mats = materiaisDesmonte(item);
     inv.itens = inv.itens.filter((i) => i.id !== itemId);
     for (const [m, q] of Object.entries(mats)) adicionarMaterial(p, m, q);
@@ -4015,22 +4078,32 @@ const REGRAS = (() => {
   }
 
   function turnoMonstro(estado, rnd) {
-    const escolherAlvo=(m)=>{
-      const candidatos=vivos(estado).filter(a=>a.lado==='jogador');
-      const prioridade=a=>{
-        const perto=dist(m,a);
-        const guarda=a.guardaAtiva?(a.classe==='guardiao'?190:60):0;
-        const provocacao=a.provocou===estado.turno?1000:0;
-        return provocacao+guarda+Math.min(140,Math.sqrt(a.ameaca||0)*6)-perto*10-(a.invisivel?1500:0);
+    const alvosEscolhidos = {};
+    const escolherAlvo = (m) => {
+      const candidatos = vivos(estado).filter((a) => a.lado === 'jogador');
+      if (!candidatos.length) return null;
+      const cfgM = MONSTROS[m.tipo] || {};
+      const atq = cfgM.ataque || { alcance: [1, 1], custo: 2 };
+      const alcMax = Math.max(atq.alcance[1], cfgM.especial ? cfgM.especial.alcance[1] : 0);
+      const passosDisp = m.preso ? 0 : Math.max(0, m.energia - (atq.custo || 0));
+      const prioridade = (a) => {
+        const perto = dist(m, a);
+        const guarda = a.guardaAtiva ? (a.classe === 'guardiao' ? 190 : 60) : 0;
+        const provocacao = a.provocou === estado.turno ? 1000 : 0;
+        const alcancavel = perto <= alcMax + passosDisp ? 45 : 0;
+        const jaFocado = (!provocacao && !(a.guardaAtiva && a.classe === 'guardiao')) ? (alvosEscolhidos[a.id] || 0) * 35 : 0;
+        return provocacao + guarda + alcancavel + Math.min(90, Math.sqrt(a.ameaca || 0) * 4.5) - perto * 18 - jaFocado - (a.invisivel ? 1500 : 0);
       };
-      return candidatos.sort((a,b)=>prioridade(b)-prioridade(a))[0];
+      const escolhido = candidatos.slice().sort((a, b) => prioridade(b) - prioridade(a))[0];
+      if (escolhido) alvosEscolhidos[escolhido.id] = (alvosEscolhidos[escolhido.id] || 0) + 1;
+      return escolhido;
     };
     const eventos = [];
     for (const m of monstrosVivos(estado)) {
       if (estado.fim || m.vida <= 0) break;
       const mid = m.id;
-      const j=escolherAlvo(m);
-      if(!j) break;
+      let j = escolherAlvo(m);
+      if (!j) break;
       const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
       // Fúria de mini-chefes e chefes abaixo de 50% de vida (ativa uma vez por luta)
       if (cfgM.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
@@ -4053,17 +4126,30 @@ const REGRAS = (() => {
           if (!passo(op[Math.floor(rnd() * op.length)])) break;
         }
       }
-      const podeUsar = (g) => {
-        if (!g || m.semAtaque) return false;
+      const podeUsarEm = (g, alvo) => {
+        if (!g || !alvo || alvo.vida <= 0 || m.semAtaque) return false;
         const aMax = Math.max(g.alcance[0], g.alcance[1] - (m.cegoAgora || 0));
-        if (j.invisivel && g.alcance[1] > 1) return false;
-        const d = dist(m, j);
-        return d >= g.alcance[0] && d <= aMax && (!g.visao || temVisao(estado, m, j));
+        if (alvo.invisivel && g.alcance[1] > 1) return false;
+        const d = dist(m, alvo);
+        return d >= g.alcance[0] && d <= aMax && (!g.visao || temVisao(estado, m, alvo));
       };
+      const podeUsar = (g) => podeUsarEm(g, j);
+      const buscarAlvoOportunista = (g) => vivos(estado)
+        .filter((a) => a.lado === 'jogador' && a.id !== j.id && podeUsarEm(g, a))
+        .sort((a, b) => dist(m, a) - dist(m, b) || (b.ameaca || 0) - (a.ameaca || 0))[0] || null;
       const espPronto = () => !!(esp && !(m.recargas.especial > 0) && m.energia >= esp.custo);
       let recuos = 0;
       // Cada monstro executa no máximo 1 skill/ataque por turno (justo e legível em lutas 1v2 e 1v3)
       for (let seguranca = 0; seguranca < 30 && !estado.fim && m.vida > 0; seguranca++) {
+        // Se o alvo principal não está ao alcance, mas outro jogador está e não há energia para alcançar o principal, ataca o jogador próximo!
+        if (!m.atacou && !podeUsar(atq) && !(espPronto() && podeUsar(esp))) {
+          const faltaParaJ = Math.max(0, dist(m, j) - atq.alcance[1]);
+          const semAlcanceJ = m.preso || (m.energia - atq.custo < faltaParaJ);
+          if (semAlcanceJ) {
+            const oport = (espPronto() && buscarAlvoOportunista(esp)) || (m.energia >= atq.custo && buscarAlvoOportunista(atq));
+            if (oport) j = oport;
+          }
+        }
         if (!m.atacou && espPronto() && podeUsar(esp)) {
           m.energia -= esp.custo;
           m.recargas.especial = esp.recarga || 3;
@@ -4130,7 +4216,7 @@ const REGRAS = (() => {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
-    ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
+    ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
@@ -4262,22 +4348,20 @@ const ACOES = (() => {
 
       case 'contrato': {
         if(est.combate) return {erro:'Termine o combate primeiro.'};
-        if(dados.id==='inicial') {
-          if(est.iniciacaoRuna || !Object.hasOwn(REGRAS.RUNAS_ITEM,dados.runa)) return {erro:'Runa indisponível.'};
-          est.iniciacaoRuna=true;
-          REGRAS.adicionarMaterial(p,dados.runa,1);
-          return {resposta:{mensagem:'Runa recebida. Abra a Bolsa e escolha uma peça do Vazio.'}};
-        }
         const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
         if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
         est.diarias.pagos.push(tarefa.id);
         p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
-        if(tarefa.runa) REGRAS.adicionarMaterial(p,tarefa.runa,1);
+
         REGRAS.ganharXp(p,tarefa.xp);
         return {resposta:{mensagem:'Contrato entregue · +'+tarefa.xp+' XP · +'+tarefa.moedas+' moedas'}};
       }
       case 'engastar': {
         if (est.combate) return {erro:'Termine o combate antes de engastar.'};
+        const mapa=ctx.zonas?.[p.zona]?.mapa||ctx.mapa;
+        if(dados.oficina!=='ferreiro'||!ZONAS[p.zona]?.bigorna||!mapa||
+           !Number.isInteger(p.x)||!Number.isInteger(p.y)||!hexVizinhos(p).some(q=>mapa[q.y]?.[q.x]===T.BIGORNA))
+          return {erro:'Fique junto à bigorna do ferreiro e tente novamente.'};
         const erro=REGRAS.engastar(p,dados.item,dados.runa);
         return erro ? {erro} : {resposta:{}};
       }
@@ -4529,7 +4613,7 @@ async function sessaoPX(admin,p,d,ctx) {
   const nova=['party','troca'].includes(op);
   const id=nova?crypto.randomUUID():d.sala;
   let v=0,s,gravar=true,fichas=[];
-  const membro={id:p.id,nome:p.nome};
+  const membro={id:p.id,nome:p.nome,aparencia:d.aparencia||p.aparencia||null,cor:d.cor||null};
   if(nova) {
     const convites=[...new Set([u,...(Array.isArray(d.destinos)?d.destinos:[])])];
     exigirPX(convites.length>=2 && convites.length<=(op==='troca'?2:4) && convites.every(x=>typeof x==='string' && /^[a-f0-9-]{36}$/i.test(x)));
@@ -4600,7 +4684,8 @@ async function sessaoPX(admin,p,d,ctx) {
     if(!s.arena && (ids.length===s.convites.length || agora>=s.ate)) {
       gravar=true;
       const grupo=await carregar();
-      if(grupo.length<2 || new Set(grupo.map(q=>q.user_id)).size!==grupo.length) s.fim='Faltam participantes de contas diferentes.';
+      if(grupo.length<2) s.fim='Nenhum aliado entrou a tempo na sala.';
+      else if(new Set(grupo.map(q=>q.user_id)).size!==grupo.length) s.fim='A Party exige personagens de contas diferentes.';
       s.ordem=ids; s.ativo=ids[0];
       for(const [i,q] of grupo.entries()) {
         if(s.fim) break;

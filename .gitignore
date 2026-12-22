@@ -2,3 +2,6 @@
 supabase/contas-teste.md
 
 supabase/.temp/
+.env
+.env.local
+

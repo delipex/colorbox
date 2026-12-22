@@ -12,7 +12,7 @@ const HUD = (() => {
     if (t === 1 && ZONAS[c.zona]?.dungeon) return { brasa: '#2a1a16', mar: '#223a54', sol: '#6c5424', vesp: '#221632' }[c.tema] || '#2a2830';
     return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d44c1c' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#1e5078' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#211938' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : t === 3 && c.tema === 'prisma' ? '#1a2038' : COR_MINI[t] || COR_MINI[0]);
   };
-  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false, naoLidas = 0;
+  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false, naoLidas = 0, canalChatAtivo = 'global';
   let ultimoRosto = '', ultimasAtivas = '';
   const COR_MATIZ = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#be96e6', neutro: '#c4b89e' };
 
@@ -162,6 +162,19 @@ const HUD = (() => {
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
     $('btn-zoom-mais').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(+1); };
+    $('btn-chat-canal')?.addEventListener('click', () => {
+      const c = cena();
+      if (canalChatAtivo === 'global') {
+        if (!(c?.rede?.partyLista?.().length)) { aviso('Entre em uma Party para falar no chat do grupo.'); return; }
+        canalChatAtivo = 'party';
+      } else {
+        canalChatAtivo = 'global';
+      }
+      const btn = $('btn-chat-canal');
+      const inp = $('hud-chat-texto');
+      if (btn) { btn.textContent = canalChatAtivo === 'party' ? 'Party' : 'Global'; btn.classList.toggle('party', canalChatAtivo === 'party'); }
+      if (inp) { inp.placeholder = canalChatAtivo === 'party' ? 'Falar na Party... (Enter)' : 'Falar com todos... (Enter)'; inp.focus(); }
+    });
     $('hud-form-chat').onsubmit = (ev) => { ev.preventDefault(); enviarChat(); };
     clearInterval(timerMini);
     timerMini = setInterval(desenharMinimapa, 400);
@@ -357,10 +370,17 @@ const HUD = (() => {
     if (textoPronto === undefined) campo.value = '';
     const c = cena();
     const cor = (typeof VISUAL !== 'undefined' && personagem) ? VISUAL.corPrincipal(personagem) : 'neutro';
-    const ehParty = /^\/p\s+/i.test(texto);
-    const corpo = ehParty ? texto.replace(/^\/p\s+/i, '').trim() : texto;
+    const prefixoParty = /^\/p\s+/i.test(texto);
+    const ehParty = prefixoParty || canalChatAtivo === 'party';
+    const corpo = prefixoParty ? texto.replace(/^\/p\s+/i, '').trim() : texto;
     if (!corpo) return;
-    if (ehParty && !(c?.rede?.partyLista?.().length)) { aviso('Você não está em uma Party para usar /p.'); return; }
+    if (ehParty && !(c?.rede?.partyLista?.().length)) {
+      canalChatAtivo = 'global';
+      const btn = $('btn-chat-canal');
+      if (btn) { btn.textContent = 'Global'; btn.classList.remove('party'); }
+      aviso('Você não está em uma Party. Canal voltou para Global.');
+      return;
+    }
     c?.rede?.enviarChat(corpo, ehParty ? 'party' : 'global');
     c?.mostrarBalaoFala?.('eu', corpo, cor);
     chat({ nome: personagem ? personagem.nome : 'Você', texto: corpo, cor, meu: true, canal: ehParty ? 'party' : 'global' });

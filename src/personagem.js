@@ -94,8 +94,8 @@ function alternarPainelPontos(cena) {
       <p class="nota">${notaMatiz}</p>
       <div class="matizes">${matizes}</div>
       <p class="nota">Para resetar seus pontos de matiz, fale com a <b>Mercadora Ilsa</b> ou o <b>Ferreiro</b> na praça da cidade (custa <b>${REGRAS.custoResetPontos ? REGRAS.custoResetPontos(p) : 30} moedas</b>).</p>
-      <h3>Profissões</h3>
-      <div class="lista">${prof('minerador', 'Minerador')}${prof('ferreiro', 'Ferreiro')}${prof('escultor', 'Escultor')}${prof('alfaiate', 'Alfaiate (Couro/Tecido)')}</div>
+      <h3>Profissão</h3>
+      <div class="lista">${prof('minerador', 'Minerador')}</div>
       ${REGRAS.PROFICIENCIA_CLASSE?.[p.classe] ? `<p class="nota" style="margin-top:8px"><b>Uso de ${classe.nome}:</b> ${REGRAS.PROFICIENCIA_CLASSE[p.classe].resumo} (+ Capas e Joias).</p>` : ''}`;
     painel.querySelector('h2').textContent = p.nome;
 
@@ -312,7 +312,10 @@ function alternarPainelSkills(cena) {
         b.disabled = true;
         const r = await SERVIDOR.acao(cena, 'resgatarMissao', { id: b.dataset.resgatarSub });
         if (r.erro) cena.mostrarAviso(r.erro);
-        else cena.mostrarAviso(`★ Subclasse desbloqueada! (+${r.resposta.xp} XP · +${r.resposta.moedas} moedas)`, 4000);
+        else {
+          cena.mostrarAviso(`★ Subclasse desbloqueada! (+${r.resposta.xp} XP · +${r.resposta.moedas} moedas)`, 4000);
+          HUD.sistema(`★ Subclasse desbloqueada: +${r.resposta.xp} XP${r.resposta.moedas ? ` · +${r.resposta.moedas} moedas` : ''}`);
+        }
         cena.salvarProgresso(); cena.atualizarHud();
         if (document.body.contains(painel)) desenhar();
       };
@@ -465,14 +468,7 @@ function alternarBolsa(cena) {
       ? (itemSel.slot === 'anel' ? (!itemNoSlot('anel') || !itemNoSlot('anel2') ? null : itemNoSlot('anel')) : itemNoSlot(itemSel.slot))
       : null;
     const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
-    const engasteHtml = it => {
-      if(!it?.generalista) return '';
-      const opcoes=Object.entries(REGRAS.RUNAS_ITEM).map(([id,r])=>{
-        const qtd=p.inventario.materiais[id]||0;
-        return '<button type="button" class="btn-tut" data-engaste="'+id+'" '+(!qtd||it.runa===id?'disabled':'')+'>'+r.nome+' ×'+qtd+' · '+REGRAS.descreverBonus(r.bonus)+'</button>';
-      }).join('');
-      return '<section class="engaste-px" data-peca="'+it.id+'"><b>'+it.nome+' · '+(REGRAS.RUNAS_ITEM[it.runa]?.nome||'Neutro')+'</b><small>A runa define o elemento e a cor da aura +5. Trocar devolve a anterior.</small>'+opcoes+(it.runa?'<button type="button" class="btn-tut" data-engaste="">Retirar runa</button>':'')+'</section>';
-    };
+    const engasteHtml=it=>it?.generalista?'<section class="engaste-px"><b>◆ '+(REGRAS.RUNAS_ITEM[it.runa]?.nome||'Encaixe livre')+'</b><small>Visite a bigorna do ferreiro para engastar, trocar ou retirar. A runa colore a aura no +5.</small></section>':'';
     const inspetorMochila = itemSel
       ? `<div class="doll-inspetor mochila-inspetor ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
           ${iconeEquipamentoHtml(itemSel)}
@@ -561,7 +557,7 @@ function alternarBolsa(cena) {
       cena.salvarProgresso(); cena.atualizarHud();
       if (document.body.contains(painel)) desenhar();
     };
-    painel.querySelectorAll('[data-engaste]').forEach(b=>b.onclick=()=>pedir('engastar',{item:b.closest('[data-peca]').dataset.peca,runa:b.dataset.engaste||null}));
+
     painel.querySelectorAll('.doll-slot').forEach((b) => {
       b.onclick = () => { slotFoco = b.dataset.slot; desenhar(); };
       b.ondblclick = () => { if (itemNoSlot(b.dataset.slot)) pedir('desequipar', { slot: b.dataset.slot }); };
@@ -663,7 +659,7 @@ function abrirCompendio(cena) {
     painel.innerHTML = `<div class="cabeca"><div><h2>Compêndio</h2><small>Equipamentos, origens e bônus de conjunto</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-voltar-bolsa>← Bolsa</button><button class="fechar" aria-label="Fechar">×</button></div></div>
       <input class="compendio-busca" type="search" placeholder="Buscar item, conjunto ou origem" value="${escapar(busca)}">
       <div class="compendio-filtros"><button type="button" data-filtro-comp="itens" class="${filtro === 'itens' ? 'ativa' : ''}">Todos</button><button type="button" data-filtro-comp="reliquias" class="${filtro === 'reliquias' ? 'ativa' : ''}">Relíquias</button><button type="button" data-filtro-comp="conjuntos" class="${filtro === 'conjuntos' ? 'ativa' : ''}">Conjuntos</button><button type="button" data-filtro-comp="runas" class="${filtro==='runas'?'ativa':''}">Runas</button></div>
-      ${filtro==='runas'?'<section class="engaste-px"><b>Primeira runa com Ilsa · 4% em comuns · garantida nos chefes · engaste na Bolsa</b><small>Escolha uma peça generalista. Um encaixe por peça. Remoção gratuita.</small>'+Object.values(REGRAS.RUNAS_ITEM).filter(r=>achou(r.nome)).map(r=>'<small><span style="color:'+({rubro:'#ff8175',aureo:'#ffd476',anil:'#71ccff',violeta:'#cd9aff'})[r.cor]+'">◆ '+r.nome+'</span>'+' · '+REGRAS.descreverBonus(r.bonus)+'</small>').join('')+'</section>':''}
+      ${filtro==='runas'?'<section class="engaste-px"><b>Runas das masmorras · Engaste na bigorna</b><small>Um encaixe por peça. A remoção devolve a runa. Chefes 100%, elites 14%, comuns 4%. Pequena até Nv 19, média do 20 ao 39 e grande a partir do 40. A cor depende da masmorra.</small>'+Object.values(REGRAS.RUNAS_ITEM).filter(r=>achou(r.nome)).map(r=>'<small><span style="color:'+({rubro:'#ff8175',aureo:'#ffd476',anil:'#71ccff',violeta:'#cd9aff'})[r.cor]+'">◆ '+r.nome+'</span>'+' · '+REGRAS.descreverBonus(r.bonus)+' · '+Object.values(ZONAS).filter(z=>z.dungeon&&z.corDungeon===r.cor).map(z=>z.nome).join(', ')+'</small>').join('')+'</section>':''}
       ${filtro === 'conjuntos' ? `<div class="compendio-sets">${setsHtml || '<p class="nota">Nenhum conjunto corresponde à busca.</p>'}</div>` : `${pags>1?'<nav class="compendio-pag"><button class="btn-tut" data-pag="-1" '+(pagina?'':'disabled')+'>← Anterior</button><span>'+(pagina+1)+' / '+pags+' · '+encontrados.length+' itens</span><button class="btn-tut" data-pag="1" '+(pagina+1<pags?'':'disabled')+'>Próxima →</button></nav>':''}<div class="compendio-lista">${itensHtml || '<p class="nota">Nenhum equipamento corresponde à busca.</p>'}</div>`}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-voltar-bolsa]').onclick = () => { painel.remove(); alternarBolsa(cena); };
