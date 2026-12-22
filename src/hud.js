@@ -109,7 +109,12 @@ const HUD = (() => {
       else aviso(`Poção usada: +${r.resposta.curado} vida (${r.resposta.vida}/${r.resposta.vidaMax}).`, 2200);
       c.atualizarHud();
     });
-    game.events.on('hud:pos', (p) => { $('hud-coord').textContent = `${p.x}, ${p.y}`; });
+    game.events.on('hud:pos', (p) => {
+      const c = cena(), sz = c && ZONAS[c.zona]?.subzonas;
+      const meio = Math.floor(MAP_SIZE / 2);
+      const nomeSub = sz ? sz[(p.y < meio ? 'N' : 'S') + (p.x < meio ? 'O' : 'L')] : '';
+      $('hud-coord').textContent = `${nomeSub ? nomeSub + ' · ' : ''}${p.x}, ${p.y}`;
+    });
     game.events.on('hud:aviso', aviso);
     // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
     game.events.on('hud:zona', (nome) => {
