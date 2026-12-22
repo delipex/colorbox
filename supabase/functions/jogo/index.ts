@@ -1289,15 +1289,15 @@ const REGRAS = (() => {
                       ataque: { nome: 'Garras da fenda', custo: 3, alcance: [1, 1], dano: [42, 56] },
                       especial: { nome: 'Gancho devorador', custo: 4, alcance: [2, 5], visao: true, dano: [38, 50], puxar: 3, sangramento: { dano: 15, turnos: 2 }, recarga: 2 } },
     // Variante rara do endgame: estética herdada do monstro normal com recolor/escala proporcional, atributos e drops superiores.
-    gargula_prisma_elite:{ nome: 'Gárgula Prismática Ancestral', nivel: 42, vida: 1500, energia: 11, xp: 3900, variante: true, baseTipo: 'gargula_prisma', tint: 0xffe082, escala: 1.22, minichefe: true, ia: 'tatico', furia: 0.25,
+    gargula_prisma_elite:{ nome: 'Gárgula Prismática Ancestral', nivel: 42, vida: 1500, energia: 11, xp: 3100, variante: true, baseTipo: 'gargula_prisma', tint: 0xffe082, escala: 1.22, minichefe: true, ia: 'tatico', furia: 0.25,
                       res: { rubro: -0.40, violeta: -0.25, anil: 0.35, aureo: 0.30 },
                       ataque: { nome: 'Estilhaço ancestral', custo: 3, alcance: [2, 5], visao: true, dano: [48, 64] },
                       especial: { nome: 'Vendaval de prismas raros', custo: 4, alcance: [1, 5], visao: true, dano: [50, 68], empurrar: 2, lentidao: 3, escudoSi: 110, recarga: 2 } },
-    tita_cristal_elite:{ nome: 'Titã de Cristal Antigo', nivel: 44, vida: 2100, energia: 11, xp: 4800, variante: true, baseTipo: 'tita_cristal', tint: 0x8ef6ff, escala: 1.28, minichefe: true, ia: 'corpo', furia: 0.25,
+    tita_cristal_elite:{ nome: 'Titã de Cristal Antigo', nivel: 44, vida: 2100, energia: 11, xp: 3600, variante: true, baseTipo: 'tita_cristal', tint: 0x8ef6ff, escala: 1.28, minichefe: true, ia: 'corpo', furia: 0.25,
                       res: { anil: -0.40, violeta: -0.35, rubro: 0.40, aureo: 0.35 },
                       ataque: { nome: 'Colapso antigo', custo: 3, alcance: [1, 2], dano: [54, 72] },
                       especial: { nome: 'Armadura prismática eterna', custo: 4, alcance: [1, 2], dano: [52, 70], escudoSi: 180, reflexo: 0.45, recarga: 2 } },
-    cacador_cinzento_elite:{ nome: 'Caçador do Cinzento Eclipse', nivel: 46, vida: 2600, energia: 12, xp: 5600, variante: true, baseTipo: 'cacador_cinzento', tint: 0xd896ff, escala: 1.26, chefe: true, ia: 'tatico', furia: 0.30,
+    cacador_cinzento_elite:{ nome: 'Caçador do Cinzento Eclipse', nivel: 46, vida: 2600, energia: 12, xp: 4900, variante: true, baseTipo: 'cacador_cinzento', tint: 0xd896ff, escala: 1.26, chefe: true, ia: 'tatico', furia: 0.30,
                       res: { aureo: -0.45, rubro: -0.30, violeta: 0.40, anil: 0.25 },
                       ataque: { nome: 'Garras do eclipse', custo: 3, alcance: [1, 2], dano: [58, 78] },
                       especial: { nome: 'Caçada do vazio', custo: 4, alcance: [2, 5], visao: true, dano: [62, 82], puxar: 3, sangramento: { dano: 20, turnos: 3 }, escudoSi: 140, recarga: 2 } },
@@ -1339,11 +1339,11 @@ const REGRAS = (() => {
                       ataque: { nome: 'Asas do crepúsculo', custo: 3, alcance: [1, 3], visao: true, dano: [64, 85] },
                       especial: { nome: 'Tempestade umbral', custo: 4, alcance: [1, 5], visao: true, dano: [65, 86], veneno: 3, empurrar: 2, recarga: 2 } },
     // Variantes elite raras Nv 55–59
-    sentinela_astral_elite:{ nome: 'Sentinela Astral Primordial', nivel: 55, vida: 2950, energia: 12, xp: 6800, variante: true, baseTipo: 'sentinela', tint: 0xffe066, escala: 1.26, cor: 'aureo', minichefe: true, ia: 'corpo', furia: 0.25,
+    sentinela_astral_elite:{ nome: 'Sentinela Astral Primordial', nivel: 55, vida: 2950, energia: 12, xp: 6000, variante: true, baseTipo: 'sentinela', tint: 0xffe066, escala: 1.26, cor: 'aureo', minichefe: true, ia: 'corpo', furia: 0.25,
                       res: { violeta: -0.40, aureo: 0.40, rubro: 0.30 },
                       ataque: { nome: 'Pilar primordial', custo: 3, alcance: [1, 2], dano: [64, 84] },
                       especial: { nome: 'Bastião estelar', custo: 4, alcance: [1, 3], dano: [62, 82], escudoSi: 220, reflexo: 0.40, recarga: 2 } },
-    quimera_abissal_elite:{ nome: 'Hidra Abissal Prismática', nivel: 57, vida: 3350, energia: 12, xp: 7800, variante: true, baseTipo: 'hidra_esporos', tint: 0x7affea, escala: 1.28, cor: 'anil', minichefe: true, ia: 'tatico', furia: 0.28,
+    quimera_abissal_elite:{ nome: 'Hidra Abissal Prismática', nivel: 57, vida: 3350, energia: 12, xp: 6900, variante: true, baseTipo: 'hidra_esporos', tint: 0x7affea, escala: 1.28, cor: 'anil', minichefe: true, ia: 'tatico', furia: 0.28,
                       res: { rubro: -0.40, anil: 0.40, violeta: 0.30 },
                       ataque: { nome: 'Bote abissal', custo: 3, alcance: [1, 3], visao: true, dano: [68, 90] },
                       especial: { nome: 'Dilúvio prismático', custo: 4, alcance: [1, 5], visao: false, dano: [68, 92], veneno: 3, lentidao: 3, escudoSi: 190, recarga: 2 } },
@@ -1395,10 +1395,13 @@ const REGRAS = (() => {
     ['sol_negro', 'arquiteto_eclipse', 'Soberano do Sol Negro', 60, 10200, true, 0xff77a6],
   ]) {
     const m = MONSTROS[base];
+    const xpCalc = raid
+      ? Math.round(m.xp * (m.chefe ? 1.5 : 2.2))
+      : Math.round(m.xp * (m.chefe ? 0.78 : m.minichefe ? 0.88 : 1.25));
     MONSTROS[id] = clonarMonstro(m, {
       nome, nivel, vida, raid, minPartyRaid: 3, chefe: raid, minichefe: !raid,
       campo: true, tint, baseTipo: m.baseTipo || base, escala: raid ? 1.36 : 1.18,
-      focoDrop: null, xp: Math.round(m.xp * (raid ? 1.5 : 1.25)),
+      focoDrop: null, xp: xpCalc,
     });
     MOEDAS_MONSTRO[id] = [nivel * 4, nivel * 7];
   }
