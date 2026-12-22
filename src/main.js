@@ -131,6 +131,7 @@ class CenaMundo extends Phaser.Scene {
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
+    carregar('c_bau', 'arte/cenario/bau.png' + V); carregar('c_bau_aberto', 'arte/cenario/bau_aberto.png' + V);
     pecas.push('veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
     for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
     for (const t of ['rubro', 'aureo', 'anil', 'violeta', 'cinza', 'cripta']) carregar('c_portal_' + t, `arte/cenario/portal_${t}.png${V}`);
@@ -969,6 +970,7 @@ class CenaMundo extends Phaser.Scene {
       const r = checar(o, t); if (r && (!perto || r.longe < perto.longe)) perto = r;
     }
     if (perto) return perto;
+    for (const b of this.baus || []) if (!b.aberto) { const r = checar(b, 'bau'); if (r) return r; }
     for (const v of this.veios || []) { const r = checar(v, 'veio'); if (r) return r; }
     return null;
   }

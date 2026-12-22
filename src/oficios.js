@@ -33,6 +33,9 @@ Object.assign(CenaMundo.prototype, {
       const sprite = this.add.image(p.x, p.y + 4, (jaEsgotado ? 'c_veio_vazio' : 'c_veio_' + v.tipo) + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y)).setAlpha(jaEsgotado ? 0.5 : 1);
       return { ...v, indice: i, sprite, cheio: !jaEsgotado };
     });
+    this.baus = []; this.abrindoBau = false;
+    this.atualizarBaus(true);
+    this.time.addEvent({ delay: 3000, loop: true, callback: () => this.atualizarBaus() });
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
@@ -123,7 +126,9 @@ Object.assign(CenaMundo.prototype, {
     if (this.vendedor && this.vendedor.x === x && this.vendedor.y === y) return { tipo: 'vendedor', x, y };
     if (this.teleporte && this.teleporte.x === x && this.teleporte.y === y) return { tipo: 'teleporte', x, y };
     const v = this.veios?.find((o) => o.x === x && o.y === y);
-    return v ? { tipo: 'veio', x, y, veio: v } : null;
+    if (v) return { tipo: 'veio', x, y, veio: v };
+    const b = this.baus?.find((o) => !o.aberto && o.x === x && o.y === y);
+    return b ? { tipo: 'bau', x, y, bau: b } : null;
   },
 
   // Anda até o lado do objeto; ao chegar, chegouInteracao() faz a ação.
@@ -156,6 +161,61 @@ Object.assign(CenaMundo.prototype, {
     else if (obj.tipo === 'vendedor') abrirLoja(this);
     else if (obj.tipo === 'teleporte') alternarTeleporte(this);
     else if (obj.tipo === 'veio') this.minerarVeio(obj.veio);
+    else if (obj.tipo === 'bau') this.abrirBau(this.baus?.find((b) => b.x === obj.x && b.y === obj.y));
+  },
+
+  // Baús perdidos: confere o relógio a cada 3 s e só mexe no que nasceu ou sumiu. Não fala com o servidor.
+  atualizarBaus(primeira = false) {
+    if (!this.sys?.isActive() && !primeira) return;
+    const vistos = this.personagem?.estado_servidor?.baus?.vistos || {};
+    const agora = bausDaZona(this.zona, Date.now()).filter((b) => vistos[this.zona + ':' + b.vaga] !== b.turno);
+    this.baus = (this.baus || []).filter((b) => {
+      if (b.aberto || agora.some((n) => n.vaga === b.vaga && n.turno === b.turno)) return true;
+      b.brilho?.destroy();
+      this.tweens.add({ targets: b.sprite, alpha: 0, duration: 500, onComplete: () => b.sprite.destroy() });
+      return false;
+    });
+    for (const n of agora) {
+      if (this.baus.some((b) => b.vaga === n.vaga && b.turno === n.turno)) continue;
+      const p = isoParaTela(n.x, n.y), o = ARTE_CENARIO.bau;
+      const brilho = this.add.ellipse(p.x, p.y + 4, 46, 21, 0xffd86c, 0.26).setStrokeStyle(2, 0xffe9a8, 0.9).setDepth(prof(n.x, n.y) - 0.1);
+      this.tweens.add({ targets: brilho, scaleX: 1.2, scaleY: 1.2, alpha: 0.5, duration: 900, yoyo: true, repeat: -1 });
+      const sprite = this.add.image(p.x, p.y + 4, 'c_bau').setOrigin(o.ox, o.oy).setDepth(prof(n.x, n.y) + 0.3);
+      this.baus.push({ ...n, sprite, brilho });
+      if (!primeira) {
+        sprite.setAlpha(0); sprite.y -= 70;
+        this.tweens.add({ targets: sprite, y: p.y + 4, alpha: 1, duration: 520, ease: 'Bounce.easeOut' });
+        if (hexDist(this.pos, n) <= 14) HUD.sistema('✦ Um baú apareceu aqui por perto.');
+      }
+    }
+  },
+
+  async abrirBau(b) {
+    if (!b || b.aberto || this.abrindoBau || this.emCombate || this.iniciandoCombate || this.atravessando) return;
+    this.abrindoBau = true;
+    this.tweens.add({ targets: b.sprite, angle: 3, duration: 70, yoyo: true, repeat: 5 });
+    const resp = await SERVIDOR.acao(this, 'abrirBau', { zona: this.zona, vaga: b.vaga, turno: b.turno });
+    this.abrindoBau = false;
+    if (!this.sys?.isActive()) return;
+    if (resp.erro) { this.mostrarAviso(resp.erro); this.atualizarBaus(); return; }
+    const r = resp.resposta, o = ARTE_CENARIO.bau_aberto, p = isoParaTela(b.x, b.y);
+    b.aberto = true;
+    b.brilho?.destroy();
+    if (b.sprite?.scene) {
+      this.tweens.killTweensOf(b.sprite);
+      b.sprite.setAngle(0).setAlpha(1).setPosition(p.x, p.y + 4).setTexture('c_bau_aberto').setOrigin(o.ox, o.oy);
+      this.tweens.add({ targets: b.sprite, alpha: 0, delay: 2600, duration: 700, onComplete: () => { b.sprite.destroy(); this.baus = this.baus.filter((x) => x !== b); } });
+    }
+    for (let i = 0; i < 12; i++) {
+      const g = this.add.rectangle(p.x, p.y - 14, 4, 4, i % 3 ? 0xffd86c : 0xfff6d0).setDepth(60000), a = Math.random() * Math.PI;
+      this.tweens.add({ targets: g, x: p.x + Math.cos(a) * (18 + Math.random() * 30), y: p.y - 24 - Math.sin(a) * (20 + Math.random() * 26), alpha: 0, duration: 520 + Math.random() * 380, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+    }
+    const partes = [r.moedas && `+${r.moedas} moedas`, r.pocoes && `+${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}`, r.item && `${r.item.nome} (${REGRAS.RARIDADES?.[r.item.raridade]?.nome || r.item.raridade})`].filter(Boolean).join(' · ');
+    HUD.sistema('Baú: ' + partes);
+    this.mostrarAviso(partes, r.item ? 6000 : 2600);
+    if (r.item) { this.cameras.main.flash(450, 255, 225, 140); this.droparLootNoChao(b.x, b.y, '', r.item); }
+    this.salvarProgresso();
+    this.atualizarHud?.();
   },
 
   minerarVeio(v) {

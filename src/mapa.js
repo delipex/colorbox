@@ -606,6 +606,36 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
 }
 
 // Veios da região: posição e tipo de minério
+// ---------- Baús perdidos ----------
+// Nascem ao acaso nas regiões abertas (nunca em dungeon). O lugar sai do relógio e da região, então servidor e
+// navegadores chegam ao mesmo baú sem trocar mensagem nenhuma. Cada região tem 3 vagas; cada vaga vira a cada 10 min.
+const BAU = { TURNO_MS: 600000, VAGAS: 3, CHANCE: 0.5, POR_DIA: 30 };
+const casasDeBau = {};
+function bausDaZona(id, agora) {
+  const cfg = ZONAS[id];
+  if (!cfg || cfg.dungeon) return [];
+  const casas = casasDeBau[id] ||= (() => {
+    const z = gerarZona(id), livre = casasAlcancaveis(z.mapa, z.inicio), L = [], longe = (o, x, y, d) => Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) >= d;
+    const bichos = listaMonstros(z.mapa, id);
+    for (let y = 4; y < MAP_SIZE - 5; y++) for (let x = 4; x < MAP_SIZE - 4; x++) {
+      if (z.mapa[y][x] !== T.CHAO || !livre.has(x + ',' + y) || !longe(z.inicio, x, y, 9)) continue;
+      // lugar aberto, sem árvore ou pedra na frente escondendo o baú
+      let aberto = true;
+      for (let dy = -1; dy <= 3 && aberto; dy++) for (let dx = -1; dx <= 1; dx++) if (BLOQUEIA.has(z.mapa[y + dy][x + dx])) aberto = false;
+      if (aberto && z.portais.every((o) => longe(o, x, y, 4)) && bichos.every((o) => longe(o, x, y, 2))) L.push({ x, y });
+    }
+    return L;
+  })();
+  const lista = [], base = [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  for (let i = 0; i < BAU.VAGAS && casas.length; i++) {
+    const t = agora + i * BAU.TURNO_MS / BAU.VAGAS, turno = Math.floor(t / BAU.TURNO_MS), rnd = mulberry32(base ^ Math.imul(turno * BAU.VAGAS + i, 0x9e3779b1));
+    if (rnd() >= BAU.CHANCE) continue;
+    const c = casas[Math.floor(rnd() * casas.length)];
+    if (!lista.some((b) => b.x === c.x && b.y === c.y)) lista.push({ ...c, vaga: i, turno, some: agora + BAU.TURNO_MS - (t % BAU.TURNO_MS) });
+  }
+  return lista;
+}
+
 function listaVeios(mapa, id = ZONA_INICIAL) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
   const rnd = mulberry32(cfg.veios.semente);

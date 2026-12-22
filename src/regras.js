@@ -1953,6 +1953,31 @@ const REGRAS = (() => {
         xp:Math.round(xpParaSubir(p.nivel)*[.08,.04,.1][id]),moedas:p.nivel*(id+3),
         }));
   }
+  // Baú perdido: moedas e poções. Equipamento só nos mapas de nível alto e com chance mínima, sempre épico ou mítico.
+  // O ganho acompanha o menor entre o nível do mapa e o do jogador (+5): correr até o fim do mundo no Nv 1 não rende.
+  const BAU_EPICO = 0.0015, BAU_MITICO = 0.0002, BAU_NV_EPICO = 30, BAU_NV_MITICO = 43;
+  function premioBau(p, faixa, rnd) {
+    const nivel = Number(p.nivel) || 1, nv = Math.min(faixa[1], nivel + 5);
+    const ref = Object.entries(MONSTROS).filter(([k, m]) => MOEDAS_MONSTRO[k] && !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= Math.max(1, nv)).sort((a, b) => b[1].nivel - a[1].nivel)[0];
+    const [lo, hi] = (ref && MOEDAS_MONSTRO[ref[0]]) || [1, 2], media = (lo + hi) / 2;
+    const premio = { moedas: 0, pocoes: 0, item: null }, r = rnd();
+    if (r < 0.80) premio.moedas = Math.max(3, Math.round(media * (1.2 + rnd() * 1.6)));
+    if (r >= 0.55) premio.pocoes = 1 + (rnd() < 0.25 ? 1 : 0);
+    const alto = faixa[0] >= BAU_NV_EPICO && nivel >= faixa[0] - 5, sorte = rnd();
+    const raridade = !alto ? null : faixa[0] >= BAU_NV_MITICO && sorte < BAU_MITICO ? 'mitico' : sorte < BAU_MITICO + BAU_EPICO ? 'epico' : null;
+    if (raridade) {
+      const L = ARSENAL.filter((it) => !motivoBloqueioEquip(p, it, true) && it.nivelReq >= NIVEL_VARIACAO && it.nivelReq <= nv), topo = Math.max(...L.map((it) => it.nivelReq));
+      const bons = L.filter((it) => it.nivelReq >= topo - 5);
+      if (bons.length) premio.item = pecaDoArsenal(bons[Math.floor(rnd() * bons.length)], raridade, 'Baú perdido', rnd);
+    }
+    return premio;
+  }
+  function pecaDoArsenal(base, raridade, origem, rnd, n = 0) {
+    const multR = MULT_RARIDADE[raridade] || 1, atributos = {};
+    for (const [k, v] of Object.entries(base.atributos || {})) atributos[k] = k === 'energia' || k === 'matiz' ? v : k === 'vida' ? Math.max(1, Math.round(v * multR)) : Math.round(v * multR * 1000) / 1000;
+    return { ...base, atributos, raridade, origem, generalista: true, id: 'px_' + Date.now().toString(36) + '_' + n + '_' + Math.floor(rnd() * 1e9).toString(36) };
+  }
+
   function premios(p,tipos,rnd,sorte,zona) {
     const drops={}, reliquias=[];
     let moedas=0, xpBase=0;
@@ -4167,7 +4192,7 @@ const REGRAS = (() => {
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, premioBau, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,

@@ -205,6 +205,26 @@ const ACOES = (() => {
         return { resposta: r };
       }
 
+      case 'abrirBau': {
+        const zona = String(dados.zona), dia = new Date(ctx.agora - 10800000).toISOString().slice(0, 10);
+        // 5 s de folga para o baú que some enquanto o pedido viaja
+        const achar = (t) => bausDaZona(zona, t).find((b) => b.vaga === Number(dados.vaga) && b.turno === Number(dados.turno));
+        const bau = achar(ctx.agora) || achar(ctx.agora - 5000);
+        if (!bau) return { erro: 'Esse baú já sumiu.' };
+        if (est.baus?.dia !== dia) est.baus = { dia, n: 0, vistos: est.baus?.vistos || {} };
+        const k = zona + ':' + bau.vaga;
+        if (est.baus.vistos[k] === bau.turno) return { erro: 'Você já abriu esse baú.' };
+        if (est.baus.n >= BAU.POR_DIA) return { erro: `Você já abriu ${BAU.POR_DIA} baús hoje. Amanhã tem mais.` };
+        const faixa = ZONAS[zona].faixa || [1, 1];
+        if (REGRAS.itensNaMochila(p) >= REGRAS.MAX_MOCHILA) return { erro: 'Libere um espaço na mochila para abrir o baú.' };
+        const r = REGRAS.premioBau(p, faixa, ctx.rnd);
+        p.inventario.moedas = (p.inventario.moedas || 0) + r.moedas;
+        p.inventario.pocoes = (p.inventario.pocoes || 0) + r.pocoes;
+        if (r.item) (p.inventario.itens ||= []).push(r.item);
+        est.baus.vistos[k] = bau.turno; est.baus.n += 1;
+        return { resposta: r };
+      }
+
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) || 0;
         const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));

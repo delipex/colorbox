@@ -63,6 +63,21 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
   for(let n=1;n<60;n++)if(n%10===9)assert.ok(R.xpParaSubir(n)>=Math.round(R.xpParaSubir(n-1)*1.1));else assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1));
+  // baús: só em região aberta, uma vez por baú, limite por dia, e equipamento só nos mapas altos
+  {
+    const baus=vm.runInContext('bausDaZona',ctx),ZN=vm.runInContext('ZONAS',ctx),lim=vm.runInContext('BAU',ctx),t=1.8e12;
+    for(const id of Object.keys(ZN)){let n=0;for(let i=0;i<60;i++)n+=baus(id,t+i*lim.TURNO_MS).length;assert.equal(n>0,!ZN[id].dungeon,id);}
+    let g=t;while(!baus('bosque',g).length)g+=lim.TURNO_MS;
+    const b=baus('bosque',g)[0],h=R.normalizar({classe:'lamina',nivel:60,inventario:{itens:[]}}),abre=(zona,x,agora)=>ctx.ac.executar(h,'abrirBau',{zona,vaga:x.vaga,turno:x.turno},{agora,rnd:Math.random});
+    assert.ok(abre('bosque',b,g).resposta);assert.ok(abre('bosque',b,g).erro);assert.ok(abre('bosque',{...b,turno:b.turno+9},g).erro);assert.ok(abre('cripta',b,g).erro);
+    let n=1;for(let i=1;i<80;i++)for(const id of ['bosque','margem'])for(const x of baus(id,g+i*60000))if(abre(id,x,g+i*60000).resposta)n++;
+    assert.ok(n<=lim.POR_DIA);
+    const cheia=R.normalizar({classe:'lamina',nivel:60,inventario:{itens:Array.from({length:R.MAX_MOCHILA},(_,i)=>({id:'m'+i,slot:'anel',nome:'x',atributos:{}}))}});
+    assert.match(ctx.ac.executar(cheia,'abrirBau',{zona:'bosque',vaga:b.vaga,turno:b.turno},{agora:g,rnd:Math.random}).erro,/mochila/);
+    const sorte=v=>{const l=[.7,.5,.5,v];return()=>l.length?l.shift():.5},item=(faixa,nivel,v)=>R.premioBau({classe:'guardiao',nivel},faixa,sorte(v)).item?.raridade||null;
+    assert.equal(item([50,55],55,.0001),'mitico');assert.equal(item([50,55],55,.001),'epico');assert.equal(item([50,55],55,.01),null);
+    assert.equal(item([30,44],40,.0001),'epico');assert.equal(item([21,27],60,.0001),null);assert.equal(item([50,55],10,.0001),null);
+  }
   console.log('Contratos, curva e masmorras OK');
 }
 async function post(i,d){

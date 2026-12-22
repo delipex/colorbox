@@ -353,6 +353,7 @@ const HUD = (() => {
         ctx.restore();
       }
     }
+    for (const b of c.baus || []) if (!b.aberto) { ponto(b.x, b.y, '#3a2408', 5); ponto(b.x, b.y, '#ffd34d', 3.4); }
     for(const npc of [c.vendedor,c.artesa,c.escultor,c.bigorna])if(npc)ponto(npc.x,npc.y,'#ffdc91',3);
     const lista = c.monstros ? (Array.isArray(c.monstros) ? c.monstros : [...c.monstros.values()]) : [];
     for (const m of lista) if (m.vivo && m.pos) {

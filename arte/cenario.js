@@ -109,6 +109,30 @@ function veio(tipo) {
   S.raio = 11; S.alto = 14;
   return S;
 }
+// baú perdido: madeira escura, cintas de ouro e um prisma no fecho
+function bau(aberto) {
+  const { S, add_ } = cena(), W = M.madeiraEsc, C = M.madeira, O = M.cupula;
+  add_('x', C, p => caixaR(p, v(0, 4.4, 0), v(8.4, 3.8, 5.4), 0.5));
+  for (const y of [2.4, 5]) add_('x', W, p => caixaR(p, v(0, y, 0), v(8.6, 0.22, 5.6), 0.1));
+  for (const x of [-6.2, 6.2]) add_('x', O, p => caixaR(p, v(x, 4.4, 0), v(1, 4, 5.8), 0.3));
+  add_('x', O, p => caixaR(p, v(0, 7.9, 0), v(8.9, 0.6, 5.9), 0.3)); add_('x', O, p => caixaR(p, v(0, 0.9, 0), v(8.9, 0.7, 5.9), 0.3));
+  const tampa = (mat, f, meia, x0) => add_('x', mat, p => {
+    // meio cilindro deitado; aberto, gira para trás na dobradiça
+    let y = p[1] - 8.4, z = p[2];
+    if (aberto) { const a = 1.75, zz = z + 5.4; z = zz * Math.cos(a) + y * Math.sin(a) - 5.4; y = -zz * Math.sin(a) + y * Math.cos(a); }
+    const r = Math.hypot(y * 1.12, z) - f, casca = aberto ? Math.max(r, -(r + 1.4)) : r;
+    return Math.max(casca, -y, Math.abs(p[0] - x0) - meia) * 0.85;
+  });
+  tampa(C, 5.4, 8.3, 0); tampa(O, 5.9, 1, -6.2); tampa(O, 5.9, 1, 6.2);
+  if (aberto) {
+    add_('x', M.sol, p => elip(p, v(0, 7.6, 0), v(7, 2.1, 4.4)));
+    for (const [x, z, m] of [[-3.6, 1.6, O], [0.6, 2.4, O], [3.8, 0.4, O], [-1.2, -1, O]]) add_('x', m, p => elip(p, v(x, 9.4, z), v(1.7, 0.6, 1.7)));
+    add_('x', M.cristal, p => cone(p, v(2, 9, -1), v(3, 13, -1.6), 1.3, 0.2)); add_('x', M.rubroMin, p => elip(p, v(-2.6, 10.2, 0.6), v(1.1, 1.2, 1.1)));
+  } else add_('x', O, p => caixaR(p, v(0, 7.8, 5.8), v(2, 2.3, 0.7), 0.4));
+  add_('x', aberto ? M.ametista : M.cristal, p => elip(p, v(0, aberto ? 5.4 : 7.6, 6.8), v(1.05, 1.4, 0.7)));
+  S.raio = 13; S.alto = aberto ? 24 : 16;
+  return S;
+}
 function bigorna() {
   const { S, add_ } = cena();
   add_('x', M.madeira, p => caixaR(p, v(0, 3, 0), v(4.4, 3, 3.6), 0.6));
@@ -353,6 +377,8 @@ const PECAS = {
   pedra_a: { f: pedraGrande, sombra: [12, 4.5] },
   pedra_b: { f: pedrinhas, sombra: [9, 3.5] },
   grama: { f: tufo, sombra: [0.01, 0.01] },
+  bau: { f: () => bau(false), sombra: [12, 4.6] },
+  bau_aberto: { f: () => bau(true), sombra: [12, 4.6] },
   veio_ferro: { f: () => veio('ferro'), sombra: [10, 4] },
   veio_cobre: { f: () => veio('cobre'), sombra: [10, 4] },
   veio_cristal: { f: () => veio('cristal'), sombra: [10, 4] },
@@ -495,17 +521,19 @@ module.exports = { cinza, PECAS, desenharPeca, ladrilho, TEMAS, TW, TH };
 if (require.main === module) {
   const PASTA = path.join(__dirname, 'cenario');
   fs.mkdirSync(PASTA, { recursive: true });
-  const origens = {};
-  for (const nome of Object.keys(PECAS)) {
+  // com nomes, redesenha só essas peças e mantém o resto como está: node arte/cenario.js bau bau_aberto
+  const pedidas = process.argv.slice(2), DADOS = path.join(__dirname, '..', 'src', 'cenario-arte.js');
+  const origens = pedidas.length ? new Function(fs.readFileSync(DADOS, 'utf8') + ';return ARTE_CENARIO;')() : {};
+  for (const nome of pedidas.length ? pedidas : Object.keys(PECAS)) {
     const r = desenharPeca(nome);
     salvar(r.img, 1, nome, PASTA);
     salvar(cinza(r.img), 1, nome + '_cinza', PASTA);
     origens[nome] = { ox: +r.ox.toFixed(4), oy: +r.oy.toFixed(4), w: r.img.w, h: r.img.h };
     console.log(nome, r.img.w + 'x' + r.img.h);
   }
-  salvar(desenharPeca('pedra_b').img, 1, 'veio_vazio', PASTA);
-  salvar(cinza(desenharPeca('pedra_b').img), 1, 'veio_vazio_cinza', PASTA);
-  for (const tema of Object.keys(TEMAS)) for (let i = 0; i < 3; i++) {
+  if (!pedidas.length) salvar(desenharPeca('pedra_b').img, 1, 'veio_vazio', PASTA);
+  if (!pedidas.length) salvar(cinza(desenharPeca('pedra_b').img), 1, 'veio_vazio_cinza', PASTA);
+  if (!pedidas.length) for (const tema of Object.keys(TEMAS)) for (let i = 0; i < 3; i++) {
     const t = ladrilho(tema, i);
     salvar(t, 1, `chao_${tema}_${i}`, PASTA);
     const desat = (tema === 'agua' || tema === 'gelo' || tema === 'abismo') ? 0.42 : 0.7;
