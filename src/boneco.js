@@ -431,17 +431,17 @@ const BONECO = (() => {
         a('x', M.brilho, p => sdEllipsoid(p, v(0, 40.7, 5.1), v(0.58, 0.72, 0.28)));
         a('x', M.metalEsc, p => sdEllipsoid(p, v(0, 32.1, 0.1), v(4.25, 1.25, 3.85)));
       } },
-      elmoPato: { nome: 'Elmo do Pato Dourado', nivel: 'lendário', f: (a) => {
+      elmoPato: { nome: 'Elmo do Pato Dourado', nivel: 'lendário', esconde: ['cabelo', 'orelhas'], f: (a) => {
         const matP = material('#ffd836'), matPE = material('#d49e16'), matB = material('#ff7e1a'), matO = material('#16141a'), matBr = emissivo('#fff08a');
-        a('x', matP, p => sdEllipsoid(p, v(0, 39.2, -0.2), v(5.45, 4.9, 5.45)));
-        a('x', matPE, p => sdRoundCone(p, v(0, 43.4, -0.3), v(0.4, 46.2, -1.6), 1.35, 0.25));
-        a('x', matP, p => sdRoundCone(p, v(-1.1, 43.0, -0.4), v(-2.0, 45.2, -1.4), 0.95, 0.2));
-        a('x', matB, p => sdEllipsoid(p, v(0, 38.6, 5.4), v(2.9, 1.15, 2.35)));
-        a('x', matB, p => sdEllipsoid(p, v(0, 37.9, 4.9), v(2.3, 0.75, 1.85)));
+        a('x', matP, p => Math.max(sdEllipsoid(p, v(0, 38.8, -0.35), v(5.95, 5.3, 6.0)), -sdRoundBox(p, v(0, 35.2, 4.9), v(3.3, 2.5, 2.8), 0.6)));
+        a('x', matPE, p => sdRoundCone(p, v(0, 43.6, -0.4), v(0.4, 46.6, -1.7), 1.4, 0.25));
+        a('x', matP, p => sdRoundCone(p, v(-1.1, 43.2, -0.5), v(-2.1, 45.5, -1.5), 1.0, 0.2));
+        a('x', matB, p => sdEllipsoid(p, v(0, 38.9, 5.75), v(3.0, 1.15, 2.4)));
+        a('x', matB, p => sdEllipsoid(p, v(0, 38.2, 5.2), v(2.35, 0.75, 1.9)));
         for (const s of [-1, 1]) {
-          a('x', matO, p => sdEllipsoid(p, v(s * 2.55, 40.3, 4.35), v(0.72, 0.78, 0.55)));
-          a('x', matBr, p => sdEllipsoid(p, v(s * 2.35, 40.6, 4.75), v(0.24, 0.24, 0.2)));
-          a('x', matPE, p => sdEllipsoid(p, v(s * 5.3, 39.0, -0.8), v(0.95, 1.9, 2.4)));
+          a('x', matO, p => sdEllipsoid(p, v(s * 2.65, 40.6, 4.75), v(0.76, 0.82, 0.58)));
+          a('x', matBr, p => sdEllipsoid(p, v(s * 2.45, 40.9, 5.18), v(0.26, 0.26, 0.2)));
+          a('x', matPE, p => sdEllipsoid(p, v(s * 5.75, 39.0, -0.9), v(0.95, 2.0, 2.5)));
         }
       } },
     },
