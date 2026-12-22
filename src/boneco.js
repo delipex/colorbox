@@ -489,28 +489,28 @@ const BONECO = (() => {
       } },
       mantoMago: { nome: 'Manto de mago', nivel: 'comum', manga: 'pano', f: (a, M, ctx = {}) => {
         const F = !!ctx.F;
-        // Túnica arcana ajustada (mostra pernas e botas, com abas abertas estilo casaco de mago)
-        a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.15), F ? v(3.95, 4.0, 2.8) : v(4.7, 4.15, 3.18)));
-        if (F) a('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 1.25), v(3.25, 1.85, 2.0)));
+        // Túnica arcana ajustada e encorpada (mostra pernas e botas, com abas abertas estilo casaco de mago)
+        a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.15), F ? v(4.5, 4.2, 3.2) : v(4.85, 4.25, 3.3)));
+        if (F) a('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 1.35), v(3.7, 2.05, 2.25)));
         // Faixa/cinto escuro na cintura + fivela brilhante
-        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.4, 0), F ? v(3.1, 1.35, 2.4) : v(3.85, 1.38, 2.8)));
-        a('x', M.metal, p => sdRoundBox(p, v(0, 22.4, F ? 2.45 : 2.85), v(1.05, 0.72, 0.28), 0.14));
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 22.4, F ? 2.7 : 3.1), v(0.42, 0.42, 0.22)));
+        a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.4, 0), F ? v(3.65, 1.48, 2.75) : v(3.95, 1.45, 2.88)));
+        a('x', M.metal, p => sdRoundBox(p, v(0, 22.4, F ? 2.78 : 2.92), v(1.12, 0.76, 0.3), 0.14));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 22.4, F ? 3.05 : 3.18), v(0.45, 0.45, 0.24)));
         // Abas do casaco abertas na frente (laterais + costas) deixando as pernas/botas visíveis
-        a('x', M.pano, caixa(v(0, 21.8, -2.5), v(0, 10.2, -4.2), F ? 3.5 : 4.0, 0.36, 0.24, [0, 0, 1]));
-        a('x', M.panoEsc, caixa(v(0, 11.0, -4.1), v(0, 9.8, -4.3), F ? 3.6 : 4.1, 0.4, 0.2, [0, 0, 1]));
+        a('x', M.pano, caixa(v(0, 21.8, -2.65), v(0, 10.2, -4.4), F ? 4.0 : 4.2, 0.4, 0.24, [0, 0, 1]));
+        a('x', M.panoEsc, caixa(v(0, 11.0, -4.3), v(0, 9.8, -4.5), F ? 4.1 : 4.3, 0.44, 0.2, [0, 0, 1]));
         for (const s of [-1, 1]) {
-          a('x', M.pano, caixa(v(s * (F ? 2.8 : 3.4), 21.8, 0.4), v(s * (F ? 3.8 : 4.4), 11.4, -0.3), 1.35, 0.34, 0.2, [1, 0, 0]));
-          a('x', M.panoEsc, caixa(v(s * (F ? 3.7 : 4.3), 12.1, -0.25), v(s * (F ? 3.9 : 4.5), 11.0, -0.35), 1.4, 0.38, 0.18, [1, 0, 0]));
-          // Ombreiras leves de tecido com fecho metálico
-          a('x', M.panoEsc, p => sdEllipsoid(p, v(s * (F ? 4.25 : 4.95), 30.2, 0), F ? v(1.75, 1.25, 1.9) : v(2.15, 1.45, 2.25)));
-          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 30.5, 0.85), v(0.55, 0.55, 0.45)));
-          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 4.35 : 5.05), 30.5, 1.2), v(0.3, 0.3, 0.25)));
+          a('x', M.pano, caixa(v(s * (F ? 3.25 : 3.55), 21.8, 0.45), v(s * (F ? 4.25 : 4.55), 11.4, -0.3), 1.55, 0.38, 0.2, [1, 0, 0]));
+          a('x', M.panoEsc, caixa(v(s * (F ? 4.15 : 4.45), 12.1, -0.25), v(s * (F ? 4.35 : 4.65), 11.0, -0.35), 1.6, 0.42, 0.18, [1, 0, 0]));
+          // Ombreiras estruturadas de tecido com fecho metálico
+          a('x', M.panoEsc, p => sdEllipsoid(p, v(s * (F ? 4.75 : 5.1), 30.2, 0), F ? v(2.05, 1.42, 2.15) : v(2.25, 1.5, 2.35)));
+          a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.85 : 5.2), 30.5, 0.9), v(0.6, 0.6, 0.48)));
+          a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 4.85 : 5.2), 30.5, 1.25), v(0.34, 0.34, 0.26)));
         }
         // Gola/estola estruturada + detalhe arcano no peito
-        a('x', M.panoEsc, casca(v(0, 31.2, -0.45), F ? v(4.0, 2.2, 3.6) : v(4.45, 2.35, 3.95), 0.55));
-        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.6, F ? 3.05 : 3.25), v(0.55, 0.85, 0.28)));
-        a('x', M.metal, caixa(v(0, 29.8, F ? 2.75 : 3.0), v(0, 23.2, F ? 2.65 : 2.95), 0.22, 0.18, 0.06, [1, 0, 0]));
+        a('x', M.panoEsc, casca(v(0, 31.2, -0.45), F ? v(4.4, 2.35, 3.9) : v(4.55, 2.4, 4.05), 0.58));
+        a('x', M.brilho, p => sdEllipsoid(p, v(0, 27.6, F ? 3.4 : 3.35), v(0.6, 0.9, 0.3)));
+        a('x', M.metal, caixa(v(0, 29.8, F ? 3.1 : 3.1), v(0, 23.2, F ? 2.98 : 3.02), 0.24, 0.2, 0.06, [1, 0, 0]));
       } },
       gibaoEpico: { nome: 'Gibão do Caçador Épico', nivel: 'épico', manga: 'couro', f: (a, M, ctx = {}) => {
         const F = !!ctx.F;
@@ -642,7 +642,7 @@ const BONECO = (() => {
     guardiaoCaca: perfil(1.08, 1.07, 1.30, 1.12, 1.29, 1.34, 1.09, 2.1, 1.03),
     batedor:      perfil(1.15,  .99,  .97,  .89,  .97, 1.02, 1.12,  .2,  .98),
     olhoFalcao:   perfil(1.22, 1.04, 1.08,  .88,  .96, 1.09, 1.17, -.3,  .95),
-    tecelao:      perfil(1.04, 1.06,  .93,  .91,  .94,  .93, 1.07,  .1, 1),
+    tecelao:      perfil(1.04, 1.05, 1.06, 1.01, 1.08, 1.02, 1.07,  .1, 1),
     clerigo:      perfil(1,    1.04, 1.06, 1.03, 1.04, 1.01,  .99, -.3, 1.02),
     sumoArcanista:perfil(1.13, 1.12, 1.17, 1,    1.08, 1.02, 1.02, -.7, 1.02),
     invocador:    perfil(1.02, 1.09,  .88,  .82,  .88,  .89, 1.15, 1.9,  .97),
