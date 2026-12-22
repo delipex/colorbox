@@ -661,7 +661,7 @@ const BONECO = (() => {
   // kit inicial de cada classe (o visual que ela tem antes de trocar equipamento)
   const KITS = {
     guardiao: { cabelo: { estilo: 'espetado', cor: '#d6b25c' }, equip: { botas: 'botasFerro', peitoral: 'couracaGuardiaoPro', arma: 'espada', secundaria: 'escudo' } },
-    lamina:   { cabelo: { estilo: 'curto', cor: '#2a2026' }, equip: { botas: 'botasCouro', peitoral: 'gibaoLaminaPro', elmo: 'capuz', arma: 'adagas' } },
+    lamina:   { cabelo: { estilo: 'curto', cor: '#2a2026' }, equip: { botas: 'botasCouro', peitoral: 'gibaoLaminaPro', elmo: 'capuz', arma: 'adagas', secundaria: 'adagas' } },
     atirador: { cabelo: { estilo: 'rabo', cor: '#8a3c22' }, equip: { botas: 'botasCouro', peitoral: 'gibaoAtiradorPro', capa: 'capaLonga', arma: 'arco', secundaria: 'aljava' } },
     tecelao:  { cabelo: { estilo: 'longo', cor: '#c9c4cf' }, equip: { botas: 'botasTecido', peitoral: 'mantoTecelaoPro', arma: 'cajado', secundaria: 'orbe' } },
     vendedor: { cabelo: { estilo: 'coque', cor: '#bdb8b0' }, equip: { botas: 'botasCouro', peitoral: 'gibao', capa: 'capaLonga' } },
@@ -913,9 +913,13 @@ const BONECO = (() => {
     const F = sexo === 'f';
     const M = materiaisBase(cabelo.cor, pele);
     const c = cena(), { add_ } = c;
-    const itens = Object.entries(equip).filter(([esp, e]) => ITENS[esp] && ITENS[esp][e.id]).map(([espaco, e]) => ({ espaco, ...ITENS[espaco][e.id], cor: e.cor, rar: e.rar || '', apr: e.apr || 0, runa: e.runa }));
+    const itens = Object.entries(equip).map(([espaco, e]) => {
+      const def = (ITENS[espaco] && ITENS[espaco][e.id]) || (espaco === 'secundaria' && ITENS.arma[e.id]?.pose === 'adagas' ? ITENS.arma[e.id] : null);
+      return def ? { espaco, ...def, cor: e.cor, rar: e.rar || '', apr: e.apr || 0, runa: e.runa } : null;
+    }).filter(Boolean);
     const escondidos = new Set(itens.flatMap(i => i.esconde || []));
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
+    const temDuasAdagas = !!(arma?.pose === 'adagas' && sec?.pose === 'adagas');
     const peit = itens.find(i => i.espaco === 'peitoral');
     const temCapa = itens.some(i => i.espaco === 'capa');
     const bracoD = bracoParaSexo(POSES_D[arma?.pose || 'baixo'], F);
@@ -937,7 +941,11 @@ const BONECO = (() => {
         ? (grupo, mat, f, fixo = false) => c.S.push({ grupo, mat, f, fixo, cabeca: CABECA, aura: auraItem })
         : add_;
       const inicio = c.S.length;
-      it.f(addItem, materiais(it.cor, cabelo.cor, pele), {...ctx,corRuna:it.runa});
+      const ladoRecorte = (it.pose === 'adagas' && (temDuasAdagas || it.espaco === 'secundaria')) ? (it.espaco === 'secundaria' ? 1 : -1) : 0;
+      const addRecortado = ladoRecorte
+        ? (grupo, mat, f, fixo = false) => addItem(grupo, mat, ladoRecorte < 0 ? (p => Math.max(f(p), p[0] - 0.1)) : (p => Math.max(f(p), -p[0] - 0.1)), fixo)
+        : addItem;
+      it.f(addRecortado, materiais(it.cor, cabelo.cor, pele), {...ctx,corRuna:it.runa});
       for (let j=inicio; j<c.S.length; j++) {
         c.S[j].slot = it.espaco;
         c.S[j].modelo = it.baseVisual || it.id;

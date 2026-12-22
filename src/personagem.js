@@ -394,7 +394,7 @@ function alternarBolsa(cena) {
     if (slot === 'anel' || slot === 'anel2' || slot === 'amuleto') return 'Joias · Joalheira Vera (você pode equipar 2 anéis!)';
     const porClasse = {
       guardiao: { arma: 'Armas Pesadas · Ferreiro', secundaria: 'Escudos · Armoreiro Torin', elmo: 'Armadura Pesada · Armoreiro Torin', armadura: 'Armadura Pesada · Armoreiro Torin', botas: 'Botas Pesadas · Armoreiro Torin' },
-      lamina:   { arma: 'Adagas · Ferreiro', secundaria: 'Orbes · Escultor Gael', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
+      lamina:   { arma: 'Adaga (mão dir.) · Ferreiro', secundaria: 'Adaga (mão esq.) · Ferreiro', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
       atirador: { arma: 'Arcos · Escultor Gael', secundaria: 'Aljavas · Artesã Lira', elmo: 'Couro · Artesã Lira', armadura: 'Couro · Artesã Lira', botas: 'Couro · Artesã Lira' },
       tecelao:  { arma: 'Cajados · Escultor Gael', secundaria: 'Grimórios e Orbes · Escultor Gael', elmo: 'Tecido · Artesã Lira', armadura: 'Tecido · Artesã Lira', botas: 'Tecido · Artesã Lira' },
     };
@@ -490,7 +490,11 @@ function alternarBolsa(cena) {
 
     const itemSel = livresMochila.find((i) => i.id === itemMochilaFoco);
     const eqSlotSel = itemSel
-      ? (itemSel.slot === 'anel' ? (!itemNoSlot('anel') || !itemNoSlot('anel2') ? null : itemNoSlot('anel')) : itemNoSlot(itemSel.slot))
+      ? (itemSel.slot === 'anel'
+          ? (!itemNoSlot('anel') || !itemNoSlot('anel2') ? null : itemNoSlot('anel'))
+          : (p.classe === 'lamina' && REGRAS.tipoEquipDe?.(itemSel) === 'adagas'
+              ? (!itemNoSlot('arma') || !itemNoSlot('secundaria') ? null : itemNoSlot('arma'))
+              : itemNoSlot(itemSel.slot)))
       : null;
     const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
     const engasteHtml=it=>it?.generalista?'<section class="engaste-px"><b>◆ '+(REGRAS.RUNAS_ITEM[it.runa]?.nome||'Encaixe livre')+'</b><small>Visite a bigorna do ferreiro para engastar, trocar ou retirar. A runa colore a aura no +5.</small></section>':'';

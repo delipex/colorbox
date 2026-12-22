@@ -835,7 +835,7 @@ const REGRAS = (() => {
     if (p.classe && PROFICIENCIA_CLASSE[p.classe]) {
       for (const [slot, id] of Object.entries(equipados)) {
         const it = inventario.itens.find((i) => i.id === id);
-        const destino = slot === 'anel2' ? 'anel' : slot;
+        const destino = slot === 'anel2' ? 'anel' : (slot === 'secundaria' && p.classe === 'lamina' && it && tipoEquipDe(it) === 'adagas' ? 'arma' : slot);
         if (!it || it.slot !== destino || motivoBloqueioEquip(p, it)) delete equipados[slot];
       }
     }
@@ -1129,9 +1129,9 @@ const REGRAS = (() => {
     lamina: {
       armas: ['adagas'],
       roupas: ['couro'],
-      secundarias: ['orbe'],
-      resumo: 'Adagas · Roupas de Couro · Orbes',
-      oficinas: 'Ferreiro (adagas), Artesã Lira (roupas de couro e capas) e Escultor Gael (orbes, anéis e amuletos).',
+      secundarias: ['adagas'],
+      resumo: '2x Adagas (1 em cada mão) · Roupas de Couro',
+      oficinas: 'Ferreiro (adagas), Artesã Lira (roupas de couro e capas) e Escultor Gael (anéis e amuletos).',
     },
     atirador: {
       armas: ['arco'],
@@ -1258,7 +1258,7 @@ const REGRAS = (() => {
     elmo_prisma_guardiao: { nome: 'Elmo do Prisma Guardado', slot: 'elmo', tipoEquip: 'pesada', raridade: 'lendario', nivelReq: 39, oficina: 'armoreiro', base: 'cristal', visual: { id: 'elmoColosso', cor: 'lendario' }, conjunto: 'prisma', atributos: { vida: [58, 76], reducao: [0.08, 0.11], dano: [0.06, 0.10] }, origem: 'Coração do Cinzento · Inquisidor/Caçador (Nv 39+)' },
     reliquia_caixa:  { nome: 'Fragmento da Caixa',     slot: 'amuleto',    tipoEquip: 'livre',       raridade: 'mitico',   nivelReq: 48, oficina: 'joalheiro', base: 'cristal',  cor: 'mitico',   conjunto: 'prisma', atributos: { matiz: [9, 13], dano: [0.12, 0.16], vida: [36, 48] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
     cetro_prisma:    { nome: 'Lâmina do Prisma Eterno',slot: 'arma',       tipoEquip: 'arma_pesada', raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'montante', cor: 'mitico' }, conjunto: 'prisma', atributos: { dano: [0.28, 0.36], critico: [0.07, 0.10] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
-    adagas_prisma:   { nome: 'Adagas do Prisma Eterno',slot: 'arma',       tipoEquip: 'adagas',      raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'adagasPrismas', cor: 'mitico' }, conjunto: 'prisma', atributos: { dano: [0.26, 0.34], critico: [0.09, 0.12] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
+    adagas_prisma:   { nome: 'Adaga do Prisma Eterno', slot: 'arma',       tipoEquip: 'adagas',      raridade: 'mitico',   nivelReq: 48, oficina: 'ferreiro',  base: 'cristal',  visual: { id: 'adagasPrismas', cor: 'mitico' }, conjunto: 'prisma', atributos: { dano: [0.13, 0.17], critico: [0.045, 0.06] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
     arco_prisma:     { nome: 'Arco do Prisma Eterno',  slot: 'arma',       tipoEquip: 'arco',        raridade: 'mitico',   nivelReq: 48, oficina: 'escultor',  base: 'cristal',  visual: { id: 'arcoZenite', cor: 'mitico' }, conjunto: 'prisma', atributos: { dano: [0.27, 0.35], critico: [0.08, 0.11] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
     cajado_prisma:   { nome: 'Cajado do Prisma Eterno',slot: 'arma',       tipoEquip: 'cajado',      raridade: 'mitico',   nivelReq: 48, oficina: 'escultor',  base: 'cristal',  visual: { id: 'cajadoPrisma', cor: 'mitico' }, conjunto: 'prisma', atributos: { dano: [0.26, 0.34], matiz: [8, 12] }, origem: 'Chefe Final · O Cinzento Devorador (Nv 50)' },
     egide_obsidiana: { nome: 'Bastião de Obsidiana',   slot: 'secundaria', tipoEquip: 'escudo',      raridade: 'lendario', nivelReq: 54, oficina: 'armoreiro', base: 'rubro',    visual: { id: 'escudoTorre', cor: 'lendario' }, conjunto: 'prisma', atributos: { vida: [78, 102], reducao: [0.09, 0.12], dano: [0.08, 0.12] }, origem: 'Bastilha de Obsidiana · Soberano (Nv 56)' },
@@ -1545,7 +1545,7 @@ const REGRAS = (() => {
     ["Túnica",{"vida":55,"dano":0.09}],
     ["Sandálias",{"reducao":0.03,"dano":0.05}],
     ["Montante",{"dano":0.32,"vida":52}],
-    ["Adagas",{"dano":0.27,"critico":0.1}],
+    ["Adaga",{"dano":0.14,"critico":0.05}],
     ["Arco longo",{"dano":0.31,"critico":0.07}],
     ["Cajado",{"dano":0.3,"critico":0.07}],
     ["Escudo",{"vida":85,"reducao":0.1}],
@@ -1556,7 +1556,7 @@ const REGRAS = (() => {
     ["Capa",{"vida":52,"reducao":0.04}],
     ["Amuleto",{"reducao":0.035,"vida":34}],
     ["Martelo",{"dano":0.28,"reducao":0.07}],
-    ["Kukris",{"dano":0.31,"critico":0.06}],
+    ["Kukri",{"dano":0.16,"critico":0.03}],
     ["Arco curto",{"dano":0.26,"critico":0.11}],
     ["Cetro",{"dano":0.26,"vida":66}],
     ["Sinete",{"vida":46,"reducao":0.03}],
@@ -1794,7 +1794,7 @@ const REGRAS = (() => {
     alabardaRubra:   { oficina: 'ferreiro', nome: 'Alabarda de Brasaforte', slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 5, custo: { rubro: 6, escama: 3, ferro: 3 },    atributos: { dano: [0.16, 0.22], critico: [0.02, 0.04] }, xp: 70, base: 'rubro', visual: { id: 'alabarda', cor: 'rubro' }, conjunto: 'brasa' },
     montanteColosso: { oficina: 'ferreiro', nome: 'Montante colossal',      slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { rubro: 7, carvao: 4, nucleo: 2 },   atributos: { dano: [0.20, 0.26], vida: [10, 16] }, xp: 95, base: 'rubro', visual: { id: 'montante', cor: 'rubro' }, conjunto: 'colosso' },
     marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' }, conjunto: 'mare' },
-    adagasEclipse:   { oficina: 'ferreiro', nome: 'Adagas do Eclipse',      slot: 'arma',       tipoEquip: 'adagas',      classe: 'lamina',   nivel: 7, custo: { ametista: 7, essencia: 3, nucleo: 2 }, atributos: { dano: [0.18, 0.25], critico: [0.05, 0.08] }, xp: 95, base: 'ametista', visual: { id: 'adagas', cor: 'violeta' }, conjunto: 'sombra' },
+    adagasEclipse:   { oficina: 'ferreiro', nome: 'Adaga do Eclipse',       slot: 'arma',       tipoEquip: 'adagas',      classe: 'lamina',   nivel: 7, custo: { ametista: 7, essencia: 3, nucleo: 2 }, atributos: { dano: [0.09, 0.13], critico: [0.025, 0.04] }, xp: 95, base: 'ametista', visual: { id: 'adagas', cor: 'violeta' }, conjunto: 'sombra' },
 
     // --- ARMOREIRO: armaduras pesadas (Guardião) e escudos (Guardião) ---
     couracaFerro:    { oficina: 'armoreiro', nome: 'Couraça de ferro',       slot: 'armadura',   tipoEquip: 'pesada', nivel: 1, custo: { ferro: 6, po: 2 },                    atributos: { vida: [12, 18], reducao: [0.02, 0.03] }, xp: 25, base: 'ferro',   visual: { id: 'couracaFerro', cor: 'neutro' }, conjunto: 'ferro' },
@@ -1888,7 +1888,7 @@ const REGRAS = (() => {
   // Espadas e adagas são feitas no Ferreiro; arcos e cajados (madeira/cristal) no Escultor.
   const ARMAS_CLASSE = {
     guardiao: { visual: 'espada', tipoEquip: 'arma_pesada', oficina: 'ferreiro', nomes: ['Espada de ferro', 'Espada de Brasaforte', 'Espada Solar', 'Espada da Maré', 'Espada Crepuscular'] },
-    lamina:   { visual: 'adagas', tipoEquip: 'adagas',      oficina: 'ferreiro', nomes: ['Adagas de ferro', 'Adagas de Brasaforte', 'Adagas Solares', 'Adagas da Maré', 'Adagas Crepusculares'] },
+    lamina:   { visual: 'adagas', tipoEquip: 'adagas',      oficina: 'ferreiro', nomes: ['Adaga de ferro', 'Adaga de Brasaforte', 'Adaga Solar', 'Adaga da Maré', 'Adaga Crepuscular'] },
     atirador: { visual: 'arco',   tipoEquip: 'arco',        oficina: 'escultor', nomes: ['Arco de madeira', 'Arco de Brasaforte', 'Arco Solar', 'Arco da Maré', 'Arco Crepuscular'] },
     tecelao:  { visual: 'cajado', tipoEquip: 'cajado',      oficina: 'escultor', nomes: ['Cajado de madeira', 'Cajado de Brasaforte', 'Cajado Solar', 'Cajado da Maré', 'Cajado Crepuscular'] },
   };
@@ -1901,8 +1901,11 @@ const REGRAS = (() => {
   ];
   for (const [classe, a] of Object.entries(ARMAS_CLASSE)) {
     NIVEIS_ARMA.forEach((n, i) => {
+      const atribArma = classe === 'lamina'
+        ? Object.fromEntries(Object.entries(n.atributos).map(([k, [lo, hi]]) => [k, k === 'vida' ? [Math.max(1, Math.round(lo / 2)), Math.max(1, Math.round(hi / 2))] : [Math.round(lo * 500) / 1000, Math.round(hi * 500) / 1000]]))
+        : n.atributos;
       RECEITAS[`arma_${classe}_${n.cor}`] = { oficina: a.oficina, nome: a.nomes[i], slot: 'arma', tipoEquip: a.tipoEquip, classe, visual: { id: a.visual, cor: n.cor },
-        conjunto: n.conjunto, nivel: n.nivel, custo: { ...n.custo }, atributos: n.atributos, xp: n.xp, base: n.base };
+        conjunto: n.conjunto, nivel: n.nivel, custo: { ...n.custo }, atributos: atribArma, xp: n.xp, base: n.base };
     });
   }
   // Equilíbrio Craft vs Drop:
@@ -2079,6 +2082,11 @@ const REGRAS = (() => {
       if (!p.equipados?.anel) slotDestino = 'anel';
       else if (!p.equipados?.anel2) slotDestino = 'anel2';
       else slotDestino = 'anel';
+    } else if (p.classe === 'lamina' && tipoEquipDe(item) === 'adagas') {
+      if (p.equipados?.arma === itemId || p.equipados?.secundaria === itemId) return true;
+      if (!p.equipados?.arma) slotDestino = 'arma';
+      else if (!p.equipados?.secundaria) slotDestino = 'secundaria';
+      else slotDestino = 'arma';
     }
     p.equipados = { ...p.equipados, [slotDestino]: itemId };
     return true;
@@ -2157,11 +2165,12 @@ const REGRAS = (() => {
   function conjuntosAtivos(p) {
     const contagem = {}, usados=new Set();
     const itens = (p.inventario && p.inventario.itens) || [];
-    for (const id of Object.values(p.equipados || {})) {
+    for (const [slot, id] of Object.entries(p.equipados || {})) {
       const it = itens.find((i) => i.id === id);
       if (!it) continue;
-      if (it.codigo && usados.has(it.codigo)) continue;
-      if (it.codigo) usados.add(it.codigo);
+      const chaveUso = it.codigo ? (slot === 'secundaria' && p.classe === 'lamina' && tipoEquipDe(it) === 'adagas' ? it.codigo + '#2' : it.codigo) : null;
+      if (chaveUso && usados.has(chaveUso)) continue;
+      if (chaveUso) usados.add(chaveUso);
       const cid = it.conjunto || (RECEITAS[it.receita] && RECEITAS[it.receita].conjunto);
       if (cid && CONJUNTOS[cid]) contagem[cid] = (contagem[cid] || 0) + 1;
     }

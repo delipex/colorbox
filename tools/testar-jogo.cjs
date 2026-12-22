@@ -51,8 +51,8 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   }
   const lamina=R.parearItem({id:'teste',tipoEquip:'adagas',slot:'arma',nivelReq:35,raridade:'raro',aprimoramento:4,
     atributos:{dano:.394,critico:.066,matiz:5},runa:'runa_rubro'});
-  assert.equal(lamina.referenciaPX,'PX111');assert.equal(lamina.baseEngaste.dano,.16);
-  assert.equal(R.valorItem(lamina,'matiz'),5);assert.equal(Math.round(1000*R.valorItem(lamina,'dano')),251);
+  assert.equal(lamina.referenciaPX,'PX111');assert.equal(lamina.baseEngaste.dano,.08);
+  assert.equal(R.valorItem(lamina,'matiz'),5);assert.equal(Math.round(1000*R.valorItem(lamina,'dano')),146);
   q.inventario.itens=[lamina];
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
@@ -66,8 +66,14 @@ let total=0;
 for(const id of ids)for(let i=0;i<32;i++){
  const p=copy(rows.get(id));p.nivel=60;p.equipados={};p.inventario.itens=[];
  for(const it of R.ARSENAL.filter(x=>x.conjunto==='px'+i && !R.motivoBloqueioEquip(p,x))){
+ if(p.classe==='lamina' && it.tipoEquip==='adagas' && p.equipados.arma && !p.equipados.secundaria){
+   p.inventario.itens.push({...it,id:it.codigo+'_2'});p.equipados.secundaria=it.codigo+'_2';continue;
+ }
  if(p.equipados[it.slot])continue;
  p.inventario.itens.push({...it,id:it.codigo});p.equipados[it.slot]=it.codigo;
+ if(p.classe==='lamina' && it.tipoEquip==='adagas' && !p.equipados.secundaria){
+   p.inventario.itens.push({...it,id:it.codigo+'_2'});p.equipados.secundaria=it.codigo+'_2';
+ }
  }
  const a=R.atributos(p);assert.equal(a.conjunto,i,p.classe+' set '+i+' '+JSON.stringify(p.equipados));assert.ok(Number.isFinite(a.vidaMax)&&Number.isFinite(a.multDano));
  total++;
