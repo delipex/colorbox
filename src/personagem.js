@@ -58,11 +58,11 @@ function alternarPainelPontos(cena) {
 
     const maxCores = REGRAS.maxCoresAtivas ? REGRAS.maxCoresAtivas(p) : 1;
     let notaMatiz = maxCores === 1
-      ? '🎨 Modo Monocor (até a prova do Nv 50): escolha 1 cor principal (+3%/ponto nessa cor e +1% nas neutras). A prova do Nv 50 libera a segunda cor. Pontos da cor bloqueada voltam aos pontos livres.'
-      : '🌈 Fusão Prismática (2 cores liberadas!): +3%/ponto em cada cor; cores vizinhas dão +8% de sinergia nas duas.';
+      ? '🎨 Modo Monocor (até a prova do Nv 50): escolha 1 cor principal (+1% por ponto nessa cor e +0,35% nas neutras). A prova do Nv 50 libera a segunda cor. Pontos da cor bloqueada voltam aos pontos livres.'
+      : '🌈 Fusão Prismática (2 cores liberadas!): +1% por ponto em cada cor; cores vizinhas dão +6% de sinergia nas duas.';
     if (usadas.length === 2) {
       notaMatiz = a.sinergia
-        ? `🌈 Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+8% de força nas duas).`
+        ? `🌈 Sinergia ativa: ${REGRAS.INFO_MATIZ[usadas[0][0]].nome} e ${REGRAS.INFO_MATIZ[usadas[1][0]].nome} são vizinhas (+6% de força nas duas).`
         : '🌈 2 cores opostas: sem sinergia, mas cobre mais fraquezas dos monstros.';
     }
     const eq = a.eq || {};

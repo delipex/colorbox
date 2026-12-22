@@ -1,0 +1,32 @@
+# Plano: classes, subclasses e cores (proposta de 22/12/2026, aguardando aprovação)
+
+## O que está errado hoje
+- Até o nível 49 só 1 cor funciona; a partir do 50, 2 cores.
+- Colocar o primeiro ponto numa cor TRANCA as habilidades das outras: no nível 19 a barra de opções cai de 10 para 5 ou 6.
+- Cada cor tem de 1 a 3 habilidades por classe no nível 60. Violeta não tem nenhuma até o nível 11 ou 17.
+- 84 das 120 habilidades coloridas já programadas não são usadas por ninguém.
+- Trocar de cor apaga também o ramo da subclasse.
+- "Técnica I, II e III" são cópias mais fortes de habilidades que o jogador já tem.
+- O bônus de 8 peças do Soberano do Prisma pede 3 cores diferentes.
+
+## A regra nova
+1. Classe = o papel. 4 habilidades base, sempre na barra.
+2. Subclasse = o jeito de lutar. Escolhida no nível 20, evolui sozinha no 50. Não depende de cor.
+3. Cor = o efeito. Cada habilidade base pode ser pintada de neutra ou de uma das 4 cores, fora do combate.
+Pontos de cor deixam de ser chave e viram força.
+
+## Barra de 6
+Espaços 1 a 4: habilidades base pintadas. Espaços 5 e 6: livres, entre habilidades da subclasse e golpes supremos de cor.
+
+## Marcos de cor (177 pontos no nível 60, 3 por nível)
+40 pontos: o efeito da cor fica mais forte. 80: libera o golpe supremo da cor. 120: maestria.
+Três estilos cabem na conta: mono (120+57), dupla (88+89) e prismático (44+44+44+45).
+Hoje a cor única chega a +118% de força e o prismático ficaria em +44%. A curva precisa ser achatada para os três estilos ficarem próximos, e isso se mede em simulação antes de publicar.
+
+## Níveis
+1: 2 habilidades base e as 4 tintas. 3 e 8: 3ª e 4ª habilidade base. 20: subclasse. 30: segunda habilidade da subclasse.
+50: evolução da subclasse e habilidade máxima. 60: maestria.
+
+## Etapas
+1. Tela nova de Skills aprovada. 2. Lâmina completa como exemplo. 3. Teste de equilíbrio (monocor x dupla x prismático).
+4. Guardião, Atirador e Tecelão. 5. 64 ícones novos no máximo, mais supremos. 6. Personagens atuais: pontos devolvidos, ramo mantido.

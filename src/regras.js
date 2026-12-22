@@ -56,13 +56,13 @@ const REGRAS = (() => {
   }
 
   // ---------- Cores (ordem do círculo: a oposta fica a 2 casas) ----------
-  // Cada ponto numa cor dá +3% de força nas habilidades dessa cor (+1% nas neutras pela cor primária).
+  // Cada ponto numa cor dá +1% de força nas habilidades dessa cor (+0,35% nas neutras pela cor primária).
   const MATIZES = ['rubro', 'aureo', 'anil', 'violeta'];
   const INFO_MATIZ = {
-    rubro:   { nome: 'Rubro',   cor: 0xc8423c, tema: 'fogo e sangue', bonus: 'Agressão: brasas, queimadura, sangramento e roubo de vida. +3% nas habilidades rubras por ponto.' },
-    aureo:   { nome: 'Áureo',   cor: 0xd9b85a, tema: 'luz e ordem',   bonus: 'Proteção: escudos, curas, regeneração e marcas. +3% nas habilidades áureas por ponto.' },
-    anil:    { nome: 'Anil',    cor: 0x4a72c4, tema: 'gelo e maré',   bonus: 'Controle: tirar energia, congelar, empurrar e puxar. +3% nas habilidades anis por ponto.' },
-    violeta: { nome: 'Violeta', cor: 0x8a5ab8, tema: 'vazio e veneno', bonus: 'Engano e desgaste: teleporte, ilusões, veneno e maldição. +3% nas habilidades violetas por ponto.' },
+    rubro:   { nome: 'Rubro',   cor: 0xc8423c, tema: 'fogo e sangue', bonus: 'Agressão: brasas, queimadura, sangramento e roubo de vida. +1% nas habilidades rubras por ponto.' },
+    aureo:   { nome: 'Áureo',   cor: 0xd9b85a, tema: 'luz e ordem',   bonus: 'Proteção: escudos, curas, regeneração e marcas. +1% nas habilidades áureas por ponto.' },
+    anil:    { nome: 'Anil',    cor: 0x4a72c4, tema: 'gelo e maré',   bonus: 'Controle: tirar energia, congelar, empurrar e puxar. +1% nas habilidades anis por ponto.' },
+    violeta: { nome: 'Violeta', cor: 0x8a5ab8, tema: 'vazio e veneno', bonus: 'Engano e desgaste: teleporte, ilusões, veneno e maldição. +1% nas habilidades violetas por ponto.' },
   };
   function vizinhas(a, b) {
     const d = Math.abs(MATIZES.indexOf(a) - MATIZES.indexOf(b));
@@ -2211,7 +2211,7 @@ const REGRAS = (() => {
   const PLANO_UP = [
     { faixa: 'Nv 1–5',   titulo: 'Despertar no Mundo Cinza',   zonas: 'Clareira Cinzenta · Bosque das Cinzas · Margem Anil',
       foco: 'Aprenda o combate tático, minere ferro e forje o Conjunto de Ferro ou Viajante.',
-      dica: 'Invista seus pontos de nível em 1 cor principal (+3% por ponto na cor, +1% nas neutras).' },
+      dica: 'Invista seus pontos de nível em 1 cor principal (+1% por ponto na cor e um pouco nas neutras).' },
     { faixa: 'Nv 5–12',  titulo: '1ª Cidade: Brasaforte & Cripta', zonas: 'Brasaforte (Rubro) · Fornalha Profunda · Cripta Desbotada',
       foco: 'Domine a primeira cidade elemental, derrote o Senhor da Fornalha (Nv 12) e o Arauto Desbotado (Nv 13).',
       dica: 'Habilidades Anil causam +45% de dano em Brasaforte. Primeiras Relíquias caem nos chefes!' },
