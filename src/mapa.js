@@ -160,7 +160,7 @@ const ZONAS = {
   nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [40, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta',
     monstros: { semente: 9958,
       porSala: [[], ['gargula_prisma', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['gargula_prisma_elite', 'quimera_cores', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['tita_cristal_elite', 'quimera_cores', 'cacador_cinzento', 'quimera_cores'], ['inquisidor_cinza', 'cacador_cinzento_elite', 'quimera_cores', 'tita_cristal']],
-      chefe: 'cinzento_devorador' },
+      chefe: 'vigia_nucleo' },
     veios: { semente: 9959, qtd: 16, tipos: () => 'cristal' } },
   // masmorras temáticas de equipamento (Nv 50–60)
   bastilha_obsidiana: { nome: 'Bastilha de Obsidiana', faixa: [50, 56], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 10457, dungeon: true, saiPara: 'planalto_astral', layout: 'fornalha',
@@ -516,7 +516,7 @@ const FAIXAS_DUNGEON = {
   2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
   3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
   4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
-  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'cinzento_devorador' },
+  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
   6: { id: 6, nome: 'Nv 50–60', titulo: 'Mítico',    cor: '#ffd166', tint: 0xfff0c2, monstros: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo'], minichefe: 'inquisidor_eclipse_elite', chefe: 'arquiteto_eclipse' },
 };
 
@@ -570,6 +570,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
   const campo={serra_prisma:['andarilho_vidro','mae_prisma'],planalto_astral:['errante_astral','leviata_celeste'],fronteira_eclipse:['espreita_eclipse','sol_negro']}[id];
   if(campo) {
     const opcoes=lista.filter(m=>!m.tipo.includes('elite')).sort((a,b)=>hexDist(b,{x:c,y:c})-hexDist(a,{x:c,y:c}));
+    if(id==='planalto_astral' && opcoes[3]) opcoes[3].tipo='cinzento_devorador';
     if(opcoes.length>=3) { opcoes[0].tipo=campo[1]; opcoes[1].tipo=opcoes[2].tipo=campo[0]; }
   }
   return lista;

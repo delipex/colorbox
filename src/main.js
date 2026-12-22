@@ -343,6 +343,10 @@ class CenaMundo extends Phaser.Scene {
     }
     const tilesChao = [];
     const gramas = [];
+    const reflexos=this.add.graphics().setDepth(-9880);
+    const [luz,meio,sombra]=({brasa:[0xffe895,0xff6c31,0x921748],mar:[0xbdffff,0x34b0da,0x28588e],
+      vesp:[0xf9d4ff,0xc380fd,0x6332a4],prisma:[0xd4fffc,0x66d8dc,0x6750db],cripta:[0xc3caff,0x826dee,0x4f3190],
+      sol:[0xfff5be,0xffbd54,0xaa542d]})[this.tema]||[0xcefff3,0x75d2be,0x3b7692];
     for (let y = 0; y < MAP_SIZE; y++) {
       for (let x = 0; x < MAP_SIZE; x++) {
         const tipo = this.mapa[y][x];
@@ -351,6 +355,21 @@ class CenaMundo extends Phaser.Scene {
         const emEstrada = !ehCidade && !cfgZona.dungeon && estradaDoCampo(x, y, cfgZona);
         let tema = tipo === T.AGUA ? 'agua' : (emEstrada || (this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y))) ? 'terra' : this.tema;
         if (ARTE_TEMA) tema = tipo === T.AGUA ? ARTE_TEMA.agua : (rua(x, y) || emEstrada) ? ARTE_TEMA.rua : ARTE_TEMA.chao;
+        const lote=Math.abs(Math.imul(x+1,7919)^Math.imul(y+5,3571)^Math.imul(x*y,167));
+        if(tipo===T.CHAO && !emEstrada && !ehCidade && lote%39===0) {
+          const u=p.x-8,h=p.y+3;
+          reflexos.fillStyle(0x130e2b,.24).fillEllipse(u,h,21,6);
+          reflexos.fillStyle(meio,.14).fillEllipse(u,h,26,10);
+          for(const [dx,k] of [[-5,6],[4,8],[0,11+lote%5]]){
+            const a=u+dx,b=h-k,c=a+dx*.62;
+            reflexos.fillStyle(sombra,.94).fillTriangle(a-3,h-1,c,b,a+3,h-1);
+            reflexos.fillStyle(meio,1).fillTriangle(a-3,h-1,c,b,a,h);
+            reflexos.fillStyle(luz,1).fillTriangle(a-2,b+k*.52,c,b,a,b+k*.33);
+          }
+          reflexos.fillStyle(luz,.86).fillRect(u+7,h-12,2,2).fillRect(u-8,h-6,1,2);
+        }else if(tipo===T.AGUA && lote%6===0){
+          reflexos.fillStyle(luz,.38).fillRect(p.x-9,p.y,7,1).fillRect(p.x+1,p.y-2,4,1);
+        }
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
         tilesChao.push({ tex: textura, wx: p.x - TILE_W / 2, wy: p.y - TILE_H / 2 });
         const sorte = rnd();
@@ -771,13 +790,13 @@ class CenaMundo extends Phaser.Scene {
     const escM = typeof escalaMonstro === 'function' ? escalaMonstro(tipo) : 1;
     let aura = null;
     if (info.chefe || info.minichefe || info.variante) {
-      const corAura = info.variante ? 0xe066ff : info.chefe ? 0xf2c14e : 0x88c8ff;
-      const bordaAura = info.variante ? 0xff9ef5 : info.chefe ? 0xffd166 : 0x9fd8ff;
+      const corAura = info.raid ? 0xff455c : info.variante ? 0xe066ff : info.chefe ? 0xf2c14e : 0x88c8ff;
+      const bordaAura = info.raid ? 0xff8294 : info.variante ? 0xff9ef5 : info.chefe ? 0xffd166 : 0x9fd8ff;
       aura = this.add.ellipse(p.x, p.y + 4, (info.chefe ? 42 : 35) * Math.min(1.22, escM), (info.chefe ? 19 : 16) * Math.min(1.22, escM), corAura, 0.22)
         .setStrokeStyle(1.7, bordaAura, 0.85).setDepth(prof(x, y) - 0.1);
       this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
     }
-    const sprite = this.add.image(p.x, p.y + 4, TEXTURA_MONSTRO[tipo]).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
+    const sprite = this.add.image(p.x, p.y + 4, texturaDeCriatura(this,tipo)).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
       .setScale(escM).setFlipX(Math.random() < 0.5);
     if (info.tint) sprite.setTint(info.tint);
     const escala = sprite.scaleY;
@@ -957,6 +976,7 @@ class CenaMundo extends Phaser.Scene {
       .slice(0, 2);
     let grupo = [m, ...extras.filter(o=>!REGRAS.MONSTROS[o.tipo]?.raid)];
     const partyTam = this.rede?.partyTamanho ? this.rede.partyTamanho(this.zona) : 1;
+    if(!conviteParty&&REGRAS.MONSTROS[m.tipo]?.raid&&partyTam<3){this.iniciandoCombate=false;this.marcarAlvo(null);this.mostrarAviso('Raid de campo · reúna 3 ou 4 jogadores nesta região.');return;}
     let salaId = null;
     this.mostrarAviso((partyTam > 1 ? `🤝 Party (${partyTam}) · ` : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
     const centro = conviteParty?.centro || { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
@@ -1064,7 +1084,7 @@ class CenaMundo extends Phaser.Scene {
     this.aplicarImunidadeAggro(6000);
     let r;
     try {
-      r = resultado.oficial ? {resposta:resultado.oficial} : await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas });
+      r = resultado.gravacao || (resultado.oficial ? {resposta:resultado.oficial} : await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas }));
     } finally {
       this.finalizandoCombate = false;
     }
@@ -1111,22 +1131,12 @@ class CenaMundo extends Phaser.Scene {
       this.atualizarRotulosMonstros();
       this.atualizarHud();
       const itens = Object.entries(res.drops || {}).map(([mat, q]) => `${q}x ${REGRAS.MATERIAIS[mat].nome}`).join(', ');
-      const relTxt = res.reliquia ? ` · ★ RELÍQUIA: ${res.reliquia.nome}!` : '';
-      const grpTxt = lista.length > 1 ? ` (${lista.length} monstros)` : '';
-      if (itens || res.reliquia) {
-        const m0 = lista[0];
-        this.droparLootNoChao(m0.pos.x, m0.pos.y, itens, res.reliquia);
-      }
-      // Anúncio no Chat Global quando dropar item Épico, Lendário ou Mítico!
-      const todosDrops = Array.isArray(res.reliquias) && res.reliquias.length ? res.reliquias : (res.reliquia ? [res.reliquia] : []);
-      for (const dr of todosDrops) {
-        if (dr && (dr.raridade === 'epico' || dr.raridade === 'lendario' || dr.raridade === 'mitico')) {
-          const nmRar = REGRAS.RARIDADES?.[dr.raridade]?.nome || dr.raridade;
-          const msgGl = `★ DROP ${nmRar.toUpperCase()}: ${this.personagem.nome} obteve [${dr.nome}]!`;
-          this.rede?.enviarChat?.(msgGl);
-          HUD.sistema(msgGl);
-        }
-      }
+      const todosDrops=res.reliquias||[res.reliquia].filter(Boolean);
+      const relTxt=todosDrops.map(i=>' · ★ '+i.nome).join('');
+      const grpTxt=lista.length>1?' ('+lista.length+' monstros)':'';
+      if(itens||relTxt) HUD.sistema('Na Bolsa · '+itens+relTxt);
+      const miticos=todosDrops.filter(i=>i.raridade==='mitico');
+      if(miticos.length) this.rede?.enviarChat?.('★ '+this.personagem.nome+' obteve '+miticos.map(i=>i.nome).join(', '));
       this.mostrarAviso((res.subiu
         ? `Vitória${grpTxt}! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra Pontos (P) e distribua.`
         : `Vitória${grpTxt}! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);
@@ -1471,12 +1481,12 @@ class CenaMundo extends Phaser.Scene {
     if (!o) return;
     const dest = this.casaLivre(x, y);
     const d = hexDist(o.pos, dest);
-    if (d === 0) return;
+    if (d === 0) {o.fila=[];return;}
     if (d > 1) {
       const cam = acharCaminho(this.mapa, o.pos, dest);
       o.fila = cam && cam.length ? cam : [dest];
     } else {
-      o.fila.push(dest);
+      o.fila=[dest];
     }
     if (!o.andando) this.andarOutro(o);
   }

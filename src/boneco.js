@@ -196,6 +196,30 @@ const BONECO = (() => {
     }
   }
   const CABELOS = {
+    raspado:(a,M)=>{
+      a('x',M.cabelo,p=>sdEllipsoid(p,v(0,39.1,-.85),v(5.14,4.12,4.86)));
+    },
+    cachos:(a,M)=>{
+      CABELOS.raspado(a,M);
+      for(let j=0;j<10;j++){
+        const t=j*Math.PI/5;
+        a('x',M.cabelo,p=>sdEllipsoid(p,v(4.48*Math.cos(t),40.2+.72*Math.sin(t),4.4*Math.sin(t)-.7),v(1.93,2.2,1.96)));
+      }
+      a('x',M.cabelo,p=>sdEllipsoid(p,v(0,42,-.7),v(4.8,2.98,4.64)));
+    },
+    crista:(a,M)=>{
+      CABELOS.raspado(a,M);
+      for(let i=-2;i<=2;i++)a('x',M.cabelo,p=>sdRoundCone(p,v(0,42-i*i*.52,i*1.85-.7),v(0,46-i*i*.65,i*2.32-1.75),1.58,.38));
+    },
+    trancas:(a,M)=>{
+      CABELOS.curto(a,M);
+      for(const s of [-1,1])for(let i=0;i<6;i++)a('x',i===4?M.brilho:M.cabelo,p=>sdEllipsoid(p,v(s*(4.45+.32*(i%2)),37-i*1.7,1+i*.33),v(1.04-i*.064,1.38,1.12)));
+    },
+    lateral:(a,M)=>{
+      CABELOS.raspado(a,M);
+      for(let i=0;i<4;i++)a('x',M.cabelo,p=>sdRoundCone(p,v(1.7,42.25,2.1-i*1.6),v(-5.35,37.3-i*.42,3.15-i*1.55),1.75,.7));
+      a('x',M.cabelo,p=>sdRoundCone(p,v(1,42,2.3),v(-3.5,37.8,4.6),1.48,.3));
+    },
     curto: (a, M) => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.45, 4.95, 5.15)));
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 36.3, -1.9), v(5.1, 4.3, 3.65)));
@@ -348,7 +372,16 @@ const BONECO = (() => {
       aljava: { nome: 'Aljava', nivel: 'comum', f: (a, M, ctx = {}) => {
         const z0 = ctx.temCapa ? -4.75 : -3.65, z1 = ctx.temCapa ? -5.65 : -3.85;
         a('x', M.couro, p => sdRoundCone(p, v(2.5, 30.2, z0), v(-1.5, 19.2, z1), 1.25, 1.0));
-        for (const [x, y] of [[2.5, 32.3], [3.55, 31.8], [1.55, 32.0]]) a('x', M.brilho, p => sdEllipsoid(p, v(x, y, z0 + 0.1), v(0.46, 0.95, 0.46)));
+        for(const i of [-1,0,1]){
+          const fim=v(3.05+i,33.3-Math.abs(i)*.6,z0+.14);
+          a('x',M.couro,p=>sdRoundCone(p,v(2.4+i*.52,29.6,z0),fim,.17,.14));
+          a('x',M.brilho,p=>sdEllipsoid(p,fim,v(.36,.86,.32)));
+        }
+        const f=ctx.F, w=f ? .86 : 1;
+        const pontos=[v(2.6,30,z0),v(3.6*w,31.05,-1.5),v(3.8*w,31.12,.72),v(3.2*w,29.7,2.16),
+          v(1.4*w,27.7,3.22),v(-.6,26,3.22),v(-2.17*w,24,2.32),v(-3.28*w,22.3,.7),v(-2.8*w,21.6,-1.85),v(-1,21,z1)];
+        for(let j=1;j<pontos.length;j++)a('x',M.couro,p=>sdRoundCone(p,pontos[j-1],pontos[j],.44,.44));
+        a('x',M.brilho,p=>sdEllipsoid(p,v(1.4*w,27.7,3.5),v(.6,.58,.27)));
       } },
     },
     elmo: {
@@ -689,7 +722,7 @@ const BONECO = (() => {
     return { classe, cabelo: ap.cabelo || k.cabelo, sexo: ap.sexo || 'm', pele: ap.pele, equip, subclasse: ap.subclasse || null, corSub: cor || 'neutro', raridadeTopo: ap.raridadeTopo || null };
   }
 
-  function marcasDaSubclasse(subclasse, add_) {
+  function marcasDaSubclasse(subclasse, add_, F) {
     const k=subclasse;
     const g=material('#efb24e');
     const steel=material('#8ebed9');
@@ -777,10 +810,17 @@ const BONECO = (() => {
     // Acessórios do tronco e auréolas dorsais.
     for (const s of [-1,1]) {
       const P=(x,y,z)=>v(s*x,y,z);
-      if (['baluarte','colosso'].includes(k)) {box(steel,s*5.6,30,0,2.15,1.55,2.35);
-        box(g,s*5.6,31.5,0,2.2,.24,2.4);
-        if (k==='colosso')box(ice,s*5.9,30.2,2.45,.38,1,.23)}
-      if (['vanguarda','destruidor'].includes(k)&&s===-1) {rod(red,P(3,31,1),P(7,28,2),1,1.5);if (k==='destruidor')for (let j=0;j<3;j++)rod(fire,P(5,30-j,0),P(10,34-2*j,-1),.86,.04)}
+      const torre=['baluarte','colosso'].includes(k);
+      if(torre||(['vanguarda','destruidor'].includes(k)&&s===-1)){
+        const x=F?4.52:5.28,w=F?2.38:2.85,z=F?2.5:2.98;
+        const calota=(m,y,h,raio,base)=>add_('x',m,p=>Math.max(base-p[1],sdEllipsoid(p,P(x,y,0),v(w*raio,h,z*raio))));
+        calota(dark,29.44,1.68,1,28.35);
+        calota(torre?g:steel,29.94,1.74,1.04,29.14);
+        calota(torre?steel:red,30.25,2.03,1,29.78);
+        disk(torre?g:dark,x*s,30.12,z,.84);
+        gem(k==='colosso'?ice:torre?steel:fire,x*s,30.15,z+.15,.46);
+        if(k==='destruidor')for(let j=0;j<2;j++)rod(fire,P(x+1.4,30.5,-j),P(x+3.5+j,33.8-j*2,-j),.72,.06);
+      }
       if (k==='mestreLaminas')for (let j=0;j<2;j++) {rod(g,P(4,25-j*2,-4),P(7+j,30-j*3,-4),.68);
         rod(steel,P(7+j,30-j*3,-4),P(10+j*3,40-j*6,-5),1.03,.04)}
       if (k==='guardiaoCaca'||k==='cacador')for (let i=0;i<3;i++)rod(jade,P(4,31,-1),P(6+i,24+i,-3),1.25,.05);
@@ -843,7 +883,7 @@ const BONECO = (() => {
       }
     }
     CABECA = false;
-    if (subclasse) marcasDaSubclasse(subclasse, add_);
+    if (subclasse) marcasDaSubclasse(subclasse, add_, F);
     // Coroa de cristal sutil no topo apenas para Mítico (a borda luminosa principal agora envolve cada peça no render!)
     if (raridadeTopo === 'mitico') {
       const mAura = emissivo('#ff5ea8');
@@ -1083,9 +1123,9 @@ const BONECO = (() => {
     return { w: W, h: H, data };
   }
 
-  const PELES = ['#f1d2b6', '#e6bc98', '#cf9f78', '#aa7a54', '#82573a', '#5c3d29'];
-  const CORES_CABELO = ['#241b17', '#4a3426', '#7a3f24', '#b0743a', '#d8bf86', '#bdb8b0', '#e9e5dd'];
-  const ESTILOS_CABELO = { curto: 'Curto', espetado: 'Espetado', rabo: 'Rabo de cavalo', longo: 'Longo', coque: 'Coque' };
+  const PELES = ['#f1d2b6', '#e6bc98', '#cf9f78', '#aa7a54', '#82573a', '#5c3d29','#ffdfca','#d59269','#ba7650','#935638','#6c4235','#402a25'];
+  const CORES_CABELO = ['#241b17', '#4a3426', '#7a3f24', '#b0743a', '#d8bf86', '#bdb8b0', '#e9e5dd','#10121b','#80243e','#e15830','#ffcd56','#4567be','#2c9289','#854ac4','#f0a2bd','#91ddee'];
+  const ESTILOS_CABELO = { curto: 'Curto', espetado: 'Espetado', rabo: 'Rabo de cavalo', longo: 'Longo', coque: 'Coque', raspado:'Raspado', cachos:'Cachos', crista:'Crista', trancas:'Tranças', lateral:'Lateral' };
   const FORMAS = { v, add, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, gume, casca, cena, material, emissivo };
   return { ANATOMIA, REFINO, DIM_BASE, DIM_REFINO, FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
 })();

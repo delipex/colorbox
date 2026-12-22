@@ -16,7 +16,7 @@ const HISTORIA = (() => {
     cidadela_sol: 'Cidadela do Zênite sob Solária (Nv 17–22): salões dourados de mármore guardados pelo Grifo Dourado e pelo Arconte Solar.',
     abismo_vesp: 'Fenda de Vespéria sob a cidade (Nv 23–28): cavernas venenosas do crepúsculo sob o domínio do Lorde do Crepúsculo.',
     serra_prisma: 'Serra do Prisma ao norte de Solária (Nv 30–44): planalto cristalino com variantes elite ancestrais e caminhos para as fronteiras astrais.',
-    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma (Nv 40–50): o abismo onde habita O Cinzento Devorador.',
+    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma (Nv 40–50): derrote o Vigia do Núcleo. O Cinzento Devorador aguarda no Planalto Astral.',
     planalto_astral: 'Planalto Astral a oeste da Serra (Nv 50–55): falésias prismáticas suspensas com portais para a Bastilha de Obsidiana e o Claustro da Névoa.',
     fronteira_eclipse: 'Fronteira do Eclipse a leste da Serra (Nv 55–60): horizonte rasgado entre luz e vazio que guarda o Arsenal do Eclipse.',
     bastilha_obsidiana: 'Bastilha de Obsidiana (Nv 50–56 · Armaduras Pesadas & Escudos): fortaleza vulcânica governada pelo Soberano de Obsidiana.',

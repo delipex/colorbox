@@ -219,6 +219,14 @@ const HUD = (() => {
           : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
       }
     }
+    if(pill&&p.nivel>=30){
+      const diarias=REGRAS.contratos(p),receber=diarias.filter(t=>t.feito===t.meta&&!t.pago).length;
+      if(pill.hidden){pill.innerHTML='';pill.hidden=false;}
+      const d=document.createElement('small');
+      d.className='px-diarias';
+      d.textContent=receber?'◆ '+receber+' com Ilsa':'◆ Diárias '+diarias.filter(t=>t.pago).length+'/3';
+      pill.append(d);
+    }
     // barra das 6 habilidades ativas (só refaz quando a lista muda: antes era a cada passo)
     const ativas = REGRAS.ativasDe(p).join(',');
     if (ativas === ultimasAtivas) return;
@@ -283,8 +291,14 @@ const HUD = (() => {
       if (Math.abs(dx) > R || Math.abs(dy) > R) return;
       ctx.fillStyle = cor; ctx.beginPath(); ctx.arc((dx + R + 0.5 + ((y & 1) - (c.pos.y & 1)) * 0.5) * t, (dy + R + 0.5) * t, r, 0, Math.PI * 2); ctx.fill();
     };
+    for(const npc of [c.vendedor,c.artesa,c.escultor,c.bigorna])if(npc)ponto(npc.x,npc.y,'#ffdc91',3);
     const lista = c.monstros ? (Array.isArray(c.monstros) ? c.monstros : [...c.monstros.values()]) : [];
-    for (const m of lista) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2.2);
+    for (const m of lista) if (m.vivo && m.pos) {
+        const info=REGRAS.MONSTROS[m.tipo],especial=info.raid||info.chefe||info.minichefe||info.variante;
+        if(especial)ponto(m.pos.x,m.pos.y,'#211632',info.raid?6:4.4);
+        ponto(m.pos.x,m.pos.y,info.raid?'#ff4675':info.chefe?'#ffb856':especial?'#c58aff':'#e0503c',info.raid?4.6:especial?3.2:2);
+        if(info.raid)ponto(m.pos.x,m.pos.y,'#ffedcb',1.6);
+      }
     const idsP = new Set((c.rede?.partyLista ? c.rede.partyLista() : []).map((m) => String(m.id)));
     if (c.outros) for (const [id, o] of c.outros.entries()) {
       const ehP = idsP.has(String(id));
@@ -398,7 +412,7 @@ const HUD = (() => {
       <div class="lado">
         <div><h3>Mundo</h3><div class="mundo"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LIGACOES.map(([a, b]) => `<line x1="${POS_MUNDO[a][0]}" y1="${POS_MUNDO[a][1]}" x2="${POS_MUNDO[b][0]}" y2="${POS_MUNDO[b][1]}" stroke="#7a5f2e" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
           ${zonas.map((z) => { const Z = ZONAS[z]; const corZ = Z.cidade || Z.corDungeon; const dica = `${Z.nome}${Z.faixa ? ` (Nv ${Z.faixa[0]}–${Z.faixa[1]})` : ''}`; return `<span class="reg ${z === c.zona ? 'aqui' : ''}" title="${escapar(dica)}" style="left:${POS_MUNDO[z][0]}%;top:${POS_MUNDO[z][1]}%">${corZ ? `<b style="color:${'#' + REGRAS.INFO_MATIZ[corZ].cor.toString(16).padStart(6, '0')}">◆</b> ` : ''}${escapar(NOME_MUNDO[z] || Z.nome)}${Z.dungeon ? ' ☠' : ''}</span>`; }).join('')}</div></div>
-        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
+        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#c58aff"></i>Elite<i style="background:#ffb856"></i>Chefe<i style="background:#ff4675"></i>Raid 3+<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída para outra região<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
           <p class="nota">Toque num lugar ou oficina do mapa para ir até lá.</p></div>
       </div></div>`;
     document.body.appendChild(div);
@@ -440,7 +454,12 @@ const HUD = (() => {
       if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#d8b48a', 3);
       if (c.escultor) ponto(c.escultor.x, c.escultor.y, '#8ab8e6', 3);
       if (c.artesa) ponto(c.artesa.x, c.artesa.y, '#d49ce8', 3);
-      for (const m of c.monstros || []) if (m.vivo && m.pos) ponto(m.pos.x, m.pos.y, '#e0503c', 2);
+      for (const m of c.monstros || []) if (m.vivo && m.pos) {
+        const info=REGRAS.MONSTROS[m.tipo],especial=info.raid||info.chefe||info.minichefe||info.variante;
+        if(especial)ponto(m.pos.x,m.pos.y,'#211632',info.raid?6:4.4);
+        ponto(m.pos.x,m.pos.y,info.raid?'#ff4675':info.chefe?'#ffb856':especial?'#c58aff':'#e0503c',info.raid?4.6:especial?3.2:2);
+        if(info.raid)ponto(m.pos.x,m.pos.y,'#ffedcb',1.6);
+      }
       const idsP = new Set((c.rede?.partyLista ? c.rede.partyLista() : []).map((m) => String(m.id)));
       if (c.outros) for (const [id, o] of c.outros.entries()) {
         const ehP = idsP.has(String(id));

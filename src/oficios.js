@@ -508,6 +508,10 @@ function abrirLoja(cena) {
           <button class="fechar" aria-label="Fechar">×</button>
         </div>
       </div>
+      <section class="px-contratos">
+        ${!p.estado_servidor?.iniciacaoRuna?'<b>Primeira inscrição</b><p>Escolha uma runa para engastar na Bolsa. Você pode trocar a cor sem perder a runa.</p>'+Object.entries(REGRAS.RUNAS_ITEM).map(([id,r])=>'<button data-inicio="'+id+'">'+r.nome+'</button>').join(''):''}
+        ${p.nivel>=30?'<b>Contratos diários</b><small>Automáticos · renovam à meia-noite de Brasília</small>'+REGRAS.contratos(p).map(t=>'<div>'+t.nome+' · '+t.feito+'/'+t.meta+'<small>'+t.xp+' XP · '+t.moedas+' moedas'+(t.runa?' · '+REGRAS.RUNAS_ITEM[t.runa].nome:'')+'</small><button data-dia="'+t.dia+'" data-tarefa="'+t.id+'" '+(t.pago||t.feito<t.meta?'disabled':'')+'>'+(t.pago?'Entregue':t.feito===t.meta?'Receber':'Em curso')+'</button></div>').join(''):'<small>Contratos diários a partir do Nv 30</small>'}
+      </section>
       ${blocoTut}
       <div class="bolsa"><span class="moeda"></span><b>${inv.moedas || 0}</b> moedas <span class="sep">·</span> <b>${inv.pocoes || 0}</b> poções</div>
       <h4>Comprar</h4>
@@ -537,6 +541,8 @@ function abrirLoja(cena) {
       <h4>Treinamento (Base da Cidade)</h4>
       ${blocoResetPontosHtml(p)}
       <p class="aviso-painel">${msg}</p>`;
+    painel.querySelectorAll('[data-inicio]').forEach(b=>b.onclick=()=>agir('contrato',{id:'inicial',runa:b.dataset.inicio}));
+    painel.querySelectorAll('[data-tarefa]').forEach(b=>b.onclick=()=>agir('contrato',{id:Number(b.dataset.tarefa),dia:b.dataset.dia}));
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-toggle-tut]').onclick = () => { verTut = !verTut; desenhar(); };
     const fTut = painel.querySelector('[data-fechar-tut]');
@@ -554,7 +560,7 @@ function abrirLoja(cena) {
   const agir = async (acao, dados) => {
     painel.querySelectorAll('button').forEach((b) => b.disabled = true);
     const r = await SERVIDOR.acao(cena, acao, dados);
-    msg = r.erro ? r.erro : acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : acao === 'venderItem' ? `Vendeu ${r.resposta.nome} por ${r.resposta.ganho} moedas.` : acao === 'redistribuir' ? `Pontos resetados! ${r.resposta.devolvidos} ponto(s) devolvidos por ${r.resposta.custo} moedas.` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
+    msg = r.erro ? r.erro : acao === 'contrato'?r.resposta.mensagem:acao === 'comprar' ? `Comprou ${dados.qtd} poção(ões).` : acao === 'venderItem' ? `Vendeu ${r.resposta.nome} por ${r.resposta.ganho} moedas.` : acao === 'redistribuir' ? `Pontos resetados! ${r.resposta.devolvidos} ponto(s) devolvidos por ${r.resposta.custo} moedas.` : `Vendeu e ganhou ${r.resposta.ganho} moedas.`;
     cena.salvarProgresso();
     cena.atualizarHud();
     desenhar();

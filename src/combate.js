@@ -7,6 +7,31 @@ const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => {
   const visual = cfg?.baseTipo || String(tipo);
   return 'mon_' + visual;
 }});
+// Composição por espécie, compartilhada pelo mundo e pela arena.
+function texturaDeCriatura(cena,tipo){
+  const m=REGRAS.MONSTROS[tipo],base=TEXTURA_MONSTRO[tipo],key='px-criatura-'+tipo;
+  const tm=cena.textures;
+  if(tm.exists(key))return key;
+  if(!tm.exists(base))return base;
+  const im=tm.get(base).getSourceImage(),w=im.width,h=im.height;
+  const tx=tm.createCanvas(key,w,h),g=tx.context;
+  const especial=m.chefe||m.minichefe||m.variante;
+  const cor=m.raid?'#ff466d':m.chefe?'#ffca64':m.variante?'#cf8bff':'#74ddff';
+  g.imageSmoothingEnabled=false;
+  g.shadowColor=especial?cor:'#190d26';g.shadowBlur=especial?4:2;
+  g.shadowOffsetY=especial?0:1;g.drawImage(im,0,0);g.shadowBlur=0;g.shadowOffsetY=0;
+  g.globalCompositeOperation='source-atop';
+  const tinta=g.createLinearGradient(0,0,w*.38,h);
+  tinta.addColorStop(0,especial?cor+'68':'#ffefa634');tinta.addColorStop(.5,'#25134700');tinta.addColorStop(1,'#15093265');
+  g.fillStyle=tinta;g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='destination-over';
+  if(especial)for(const s of [-1,1])for(let i=0;i<(m.raid?3:1);i++){
+    const x=w*(.5+.36*s),y=h*(.22+i*.16);
+    g.fillStyle=cor;g.beginPath();g.moveTo(x,y-5);g.lineTo(x+3,y);g.lineTo(x,y+5);g.lineTo(x-3,y);g.fill();
+    g.fillStyle='#fff3ce';g.fillRect(x-1,y-2,2,3);
+  }
+  tx.refresh();return key;
+}
 const ESCALA_MONSTRO = {
   cinzento_devorador: 1.32, lorde_crepusculo: 1.28, arconte_solar: 1.26,
   senhor_brasa: 1.24, senhora_mare: 1.24, arauto: 1.22,
@@ -135,7 +160,7 @@ class CenaCombate extends Phaser.Scene {
       const mo = e.atores[mid];
       const escM = escalaMonstro(mo.tipo);
       const cfgMo = REGRAS.MONSTROS[mo.tipo];
-      this.sprites[mid] = this.add.image(0, 0, TEXTURA_MONSTRO[mo.tipo]).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
+      this.sprites[mid] = this.add.image(0, 0, texturaDeCriatura(this,mo.tipo)).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
       if (cfgMo?.tint) this.sprites[mid].setTint(cfgMo.tint);
       this.escudos[mid] = this.add.ellipse(0, 0, 46 * escM, 54 * escM).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
       const anel = this.add.ellipse(0, 0, 44 * escM, 20 * escM, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
@@ -224,7 +249,7 @@ class CenaCombate extends Phaser.Scene {
         return;
       }
       this.errosPX=0;
-      this.consultaPX=Date.now()+15000;
+      this.consultaPX=Date.now()+(this.canalPX?.conectado()?35000:8500);
       if(r.mudou)this.canalPX?.publicar(r.v);
       if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'});
       if(r.arena) {
@@ -303,7 +328,7 @@ class CenaCombate extends Phaser.Scene {
   }
   iniciarPX(){
     this.pxFila=null;this.pxPendente=false;this.errosPX=0;
-    this.consultaPX=Date.now()+15000;
+    this.consultaPX=Date.now()+8500;
     this.aplicarPX(this.sessaoPX);
     this.canalPX=SOCIAL.observar(this.dados.mundo,this.sessaoPX.sala,()=>this.sessaoPX.v,()=>this.sincronizarPX());
     if(this.sessaoPX.mudou)this.canalPX.publicar(this.sessaoPX.v);
@@ -313,7 +338,7 @@ class CenaCombate extends Phaser.Scene {
       const agora=Date.now();
       if(document.hidden || this.pxOcupado)return;
       if(agora>=this.consultaPX || (!this.errosPX && agora>=this.prazoPX+150+this.sessaoPX.inicio.ordem.indexOf(this.meuIdCombate())*380)){
-        this.consultaPX=agora+15000;
+        this.consultaPX=agora+8500;
         this.sincronizarPX();
       }
     },800);
@@ -1623,14 +1648,16 @@ class CenaCombate extends Phaser.Scene {
         const sp = this.sprites[mid];
         if (sp && sp.alpha > 0.05) this.tweens.add({ targets: sp, alpha: 0, scaleY: 0.2, duration: 400 });
       }
-      await this.esperar(420);
+      // A gravação corre junto com a animação, antes do clique em Continuar.
     } else await this.tween({ targets: this.sprites.jogador, alpha: 0.2, angle: 80, duration: 500 });
     if (!this.ui) return true;
-    const monsLuta = REGRAS.monstrosDe(e);
-    const multGrupo = monsLuta.length >= 3 ? 1.4 : monsLuta.length === 2 ? 1.2 : 1;
-    const multParty=1+0.1*Math.max(0,(this.dados.partyTam||1)-1);
-    const {xpBase,moedas,drops,reliquias}=REGRAS.premios(this.dados.personagem,vitoria?monsLuta.map(m=>m.tipo):[],this.rnd,multParty,this.dados.zona);
-    const xp=Math.round(xpBase*multGrupo*multParty);
+    const gravacao=vitoria?await SERVIDOR.acao(this.dados.mundo,'finalizarCombate',{jogadas:this.jogadas}):null;
+    if(!this.ui) return true;
+    if(vitoria && (!gravacao || gravacao.erro)) {
+      this.dados.aoTerminar({fim:e.fim,gravacao:gravacao||{erro:'Sem conexão.'}});
+      return true;
+    }
+    const {xp=0,moedas=0,drops={},reliquias=[]}=gravacao?.resposta||{};
     const textoDrops=Object.entries(drops).map(([m,q])=>q+'x '+REGRAS.MATERIAIS[m].nome).join(', ');
     const relHtml=reliquias.map(it=>{
       const rar=REGRAS.RARIDADES[it.raridade];
@@ -1661,7 +1688,7 @@ class CenaCombate extends Phaser.Scene {
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Salvando...';
-      this.dados.aoTerminar({ fim: e.fim, xp, drops, jogadas: this.jogadas });
+      this.dados.aoTerminar({ fim: e.fim, gravacao, xp, drops, jogadas: this.jogadas });
     });
     return true;
   }

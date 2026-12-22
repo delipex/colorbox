@@ -111,6 +111,22 @@ const ACOES = (() => {
         return { resposta: { zona: destId, nome: pt.nome, x: gz.inicio.x, y: gz.inicio.y, custo } };
       }
 
+      case 'contrato': {
+        if(est.combate) return {erro:'Termine o combate primeiro.'};
+        if(dados.id==='inicial') {
+          if(est.iniciacaoRuna || !Object.hasOwn(REGRAS.RUNAS_ITEM,dados.runa)) return {erro:'Runa indisponível.'};
+          est.iniciacaoRuna=true;
+          REGRAS.adicionarMaterial(p,dados.runa,1);
+          return {resposta:{mensagem:'Runa recebida. Abra a Bolsa e escolha uma peça do Vazio.'}};
+        }
+        const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
+        if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
+        est.diarias.pagos.push(tarefa.id);
+        p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
+        if(tarefa.runa) REGRAS.adicionarMaterial(p,tarefa.runa,1);
+        REGRAS.ganharXp(p,tarefa.xp);
+        return {resposta:{mensagem:'Contrato entregue · +'+tarefa.xp+' XP · +'+tarefa.moedas+' moedas'}};
+      }
       case 'engastar': {
         if (est.combate) return {erro:'Termine o combate antes de engastar.'};
         const erro=REGRAS.engastar(p,dados.item,dados.runa);
@@ -177,6 +193,7 @@ const ACOES = (() => {
         if (r.erro) return { erro: r.erro };
         est.veios[k] = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'minerar');
+        REGRAS.contratos(p,ctx.agora,'minerar');
         return { resposta: r };
       }
 
@@ -226,7 +243,7 @@ const ACOES = (() => {
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
         const tipos = selecionados.map((s) => s.tipo);
         const chaves = selecionados.map((s) => s.chave);
-        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
+        est.combate = { chefeFinal:Z.dungeon && selecionados.some(s=>s.indice===Z.monstros.length-1), monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
         return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, partyTam } };
       }
 
@@ -254,6 +271,7 @@ const ACOES = (() => {
         const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona);
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
+        for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         const reliquia = reliquias[0] || null;
         const xp = Math.round(xpBase * multGrupo * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
@@ -261,7 +279,7 @@ const ACOES = (() => {
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
         // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
-        if (ZONAS[c.zona]?.dungeon && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
+        if (ZONAS[c.zona]?.dungeon && c.chefeFinal!==false && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
           const fxFeita = Math.max(1, Number(c.faixaTier) || 1);
           est.dungeons_feitas = est.dungeons_feitas || {};
           est.dungeons_feitas[fxFeita] = true;

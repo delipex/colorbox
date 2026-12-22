@@ -165,7 +165,7 @@ const ZONAS = {
   nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [40, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta',
     monstros: { semente: 9958,
       porSala: [[], ['gargula_prisma', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['gargula_prisma_elite', 'quimera_cores', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['tita_cristal_elite', 'quimera_cores', 'cacador_cinzento', 'quimera_cores'], ['inquisidor_cinza', 'cacador_cinzento_elite', 'quimera_cores', 'tita_cristal']],
-      chefe: 'cinzento_devorador' },
+      chefe: 'vigia_nucleo' },
     veios: { semente: 9959, qtd: 16, tipos: () => 'cristal' } },
   // masmorras temáticas de equipamento (Nv 50–60)
   bastilha_obsidiana: { nome: 'Bastilha de Obsidiana', faixa: [50, 56], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 10457, dungeon: true, saiPara: 'planalto_astral', layout: 'fornalha',
@@ -521,7 +521,7 @@ const FAIXAS_DUNGEON = {
   2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
   3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
   4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
-  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'cinzento_devorador' },
+  5: { id: 5, nome: 'Nv 40–50', titulo: 'Lendário',  cor: '#ff5ea8', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
   6: { id: 6, nome: 'Nv 50–60', titulo: 'Mítico',    cor: '#ffd166', tint: 0xfff0c2, monstros: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo'], minichefe: 'inquisidor_eclipse_elite', chefe: 'arquiteto_eclipse' },
 };
 
@@ -575,6 +575,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
   const campo={serra_prisma:['andarilho_vidro','mae_prisma'],planalto_astral:['errante_astral','leviata_celeste'],fronteira_eclipse:['espreita_eclipse','sol_negro']}[id];
   if(campo) {
     const opcoes=lista.filter(m=>!m.tipo.includes('elite')).sort((a,b)=>hexDist(b,{x:c,y:c})-hexDist(a,{x:c,y:c}));
+    if(id==='planalto_astral' && opcoes[3]) opcoes[3].tipo='cinzento_devorador';
     if(opcoes.length>=3) { opcoes[0].tipo=campo[1]; opcoes[1].tipo=opcoes[2].tipo=campo[0]; }
   }
   return lista;
@@ -1336,6 +1337,9 @@ const REGRAS = (() => {
                       especial: { nome: 'Convergência do Eclipse', custo: 4, alcance: [1, 5], visao: false, dano: [78, 104], ignoraEscudo: true, corrosao: 2, escudoSi: 260, regen: { valor: 90, turnos: 2 }, recarga: 2 } },
   };
 
+  MONSTROS.vigia_nucleo={...MONSTROS.inquisidor_cinza,nome:'Vigia do Núcleo',nivel:50,vida:2650,xp:5800,
+    baseTipo:'inquisidor_cinza',tint:0xaebeff,escala:1.25};
+  MOEDAS_MONSTRO.vigia_nucleo=[180,260];
   // Os encontros de campo usam os modelos e ataques já carregados pelo cliente.
   for(const [id,base,nome,nivel,vida,raid,tint] of [
     ['andarilho_vidro','tita_cristal_elite','Andarilho de Vidro',41,1850,false,0x78fbe6],
@@ -1360,9 +1364,9 @@ const REGRAS = (() => {
     if (n <= 10) return 500 + 210 * n;
     if (n <= 20) return 2600 + 420 * (n - 10);
     if (n <= 30) return 6800 + 850 * (n - 20);
-    if (n <= 40) return 15300 + 1500 * (n - 30);
-    if (n <= 50) return 30300 + 2300 * (n - 40);
-    return 53300 + 3400 * (n - 50);
+    if (n <= 40) return 15300 + 1500 * (n - 30) + 24*(n-30)**2;
+    if (n <= 50) return 32700 + 2600 * (n - 40);
+    return 58700 + 3400 * (n - 50);
   }
 
   // XP diminui muito ao farmar conteúdo muito abaixo do nível do personagem.
@@ -1373,7 +1377,8 @@ const REGRAS = (() => {
     const nivelMonstro = Math.max(1, Number(monstro.nivel) || 1);
     const diferenca = nivelMonstro - nivelPlayer;
     let fator;
-    if (diferenca >= 0) fator = 1 + Math.min(0.25, diferenca * 0.035);
+    if (diferenca > 8) fator = Math.max(.12,1.25-(diferenca-8)*.1);
+    else if (diferenca >= 0) fator = 1 + Math.min(0.25, diferenca * 0.035);
     else fator = Math.max(0.10, 1 + diferenca * 0.055);
     if (monstro.raid) fator *= 1.35;
     if (monstro.variante) fator *= 1.50;
@@ -1528,7 +1533,7 @@ const REGRAS = (() => {
     forcaCor.neutra = 1 + 0.01 * (prim ? prim[1] : 0);
     const multNivel = 1 + 0.03 * (p.nivel - 1);
     const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.1 : 1);
-    const vidaBase = (CLASSES[p.classe].vida + 9 * (p.nivel - 1)) * multVidaSub;
+    const vidaBase = (CLASSES[p.classe].vida + 9 * (p.nivel - 1) + Math.max(0,p.nivel-30)*(p.classe==='guardiao'?5:3)) * multVidaSub;
     const vidaEquip = eq.vida * multVidaSub;
     const vida = vidaBase + vidaEquip;
     const critNivel = Math.floor((p.nivel - 1) / 2) * 0.004;
@@ -1545,7 +1550,7 @@ const REGRAS = (() => {
       multNivel,
       multDano: multNivel * (1 + eq.dano + bonusDanoSub),
       danoEquip: eq.dano,
-      roubo: pas.mestreLaminas ? 0.12 : 0, critico: 0.05 + critNivel + eq.critico + bonusCritSub,
+      roubo: pas.mestreLaminas ? 0.12 : 0, critico: Math.min(.75,0.05 + critNivel + eq.critico + bonusCritSub),
       multCura: multNivel * multCuraSub, multEscudo: multNivel * multEscSub,
       reducao: Math.min(0.50, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
       conjunto:eq.conjunto, matizesEfetivas: m,
@@ -1943,11 +1948,9 @@ const REGRAS = (() => {
     const tipoE = tipoEquipDe(baseRec);
     const poolNomes = (NOMES_DROP_SLOT[baseRec.slot] && (NOMES_DROP_SLOT[baseRec.slot][tipoE] || NOMES_DROP_SLOT[baseRec.slot].livre)) || ['Relíquia'];
     const nomeBaseDrop = poolNomes[Math.floor(rnd() * poolNomes.length)];
-    // Conjunto de Cor baseado na cor do monstro! Monstros multicores/sem cor sorteiam qualquer uma das 4 cores.
-    const MAPA_COR_CONJ = { rubro: 'brasa', aureo: 'solaria', anil: 'mare', violeta: 'sombra' };
-    const corMon = (mon.cor && MAPA_COR_CONJ[mon.cor]) ? mon.cor : MATIZES[Math.floor(rnd() * MATIZES.length)];
-    const conjCor = MAPA_COR_CONJ[corMon] || 'brasa';
-    const sufCor = { rubro: 'de Brasaforte', aureo: 'de Solária', anil: 'da Maré', violeta: 'de Vespéria' }[corMon] || '';
+    const potenciaRuna=Math.max(5,atrib.matiz||0);
+    delete atrib.matiz;
+    if(!Object.keys(atrib).length) atrib.vida=6+nvMon;
     const VIS_ALTO_TIPO = {
       arma_pesada: (raridade === 'lendario' || raridade === 'mitico') ? 'montante' : 'alabarda',
       adagas: 'adagasPrismas', arco: 'arcoZenite', cajado: 'cajadoPrisma',
@@ -1965,16 +1968,15 @@ const REGRAS = (() => {
     const tagRarNome = raridade === 'mitico' ? 'Mítico' : raridade === 'lendario' ? 'Lendário' : raridade === 'epico' ? 'Supremo' : '';
     const seqUnico = (p && p.inventario && Array.isArray(p.inventario.itens)) ? p.inventario.itens.length : 0;
     const item = {
-      id: 'drp_' + Date.now().toString(36) + '_' + seqUnico + '_' + Math.floor(rnd() * 1e9).toString(36),
-      nome: `${nomeBaseDrop} ${sufCor} ${tagRarNome}`.trim(),
+      id: 'gen_' + Date.now().toString(36) + '_' + seqUnico + '_' + Math.floor(rnd() * 1e9).toString(36),
+      nome: `${nomeBaseDrop} do Vazio ${tagRarNome}`.trim(),
       slot: baseRec.slot, tipoEquip: tipoE, nivelReq: Math.min(nvMon, Math.max(1, nivelRequeridoEquip(baseRec))),
       raridade, oficina: baseRec.oficina, base: baseRec.base || 'ferro',
-      conjunto: conjCor, cor: corMon,
+      generalista:true, potenciaRuna,
       atributos: atrib, aprimoramento: 0, origem: `Drop · ${mon.nome} (Nv ${nvMon})`,
     };
     if (baseRec.classe) item.classe = baseRec.classe;
-    if (visIdDrop) item.visual = { id: visIdDrop, cor: corMon };
-    if (atrib.matiz) item.matiz = corMon;
+    if (visIdDrop) item.visual = { id: visIdDrop, cor: 'neutro' };
     return item;
   }
 
@@ -2229,12 +2231,32 @@ const REGRAS = (() => {
       adicionarMaterial(p,runa,-1);
       const def=RUNAS_ITEM[runa];
       it.runa=runa; it.matiz=it.cor=def.cor;
-      for(const [k,v] of Object.entries(def.bonus)) it.atributos[k]=(it.atributos[k]||0)+v;
+      for(const [k,v] of Object.entries(def.bonus)) it.atributos[k]=(it.atributos[k]||0)+(k==="matiz"?it.potenciaRuna||v:v);
     }
     if (it.visual) it.visual={...it.visual,cor:it.matiz||'neutro'};
     return null;
   }
 
+  function contratos(p,agora=Date.now(),evento=null) {
+    const dia=new Date(agora-10800000).toISOString().slice(0,10);
+    const est=p.estado_servidor, indice=Math.floor((agora-10800000)/86400000);
+    const d=est.diarias?.dia===dia?est.diarias:{dia,min:Math.max(22,p.nivel-8),cacadas:0,veios:0,tipos:[],pagos:[]};
+    if(p.nivel<30) return [];
+    if(evento) {
+      est.diarias=d;
+      if(evento==='minerar') d.veios=Math.min(5,d.veios+1);
+      else if(MONSTROS[evento]?.nivel>=d.min) {
+        d.cacadas=Math.min(12,d.cacadas+1);
+        if(!d.tipos.includes(evento)&&d.tipos.length<4) d.tipos.push(evento);
+      }
+    }
+    return [['Ronda · Nv '+d.min+'+',d.cacadas,8+indice%5],
+      ['Extraia minérios',d.veios,3+indice%3],
+      ['Espécies diferentes · Nv '+d.min+'+',d.tipos.length,3+indice%2]]
+      .map(([nome,feito,meta],id)=>({nome,feito:Math.min(meta,feito),meta,id,dia,pago:d.pagos.includes(id),
+        xp:Math.round(xpParaSubir(p.nivel)*[.08,.04,.1][id]),moedas:p.nivel*(id+3),
+        runa:id===2?Object.keys(RUNAS_ITEM)[indice%4]:null}));
+  }
   function premios(p,tipos,rnd,sorte,zona) {
     const drops={}, reliquias=[];
     let moedas=0, xpBase=0;
@@ -2262,14 +2284,16 @@ const REGRAS = (() => {
         }
         reliquias.push(it);
       }
-      if(garantido || (nv>=10 && reliquias.length<vagas && rnd()<(mon.chefe?0.65:mon.variante?0.35:0.12)*sorte)) peca(foco,garantido);
+      const antes=reliquias.length;
+      if(garantido || (nv>=10 && reliquias.length<vagas && rnd()<(mon.chefe?0.65:mon.variante?0.30:0.09)*sorte)) peca(foco,garantido);
       if(garantido || mon.campo) {
         adicionar(escolher(Object.keys(RUNAS_ITEM)));
         if(mon.raid || rnd()<(mon.campo?0.40:0.25)) reliquias.push(criar(escolher(GENERALISTAS),mon.raid?'mitico':'lendario'));
         if(foco && rnd()<0.3 && reliquias.length<vagas) peca(null,false);
       }
+      else if(mon.chefe || rnd()<(mon.variante ? 0.14 : 0.04)) adicionar(escolher(Object.keys(RUNAS_ITEM)));
       const antigo=sortearReliquia(p,tp,rnd,true,sorte,zona);
-      if(antigo && (!foco||antigo.reliquia) && reliquias.length<vagas) reliquias.push(antigo);
+      if(antigo && (antigo.reliquia||(!foco&&antes===reliquias.length)) && reliquias.length<vagas) reliquias.push(antigo);
     }
     return {drops,reliquias,moedas,xpBase};
   }
@@ -2473,7 +2497,7 @@ const REGRAS = (() => {
 
   function sortearDrops(tipoMonstro, rnd) {
     const res = {};
-    for (const d of DROPS[tipoMonstro] || []) {
+    for (const d of DROPS[tipoMonstro] || DROPS[MONSTROS[tipoMonstro]?.baseTipo] || []) {
       if (rnd() < d.chance) res[d.material] = (res[d.material] || 0) + sortear(rnd, d.qtd);
     }
     return res;
@@ -2691,8 +2715,8 @@ const REGRAS = (() => {
       foco: 'Planalto cristalino com Gárgulas, Titãs, Quimeras e variantes Elite raras nas bordas.',
       dica: 'Cace as variantes Elite para a missão Eco do Prisma Antigo.' },
     { faixa: 'Nv 40–50', titulo: 'Coração do Cinzento',        zonas: 'Coração do Cinzento (sob Serra do Prisma)',
-      foco: 'Enfrente elites ancestrais, o Inquisidor sem Cor (Nv 45) e a Raid d’O Cinzento Devorador (Nv 50).',
-      dica: 'O Cinzento Devorador exige Party de 3+ jogadores e derruba armas Míticas do Prisma Eterno.' },
+      foco: 'Enfrente elites ancestrais, o Inquisidor sem Cor (Nv 45) e o Vigia do Núcleo (Nv 50).',
+      dica: 'No Planalto Astral, reúna 3 ou 4 jogadores para enfrentar o Cinzento Devorador.' },
     { faixa: 'Nv 50–60', titulo: 'Fronteiras Astrais & Masmorras Temáticas', zonas: 'Planalto Astral · Fronteira do Eclipse · Bastilha · Claustro · Arsenal',
       foco: 'Conclua a nova prova do Nv 50 para liberar a segunda subclasse. Alcance o Nv 60 (Técnica III no Nv 58) e farme as 3 masmorras focadas em Pesado, Leve/Couro e Armas!',
       dica: 'Cada masmorra Nv 50–60 foca seus drops num tipo de equipamento e guarda novas Relíquias Lendárias e Míticas.' },
@@ -2716,7 +2740,7 @@ const REGRAS = (() => {
     { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
     { id: 'elite_prisma',     nome: 'Eco do Prisma Antigo',      desc: 'Derrote 3 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], nivelMin: 40, meta: 3, rec: { xp: 3800, moedas: 1800, pocoes: 10 } },
     { id: 'despertar_sub2_nv50',   nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução e a segunda cor. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 4000, moedas: 2000, pocoes: 10 } },
-    { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Coração do Cinzento (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 6000, moedas: 4000, pocoes: 12 } },
+    { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 6000, moedas: 4000, pocoes: 12 } },
     { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
     { id: 'bastilha_pesada',  nome: 'Muralha de Obsidiana',      desc: 'Derrote o Soberano de Obsidiana na Bastilha de Obsidiana (Nv 56 · Foco Pesado/Escudos).', tipo: 'matarTipo', nivelMin: 50, tipos: ['soberano_obsidiana'], meta: 1, rec: { xp: 9000, moedas: 3200, pocoes: 10 } },
     { id: 'claustro_etereo',  nome: 'Véus da Névoa',             desc: 'Derrote a Matriarca da Névoa no Claustro da Névoa (Nv 58 · Foco Leve/Couro).', tipo: 'matarTipo', nivelMin: 50, tipos: ['matriarca_nevoa'], meta: 1, rec: { xp: 10500, moedas: 3600, pocoes: 10 } },
@@ -4106,7 +4130,7 @@ const REGRAS = (() => {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
-    ARSENAL, GENERALISTAS, RUNAS_ITEM, engastar, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
+    ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
@@ -4236,6 +4260,22 @@ const ACOES = (() => {
         return { resposta: { zona: destId, nome: pt.nome, x: gz.inicio.x, y: gz.inicio.y, custo } };
       }
 
+      case 'contrato': {
+        if(est.combate) return {erro:'Termine o combate primeiro.'};
+        if(dados.id==='inicial') {
+          if(est.iniciacaoRuna || !Object.hasOwn(REGRAS.RUNAS_ITEM,dados.runa)) return {erro:'Runa indisponível.'};
+          est.iniciacaoRuna=true;
+          REGRAS.adicionarMaterial(p,dados.runa,1);
+          return {resposta:{mensagem:'Runa recebida. Abra a Bolsa e escolha uma peça do Vazio.'}};
+        }
+        const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
+        if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
+        est.diarias.pagos.push(tarefa.id);
+        p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
+        if(tarefa.runa) REGRAS.adicionarMaterial(p,tarefa.runa,1);
+        REGRAS.ganharXp(p,tarefa.xp);
+        return {resposta:{mensagem:'Contrato entregue · +'+tarefa.xp+' XP · +'+tarefa.moedas+' moedas'}};
+      }
       case 'engastar': {
         if (est.combate) return {erro:'Termine o combate antes de engastar.'};
         const erro=REGRAS.engastar(p,dados.item,dados.runa);
@@ -4302,6 +4342,7 @@ const ACOES = (() => {
         if (r.erro) return { erro: r.erro };
         est.veios[k] = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'minerar');
+        REGRAS.contratos(p,ctx.agora,'minerar');
         return { resposta: r };
       }
 
@@ -4351,7 +4392,7 @@ const ACOES = (() => {
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
         const tipos = selecionados.map((s) => s.tipo);
         const chaves = selecionados.map((s) => s.chave);
-        est.combate = { monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
+        est.combate = { chefeFinal:Z.dungeon && selecionados.some(s=>s.indice===Z.monstros.length-1), monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
         return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, partyTam } };
       }
 
@@ -4379,6 +4420,7 @@ const ACOES = (() => {
         const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona);
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
+        for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         const reliquia = reliquias[0] || null;
         const xp = Math.round(xpBase * multGrupo * multParty);
         const subiu = REGRAS.ganharXp(p, xp);
@@ -4386,7 +4428,7 @@ const ACOES = (() => {
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
         // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
-        if (ZONAS[c.zona]?.dungeon && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
+        if (ZONAS[c.zona]?.dungeon && c.chefeFinal!==false && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
           const fxFeita = Math.max(1, Number(c.faixaTier) || 1);
           est.dungeons_feitas = est.dungeons_feitas || {};
           est.dungeons_feitas[fxFeita] = true;

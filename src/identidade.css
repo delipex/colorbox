@@ -122,3 +122,15 @@
 @media(max-height:490px) and (max-width:880px){
  #ui-combate .barra-ordem-party:not([hidden]){display:flex;width:auto;max-width:44vw}
 }
+
+/* Cristais e contratos */
+.px-contratos{padding:12px 14px;margin:12px 0;border:1px solid #635079;border-radius:10px;background:linear-gradient(112deg,#241b3c,#131b31);color:#fff0c8}
+.px-contratos b,.px-contratos small{display:block}.px-contratos b{margin:6px 0;color:#ffd48b}.px-contratos small{color:#b5c8e6}
+.px-contratos button{margin:4px 3px 4px 0;padding:6px 9px;border:1px solid #9572aa;border-radius:6px;background:#382a53;color:#fff2db;cursor:pointer}
+.px-contratos button:disabled{opacity:.6;cursor:default}.px-contratos button:enabled:hover{background:#4e4077}
+.px-contratos>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 0;border-top:1px solid #ffffff18;font-size:13px}
+.px-contratos>div button{grid-column:2;grid-row:1/3}
+#hud-missao .px-diarias{color:#7eead9}.hud-mapa .zona{background:linear-gradient(115deg,#100f20ee,#291933e8);border:1px solid #886b56;border-radius:9px;padding:5px 9px}
+.hud-retrato .barra,.hud-barra .slots{box-shadow:inset 0 1px 4px #08051599}
+#hud-vida{background:linear-gradient(90deg,#aa314c,#f46655)}#hud-xp{background:linear-gradient(90deg,#7164cc,#54d8db)}
+.grupo .linha:has([data-corcabelo]),.grupo .linha:has([data-pele]){flex-wrap:wrap}

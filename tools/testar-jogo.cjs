@@ -18,6 +18,30 @@ const ids=['guardiao','lamina','atirador','tecelao'].map((classe,i)=>{
 const id=crypto.randomUUID(),p=R.normalizar({id,user_id:crypto.randomUUID(),zona,classe,nome:'QA'+i,nivel:55,matizes:{anil:20}});
 rows.set(id,p);return id});
 let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
+
+{
+  const q=R.normalizar({classe:'guardiao',nivel:30,matizes:{anil:12}});
+  const chamar=dados=>ctx.ac.executar(q,'contrato',dados,opts);
+  const ini={id:'inicial',runa:'runa_anil'};
+  assert.ok(chamar(ini).resposta);assert.ok(chamar(ini).erro);
+  for(let n=0;n<5;n++)R.contratos(q,opts.agora,'minerar');
+  const t=R.contratos(q,opts.agora)[1];
+  assert.ok(chamar(t).resposta);assert.ok(chamar(t).erro);
+  assert.equal(R.contratos(q,opts.agora+86400000)[1].feito,0);
+  assert.ok(ctx.z.planalto_astral.monstros.some(m=>m.tipo==='cinzento_devorador'));
+  assert.ok(vm.runInContext("Object.keys(ZONAS).filter(k=>ZONAS[k].dungeon).every(k=>[0,1,2,3,4,5,6].every(f=>listaMonstros(gerarZona(k,342).mapa,k,342,f).every(m=>!REGRAS.MONSTROS[m.tipo].raid)))",ctx));
+  let seed=12;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  let runas=0,gen=0;
+  for(let n=0;n<5000;n++){
+    const d=R.premios(q,['desbotado'],rnd,1,'clareira');
+    if(Object.keys(d.drops).some(k=>k.startsWith('runa_')))runas++;
+    for(const it of d.reliquias)if(it.generalista){gen++;assert.ok(!it.matiz&&!it.cor&&!it.conjunto);}
+  }
+  console.log('5000 desbotados',runas,'runas',gen,'generalistas');
+  assert.ok(gen>100&&runas>120&&runas<300);
+  for(let n=1;n<60;n++)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1));
+  console.log('Contratos, curva e masmorras OK');
+}
 async function post(i,d){
 const res=await ctx.sessaoPX(admin,copy(rows.get(ids[i])),d,opts);
 const json=await res.json();assert.ok(json.resposta,JSON.stringify(json).slice(0,200));return json.resposta;}

@@ -9,7 +9,7 @@ function criarRede(sb, userId, personagem) {
     cor: typeof VISUAL !== 'undefined' ? VISUAL.corPrincipal(personagem) : 'neutro' };
   let timerSalvar = null;
   let timerPresenca = null;
-  let timerReconn = null;
+  const saidas = new Map();
   let ultimoPassoMs = 0;
   let conectado = false;
   let encerrado = false;
@@ -29,6 +29,7 @@ function criarRede(sb, userId, personagem) {
     const sid = String(id || '');
     if (!sid || sid === meuId || !dados) return;
     const novo = { ...dados, vistoEm: Date.now() };
+    if(party.has(sid)) Object.assign(party.get(sid),{zona:novo.zona,nivel:novo.nivel});
     if (!jogadores.has(sid)) {
       jogadores.set(sid, novo);
       ouvintes.entrou?.(sid, novo);
@@ -38,15 +39,59 @@ function criarRede(sb, userId, personagem) {
     }
     emitirOnline();
   };
-  const anunciarPresenca = (pedirResposta = false) => {
-    if (!conectado) return;
-    try { canal.send({ type: 'broadcast', event: 'presenca', payload: { id: userId, dados: meusDados, pedir: !!pedirResposta } }); } catch (_) {}
+  let mapaCanal, prontoMapa=false, timerPasso, ultimoEnviado='', contador=Date.now();
+  const referencias=new Map();
+  const trackSeguro=()=>{
+    clearTimeout(timerPresenca);
+    timerPresenca=setTimeout(()=>{
+      if(conectado&&!encerrado) canal.track({...meusDados,seq:++contador}).catch(()=>{});
+    },220);
   };
-  const trackSeguro = () => {
-    if (!conectado) return;
-    try { canal.track(meusDados); } catch (_) { /* reconecta no próximo sync */ }
-    anunciarPresenca(false);
-  };
+  function presenca(id,d) {
+    clearTimeout(saidas.get(id));saidas.delete(id);
+    const ref=d.presence_ref||d.seq;
+    if(jogadores.has(id)&&ref!=null && referencias.get(id)===ref)return;
+    referencias.set(id,ref);
+    const atual=jogadores.get(id);
+    if(atual?.zona===d.zona && atual.seq>d.seq)return;
+    registrarOutro(id,d);
+  }
+  function assinarMapa(){
+    if(encerrado)return;
+    const zona=meusDados.zona;
+    if(mapaCanal?.topic==='realtime:px-mapa-'+zona)return;
+    if(mapaCanal) sb.removeChannel(mapaCanal);
+    clearTimeout(timerPasso);
+    prontoMapa=false;ultimoEnviado='';ultimoPassoMs=0;
+    const ch=mapaCanal=sb.channel('px-mapa-'+zona,{config:{broadcast:{self:false}}});
+    ch.on('broadcast',{event:'passo'},({payload:d})=>{
+      if(ch!==mapaCanal||encerrado||!d||d.zona!==meusDados.zona||!Number.isSafeInteger(d.seq)||
+        ![d.x,d.y].every(n=>Number.isInteger(n)&&n>=0&&n<MAP_SIZE))return;
+      const id=String(d.id),o=jogadores.get(id);
+      if(!o||o.zona!==zona||d.seq<=(o.seq||0))return;
+      Object.assign(o,{x:d.x,y:d.y,seq:d.seq,vistoEm:Date.now()});
+      ouvintes.passo?.(id,d.x,d.y,zona);
+    }).subscribe(status=>{
+      if(ch!==mapaCanal)return;
+      prontoMapa=status==='SUBSCRIBED';
+      if(prontoMapa){ultimoEnviado='';enfileirar(meusDados.x,meusDados.y);}
+    });
+  }
+  function locais(){let n=1;for(const o of jogadores.values())if(o.zona===meusDados.zona)n++;return n;}
+  function enfileirar(x,y){
+    meusDados={...meusDados,x,y};
+    clearTimeout(timerPasso);
+    if(!prontoMapa||encerrado||ultimoEnviado===x+','+y)return;
+    const n=locais();
+    // Em regiões lotadas, os clientes consultam lotes de posições, sem difundir cada passo.
+    if(n>10)return;
+    const intervalo=Math.max(350,Math.ceil(n*Math.max(n,jogadores.size+1)*1000/60));
+    timerPasso=setTimeout(()=>{
+      if(encerrado||!prontoMapa)return;
+      ultimoPassoMs=Date.now();ultimoEnviado=x+','+y;
+      mapaCanal.send({type:'broadcast',event:'passo',payload:{id:meuId,x,y,zona:meusDados.zona,seq:++contador}}).catch(()=>{ultimoEnviado='';});
+    },Math.max(0,ultimoPassoMs+intervalo-Date.now()));
+  }
 
   canal.on('presence', { event: 'sync' }, () => {
     const estado = canal.presenceState();
@@ -54,11 +99,11 @@ function criarRede(sb, userId, personagem) {
     for (const [id, lista] of Object.entries(estado)) {
       if (id === userId || !lista.length) continue;
       online.add(id);
-      registrarOutro(id, lista[lista.length - 1]);
+      presenca(id, lista[lista.length - 1]);
     }
     const agora = Date.now();
     for (const [id, d] of [...jogadores.entries()]) {
-      if (!online.has(id) && (!d.vistoEm || agora - d.vistoEm > 35000)) {
+      if (!online.has(id) && !saidas.has(id) && (!d.vistoEm || agora - d.vistoEm > 35000)) {
         jogadores.delete(id);
         if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
         ouvintes.saiu?.(id);
@@ -70,25 +115,29 @@ function criarRede(sb, userId, personagem) {
   canal.on('presence', { event: 'join' }, ({ key, newPresences }) => {
     const id = String(key || '');
     if (!id || id === String(userId) || !newPresences || !newPresences.length) return;
-    registrarOutro(id, newPresences[newPresences.length - 1]);
+    presenca(id, newPresences[newPresences.length - 1]);
   });
 
   canal.on('presence', { event: 'leave' }, ({ key }) => {
     const id = String(key || '');
     if (!id || id === String(userId)) return;
-    const d = jogadores.get(id);
-    if (d && Date.now() - (d.vistoEm || 0) > 12000) {
-      jogadores.delete(id);
-      if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
+    clearTimeout(saidas.get(id));
+    // O Presence também emite leave durante atualização de aparência ou reconexão.
+    saidas.set(id,setTimeout(()=>{
+      saidas.delete(id);
+      if(encerrado||!conectado||canal.presenceState()[id]?.length)return;
+      referencias.delete(id);
+      if(!jogadores.delete(id))return;
+      if(party.delete(id))ouvintes.dupla?.({tipo:'saiu'});
       ouvintes.saiu?.(id);
       emitirOnline();
-    }
+    },11000));
   });
 
   canal.on('broadcast', { event: 'presenca' }, ({ payload }) => {
     if (!payload || String(payload.id) === String(userId) || !payload.dados) return;
     registrarOutro(String(payload.id), payload.dados);
-    if (payload.pedir) anunciarPresenca(false);
+
   });
 
   canal.on('broadcast', { event: 'dupla' }, ({ payload }) => {
@@ -124,12 +173,7 @@ function criarRede(sb, userId, personagem) {
     ouvintes.dupla?.(payload);
   });
 
-  canal.on('broadcast', { event: 'passo' }, ({ payload }) => {
-    if (!payload || String(payload.id) === meuId) return;
-    const outro=jogadores.get(String(payload.id));
-    if(outro)Object.assign(outro,{x:payload.x,y:payload.y,zona:payload.zona||outro.zona,vistoEm:Date.now()});
-    ouvintes.passo?.(String(payload.id), payload.x, payload.y, payload.zona || 'clareira');
-  });
+
 
   canal.on('broadcast', { event: 'chat' }, ({ payload }) => {
     if (!payload || String(payload.id) === meuId || typeof payload.texto !== 'string') return;
@@ -168,24 +212,18 @@ function criarRede(sb, userId, personagem) {
         sb.realtime.setAuth(data.session.access_token);
       }
     } catch (_) {}
+    if(encerrado)return;
     canal.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         conectado = true;
-        clearTimeout(timerReconn);
-        try { await canal.track(meusDados); } catch (_) {}
-        anunciarPresenca(true);
-        setTimeout(() => anunciarPresenca(true), 1500);
-        setTimeout(() => anunciarPresenca(false), 4000);
-        clearInterval(timerPresenca);
-        timerPresenca = setInterval(()=>{if(!document.hidden)anunciarPresenca(false);},20000);
+        if(encerrado)return;
+        trackSeguro();
+        assinarMapa();
         emitirOnline();
       } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         conectado = false;
         clearInterval(timerPresenca);
-        if (!encerrado) {
-          clearTimeout(timerReconn);
-          timerReconn = setTimeout(() => { if (!encerrado && !conectado) assinarCanal(); }, 4000);
-        }
+        // O SDK já reinscreve o canal após falhas de conexão.
       }
     });
   };
@@ -214,7 +252,7 @@ function criarRede(sb, userId, personagem) {
         .from('personagens')
         .select('id, nome, classe, nivel, x, y, zona, aparencia, matizes, visto_em')
         .gt('visto_em', limite)
-        .limit(40);
+        .limit(110);
       if (error || !Array.isArray(data)) return;
       const vistosBanco = new Set();
       for (const row of data) {
@@ -223,6 +261,7 @@ function criarRede(sb, userId, personagem) {
         vistosBanco.add(sid);
         const existente = jogadores.get(sid);
         // Uma leitura atrasada do banco não deve desfazer um passo já recebido.
+        if(conectado&&existente&&referencias.has(sid)&&canal.presenceState()[sid]?.length&&Date.now()-existente.vistoEm<15000)continue;
         if(existente && existente.vistoEm>Date.parse(row.visto_em) && Date.now()-existente.vistoEm<20000)continue;
         const dadosBanco = {
           nome: row.nome || 'Portador',
@@ -235,7 +274,7 @@ function criarRede(sb, userId, personagem) {
           cor: corDeMatizes(row.matizes),
         };
         if (!existente || Date.now() - (existente.vistoEm || 0) > 4000 || existente.zona !== dadosBanco.zona || existente.x !== dadosBanco.x || existente.y !== dadosBanco.y) {
-          registrarOutro(sid, dadosBanco);
+          registrarOutro(sid, {...existente,...dadosBanco});
           if (existente && existente.zona === dadosBanco.zona && (existente.x !== dadosBanco.x || existente.y !== dadosBanco.y)) {
             ouvintes.passo?.(sid, dadosBanco.x, dadosBanco.y, dadosBanco.zona);
           }
@@ -243,7 +282,7 @@ function criarRede(sb, userId, personagem) {
       }
       const agora = Date.now();
       for (const [id, d] of [...jogadores.entries()]) {
-        if (!vistosBanco.has(id) && (!d.vistoEm || agora - d.vistoEm > 45000)) {
+        if (!vistosBanco.has(id) && !(conectado && canal.presenceState()[id]?.length) && (!d.vistoEm || agora - d.vistoEm > 45000)) {
           jogadores.delete(id);
           if (party.has(id)) { party.delete(id); ouvintes.dupla?.({ tipo: 'saiu' }); }
           ouvintes.saiu?.(id);
@@ -255,19 +294,37 @@ function criarRede(sb, userId, personagem) {
   gravarPresencaBanco();
   setTimeout(sincronizarBanco, 600);
   timerPingBanco = setInterval(()=>{if(!document.hidden)gravarPresencaBanco();},16000);
-  let ultimaBusca=Date.now();
-  timerBanco = setInterval(()=>{
-    if(document.hidden || conectado && Date.now()-ultimaBusca<29000)return;
-    ultimaBusca=Date.now();
-    sincronizarBanco();
-  },7500);
+  let lendo=false,ultimaBusca=Date.now(),ultimaGravacao='';
+  timerBanco=setInterval(async()=>{
+    if(document.hidden||lendo||encerrado)return;
+    const cheio=conectado&&locais()>10;
+    if(Date.now()-ultimaBusca>(conectado?90000:8500)){
+      ultimaBusca=Date.now();lendo=true;
+      try{await sincronizarBanco();}finally{lendo=false;}
+    } else if(cheio){
+      lendo=true;
+      const {x,y,zona}=meusDados,chave=[x,y,zona].join();
+      try{
+        if(ultimaGravacao!==chave){ultimaGravacao=chave;gravarPresencaBanco();}
+        const {data}=await sb.from('personagens').select('id,x,y').eq('zona',zona)
+          .gt('visto_em',new Date(Date.now()-40000).toISOString()).limit(110);
+        if(encerrado||zona!==meusDados.zona)return;
+        for(const d of data||[]){
+          const o=jogadores.get(String(d.id));
+          if(!o||o.zona!==zona||o.x===d.x&&o.y===d.y)continue;
+          Object.assign(o,{x:d.x,y:d.y,vistoEm:Date.now()});
+          ouvintes.passo?.(String(d.id),d.x,d.y,zona);
+        }
+      }catch(_){}finally{lendo=false;}
+    }
+  },4300+Math.random()*700);
 
   assinarCanal();
   const aoVisibilidade = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
       gravarPresencaBanco();
       sincronizarBanco();
-      if (conectado) { trackSeguro(); anunciarPresenca(true); }
+      if (conectado) { trackSeguro(); }
     }
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', aoVisibilidade);
@@ -289,21 +346,10 @@ function criarRede(sb, userId, personagem) {
     enviarChat(texto, canalChat = 'global') {
       canal.send({ type: 'broadcast', event: 'chat', payload: { id: meuId, nome: meusDados.nome, cor: meusDados.cor || 'neutro', texto: String(texto).slice(0, 120), canal: canalChat } });
     },
-    enviarDestino(x, y) {
-      meusDados = { ...meusDados, x, y };
-      ultimoPassoMs = Date.now();
-      canal.send({ type: 'broadcast', event: 'passo', payload: { id: userId, x, y, zona: meusDados.zona } });
-    },
-    enviarPasso(x, y) {
-      meusDados = { ...meusDados, x, y };
-      const agora = Date.now();
-      if (agora - ultimoPassoMs < 450) return; // economiza ~80% de mensagens no Realtime Free Tier
-      ultimoPassoMs = agora;
-      canal.send({ type: 'broadcast', event: 'passo', payload: { id: userId, x, y, zona: meusDados.zona } });
-    },
-    parou(x, y) {
-      meusDados = { ...meusDados, x, y };
-      trackSeguro();
+    enviarDestino:enfileirar,
+    enviarPasso:enfileirar,
+    parou(x,y){
+      enfileirar(x,y);
       clearTimeout(timerSalvar);
       timerSalvar = setTimeout(() => {
         sb.from('personagens').update({ x, y, zona: meusDados.zona, visto_em: new Date().toISOString() }).eq('id', personagem.id).then(({ error }) => {
@@ -316,12 +362,14 @@ function criarRede(sb, userId, personagem) {
       if (meusDados.nivel === nivel) return;
       meusDados = { ...meusDados, nivel };
       trackSeguro();
-      try { canal.send({ type: 'broadcast', event: 'nivel', payload: { id: userId, nivel } }); } catch (_) {}
+
       emitirOnline();
     },
     // mudou de região: os outros passam a ver você lá
     mudarZona(zona, x, y) {
+      clearTimeout(timerSalvar);
       meusDados = { ...meusDados, zona, x, y };
+      assinarMapa();
       trackSeguro();
       emitirOnline();
       sb.from('personagens').update({ x, y, zona, visto_em: new Date().toISOString() }).eq('id', personagem.id).then(({ error }) => {
@@ -419,12 +467,14 @@ function criarRede(sb, userId, personagem) {
       gravarPresencaBanco();
       sincronizarBanco();
       trackSeguro();
-      anunciarPresenca(true);
+
     },
     async sair() {
       encerrado = true;
+      clearTimeout(timerPasso);
+      if(mapaCanal)await sb.removeChannel(mapaCanal);
       clearTimeout(timerSalvar);
-      clearTimeout(timerReconn);
+      for(const t of saidas.values())clearTimeout(t);saidas.clear();
       clearInterval(timerPresenca);
       clearInterval(timerBanco);
       clearInterval(timerPingBanco);

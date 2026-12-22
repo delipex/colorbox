@@ -37,7 +37,7 @@ const SOCIAL = {
       document.removeEventListener('visibilitychange',ler);
       setTimeout(()=>sb.removeChannel(canal).catch(()=>{}),350);
     }
-    return {publicar,fechar};
+    return {publicar,fechar,conectado:()=>pronto&&!fechado};
   },
   async pedir(c,d) {
     try {
@@ -151,7 +151,7 @@ const SOCIAL = {
       criar('output','');
     }
     box.oncancel=e=>{e.preventDefault();enviar('cancelar');};
-    timer=setInterval(()=>{if(!document.hidden)enviar('ler');},15000);
+    timer=setInterval(()=>{if(!document.hidden)enviar('ler');},30000);
     setTimeout(()=>enviar('ler'),Math.max(500,expira-Date.now()+200));
     c.events.once('shutdown',fechar);
     desenhar();
