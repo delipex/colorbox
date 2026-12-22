@@ -1421,7 +1421,7 @@ const REGRAS = (() => {
     else fator = Math.max(0.10, 1 + diferenca * 0.055);
     if (monstro.raid) fator *= 1.35;
     if (monstro.variante) fator *= 1.50;
-    return Math.max(1, Math.round((Number(monstro.xp) || 1) * fator));
+    return Math.max(1, Math.round((Number(monstro.xp) || 1) * fator * 0.75));
   }
 
   // Preenche campos que podem faltar (personagens antigos ou SQL ainda não rodado)
