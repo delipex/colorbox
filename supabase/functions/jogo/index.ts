@@ -759,7 +759,7 @@ const REGRAS = (() => {
       B: {
         codigo: 'B', titulo: 'Caminho das Sombras', resumo: 'Assassino de desgaste: veneno, sangramento, mobilidade e execução.',
         sub1: { id: 'sombra', nome: 'Sombra', nivel: 20, passiva: 'Corte Venenoso', desc: '+20% de dano em efeitos contínuos e +8% de crítico.' },
-        sub2: { id: 'ceifadora', nome: 'Ceifador do Vazio', nivel: 50, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida e libera 2ª cor.' },
+        sub2: { id: 'ceifadora', nome: 'Ceifador', nivel: 50, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida e libera 2ª cor.' },
       },
     },
     atirador: {
@@ -992,11 +992,11 @@ const REGRAS = (() => {
     sub_falange:           { nome: 'Impacto da Falange',   custo: 4, alvo: 'area', dano: [9, 13], empurrar: 2, lentidao: 2, recarga: 2, icone: 'golpeEscudo_anil', desc: 'Subclasse Vanguarda: golpe em área ao redor, empurra 2 casas e tira 2 de energia. Recarga 2t.' },
     sub_terremoto_colosso: { nome: 'Terremoto do Colosso', custo: 5, alvo: 'area', raioArea: 2, dano: [14, 19], enraizar: 1, escudoSi: 14, recarga: 3, icone: 'assin_guardiao_rubro', desc: 'Subclasse Colosso: esmaga até 2 casas ao redor, enraíza 1t e concede +14 escudo. Recarga 3t.' },
     sub_vontade_inabalavel:{ nome: 'Vontade Inabalável',   custo: 4, alvo: 'si', escudo: [22, 30], purificar: true, regen: { valor: 10, turnos: 3 }, recarga: 3, icone: 'assin_guardiao_verdete', desc: 'Subclasse Colosso: purifica debuffs, ganha escudo massivo e regenera vida por 3t. Recarga 3t.' },
-    // Lâmina — Duelista (Nv 20) & Ceifadora (Nv 50)
+    // Lâmina — Duelista (Nv 20) & Ceifador (Nv 50)
     sub_estocada_duelista: { nome: 'Estocada do Duelista', custo: 4, alvo: 'inimigo', alcance: [2, 4], linha: true, avancar: true, dano: [11, 15], critico: true, marcar: true, recarga: 2, icone: 'avanco_aureo', desc: 'Subclasse Duelista: avança em linha com crítico garantido e marca o alvo (+15% dano). Recarga 2t.' },
     sub_esquiva_relampago: { nome: 'Esquiva Relâmpago',    custo: 3, alvo: 'casa', alcance: [2, 3], teleporte: true, proximoBonus: 0.3, escudoSi: 8, recarga: 2, icone: 'avanco_violeta', desc: 'Subclasse Duelista: teleporta 2–3 casas, ganha +8 escudo e +30% dano no próximo golpe. Recarga 2t.' },
-    sub_foice_ceifadora:   { nome: 'Foice da Ceifadora',   custo: 5, alvo: 'inimigo', alcance: [1, 2], dano: [15, 21], executar: 0.25, curaSeMatar: 0.25, recarga: 3, icone: 'assin_lamina_violeta', desc: 'Subclasse Ceifadora: golpe letal que executa abaixo de 25% de vida e cura 25% ao abater. Recarga 3t.' },
-    sub_danca_carmesim:    { nome: 'Dança Carmesim',       custo: 5, alvo: 'area', dano: [12, 17], rouboPct: 0.35, sangramento: { dano: 5, turnos: 2, acumula: 3 }, recarga: 2, icone: 'assin_lamina_rubro', desc: 'Subclasse Ceifadora: corta todos ao redor com 35% de roubo de vida e sangramento acumulável. Recarga 2t.' },
+    sub_foice_ceifadora:   { nome: 'Foice do Ceifador',    custo: 5, alvo: 'inimigo', alcance: [1, 2], dano: [15, 21], executar: 0.25, curaSeMatar: 0.25, recarga: 3, icone: 'assin_lamina_violeta', desc: 'Subclasse Ceifador: golpe letal que executa abaixo de 25% de vida e cura 25% ao abater. Recarga 3t.' },
+    sub_danca_carmesim:    { nome: 'Dança Carmesim',       custo: 5, alvo: 'area', dano: [12, 17], rouboPct: 0.35, sangramento: { dano: 5, turnos: 2, acumula: 3 }, recarga: 2, icone: 'assin_lamina_rubro', desc: 'Subclasse Ceifador: corta todos ao redor com 35% de roubo de vida e sangramento acumulável. Recarga 2t.' },
     // Atirador — Batedor (Nv 20) & Olho de Falcão (Nv 50)
     sub_disparo_marcador:  { nome: 'Disparo Marcador',     custo: 3, alvo: 'inimigo', alcance: [2, 6], visao: true, dano: [8, 12], marcar: true, cegar: 2, recarga: 2, icone: 'tiroImpacto_aureo', desc: 'Subclasse Batedor: marca o alvo (+15% dano) e reduz o alcance inimigo em 2. Recarga 2t.' },
     sub_armadilha_batedor: { nome: 'Armadilha do Batedor', custo: 3, alvo: 'casa', alcance: [1, 3], caminhoMax: 3, armadilha: { dano: 12, enraizar: 1, turnos: 4 }, recarga: 2, icone: 'recuar_verdete', desc: 'Subclasse Batedor: recua até 3 casas deixando armadilha reforçada (12 dano + enraíza, máx. 2). Recarga 2t.' },
