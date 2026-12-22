@@ -260,6 +260,29 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
     }
     assert.ok(vezes>8,tipo+' quase nunca avisa: '+vezes);assert.ok(maior<=75,tipo+' marca casas demais: '+maior);
   }
+  // chefes fortes (Nv 16 em diante): sair custa 2 ou mais, a fúria emenda dois golpes, e quem só foge dá escudo ao chefe
+  for(const [tipo,cf] of chefes){
+    const forte=!!cf.especial.avisado.ataca;assert.equal(forte,cf.nivel>=16,tipo+' na faixa errada');let vistos=0;
+    const luta=(n,vida)=>{const e=R.criarCombate(ctx.z[zona].mapa,{x:8,y:8},R.normalizar(rows.get(ids[0])),[tipo],n,null,1),j=e.atores.jogador,m=e.atores.monstro;
+      for(const l of e.casas)l.fill(0);Object.assign(j,{x:3,y:5,vida:1e6,vidaMax:1e6});Object.assign(m,{x:6,y:5,vida,vidaMax:1e6});R.passarTurno(e);return {e,j,m}};
+    for(let n=1;n<=12;n++){
+      const {e,j,m}=luta(n,1e6);R.turnoMonstro(e,sorte);if(!m.golpeAvisado)continue;
+      const marca=new Set(m.golpeAvisado.casas.map(c=>c.x+','+c.y));if(!marca.has(j.x+','+j.y))continue;vistos++;
+      const custo=Math.min(...[...R.alcancaveis(e,{...j,preso:false,energia:9})].filter(([k])=>!marca.has(k)).map(([,c])=>c));
+      if(forte)assert.ok(custo>=2&&custo<=4,tipo+' saída custa '+custo);
+    }
+    if(!forte)continue;
+    for(const fere of [false,true]){
+      const {e,j,m}=luta(5,4e5);for(let i=0;i<6&&!m.golpeAvisado;i++){R.turnoMonstro(e,sorte);R.passarTurno(e);if(!m.golpeAvisado)R.passarTurno(e)}
+      assert.ok(m.golpeAvisado&&m.enfurecido,tipo+' não marcou na fúria');const g=m.golpeAvisado;assert.equal(g.segundo,false);
+      if(fere)g.ferido=true;
+      R.passarTurno(e);const ev=R.turnoMonstro(e,sorte).eventos;
+      assert.equal(ev.some(v=>v.texto==='Ninguém o feriu!'),!fere,tipo+' escudo de quem foge');
+      assert.ok(ev.some(v=>v.tipo==='estouro'),tipo+' não estourou');
+      if(m.golpeAvisado){assert.equal(m.golpeAvisado.segundo,true);R.passarTurno(e);R.passarTurno(e);R.turnoMonstro(e,sorte);assert.ok(!m.golpeAvisado?.segundo,tipo+' emendou três');vistos+=100}
+    }
+    assert.ok(vistos>=100,tipo+' não emendou na fúria');
+  }
   console.log('Golpe avisado OK',chefes.length,'chefes');
 }
 console.log('Raid, fuga e prazos OK');

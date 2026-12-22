@@ -1796,24 +1796,27 @@ const REGRAS = (() => {
   const AVISOS = {
     senhor_brasa: { forma: 'circulo', raio: 1, furia: 2 },
     arauto: { forma: 'leque', raio: 0.5, furia: 0.8, mult: 1.5 },
-    senhora_mare: { forma: 'onda', raio: 1, furia: 1.6, mult: 1.3, ataca: true },
-    arconte_solar: { forma: 'coroa', raio: 2, furia: 3, mult: 1.3, golpe: 1.3, ataca: true },
-    lorde_crepusculo: { forma: 'chuva', raio: 0.4, furia: 0.6, mult: 1.25, golpe: 1.15, ataca: true },
-    mae_prisma: { forma: 'estrela', raio: 2, furia: 2, mult: 1.3, efeito: 'prisma', ataca: true },
-    inquisidor_cinza: { forma: 'estrela', raio: 3, furia: 5, mult: 1.2, golpe: 1.25, ataca: true },
-    cacador_cinzento_elite: { forma: 'onda', raio: 0.45, furia: 1, mult: 1.3, ataca: true },
-    cinzento_devorador: { forma: 'perto', raio: 2, furia: 3, mult: 1.3, ataca: true },
-    vigia_nucleo: { forma: 'leque', raio: 0.7, furia: 1.05, mult: 1.2, golpe: 1.25, ataca: true },
-    leviata_celeste: { forma: 'onda', raio: 1.3, furia: 2, mult: 1.3, ataca: true },
-    soberano_obsidiana: { forma: 'estrela', noChefe: true, raio: 7, furia: 10, mult: 1.3, ataca: true },
-    matriarca_nevoa: { forma: 'vortice', raio: 3, furia: 2, mult: 1.3, ataca: true },
-    inquisidor_eclipse_elite: { forma: 'chuva', raio: 0.5, furia: 0.7, mult: 1.15, golpe: 1.2, efeito: 'eclipse', ataca: true },
-    arquiteto_eclipse: { forma: 'faixas', raio: 2, furia: 3, mult: 1.15, golpe: 1.25, efeito: 'eclipse', ataca: true },
-    sol_negro: { forma: 'coroa', raio: 1, furia: 2, mult: 1.3, efeito: 'eclipse', ataca: true },
+    senhora_mare: { forma: 'onda', raio: 1, furia: 1.6, mult: 2.86, golpe: 1.8, ataca: true },
+    arconte_solar: { forma: 'coroa', raio: 2, furia: 3, mult: 2.73, golpe: 2.08, ataca: true },
+    lorde_crepusculo: { forma: 'chuva', raio: 0.4, furia: 0.6, mult: 3, golpe: 2.3, ataca: true },
+    mae_prisma: { forma: 'estrela', raio: 2, furia: 2, mult: 2.21, golpe: 1.8, efeito: 'prisma', ataca: true },
+    inquisidor_cinza: { forma: 'estrela', raio: 3, furia: 5, mult: 2.28, golpe: 1.88, ataca: true },
+    cacador_cinzento_elite: { forma: 'onda', raio: 0.9, furia: 1.3, mult: 1.83, golpe: 1.3, ataca: true },
+    cinzento_devorador: { forma: 'perto', raio: 2, furia: 3, mult: 2.21, golpe: 1.9, ataca: true },
+    vigia_nucleo: { forma: 'leque', raio: 0.7, furia: 1.05, mult: 2.52, golpe: 2, ataca: true },
+    leviata_celeste: { forma: 'onda', raio: 1.3, furia: 2, mult: 2.08, golpe: 2, ataca: true },
+    soberano_obsidiana: { forma: 'estrela', noChefe: true, raio: 7, furia: 10, mult: 2.86, golpe: 1.25, corpo: 0.8, ataca: true },
+    matriarca_nevoa: { forma: 'vortice', raio: 3, furia: 1, mult: 2.73, golpe: 1.75, corpo: 0.8, ataca: true },
+    inquisidor_eclipse_elite: { forma: 'chuva', raio: 0.5, furia: 0.7, mult: 2.07, golpe: 1.8, efeito: 'eclipse', ataca: true },
+    arquiteto_eclipse: { forma: 'faixas', raio: 4, furia: 5, mult: 1.84, golpe: 1.44, corpo: 0.85, efeito: 'eclipse', ataca: true },
+    sol_negro: { forma: 'coroa', raio: 2, furia: 3, mult: 1.95, golpe: 1.8, efeito: 'eclipse', ataca: true },
   };
-  for (const [tipo, { mult = 1, golpe = 1, ...avisado }] of Object.entries(AVISOS)) {
+  const SAIR_CUSTO = 2, ESCUDO_SEM_DANO = 0.04, ESCUDO_SEM_DANO_RAID = 0.03; // chefes com `ataca` (Nv 16 em diante)
+  for (const [tipo, { mult = 1, golpe = 1, corpo = 1, ...avisado }] of Object.entries(AVISOS)) {
     const esp = MONSTROS[tipo].especial;
     MONSTROS[tipo].especial = { ...esp, avisado, dano: esp.dano.map((v) => Math.round(v * mult)) };
+    if (avisado.ataca) MONSTROS[tipo].especial.alcance = [1, esp.alcance[1]]; // colar no chefe não impede o golpe
+    if (corpo !== 1) MONSTROS[tipo].vida = Math.round(MONSTROS[tipo].vida * corpo); // luta mais curta e mais intensa
     if (golpe !== 1) { const a = MONSTROS[tipo].ataque; MONSTROS[tipo].ataque = { ...a, dano: a.dano.map((v) => Math.round(v * golpe)) }; }
   }
   const xpComum = (nivel) => Math.max(1, ...Object.values(MONSTROS).filter((m) => !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= nivel).map((m) => m.xp));
@@ -3837,6 +3840,7 @@ const REGRAS = (() => {
     function aplicarDano(estado, alvo, dano, eventos, extra = {}) {
     if (!extra.custo && alvo.protecaoPX===estado.turno) dano=Math.round(dano/2);
     if (alvo.banido) return;
+    if (alvo.golpeAvisado && (dano > 0 || extra.absorvido > 0)) alvo.golpeAvisado.ferido = true;
     const eraVivo = alvo.vida > 0;
     alvo.vida = Math.max(0, alvo.vida - dano);
     if (eraVivo && alvo.vida <= 0 && alvo.lado === 'monstro') aoMorrer(estado, alvo, eventos);
@@ -4907,19 +4911,22 @@ const REGRAS = (() => {
     // nas raids, os golpes que miram gente marcam o chão embaixo do alvo e do aliado mais afastado dele
     const alvos = porAlvo && MONSTROS[m.tipo].raid ? [alvo, ...vivos(estado).filter((a) => a.lado === 'jogador' && a !== alvo).sort((a, b) => dist(b, alvo) - dist(a, alvo) || (a.id < b.id ? -1 : 1)).slice(0, 1)] : [alvo];
     for (const j of alvos) {
+      // coroa: a única casa segura fica a dois passos do alvo; ele precisa correr até o meio
+      const meios = av.forma === 'coroa' ? hexRaio(j, 2).filter((c) => dist(c, j) === 2 && livre(estado, c.x, c.y)) : [];
+      const meio = meios.length ? meios[Math.floor(rnd() * meios.length)] : j;
       const M = pos(m), J = pos(j), L = Math.hypot(J.x - M.x, J.y - M.y) || 1, ux = (J.x - M.x) / L, uy = (J.y - M.y) / L;
       const dentroDa = (c) => {
         const C = pos(c), frente = (C.x - M.x) * ux + (C.y - M.y) * uy, lado = Math.abs((C.x - M.x) * uy - (C.y - M.y) * ux);
         switch (av.forma) {
           case 'circulo': return dist(c, j) <= r;
-          case 'coroa': return dist(c, j) >= 1 && dist(c, j) <= r;
+          case 'coroa': return dist(c, meio) >= 1 && dist(c, meio) <= r;
           case 'perto': return dist(c, m) <= r;
-          case 'vortice': return dist(c, m) >= r && dist(c, m) <= r + 2;
+          case 'vortice': return dist(c, m) >= r && dist(c, m) <= r + (r > 1 ? 2 : 1);
           case 'estrela': { const o = av.noChefe ? m : j; return dist(c, o) <= r && eixo(c, o) && !(av.noChefe && dist(c, o) < 2); } // rachaduras que saem do chefe não pegam quem está colado nele
-          case 'faixas': { const f = (((c.y - j.y) % r) + r) % r; return dist(c, j) <= 5 && (r === 2 ? f === 0 : f !== 1); }
+          case 'faixas': return dist(c, j) <= r && (((c.y - j.y) % 4) + 4) % 4 !== 2;
           case 'onda': return frente > 0.3 && lado <= r;
           case 'leque': return frente > 0 && dist(c, m) <= 6 && Math.atan2(lado, frente) <= r;
-          case 'chuva': return (c.x === j.x && c.y === j.y) || (dist(c, j) <= 3 && rnd() < r);
+          case 'chuva': return dist(c, j) <= 1 || (dist(c, j) <= 3 && rnd() < r);
         }
         return false;
       };
@@ -4931,19 +4938,21 @@ const REGRAS = (() => {
     return [...marca].map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; });
   }
 
-  // ninguém fica sem saída: se não dá para escapar andando pouco, abre a casa livre mais longe do chefe (ou a própria casa).
+  // sair da marca custa pelo menos SAIR_CUSTO passos nos chefes fortes, e ninguém fica sem saída: se não dá para escapar andando pouco, abre a casa livre mais longe do chefe (ou a própria casa).
   // Roda no fim da vez dos monstros, porque eles ainda andam depois de marcar.
   function garantirSaida(estado) {
     for (const m of monstrosVivos(estado)) {
       if (!m.golpeAvisado) continue;
       const marca = new Set(m.golpeAvisado.casas.map((c) => chave(c.x, c.y)));
-      for (const a of vivos(estado).filter((o) => o.lado === 'jogador' && marca.has(chave(o.x, o.y)))) {
+      const mirados = vivos(estado).filter((o) => o.lado === 'jogador' && marca.has(chave(o.x, o.y)));
+      if (MONSTROS[m.tipo].especial.avisado.ataca) for (const a of mirados) for (const c of hexRaio(a, SAIR_CUSTO - 1)) if (dentro(estado, c.x, c.y) && !bloqueiaPasso(estado.casas[c.y][c.x]) && (c.x !== m.x || c.y !== m.y)) marca.add(chave(c.x, c.y));
+      for (const a of mirados) {
         const passos = alcancaveis(estado, { ...a, preso: false, energia: Math.max(2, Math.min(4, a.energiaMax - 5)) });
         if ([...passos.keys()].some((k) => !marca.has(k))) continue;
         const v = hexVizinhos(a).filter((c) => livre(estado, c.x, c.y)).sort((p, q) => dist(q, m) - dist(p, m))[0] || a;
         marca.delete(chave(v.x, v.y));
       }
-      m.golpeAvisado.casas = m.golpeAvisado.casas.filter((c) => marca.has(chave(c.x, c.y)));
+      m.golpeAvisado.casas = [...marca].map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; });
     }
   }
 
@@ -4981,10 +4990,17 @@ const REGRAS = (() => {
         eventos.push({ tipo: 'status', alvo: mid, texto: `⚡ FÚRIA! +${Math.round(cfgM.furia * 100)}% dano` });
       }
       // Golpe avisado: as casas marcadas no turno passado estouram agora. Congelar, selar ou banir o chefe interrompe.
+      let emenda = false; // na fúria, os chefes fortes emendam um segundo golpe avisado logo depois do primeiro
       if (m.golpeAvisado) {
         const g = m.golpeAvisado; m.golpeAvisado = null;
         if (m.energia <= 0 || m.semAtaque || m.banido) eventos.push({ tipo: 'status', alvo: mid, texto: 'Golpe interrompido!' });
         else {
+          if (esp.avisado.ataca && m.enfurecido && !g.segundo) { emenda = true; m.recargas.especial = 0; }
+          // só fugiu? quem não fere o chefe durante o aviso dá um escudo a ele
+          if (esp.avisado.ataca && !g.ferido) {
+            m.escudo += Math.round(m.vidaMax * (cfgM.raid ? ESCUDO_SEM_DANO_RAID : ESCUDO_SEM_DANO));
+            eventos.push({ tipo: 'status', alvo: mid, texto: 'Ninguém o feriu!' }, { tipo: 'escudo', alvo: mid, valor: m.escudo });
+          }
           eventos.push({ tipo: 'estouro', ator: mid, nome: g.nome, casas: g.casas });
           for (const a of vivos(estado).filter((o) => o.lado === 'jogador' && g.casas.some((c) => c.x === o.x && c.y === o.y))) {
             const dano = causarDano(estado, m, a, esp.dano, rnd, eventos, { distancia: true, ignoraEscudo: !!esp.ignoraEscudo });
@@ -5052,10 +5068,10 @@ const REGRAS = (() => {
           if (esp.avisado) {
             const casas = casasAvisadas(estado, m, j, esp.avisado, rnd);
             // enquanto prepara, o chefe se protege como já fazia
-            if (esp.curaSi) curar(m, esp.curaSi, eventos);
-            if (esp.escudoSi) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: mid, valor: m.escudo }); }
-            if (esp.regen) m.regen.push({ ...esp.regen });
-            m.golpeAvisado = { nome: esp.nome, casas };
+            if (esp.curaSi && !emenda) curar(m, esp.curaSi, eventos);
+            if (esp.escudoSi && !emenda) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: mid, valor: m.escudo }); }
+            if (esp.regen && !emenda) m.regen.push({ ...esp.regen });
+            m.golpeAvisado = { nome: esp.nome, casas, vez: estado.turno, segundo: emenda };
             eventos.push({ tipo: 'aviso', ator: mid, nome: esp.nome, casas });
             continue;
           }

@@ -312,7 +312,7 @@ class CenaCombate extends Phaser.Scene {
     // golpe avisado na luta em grupo: se a marca antiga sumiu e o chefe não foi interrompido, ela estourou
     for(const m of Object.values(antes.atores)){
       const g=m.golpeAvisado, novo=r.arena.atores[m.id];
-      if(!g || !novo || novo.vida<=0 || m.congelado || m.selado>0 || m.banido || JSON.stringify(novo.golpeAvisado?.casas)===JSON.stringify(g.casas))continue;
+      if(!g || !novo || novo.vida<=0 || m.congelado || m.selado>0 || m.banido || (novo.golpeAvisado && novo.golpeAvisado.vez===g.vez))continue;
       this.animarEstouro({casas:g.casas,ator:m.id,tipoChefe:m.tipo});
     }
     for(const a of Object.values(r.arena.atores)){
@@ -914,7 +914,7 @@ class CenaCombate extends Phaser.Scene {
         const espDano = cfgM.especial?.dano?.[1] ? ` (${cfgM.especial.dano[0]}–${cfgM.especial.dano[1]})` : '';
         elIntent.hidden = false;
         elIntent.classList.toggle('pronto', esp.pronto);
-        if (mo.golpeAvisado) { elIntent.classList.add('pronto'); elIntent.textContent = `⚠ ${esp.nome}: estoura na próxima vez dele`; }
+        if (mo.golpeAvisado) { elIntent.classList.add('pronto'); elIntent.textContent = cfgM.especial.avisado.ataca && !mo.golpeAvisado.ferido ? `⚠ ${esp.nome}: estoura na próxima vez. Fira-o, ou ele ganha escudo` : `⚠ ${esp.nome}: estoura na próxima vez dele`; }
         else elIntent.textContent = esp.pronto ? `⚡ ${esp.nome}${espDano} · Alc ${alcE}` : `Esp ${esp.faltam}t · Alc ${alcE}`;
       } else elIntent.hidden = true;
     }
