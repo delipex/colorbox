@@ -524,7 +524,7 @@ function alternarBolsa(cena) {
           const txtAtivo = cj.ativo ? `<span class="cj-on">Ativo (${cj.ativo.pecas}p): ${REGRAS.descreverBonus(cj.ativo.bonus) + (cj.ativo.efeito ? ' · ' + cj.ativo.efeito : '')}</span>` : '';
           const txtProx = cj.proximo ? `<small class="cj-prox">Próximo (${cj.proximo.pecas}p): ${REGRAS.descreverBonus(cj.proximo.bonus) + (cj.proximo.efeito ? ' · ' + cj.proximo.efeito : '')}</small>` : '';
           return `<div class="cj-item ${cj.ativo ? 'ativo' : ''}" style="--c:${corCj}">
-            <div class="cj-topo"><b>◆ ${cj.nome}</b><small>${cj.qtd}/${cj.maxPecas} peças</small></div>
+            <div class="cj-topo"><b>◆ ${cj.nome}</b><small>${Math.min(cj.qtd, cj.maxPecas)}/${cj.maxPecas} peças</small></div>
             ${txtAtivo}${txtProx}
           </div>`;
         }).join('')}

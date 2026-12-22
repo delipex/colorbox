@@ -795,7 +795,9 @@ const BONECO = (() => {
     if (ap.arma && ITENS.arma[ap.arma.id]) equip.arma = { id: ap.arma.id, cor: ap.arma.cor || cor, rar: ap.arma.rar || '', apr: ap.arma.apr || 0, runa: ap.arma.runa };
     if (ap.equip) {
       for (const [esp, v] of Object.entries(ap.equip)) {
-        if (v && ITENS[esp] && ITENS[esp][v.id]) equip[esp] = { id: v.id, cor: v.cor || cor, rar: v.rar || '', apr: v.apr || 0, runa: v.runa };
+        // a segunda adaga fica na mão secundária, mas o desenho dela está em ITENS.arma
+        const existe = v && (ITENS[esp]?.[v.id] || (esp === 'secundaria' && ITENS.arma[v.id]?.pose === 'adagas'));
+        if (existe) equip[esp] = { id: v.id, cor: v.cor || cor, rar: v.rar || '', apr: v.apr || 0, runa: v.runa };
       }
     }
     // Também remove o capuz do kit inicial, sem mudar os itens do personagem.

@@ -981,7 +981,7 @@ class CenaMundo extends Phaser.Scene {
 
   // Clicou num monstro: anda até o lado dele e a luta começa.
   atacarMonstro(m) {
-    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || (!m.vivo && !conviteParty)) return;
+    if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.alvoCombate = m;
     if (m.sprite && this.jogador) m.sprite.setFlipX(this.jogador.x > m.sprite.x);
     this.marcarAlvo(m);
@@ -1140,7 +1140,8 @@ class CenaMundo extends Phaser.Scene {
     } finally {
       this.finalizandoCombate = false;
     }
-    if (!this.sys || !this.sys.isActive()) return;
+    // O mapa só acorda no próximo quadro, então isActive() ainda diz que não. Só desiste se a cena foi encerrada.
+    if (!this.sys || this.sys.settings.status >= Phaser.Scenes.SHUTDOWN) return;
     if (!r || r.erro) {
       for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
       this.atualizarHud();
