@@ -841,8 +841,9 @@ class CenaMundo extends Phaser.Scene {
     if (info.chefe || info.minichefe || info.variante) {
       const corAura = info.raid ? 0xff455c : info.variante ? 0xe066ff : info.chefe ? 0xf2c14e : 0x88c8ff;
       const bordaAura = info.raid ? 0xff8294 : info.variante ? 0xff9ef5 : info.chefe ? 0xffd166 : 0x9fd8ff;
-      aura = this.add.ellipse(p.x, p.y + 4, (info.chefe ? 42 : 35) * Math.min(1.22, escM), (info.chefe ? 19 : 16) * Math.min(1.22, escM), corAura, 0.22)
-        .setStrokeStyle(1.7, bordaAura, 0.85).setDepth(prof(x, y) - 0.1);
+      const multAura = info.raid ? Math.min(2.4, escM) : Math.min(1.35, escM);
+      aura = this.add.ellipse(p.x, p.y + 4, (info.raid ? 50 : info.chefe ? 42 : 35) * multAura, (info.raid ? 22 : info.chefe ? 19 : 16) * multAura, corAura, info.raid ? 0.30 : 0.22)
+        .setStrokeStyle(info.raid ? 2.6 : 1.7, bordaAura, 0.9).setDepth(prof(x, y) - 0.1);
       this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
     }
     const sprite = this.add.image(p.x, p.y + 4, texturaDeCriatura(this,tipo)).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)

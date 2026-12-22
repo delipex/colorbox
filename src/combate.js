@@ -40,7 +40,13 @@ const ESCALA_MONSTRO = {
   serpente_gelo: 1.12, cacador_cinzento: 1.12, espectro_tinta: 1.10,
   gargula_prisma_elite: 1.22, tita_cristal_elite: 1.28, cacador_cinzento_elite: 1.26,
 };
-const escalaMonstro = (tipo) => REGRAS.MONSTROS[tipo]?.escala || ESCALA_MONSTRO[tipo] || 1;
+const escalaMonstro = (tipo) => {
+  const m = REGRAS.MONSTROS[tipo];
+  const base = m?.escala || ESCALA_MONSTRO[tipo] || 1;
+  if (m?.raid) return Math.max(2.1, base * 1.85);
+  if (m?.chefe) return Math.max(1.38, base * 1.18);
+  return base;
+};
 const origemMonstro = (tipo) => {
   const cfg = REGRAS.MONSTROS[tipo];
   const visual = cfg?.baseTipo || tipo;
@@ -700,7 +706,10 @@ class CenaCombate extends Phaser.Scene {
       if (cp) {
         const pt = this.tela(a.x, a.y);
         const mesmaCasa = a.x === c.x && a.y === c.y;
-        const cobreCasa = pt.y >= cp.y - 12 && pt.y <= cp.y + 135 && Math.abs(pt.x - cp.x) <= 58;
+        const escA = a.tipo ? escalaMonstro(a.tipo) : 1;
+        const alcY = escA >= 1.8 ? 240 : 135;
+        const alcX = escA >= 1.8 ? 96 : 58;
+        const cobreCasa = pt.y >= cp.y - 12 && pt.y <= cp.y + alcY && Math.abs(pt.x - cp.x) <= alcX;
         if (mesmaCasa || cobreCasa) alpha = Math.min(alpha, 0.36);
       }
       if (sp.alpha !== alpha) sp.setAlpha(alpha);
