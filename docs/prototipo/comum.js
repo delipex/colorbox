@@ -1,0 +1,4 @@
+const fs=require('fs');process.chdir('E:/Claude/jogo-cores');
+exports.carrega=(arq)=>new Function('Deno',['src/mapa.js',arq,'src/acoes.js','supabase/funcao-entrada.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+';return [REGRAS,ZONAS_DADOS];')({serve(){},env:{get(){return ''}}});
+exports.heroi=(R,classe,nv,matizes,ramo)=>{const p=R.normalizar({nome:'x',classe,nivel:nv,matizes,inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{ramo,missoes:{feitas:{despertar_sub1:true,despertar_sub2_nv50:true}}}});
+ for(const sl of ['elmo','armadura','botas','capa','arma','anel','amuleto']){const c=R.ARSENAL.filter(a=>a.slot===sl&&!R.motivoBloqueioEquip(p,a)).sort((a,b)=>(b.nivelReq||0)-(a.nivelReq||0)||(a.codigo<b.codigo?-1:1))[0];if(c){p.inventario.itens.push({...structuredClone(c),id:c.codigo,raridade:'raro'});p.equipados[sl]=c.codigo}}return p};

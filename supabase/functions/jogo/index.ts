@@ -633,8 +633,8 @@ function listaVeios(mapa, id = ZONA_INICIAL) {
 const REGRAS = (() => {
   const ARENA = 11;           // arena de 11 x 11 casas
   const TEMPO_TURNO = 60;     // segundos por turno
-  const MAX_ARMADILHAS = 2;   // limite de armadilhas/minas ativas por lado na arena
-  const NIVEL_MAX = 60;
+  const MAX_ARMADILHAS = 4;   // limite de armadilhas/minas ativas por lado na arena
+  const NIVEL_MAX = 60, COMUM_DANO = 1.4, MINI_DANO = 1.25, CHEFE_DANO = 1.15, CHEFE_CURA_ = 0.5, RAID_DANO_ = 1.8;
   const PONTOS_POR_NIVEL = 3;
 
   // Tipos de casa (iguais aos do mapa)
@@ -684,13 +684,13 @@ const REGRAS = (() => {
   }
 
   // ---------- Cores (ordem do círculo: a oposta fica a 2 casas) ----------
-  // Cada ponto numa cor dá +3% de força nas habilidades dessa cor (+1% nas neutras pela cor primária).
+  // Cada ponto numa cor dá +1% de força nas habilidades dessa cor (+0,35% nas neutras pela cor primária).
   const MATIZES = ['rubro', 'aureo', 'anil', 'violeta'];
   const INFO_MATIZ = {
-    rubro:   { nome: 'Rubro',   cor: 0xc8423c, tema: 'fogo e sangue', bonus: 'Agressão: brasas, queimadura, sangramento e roubo de vida. +3% nas habilidades rubras por ponto.' },
-    aureo:   { nome: 'Áureo',   cor: 0xd9b85a, tema: 'luz e ordem',   bonus: 'Proteção: escudos, curas, regeneração e marcas. +3% nas habilidades áureas por ponto.' },
-    anil:    { nome: 'Anil',    cor: 0x4a72c4, tema: 'gelo e maré',   bonus: 'Controle: tirar energia, congelar, empurrar e puxar. +3% nas habilidades anis por ponto.' },
-    violeta: { nome: 'Violeta', cor: 0x8a5ab8, tema: 'vazio e veneno', bonus: 'Engano e desgaste: teleporte, ilusões, veneno e maldição. +3% nas habilidades violetas por ponto.' },
+    rubro:   { nome: 'Rubro',   cor: 0xc8423c, tema: 'fogo e sangue', bonus: 'Brasas que queimam e explodem com 5, ferindo quem está em volta. +1% nas skills rubras por ponto.' },
+    aureo:   { nome: 'Áureo',   cor: 0xd9b85a, tema: 'luz e ordem',   bonus: 'Sela um inimigo e bate 15% mais nele. Escudos e curas. +1% nas skills áureas por ponto.' },
+    anil:    { nome: 'Anil',    cor: 0x4a72c4, tema: 'gelo e maré',   bonus: 'Frio que tira energia e força e congela com 3. Empurra e puxa. +1% nas skills anis por ponto.' },
+    violeta: { nome: 'Violeta', cor: 0x8a5ab8, tema: 'vazio e veneno', bonus: 'Doses de veneno que somam até 10, teleporte e cópias. +1% nas skills violetas por ponto.' },
   };
   function vizinhas(a, b) {
     const d = Math.abs(MATIZES.indexOf(a) - MATIZES.indexOf(b));
@@ -734,7 +734,7 @@ const REGRAS = (() => {
     tecelao:  { nome: 'Tecelão',  vida: 48, habilidades: ['fio', 'restaurar', 'enredar', 'drenar'] },
   };
 
-  // ---------- Subclasses Ramificadas: 2 Ramos livres no Nv 20 → Evolução + 2ª Cor no Nv 50 ----------
+  // ---------- Subclasses: escolha no Nv 20 (define os 2 elementos) → evolução e reação no Nv 50 ----------
   const OPOSTA = { rubro: 'anil', anil: 'rubro', aureo: 'violeta', violeta: 'aureo' };
   const MAX_ATIVAS = 6;
   const RAMOS_SUBCLASSE = {
@@ -742,48 +742,48 @@ const REGRAS = (() => {
       A: {
         codigo: 'A', titulo: 'Caminho da Defesa', resumo: 'Tanque puro: escudos reforçados, redução de dano e resistência inabalável.',
         sub1: { id: 'baluarte', nome: 'Baluarte', nivel: 20, passiva: 'Muralha Viva', desc: 'Recebe 12% menos dano e seus escudos são 15% maiores.' },
-        sub2: { id: 'colosso', nome: 'Colosso Prismático', nivel: 50, passiva: 'Inabalável', desc: '+20% de vida máxima, imune a empurrão/puxão e libera 2ª cor.' },
+        sub2: { id: 'colosso', nome: 'Colosso Prismático', nivel: 50, passiva: 'Inabalável', desc: '+20% de vida máxima, imune a empurrão/puxão e Cristal: congelar um alvo selado dá escudo de 12% da vida.' },
       },
       B: {
         codigo: 'B', titulo: 'Caminho da Fúria', resumo: 'Lutador ofensivo: pressão corpo a corpo, impacto brutal e execução.',
         sub1: { id: 'vanguarda', nome: 'Vanguarda', nivel: 20, passiva: 'Linha de frente', desc: '+12% de dano corpo a corpo e recebe 10% menos dano ao lado de inimigos.' },
-        sub2: { id: 'destruidor', nome: 'Destruidor', nivel: 50, passiva: 'Quebra-cerco', desc: '+25% de dano contra alvos abaixo de 40% de vida e libera 2ª cor.' },
+        sub2: { id: 'destruidor', nome: 'Destruidor', nivel: 50, passiva: 'Quebra-cerco', desc: '+25% de dano contra alvos abaixo de 40% de vida e Febre: brasas que explodem espalham o veneno do alvo.' },
       },
     },
     lamina: {
       A: {
         codigo: 'A', titulo: 'Caminho da Precisão', resumo: 'Duelista ágil: combos diretos, crítico elevado e sustento em combate.',
         sub1: { id: 'duelista', nome: 'Duelista', nivel: 20, passiva: 'Primeiro sangue', desc: 'O primeiro golpe de cada turno causa +20% de dano.' },
-        sub2: { id: 'mestreLaminas', nome: 'Mestre das Lâminas', nivel: 50, passiva: 'Dança Letal', desc: '+8% de crítico, +12% roubo de vida e libera 2ª cor.' },
+        sub2: { id: 'mestreLaminas', nome: 'Mestre das Lâminas', nivel: 50, passiva: 'Dança Letal', desc: '+8% de crítico e Purgação: brasas que explodem num selado curam 2% da vida.' },
       },
       B: {
         codigo: 'B', titulo: 'Caminho das Sombras', resumo: 'Assassino de desgaste: veneno, sangramento, mobilidade e execução.',
         sub1: { id: 'sombra', nome: 'Sombra', nivel: 20, passiva: 'Corte Venenoso', desc: '+20% de dano em efeitos contínuos e +8% de crítico.' },
-        sub2: { id: 'ceifadora', nome: 'Ceifador', nivel: 50, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida e libera 2ª cor.' },
+        sub2: { id: 'ceifadora', nome: 'Ceifador', nivel: 50, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida e Pântano: cada frio aplicado também vira 1 dose de veneno.' },
       },
     },
     atirador: {
       A: {
         codigo: 'A', titulo: 'Caminho da Caça', resumo: 'Armadilheiro tático: controle de arena, armadilhas e zona.',
         sub1: { id: 'cacador', nome: 'Caçador', nivel: 20, passiva: 'Terreno Preparado', desc: '+10% de dano em habilidades de controle/armadilha e +10% vida.' },
-        sub2: { id: 'guardiaoCaca', nome: 'Guardião da Caça', nivel: 50, passiva: 'Mestre da Emboscada', desc: '+12% dano geral, +10% crítico e libera 2ª cor.' },
+        sub2: { id: 'guardiaoCaca', nome: 'Guardião da Caça', nivel: 50, passiva: 'Mestre da Emboscada', desc: '+12% dano geral, +10% crítico e Vapor: fogo e frio no mesmo alvo tiram 2 de alcance e 15% da força dele.' },
       },
       B: {
         codigo: 'B', titulo: 'Caminho do Sniper', resumo: 'Atirador de Elite: alcance ampliado e disparos críticos devastadores.',
         sub1: { id: 'batedor', nome: 'Atirador de Elite', nivel: 20, passiva: 'Olhos atentos', desc: '+1 de alcance em todas as habilidades à distância.' },
-        sub2: { id: 'olhoFalcao', nome: 'Olho de Falcão', nivel: 50, passiva: 'Mira certeira', desc: '+15% de chance de crítico à distância e libera 2ª cor.' },
+        sub2: { id: 'olhoFalcao', nome: 'Olho de Falcão', nivel: 50, passiva: 'Mira certeira', desc: '+15% de chance de crítico à distância e Eclipse: se o selado morrer, selo e veneno pulam para o inimigo mais perto.' },
       },
     },
     tecelao: {
       A: {
         codigo: 'A', titulo: 'Caminho da Luz', resumo: 'Healer e Suporte forte: curas potentes, regeneração, purificação e escudos.',
         sub1: { id: 'clerigo', nome: 'Clérigo', nivel: 20, passiva: 'Mão Serena', desc: '+25% de cura e escudos mágicos.' },
-        sub2: { id: 'sumoArcanista', nome: 'Sumo Arcanista', nivel: 50, passiva: 'Fluxo Sagrado', desc: '+1 de energia por turno, +15% cura/escudo e libera 2ª cor.' },
+        sub2: { id: 'sumoArcanista', nome: 'Sumo Arcanista', nivel: 50, passiva: 'Fluxo Sagrado', desc: '+1 de energia por turno, +15% cura/escudo e Cristal: congelar um alvo selado dá escudo de 12% da vida.' },
       },
       B: {
         codigo: 'B', titulo: 'Caminho das Invocações', resumo: 'Invocador ofensivo: invoca Totens e Sentinelas na arena que atacam todo turno!',
         sub1: { id: 'invocador', nome: 'Invocador', nivel: 20, passiva: 'Vínculo Prismático', desc: 'Suas invocações (Totens/Sentinelas) causam +25% de dano.' },
-        sub2: { id: 'arquimago', nome: 'Arquimago Invocador', nivel: 50, passiva: 'Domínio Arcano', desc: '+15% dano mágico, invocações duram +1 turno e libera 2ª cor.' },
+        sub2: { id: 'arquimago', nome: 'Arquimago Invocador', nivel: 50, passiva: 'Domínio Arcano', desc: '+15% dano mágico, invocações duram +1 turno e Febre: brasas que explodem espalham o veneno do alvo.' },
       },
     },
   };
@@ -1010,86 +1010,336 @@ const REGRAS = (() => {
   };
   Object.assign(HABILIDADES, HABS_SUBCLASSE);
 
-  // ---------- Kit de cada classe: [nível, habilidade, cor, subclasse (1 = nível 20, 2 = nível 50)] ----------
-  // Progressão enxuta até o Nv 19 (10 habilidades essenciais) + habilidades exclusivas por Ramo (A ou B) no Nv 20 e Nv 50.
-  // Formato: [nivel, id, cor, subOrdem (0|1|2), ramo ('A'|'B'|null)]
+  // <skills>  Bloco gerado por docs/prototipo/montar.js: não edite à mão.
+  // Os 2 elementos de cada subclasse
+  const PARES = {
+    lamina: { A: ['rubro', 'aureo'], B: ['anil', 'violeta'] },
+    guardiao: { A: ['aureo', 'anil'], B: ['rubro', 'violeta'] },
+    atirador: { A: ['rubro', 'anil'], B: ['aureo', 'violeta'] },
+    tecelao: { A: ['aureo', 'anil'], B: ['rubro', 'violeta'] },
+  };
+  Object.assign(HABILIDADES, {
+    // Lâmina
+    n_corte: { nome: 'Corte', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], desc: 'Golpe forte, melhor pelas costas.' },
+    n_avanco: { nome: 'Avanço', custo: 2, alvo: 'inimigo', alcance: [1, 4], dano: [5, 8], recarga: 1, teleAdj: 'costas', desc: 'Surge nas costas do inimigo.' },
+    n_corte_em_brasa: { nome: 'Corte em brasa', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, brasas: 2, desc: 'Golpe que deixa 2 brasas.' },
+    n_ferida_marcada: { nome: 'Ferida marcada', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], recarga: 1, marcar: true, desc: 'Corte leve que sela o alvo.' },
+    n_corte_gelado: { nome: 'Corte gelado', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, frio: 2, desc: 'Corte leve que deixa 2 de frio.' },
+    n_passo_sombrio: { nome: 'Passo sombrio', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, teleporte: true, proximoVeneno: 2, desc: 'Teleporta até 4 casas, e o próximo golpe leva 2 doses.' },
+    n_redemoinho: { nome: 'Redemoinho', custo: 4, alvo: 'area', dano: [9, 13], desc: 'Acerta todos em volta.' },
+    n_aparar: { nome: 'Aparar', custo: 2, alvo: 'si', recarga: 2, buff: { aparar: 1 }, desc: 'O próximo golpe vem 40% mais fraco e parte dele volta.' },
+    // Lâmina: Duelista, depois Mestre das Lâminas
+    n_estocada: { nome: 'Estocada', custo: 4, alvo: 'inimigo', alcance: [1, 4], dano: [13, 17], recarga: 1, linha: true, avancar: true, seSelado: { critico: true }, desc: 'Avança em linha. No selado, o crítico é certo.' },
+    n_roda_de_fogo: { nome: 'Roda de fogo', custo: 4, alvo: 'area', dano: [11, 15], recarga: 1, brasas: 1, desc: 'Gira e deixa 1 brasa em cada um em volta.' },
+    n_lamina_acesa: { nome: 'Lâmina acesa', custo: 1, alvo: 'si', recarga: 3, buff: { acesa: 2 }, desc: 'Por 2 turnos, seus golpes neutros também deixam 1 brasa.' },
+    n_golpe_justo: { nome: 'Golpe justo', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [11, 15], recarga: 1, quebra: { escudo: 20 }, desc: 'Quebra o selo e ganha escudo.' },
+    n_corte_solar: { nome: 'Corte solar', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, brasas: 1, seSelado: { brasas: 2 }, cor2: 'aureo', desc: 'Deixa 1 brasa. Se o alvo estiver selado, deixa 2.' },
+    n_contragolpe: { nome: 'Contragolpe', custo: 2, alvo: 'si', recarga: 2, buff: { contra: 1 }, escudo: [5, 7], desc: 'Ganha um pouco de escudo. Quem te bater de perto apanha e fica selado.' },
+    n_sangue_quente: { nome: 'Sangue quente', custo: 0, alvo: 'si', recarga: 2, vidaPct: 0.05, energia: 4, desc: 'Gasta 5% da vida e ganha 4 de energia.' },
+    n_cinzas_sagradas: { nome: 'Cinzas sagradas', custo: 1, alvo: 'si', recarga: 3, buff: { cinzas: 3 }, cor2: 'aureo', desc: 'Por 3 turnos, o fogo no selado vira escudo para você.' },
+    n_guarda_do_duelo: { nome: 'Guarda do duelo', custo: 2, alvo: 'si', recarga: 3, buff: { guarda: 2 }, desc: 'Por 2 turnos, colado no selado, você sofre 25% menos dano dele.' },
+    n_danca_carmesim: { nome: 'Dança carmesim', custo: 5, alvo: 'inimigo', alcance: [1, 1], dano: [6, 8], recarga: 2, golpes: 3, brasas: 1, desc: 'Três golpes seguidos, 1 brasa em cada.' },
+    n_cumprir_a_sentenca: { nome: 'Cumprir a sentença', custo: 5, alvo: 'inimigo', alcance: [1, 1], dano: [20, 25], recarga: 2, sentenca: 0.25, desc: 'Selado com menos de 25% de vida cai na hora. Chefe leva 50% a mais.' },
+    n_ferro_quente: { nome: 'Ferro quente', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [11, 15], recarga: 2, gastaBrasas: 3, desc: 'Gasta 3 brasas do alvo, que sofre 20% a mais por 2 turnos.' },
+    n_espada_do_sol: { nome: 'Espada do sol', custo: 5, alvo: 'inimigo', alcance: [1, 4], dano: [14, 19], recarga: 2, linha: true, linhaToda: true, brasas: 2, marcar: true, cor2: 'aureo', desc: 'Corta uma linha de 4 casas: 2 brasas em todos e selo no primeiro.' },
+    n_juizo_em_chamas: { nome: 'Juízo em chamas', custo: 6, alvo: 'inimigo', alcance: [1, 1], dano: [18, 24], recarga: 2, juizo: { porBrasa: 5, cura: 0.01 }, cor2: 'aureo', desc: 'Explode as brasas do selado na hora e cura você por brasa.' },
+    // Lâmina: Sombra, depois Ceifador
+    n_golpe_peconhento: { nome: 'Golpe peçonhento', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [11, 15], recarga: 1, veneno: 3, desc: 'Aplica 3 doses de uma vez.' },
+    n_arpao_de_gelo: { nome: 'Arpão de gelo', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [13, 17], recarga: 1, linha: true, puxar: 10, frio: 1, desc: 'Puxa o alvo até você e deixa 1 de frio.' },
+    n_rastro_de_gelo: { nome: 'Rastro de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, caminhoMax: 4, rastroGelo: 2, proximoBonus: 0.5, desc: 'Anda até 4 casas, congela o caminho e o próximo golpe sai 50% mais forte.' },
+    n_duplo: { nome: 'Duplo', custo: 2, alvo: 'si', recarga: 3, copias: 1, desc: 'Deixa uma cópia que leva o próximo golpe.' },
+    n_gelo_negro: { nome: 'Gelo negro', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [11, 15], recarga: 1, frio: 1, veneno: 2, cor2: 'violeta', desc: 'Golpe com 1 de frio e 2 doses.' },
+    n_lamina_oculta: { nome: 'Lâmina oculta', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [14, 18], recarga: 1, dobraCostas: true, desc: 'Pelas costas, dobra as doses que o alvo já tem.' },
+    n_passo_na_neve: { nome: 'Passo na neve', custo: 1, alvo: 'casa', alcance: [1, 5], recarga: 1, caminhoMax: 5, bonusNoGelo: 0.6, desc: 'Desliza até 5 casas. Se parar no gelo, o próximo golpe sai 60% mais forte.' },
+    n_reflexo_no_gelo: { nome: 'Reflexo no gelo', custo: 3, alvo: 'casa', alcance: [1, 5], recarga: 3, teleporte: true, geloPartida: 2, copias: 1, cor2: 'violeta', desc: 'Teleporta até 5 casas e deixa gelo e uma cópia no lugar.' },
+    n_estilhaco: { nome: 'Estilhaço', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [18, 23], recarga: 2, estilhaco: 1.6, desc: 'No congelado, bate 60% mais forte e fere os vizinhos, mas quebra o gelo.' },
+    n_danca_das_sombras: { nome: 'Dança das sombras', custo: 4, alvo: 'area', dano: [12, 16], recarga: 1, veneno: 1, invisivel: true, desc: 'Acerta em volta com 1 dose e você fica invisível.' },
+    n_beijo_do_inverno: { nome: 'Beijo do inverno', custo: 4, alvo: 'inimigo', alcance: [1, 3], dano: [17, 22], recarga: 3, geleiraSeFrio: true, desc: 'Congela na hora quem já tem frio.' },
+    n_morte_anunciada: { nome: 'Morte anunciada', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [8, 11], recarga: 3, visao: true, veneno: 2, anuncio: 2, desc: 'Aplica 2 doses. Se o alvo cair em 2 turnos, você ganha 5 de energia.' },
+    n_nevoa_fria: { nome: 'Névoa fria', custo: 5, alvo: 'zona', alcance: [0, 4], dano: [14, 18], recarga: 2, frio: 1, veneno: 1, chao: { nevoa: 2 }, invisivel: true, cor2: 'violeta', desc: 'Por 2 turnos, quem fica nela leva frio e veneno. Você fica invisível.' },
+    n_ceifa: { nome: 'Ceifa', custo: 6, alvo: 'inimigo', alcance: [1, 1], dano: [20, 26], recarga: 2, ceifa: { porDose: 3.6, congelado: 1.5 }, cor2: 'violeta', desc: 'Gasta todas as doses num golpe só, 50% mais forte no congelado.' },
+    // Guardião
+    n_golpe_de_escudo: { nome: 'Golpe de escudo', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 13], empurrar: 1, desc: 'Bate e empurra 1 casa.' },
+    n_muralha: { nome: 'Muralha', custo: 3, alvo: 'si', recarga: 1, escudo: [14, 19], desc: 'Escudo até o próximo turno.' },
+    n_escudo_incandescente: { nome: 'Escudo incandescente', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, empurrar: 1, brasas: 2, desc: 'Empurra e deixa 2 brasas.' },
+    n_egide: { nome: 'Égide', custo: 3, alvo: 'si', recarga: 1, escudo: [12, 16], buff: { egide: 1 }, desc: 'Ganha escudo e sela o primeiro que te bater.' },
+    n_ressaca: { nome: 'Ressaca', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [9, 12], recarga: 1, visao: true, puxar: 2, frio: 1, desc: 'Puxa 2 casas e deixa 1 de frio.' },
+    n_passo_do_vazio: { nome: 'Passo do vazio', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, teleAdj: true, veneno: 2, desc: 'Surge ao lado do alvo, até 5 casas, com 2 doses.' },
+    n_investida: { nome: 'Investida', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [10, 14], recarga: 1, linha: true, avancar: true, desc: 'Corre em linha reta e bate.' },
+    n_desafio: { nome: 'Desafio', custo: 2, alvo: 'inimigo', alcance: [1, 3], dano: [5, 7], recarga: 1, visao: true, provocar: true, desc: 'O alvo bate 20% mais fraco no próximo turno e vem em você.' },
+    // Guardião: Baluarte, depois Colosso Prismático
+    n_onda: { nome: 'Onda', custo: 3, alvo: 'inimigo', alcance: [1, 2], dano: [12, 16], recarga: 1, empurrar: 2, frio: 1, chaoAlvo: { poca: 2 }, desc: 'Empurra 2 casas, deixa 1 de frio e molha o chão.' },
+    n_represalia: { nome: 'Represália', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [16, 21], recarga: 1, quebra: { porEscudo: 0.6 }, desc: 'Quebra o selo e bate também com 60% do seu escudo.' },
+    n_bastiao: { nome: 'Bastião', custo: 4, alvo: 'si', recarga: 2, escudo: [18, 24], reflexo: 0.6, desc: 'Escudo que devolve 60% do dano de perto.' },
+    n_correnteza: { nome: 'Correnteza', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [13, 17], recarga: 1, linha: true, linhaToda: true, puxar: 1, frio: 1, desc: 'Arrasta todos de uma linha 1 casa até você, com 1 de frio.' },
+    n_golpe_glacial: { nome: 'Golpe glacial', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [12, 16], recarga: 1, marcar: true, frio: 1, cor2: 'anil', desc: 'Sela o alvo e deixa 1 de frio.' },
+    n_juramento: { nome: 'Juramento', custo: 2, alvo: 'si', recarga: 3, buff: { juramento: 3 }, desc: 'Por 3 turnos, você sofre 20% menos dano e leva 40% dos golpes de aliados a até 3 casas.' },
+    n_muro_de_gelo: { nome: 'Muro de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 4, muro: 2, desc: 'Fecha 3 casas por 2 turnos. Inimigo encostado no muro leva 1 de frio.' },
+    n_muralha_viva: { nome: 'Muralha viva', custo: 3, alvo: 'si', recarga: 2, escudo: [12, 16], buff: { muralhaViva: 1 }, cor2: 'anil', desc: 'Escudo. Quem te bater leva 1 de frio.' },
+    n_estandarte: { nome: 'Estandarte', custo: 3, alvo: 'casa', alcance: [1, 3], recarga: 4, livreDeVisao: true, estandarte: 3, desc: 'Por 3 turnos, quem está a até 2 casas sofre 15% menos, bate 10% mais e recupera vida.' },
+    n_vontade_inabalavel: { nome: 'Vontade inabalável', custo: 4, alvo: 'si', recarga: 3, escudo: [24, 32], purificar: true, desc: 'Limpa efeitos ruins e dá um escudo enorme.' },
+    n_congelar: { nome: 'Congelar', custo: 4, alvo: 'inimigo', alcance: [1, 3], dano: [17, 22], recarga: 3, geleiraSeFrio: true, desc: 'Congela na hora quem já tem frio.' },
+    n_geada: { nome: 'Geada', custo: 4, alvo: 'area', dano: [16, 21], recarga: 2, raioArea: 2, frio: 1, chao: { gelo: 2 }, desc: 'Acerta até 2 casas em volta com 1 de frio e congela o chão.' },
+    n_espelho_d_agua: { nome: 'Espelho d’água', custo: 4, alvo: 'si', recarga: 3, buff: { espelho: 1 }, cor2: 'anil', desc: 'O próximo golpe vem pela metade, volta inteiro e deixa 2 de frio.' },
+    n_fortaleza_de_cristal: { nome: 'Fortaleza de cristal', custo: 6, alvo: 'area', dano: [20, 26], recarga: 3, porEscudoArea: 0.7, frio: 3, cor2: 'anil', desc: 'Fere e congela em volta, somando 70% do seu escudo.' },
+    // Guardião: Vanguarda, depois Destruidor
+    n_rastro_de_brasas: { nome: 'Rastro de brasas', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [11, 15], recarga: 1, linha: true, avancar: true, chamasRastro: 2, brasas: 1, desc: 'Investida que deixa 1 brasa e o caminho em chamas.' },
+    n_golpe_do_eclipse: { nome: 'Golpe do eclipse', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, trocar: true, veneno: 2, desc: 'Troca de lugar com o alvo e deixa 2 doses.' },
+    n_escudo_em_chamas: { nome: 'Escudo em chamas', custo: 3, alvo: 'si', recarga: 2, escudo: [13, 18], buff: { escudoChamas: 2 }, desc: 'Escudo. Por 2 turnos, quem te bater de perto leva 2 brasas.' },
+    n_sede: { nome: 'Sede', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [12, 15], recarga: 1, sede: 0.003, desc: 'Cura você por dose que o alvo tem.' },
+    n_punho_maldito: { nome: 'Punho maldito', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [12, 16], recarga: 1, brasas: 1, veneno: 1, dobraFerido: 0.5, cor2: 'violeta', desc: '1 brasa e 1 dose, em dobro se você estiver com menos de metade da vida.' },
+    n_golpe_sangrento: { nome: 'Golpe sangrento', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [24, 31], recarga: 1, vidaPct: 0.03, desc: 'Gasta 3% da vida para bater muito forte.' },
+    n_veu: { nome: 'Véu', custo: 3, alvo: 'si', recarga: 2, escudo: [10, 14], buff: { veu: 2 }, desc: 'Escudo. Por 2 turnos, quem te bater de perto leva 2 doses.' },
+    n_sangue_fervente: { nome: 'Sangue fervente', custo: 4, alvo: 'area', dano: [14, 19], recarga: 1, vidaPct: 0.03, brasas: 1, veneno: 1, cor2: 'violeta', desc: 'Gasta 3% da vida: 1 brasa e 1 dose em todos em volta.' },
+    n_corrente_ardente: { nome: 'Corrente ardente', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [10, 14], recarga: 1, visao: true, puxar: 3, brasas: 2, desc: 'Puxa o alvo pela corrente e deixa 2 brasas.' },
+    n_terremoto: { nome: 'Terremoto', custo: 5, alvo: 'area', dano: [22, 28], recarga: 2, raioArea: 2, brasas: 2, desc: 'Acerta até 2 casas em volta com 2 brasas.' },
+    n_ruina: { nome: 'Ruína', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [16, 21], recarga: 2, ruina: 3, desc: 'Cada 3 doses no alvo fazem ele sofrer 10% a mais, até 30%.' },
+    n_sangue_ruim: { nome: 'Sangue ruim', custo: 3, alvo: 'inimigo', alcance: [1, 3], dano: [10, 13], recarga: 2, visao: true, veneno: 2, sangueRuim: true, desc: 'Aplica 2 doses e passa para o alvo os efeitos ruins que estão em você.' },
+    n_fogo_fatuo: { nome: 'Fogo-fátuo', custo: 5, alvo: 'zona', alcance: [0, 3], dano: [17, 22], recarga: 2, brasas: 1, veneno: 1, chao: { fogoFatuo: 2 }, cor2: 'violeta', desc: 'Chamas em 7 casas que também envenenam, por 2 turnos.' },
+    n_fim_do_cerco: { nome: 'Fim do cerco', custo: 6, alvo: 'inimigo', alcance: [1, 1], dano: [26, 33], recarga: 2, cerco: 0.5, cor2: 'violeta', desc: 'Transforma doses em brasas e bate até 50% mais com pouca vida.' },
+    // Atirador
+    n_flecha: { nome: 'Flecha', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], visao: true, desc: 'Tiro de média distância.' },
+    n_recuar: { nome: 'Recuar', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 1, caminhoMax: 3, desc: 'Anda até 3 casas para trás.' },
+    n_flecha_incendiaria: { nome: 'Flecha incendiária', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [7, 10], recarga: 1, visao: true, brasas: 1, chamasAlvo: { turnos: 2, raio: 0 }, desc: 'Deixa 1 brasa e chamas na casa.' },
+    n_flecha_de_luz: { nome: 'Flecha de luz', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, visao: true, marcar: true, curaSi: 5, desc: 'Sela o alvo e cura você um pouco.' },
+    n_flecha_gelada: { nome: 'Flecha gelada', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, visao: true, frio: 2, desc: 'Deixa 2 de frio.' },
+    n_flecha_de_espinho: { nome: 'Flecha de espinho', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, veneno: 2, desc: 'Aplica 2 doses.' },
+    n_tiro_de_impacto: { nome: 'Tiro de impacto', custo: 4, alvo: 'inimigo', alcance: [2, 5], dano: [11, 14], recarga: 1, visao: true, empurrar: 2, desc: 'Empurra o alvo 2 casas.' },
+    n_tiro_preciso: { nome: 'Tiro preciso', custo: 5, alvo: 'inimigo', alcance: [3, 6], dano: [17, 22], recarga: 1, visao: true, desc: 'Tiro forte, só de longe.' },
+    // Atirador: Caçador, depois Guardião da Caça
+    n_armadilha_de_gelo: { nome: 'Armadilha de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 19, frio: 2, enraizar: 1 }, desc: 'Prende quem pisar e deixa 2 de frio.' },
+    n_mina: { nome: 'Mina', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 19, brasas: 2, mina: true }, desc: 'Explode quando pisam, com 2 brasas.' },
+    n_poca: { nome: 'Poça', custo: 1, alvo: 'zona', alcance: [1, 5], recarga: 2, visao: true, frio: 2, chao: { poca: 3 }, desc: 'Molha 7 casas por 3 turnos. Nelas, o frio vale em dobro.' },
+    n_isca_de_fogo: { nome: 'Isca de fogo', custo: 4, alvo: 'zona', alcance: [1, 5], dano: [14, 18], recarga: 2, visao: true, isca: 3, brasas: 1, desc: 'Puxa os inimigos próximos para um ponto e explode.' },
+    n_flecha_termica: { nome: 'Flecha térmica', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, termica: true, cor2: 'anil', desc: 'Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio.' },
+    n_arpao: { nome: 'Arpão', custo: 3, alvo: 'inimigo', alcance: [2, 5], dano: [13, 17], recarga: 1, visao: true, puxar: 3, frio: 1, desc: 'Puxa o alvo 3 casas, até sobre armadilhas, com 1 de frio.' },
+    n_projetil_explosivo: { nome: 'Projétil explosivo', custo: 4, alvo: 'inimigo', alcance: [1, 6], dano: [11, 14], recarga: 1, visao: true, respingo: [6, 9], brasas: 1, desc: 'Acerta o alvo com 1 brasa e fere quem está em volta.' },
+    n_trilha_de_vapor: { nome: 'Trilha de vapor', custo: 2, alvo: 'si', recarga: 2, invisivel: true, cegarPerto: 2, proximoBonus: 0.4, cor2: 'anil', desc: 'Você some, quem está perto fica cego e o próximo tiro sai 40% mais forte.' },
+    n_rede: { nome: 'Rede', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [13, 17], recarga: 2, visao: true, enraizar: 1, frio: 1, desc: 'Segura o alvo no lugar por 1 turno, com 1 de frio.' },
+    n_prisao_de_gelo: { nome: 'Prisão de gelo', custo: 4, alvo: 'inimigo', alcance: [2, 6], dano: [19, 25], recarga: 3, visao: true, frio: 3, chaoVolta: { gelo: 2 }, desc: 'Congela o alvo e o chão em volta.' },
+    n_chuva_de_fogo: { nome: 'Chuva de fogo', custo: 6, alvo: 'zona', alcance: [2, 7], dano: [18, 23], recarga: 2, visao: true, brasas: 1, chamasZona: 2, desc: 'Acerta 7 casas com 1 brasa e deixa chamas.' },
+    n_polvora: { nome: 'Pólvora', custo: 3, alvo: 'si', recarga: 2, polvora: { fogo: 26 }, desc: 'Detona de longe todas as suas armadilhas e chamas.' },
+    n_geiser: { nome: 'Gêiser', custo: 4, alvo: 'inimigo', alcance: [1, 5], dano: [12, 16], recarga: 1, visao: true, empurrar: 2, brasas: 1, frio: 1, cor2: 'anil', desc: 'Joga o alvo 2 casas longe, com 1 brasa e 1 de frio.' },
+    n_campo_minado: { nome: 'Campo minado', custo: 5, alvo: 'zona', alcance: [1, 5], recarga: 2, visao: true, campo: { dano: 19, n: 3 }, cor2: 'anil', desc: 'Arma 3 armadilhas em volta do alvo, de fogo e de gelo.' },
+    // Atirador: Atirador de Elite, depois Olho de Falcão
+    n_disparo_marcador: { nome: 'Disparo marcador', custo: 3, alvo: 'inimigo', alcance: [1, 6], dano: [9, 12], recarga: 1, visao: true, marcar: true, cegar: 2, desc: 'Sela de longe e diminui o alcance do alvo.' },
+    n_flecha_do_eclipse: { nome: 'Flecha do eclipse', custo: 3, alvo: 'inimigo', alcance: [1, 6], dano: [11, 15], recarga: 1, visao: true, ignoraEscudo: true, veneno: 2, desc: 'Ignora escudo e aplica 2 doses.' },
+    n_cortina_de_fumaca: { nome: 'Cortina de fumaça', custo: 1, alvo: 'si', recarga: 2, invisivel: true, proximoBonus: 0.4, desc: 'Você fica invisível e o próximo tiro sai 40% mais forte.' },
+    n_mira_firme: { nome: 'Mira firme', custo: 1, alvo: 'si', recarga: 2, soParado: true, buff: { mira: 1 }, foco: 1, desc: 'Sem andar neste turno: mais 2 de alcance e crítico certo.' },
+    n_flecha_traicoeira: { nome: 'Flecha traiçoeira', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, traicoeira: 3, cor2: 'violeta', desc: 'Sela o alvo. Se já estiver selado, aplica 3 doses.' },
+    n_rastrear: { nome: 'Rastrear', custo: 1, alvo: 'si', recarga: 3, buff: { rastrear: 3 }, desc: 'Por 3 turnos, tiros no selado atravessam obstáculos e batem 15% mais.' },
+    n_vulto: { nome: 'Vulto', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 3, teleporte: true, copias: 1, desc: 'Foge 3 casas e deixa uma cópia no lugar.' },
+    n_olhar_do_corvo: { nome: 'Olhar do corvo', custo: 2, alvo: 'si', recarga: 3, buff: { corvo: 3 }, cor2: 'violeta', desc: 'Por 3 turnos, mais 1 de alcance e 4% de dano por dose no selado.' },
+    n_tiro_de_aviso: { nome: 'Tiro de aviso', custo: 3, alvo: 'inimigo', alcance: [1, 6], dano: [9, 12], recarga: 1, visao: true, aviso: 9, desc: 'Se o alvo já estiver selado e andar, leva outro tiro.' },
+    n_flecha_do_horizonte: { nome: 'Flecha do horizonte', custo: 5, alvo: 'inimigo', alcance: [1, 10], dano: [21, 27], recarga: 2, linha: true, seSelado: { critico: true }, desc: 'Linha reta de até 10 casas. No selado, o crítico é certo.' },
+    n_nuvem_de_esporos: { nome: 'Nuvem de esporos', custo: 4, alvo: 'zona', alcance: [1, 6], dano: [15, 19], recarga: 2, visao: true, veneno: 1, chao: { nuvem: 3 }, desc: 'Por 3 turnos, dá 1 dose por turno a quem ficar em 7 casas.' },
+    n_toxina_pura: { nome: 'Toxina pura', custo: 1, alvo: 'si', recarga: 3, buff: { toxina: 4 }, desc: 'Por 4 turnos, cada dose no alvo dá 3% de chance de crítico.' },
+    n_dois_destinos: { nome: 'Dois destinos', custo: 5, alvo: 'inimigo', alcance: [1, 6], dano: [14, 18], recarga: 2, visao: true, dois: 0.6, veneno: 2, marcar: true, cor2: 'violeta', desc: 'Sela dois alvos e deixa 2 doses em cada.' },
+    n_ultimo_suspiro: { nome: 'Último suspiro', custo: 6, alvo: 'inimigo', alcance: [1, 7], dano: [18, 24], recarga: 2, visao: true, ceifa: { porDose: 3.2, selado: 1.2 }, energiaSeMatar: 6, cor2: 'violeta', desc: 'Cobra o selo e as doses. Se matar, devolve a energia.' },
+    // Tecelão
+    n_fio_de_cor: { nome: 'Fio de cor', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [8, 11], visao: true, desc: 'Ataque à distância.' },
+    n_restaurar: { nome: 'Restaurar', custo: 3, alvo: 'si', recarga: 1, cura: [11, 15], curaAliado: 5, desc: 'Cura quem está mais ferido: você ou um aliado a até 5 casas.' },
+    n_fio_de_fogo: { nome: 'Fio de fogo', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [7, 10], recarga: 1, visao: true, brasas: 1, chamasAlvo: { turnos: 2, raio: 0 }, desc: 'Deixa 1 brasa e chamas na casa.' },
+    n_bencao: { nome: 'Bênção', custo: 3, alvo: 'si', recarga: 1, cura: [9, 13], sobraEscudo: 1, curaAliado: 5, desc: 'Cura o mais ferido, você ou aliado, e o que sobrar vira escudo.' },
+    n_fio_d_agua: { nome: 'Fio d’água', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [9, 12], recarga: 1, visao: true, empurrar: 1, frio: 1, desc: 'Empurra 1 casa e deixa 1 de frio.' },
+    n_fio_de_musgo: { nome: 'Fio de musgo', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [7, 10], recarga: 1, visao: true, veneno: 2, desc: 'Aplica 2 doses.' },
+    n_drenar: { nome: 'Drenar', custo: 4, alvo: 'inimigo', alcance: [1, 3], dano: [11, 14], recarga: 1, visao: true, curaPct: 0.25, desc: 'Causa dano e cura um quarto dele.' },
+    n_enredar: { nome: 'Enredar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 2, visao: true, enraizar: 1, desc: 'O alvo não anda no próximo turno.' },
+    // Tecelão: Clérigo, depois Sumo Arcanista
+    n_bruma: { nome: 'Bruma', custo: 3, alvo: 'zona', alcance: [0, 4], dano: [9, 12], recarga: 1, frio: 1, invisivel: true, desc: 'Acerta com 1 de frio e esconde você: quem está a mais de 2 casas não te acha.' },
+    n_julgar: { nome: 'Julgar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [11, 14], recarga: 1, visao: true, marcar: true, julgar: 2, desc: 'Sela o alvo. Por 2 turnos, bater nele cura você.' },
+    n_barreira_prismatica: { nome: 'Barreira prismática', custo: 3, alvo: 'si', recarga: 2, escudo: [14, 18], purificar: true, escudoAliado: 5, desc: 'Escudo em você e no aliado mais ferido, e limpa efeitos ruins.' },
+    n_fonte: { nome: 'Fonte', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 3, livreDeVisao: true, fonte: { turnos: 3, cura: 5 }, desc: 'Cura na hora e, por 3 turnos, quem ficar a até 2 casas do centro.' },
+    n_agua_benta: { nome: 'Água benta', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, marcar: true, frio: 1, curaSi: 3, curaFerido: 5, cor2: 'anil', desc: 'Sela e esfria um inimigo, e cura você e o aliado mais ferido.' },
+    n_prece: { nome: 'Prece', custo: 2, alvo: 'si', recarga: 3, regen: { valor: 6, turnos: 3 }, grupo: 3, desc: 'Cura você e aliados próximos um pouco por turno, por 3 turnos.' },
+    n_mare_mansa: { nome: 'Maré mansa', custo: 4, alvo: 'area', dano: [13, 17], recarga: 1, raioArea: 3, empurrar: 2, frio: 1, desc: 'Afasta todos à sua volta 2 casas e deixa 1 de frio.' },
+    n_orvalho: { nome: 'Orvalho', custo: 3, alvo: 'si', recarga: 2, cura: [8, 11], chaoVoltaSi: { gelo: 2 }, grupo: 2, cor2: 'anil', desc: 'Cura você e aliados próximos e congela o chão em volta.' },
+    n_vinculo: { nome: 'Vínculo', custo: 1, alvo: 'si', recarga: 3, buff: { vinculo: 3 }, desc: 'Por 3 turnos, cada cura sua também vai pela metade ao aliado mais ferido. Sozinho, vira escudo.' },
+    n_santuario_de_luz: { nome: 'Santuário de luz', custo: 5, alvo: 'si', recarga: 3, cura: [10, 14], chaoSi: { santuario: 2 }, grupo: 2, desc: 'Cura o grupo próximo. Por 2 turnos, a área cura e protege 20%.' },
+    n_nevasca: { nome: 'Nevasca', custo: 5, alvo: 'zona', alcance: [1, 5], dano: [17, 22], recarga: 1, visao: true, frio: 2, desc: '2 de frio em 7 casas.' },
+    n_inverno_calmo: { nome: 'Inverno calmo', custo: 3, alvo: 'inimigo', alcance: [1, 4], recarga: 4, visao: true, banir: true, desc: 'Tira um inimigo da luta por 1 turno. Chefe só bate pela metade.' },
+    n_chuva_sagrada: { nome: 'Chuva sagrada', custo: 5, alvo: 'zona', alcance: [0, 4], dano: [18, 23], recarga: 2, frio: 1, curaSi: 7, grupo: 4, cor2: 'anil', desc: 'Fere e esfria inimigos na área e cura você e aliados.' },
+    n_convergencia: { nome: 'Convergência', custo: 6, alvo: 'area', dano: [20, 26], recarga: 3, raioArea: 3, frio: 3, curaSi: 12, grupo: 4, cor2: 'anil', desc: 'Cura o grupo e congela quem está até 3 casas.' },
+    // Tecelão: Invocador, depois Arquimago Invocador
+    n_totem_de_fogo: { nome: 'Totem de fogo', custo: 4, alvo: 'casa', alcance: [1, 4], recarga: 2, invocar: { nome: 'Totem de fogo', dano: [10, 13], alcance: 4, turnos: 3, brasas: 1, cor: 'rubro' }, desc: 'Por 3 turnos, atira no inimigo mais perto com 1 brasa.' },
+    n_espectro: { nome: 'Espectro', custo: 4, alvo: 'casa', alcance: [1, 4], recarga: 2, invocar: { nome: 'Espectro', dano: [13, 16], alcance: 7, turnos: 3, veneno: 1, cor: 'violeta' }, desc: 'Por 3 turnos, persegue o inimigo com 1 dose por turno.' },
+    n_pacto: { nome: 'Pacto', custo: 1, alvo: 'si', recarga: 3, buff: { pactoInv: 1 }, precisaInv: 1, desc: 'Sua invocação leva o próximo golpe no seu lugar.' },
+    n_sangria: { nome: 'Sangria', custo: 4, alvo: 'inimigo', alcance: [1, 4], dano: [13, 17], recarga: 1, visao: true, curaPct: 0.2, sangria: 2, desc: 'Cura você pelo dano, em dobro no alvo com brasas.' },
+    n_fogo_maldito: { nome: 'Fogo maldito', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [10, 14], recarga: 1, visao: true, brasas: 1, veneno: 1, foco2: true, cor2: 'violeta', desc: 'Deixa 1 brasa e 1 dose.' },
+    n_alimentar: { nome: 'Alimentar', custo: 1, alvo: 'si', recarga: 1, vidaPct: 0.03, buff: { alimentar: 1 }, precisaInv: 1, desc: 'Gasta 3% da vida, e as invocações batem 80% mais neste turno.' },
+    n_troca_espectral: { nome: 'Troca espectral', custo: 1, alvo: 'si', recarga: 1, trocaInv: true, proximoVeneno: 1, proximoBonus: 0.25, precisaInv: 1, desc: 'Troca de lugar com uma invocação. O próximo golpe sai 25% mais forte, com 1 dose.' },
+    n_cria_da_peste: { nome: 'Cria da peste', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 1, invocar: { nome: 'Cria da peste', dano: [14, 19], alcance: 5, turnos: 1, brasas: 1, veneno: 1, unica: true, cor: 'violeta' }, cor2: 'violeta', desc: 'Corre até o inimigo e explode, com 1 brasa e 1 dose.' },
+    n_olho_do_abismo: { nome: 'Olho do abismo', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 3, invocar: { nome: 'Olho do abismo', dano: [9, 12], alcance: 3, turnos: 3, veneno: 1, todos: true, cor: 'violeta' }, desc: 'Por 3 turnos, fere e dá 1 dose a todos até 3 casas dele.' },
+    n_sentinela: { nome: 'Sentinela', custo: 5, alvo: 'casa', alcance: [1, 4], recarga: 3, invocar: { nome: 'Sentinela', dano: [15, 19], alcance: 5, turnos: 3, respingo: true, brasas: 1, cor: 'rubro' }, desc: 'Por 3 turnos, atira em área com 1 brasa.' },
+    n_enxame: { nome: 'Enxame', custo: 4, alvo: 'inimigo', alcance: [1, 5], dano: [16, 20], recarga: 1, visao: true, veneno: 2, enxame: true, desc: 'Aplica 2 doses e copia o veneno para os vizinhos.' },
+    n_fenix: { nome: 'Fênix', custo: 1, alvo: 'si', recarga: 4, buff: { fenix: 3 }, precisaInv: 1, desc: 'A próxima invocação que acabar explode e volta uma vez.' },
+    n_quimera: { nome: 'Quimera', custo: 2, alvo: 'si', recarga: 3, quimera: 1.5, precisaInv: 2, cor2: 'violeta', desc: 'Funde duas invocações numa só, 50% mais forte, com brasa e dose.' },
+    n_cataclismo: { nome: 'Cataclismo', custo: 6, alvo: 'zona', alcance: [1, 5], dano: [22, 29], recarga: 3, visao: true, brasas: 2, veneno: 2, cataclismo: 0.4, cor2: 'violeta', desc: 'Acerta 7 casas com 2 brasas e 2 doses. Cada invocação gasta soma 40%.' },
+  });
+  // Kit de cada classe: [nível, skill, elemento, subclasse (0 base, 1 nível 20, 2 nível 50), ramo]
   const KITS = {
-    guardiao: [
-      [1, 'golpeEscudo', 'neutra'], [1, 'muralha', 'neutra'], [1, 'golpeEscudo_rubro', 'rubro'], [1, 'golpeEscudo_anil', 'anil'],
-      [3, 'desafio', 'neutra'], [5, 'muralha_aureo', 'aureo'], [8, 'investida', 'neutra'],
-      [11, 'golpeEscudo_ambar', 'rubro'], [14, 'desafio_anil', 'anil'], [17, 'investida_violeta', 'violeta'],
-      // Ramo A — Baluarte → Colosso Prismático
-      [20, 'sub_bastiao_vanguarda', 'neutra', 1, 'A'], [20, 'sub_falange', 'neutra', 1, 'A'],
-      [50, 'sub_vontade_inabalavel', 'neutra', 2, 'A'], [50, 'assin_guardiao_anil', 'anil', 2, 'A'],
-      // Ramo B — Vanguarda → Destruidor
-      [20, 'investida_ambar', 'neutra', 1, 'B'], [20, 'golpeEscudo_violeta', 'neutra', 1, 'B'],
-      [50, 'sub_terremoto_colosso', 'neutra', 2, 'B'], [50, 'muralha_violeta', 'violeta', 2, 'B'],
-    ],
     lamina: [
-      [1, 'corte', 'neutra'], [1, 'avanco', 'neutra'], [1, 'corte_rubro', 'rubro'], [1, 'sangrar_anil', 'anil'],
-      [3, 'sangrar', 'neutra'], [5, 'avanco_aureo', 'aureo'], [8, 'redemoinho', 'neutra'],
-      [11, 'corte_ambar', 'rubro'], [14, 'avanco_violeta', 'violeta'], [17, 'sangrar_aureo', 'aureo'],
-      // Ramo A — Duelista → Mestre das Lâminas
-      [20, 'sub_estocada_duelista', 'neutra', 1, 'A'], [20, 'redemoinho_ambar', 'neutra', 1, 'A'],
-      [50, 'sub_danca_carmesim', 'neutra', 2, 'A'], [50, 'assin_lamina_aureo', 'aureo', 2, 'A'],
-      // Ramo B — Sombra → Ceifador do Vazio
-      [20, 'sub_esquiva_relampago', 'neutra', 1, 'B'], [20, 'redemoinho_anil', 'neutra', 1, 'B'],
-      [50, 'sub_foice_ceifadora', 'neutra', 2, 'B'], [50, 'assin_lamina_anil', 'anil', 2, 'B'],
+      [1, 'n_corte', 'neutra', 0, null],
+      [1, 'n_avanco', 'neutra', 0, null],
+      [1, 'n_corte_em_brasa', 'rubro', 0, null],
+      [1, 'n_ferida_marcada', 'aureo', 0, null],
+      [1, 'n_corte_gelado', 'anil', 0, null],
+      [1, 'n_passo_sombrio', 'violeta', 0, null],
+      [8, 'n_redemoinho', 'neutra', 0, null],
+      [14, 'n_aparar', 'neutra', 0, null],
+      // Duelista, depois Mestre das Lâminas
+      [20, 'n_estocada', 'aureo', 1, 'A'],
+      [20, 'n_roda_de_fogo', 'rubro', 1, 'A'],
+      [24, 'n_lamina_acesa', 'rubro', 1, 'A'],
+      [28, 'n_golpe_justo', 'aureo', 1, 'A'],
+      [30, 'n_corte_solar', 'rubro', 1, 'A'],
+      [33, 'n_contragolpe', 'aureo', 1, 'A'],
+      [38, 'n_sangue_quente', 'rubro', 1, 'A'],
+      [41, 'n_cinzas_sagradas', 'rubro', 1, 'A'],
+      [44, 'n_guarda_do_duelo', 'aureo', 1, 'A'],
+      [50, 'n_danca_carmesim', 'rubro', 2, 'A'],
+      [50, 'n_cumprir_a_sentenca', 'aureo', 2, 'A'],
+      [54, 'n_ferro_quente', 'rubro', 2, 'A'],
+      [57, 'n_espada_do_sol', 'rubro', 2, 'A'],
+      [60, 'n_juizo_em_chamas', 'rubro', 2, 'A'],
+      // Sombra, depois Ceifador
+      [20, 'n_golpe_peconhento', 'violeta', 1, 'B'],
+      [20, 'n_arpao_de_gelo', 'anil', 1, 'B'],
+      [24, 'n_rastro_de_gelo', 'anil', 1, 'B'],
+      [28, 'n_duplo', 'violeta', 1, 'B'],
+      [30, 'n_gelo_negro', 'anil', 1, 'B'],
+      [33, 'n_lamina_oculta', 'violeta', 1, 'B'],
+      [38, 'n_passo_na_neve', 'anil', 1, 'B'],
+      [41, 'n_reflexo_no_gelo', 'anil', 1, 'B'],
+      [44, 'n_estilhaco', 'anil', 1, 'B'],
+      [50, 'n_danca_das_sombras', 'violeta', 2, 'B'],
+      [50, 'n_beijo_do_inverno', 'anil', 2, 'B'],
+      [54, 'n_morte_anunciada', 'violeta', 2, 'B'],
+      [57, 'n_nevoa_fria', 'anil', 2, 'B'],
+      [60, 'n_ceifa', 'anil', 2, 'B'],
+    ],
+    guardiao: [
+      [1, 'n_golpe_de_escudo', 'neutra', 0, null],
+      [1, 'n_muralha', 'neutra', 0, null],
+      [1, 'n_escudo_incandescente', 'rubro', 0, null],
+      [1, 'n_egide', 'aureo', 0, null],
+      [1, 'n_ressaca', 'anil', 0, null],
+      [1, 'n_passo_do_vazio', 'violeta', 0, null],
+      [8, 'n_investida', 'neutra', 0, null],
+      [14, 'n_desafio', 'neutra', 0, null],
+      // Baluarte, depois Colosso Prismático
+      [20, 'n_onda', 'anil', 1, 'A'],
+      [20, 'n_represalia', 'aureo', 1, 'A'],
+      [24, 'n_bastiao', 'aureo', 1, 'A'],
+      [28, 'n_correnteza', 'anil', 1, 'A'],
+      [30, 'n_golpe_glacial', 'aureo', 1, 'A'],
+      [33, 'n_juramento', 'aureo', 1, 'A'],
+      [38, 'n_muro_de_gelo', 'anil', 1, 'A'],
+      [41, 'n_muralha_viva', 'aureo', 1, 'A'],
+      [44, 'n_estandarte', 'aureo', 1, 'A'],
+      [50, 'n_vontade_inabalavel', 'aureo', 2, 'A'],
+      [50, 'n_congelar', 'anil', 2, 'A'],
+      [54, 'n_geada', 'anil', 2, 'A'],
+      [57, 'n_espelho_d_agua', 'aureo', 2, 'A'],
+      [60, 'n_fortaleza_de_cristal', 'aureo', 2, 'A'],
+      // Vanguarda, depois Destruidor
+      [20, 'n_rastro_de_brasas', 'rubro', 1, 'B'],
+      [20, 'n_golpe_do_eclipse', 'violeta', 1, 'B'],
+      [24, 'n_escudo_em_chamas', 'rubro', 1, 'B'],
+      [28, 'n_sede', 'violeta', 1, 'B'],
+      [30, 'n_punho_maldito', 'rubro', 1, 'B'],
+      [33, 'n_golpe_sangrento', 'rubro', 1, 'B'],
+      [38, 'n_veu', 'violeta', 1, 'B'],
+      [41, 'n_sangue_fervente', 'rubro', 1, 'B'],
+      [44, 'n_corrente_ardente', 'rubro', 1, 'B'],
+      [50, 'n_terremoto', 'rubro', 2, 'B'],
+      [50, 'n_ruina', 'violeta', 2, 'B'],
+      [54, 'n_sangue_ruim', 'violeta', 2, 'B'],
+      [57, 'n_fogo_fatuo', 'rubro', 2, 'B'],
+      [60, 'n_fim_do_cerco', 'rubro', 2, 'B'],
     ],
     atirador: [
-      [1, 'flecha', 'neutra'], [1, 'recuar', 'neutra'], [1, 'flecha_ambar', 'rubro'], [1, 'flecha_anil', 'anil'],
-      [3, 'tiroPreciso', 'neutra'], [5, 'flecha_aureo', 'aureo'], [8, 'tiroImpacto', 'neutra'],
-      [11, 'flecha_verdete', 'violeta'], [14, 'tiroImpacto_anil', 'anil'], [17, 'tiroPreciso_ambar', 'rubro'],
-      // Ramo A — Caçador → Guardião da Caça
-      [20, 'sub_armadilha_batedor', 'neutra', 1, 'A'], [20, 'tiroImpacto_verdete', 'neutra', 1, 'A'],
-      [50, 'assin_atirador_anil', 'neutra', 2, 'A'], [50, 'assin_atirador_ambar', 'rubro', 2, 'A'],
-      // Ramo B — Atirador de Elite → Olho de Falcão
-      [20, 'sub_disparo_marcador', 'neutra', 1, 'B'], [20, 'recuar_ambar', 'neutra', 1, 'B'],
-      [50, 'sub_flecha_horizonte', 'neutra', 2, 'B'], [50, 'sub_rajada_precisa', 'neutra', 2, 'B'],
+      [1, 'n_flecha', 'neutra', 0, null],
+      [1, 'n_recuar', 'neutra', 0, null],
+      [1, 'n_flecha_incendiaria', 'rubro', 0, null],
+      [1, 'n_flecha_de_luz', 'aureo', 0, null],
+      [1, 'n_flecha_gelada', 'anil', 0, null],
+      [1, 'n_flecha_de_espinho', 'violeta', 0, null],
+      [8, 'n_tiro_de_impacto', 'neutra', 0, null],
+      [14, 'n_tiro_preciso', 'neutra', 0, null],
+      // Caçador, depois Guardião da Caça
+      [20, 'n_armadilha_de_gelo', 'anil', 1, 'A'],
+      [20, 'n_mina', 'rubro', 1, 'A'],
+      [24, 'n_poca', 'anil', 1, 'A'],
+      [28, 'n_isca_de_fogo', 'rubro', 1, 'A'],
+      [30, 'n_flecha_termica', 'rubro', 1, 'A'],
+      [33, 'n_arpao', 'anil', 1, 'A'],
+      [38, 'n_projetil_explosivo', 'rubro', 1, 'A'],
+      [41, 'n_trilha_de_vapor', 'rubro', 1, 'A'],
+      [44, 'n_rede', 'anil', 1, 'A'],
+      [50, 'n_prisao_de_gelo', 'anil', 2, 'A'],
+      [50, 'n_chuva_de_fogo', 'rubro', 2, 'A'],
+      [54, 'n_polvora', 'rubro', 2, 'A'],
+      [57, 'n_geiser', 'rubro', 2, 'A'],
+      [60, 'n_campo_minado', 'rubro', 2, 'A'],
+      // Atirador de Elite, depois Olho de Falcão
+      [20, 'n_disparo_marcador', 'aureo', 1, 'B'],
+      [20, 'n_flecha_do_eclipse', 'violeta', 1, 'B'],
+      [24, 'n_cortina_de_fumaca', 'violeta', 1, 'B'],
+      [28, 'n_mira_firme', 'aureo', 1, 'B'],
+      [30, 'n_flecha_traicoeira', 'aureo', 1, 'B'],
+      [33, 'n_rastrear', 'aureo', 1, 'B'],
+      [38, 'n_vulto', 'violeta', 1, 'B'],
+      [41, 'n_olhar_do_corvo', 'aureo', 1, 'B'],
+      [44, 'n_tiro_de_aviso', 'aureo', 1, 'B'],
+      [50, 'n_flecha_do_horizonte', 'aureo', 2, 'B'],
+      [50, 'n_nuvem_de_esporos', 'violeta', 2, 'B'],
+      [54, 'n_toxina_pura', 'violeta', 2, 'B'],
+      [57, 'n_dois_destinos', 'aureo', 2, 'B'],
+      [60, 'n_ultimo_suspiro', 'aureo', 2, 'B'],
     ],
     tecelao: [
-      [1, 'fio', 'neutra'], [1, 'restaurar', 'neutra'], [1, 'fio_ambar', 'rubro'], [1, 'fio_anil', 'anil'],
-      [3, 'enredar', 'neutra'], [5, 'restaurar_aureo', 'aureo'], [8, 'drenar', 'neutra'],
-      [11, 'fio_verdete', 'violeta'], [14, 'drenar_rubro', 'rubro'], [17, 'enredar_anil', 'anil'],
-      // Ramo A — Clérigo → Sumo Arcanista (Healer e Suporte forte)
-      [20, 'bencaoPrisma', 'neutra', 1, 'A'], [20, 'sub_barreira_prismatica', 'neutra', 1, 'A'],
-      [50, 'santuarioLuz', 'neutra', 2, 'A'], [50, 'sub_convergencia_vital', 'neutra', 2, 'A'],
-      // Ramo B — Invocador → Arquimago Invocador (Totens/Sentinelas + Dano mágico)
-      [20, 'invocarTotem', 'neutra', 1, 'B'], [20, 'sub_pulso_arcano', 'neutra', 1, 'B'],
-      [50, 'invocarSentinela', 'neutra', 2, 'B'], [50, 'sub_cataclismo_prismatico', 'neutra', 2, 'B'],
+      [1, 'n_fio_de_cor', 'neutra', 0, null],
+      [1, 'n_restaurar', 'neutra', 0, null],
+      [1, 'n_fio_de_fogo', 'rubro', 0, null],
+      [1, 'n_bencao', 'aureo', 0, null],
+      [1, 'n_fio_d_agua', 'anil', 0, null],
+      [1, 'n_fio_de_musgo', 'violeta', 0, null],
+      [8, 'n_drenar', 'neutra', 0, null],
+      [14, 'n_enredar', 'neutra', 0, null],
+      // Clérigo, depois Sumo Arcanista
+      [20, 'n_bruma', 'anil', 1, 'A'],
+      [20, 'n_julgar', 'aureo', 1, 'A'],
+      [24, 'n_barreira_prismatica', 'aureo', 1, 'A'],
+      [28, 'n_fonte', 'anil', 1, 'A'],
+      [30, 'n_agua_benta', 'aureo', 1, 'A'],
+      [33, 'n_prece', 'aureo', 1, 'A'],
+      [38, 'n_mare_mansa', 'anil', 1, 'A'],
+      [41, 'n_orvalho', 'aureo', 1, 'A'],
+      [44, 'n_vinculo', 'aureo', 1, 'A'],
+      [50, 'n_santuario_de_luz', 'aureo', 2, 'A'],
+      [50, 'n_nevasca', 'anil', 2, 'A'],
+      [54, 'n_inverno_calmo', 'anil', 2, 'A'],
+      [57, 'n_chuva_sagrada', 'aureo', 2, 'A'],
+      [60, 'n_convergencia', 'aureo', 2, 'A'],
+      // Invocador, depois Arquimago Invocador
+      [20, 'n_totem_de_fogo', 'rubro', 1, 'B'],
+      [20, 'n_espectro', 'violeta', 1, 'B'],
+      [24, 'n_pacto', 'violeta', 1, 'B'],
+      [28, 'n_sangria', 'rubro', 1, 'B'],
+      [30, 'n_fogo_maldito', 'rubro', 1, 'B'],
+      [33, 'n_alimentar', 'rubro', 1, 'B'],
+      [38, 'n_troca_espectral', 'violeta', 1, 'B'],
+      [41, 'n_cria_da_peste', 'rubro', 1, 'B'],
+      [44, 'n_olho_do_abismo', 'violeta', 1, 'B'],
+      [50, 'n_sentinela', 'rubro', 2, 'B'],
+      [50, 'n_enxame', 'violeta', 2, 'B'],
+      [54, 'n_fenix', 'rubro', 2, 'B'],
+      [57, 'n_quimera', 'rubro', 2, 'B'],
+      [60, 'n_cataclismo', 'rubro', 2, 'B'],
     ],
   };
-  const PROGRESSO_RAMO = {
-    guardiao: { A: ['sub_bastiao_vanguarda', 'sub_falange', 'sub_vontade_inabalavel', 'assin_guardiao_anil'], B: ['investida_ambar', 'golpeEscudo_violeta', 'sub_terremoto_colosso', 'muralha_violeta'] },
-    lamina: { A: ['sub_estocada_duelista', 'redemoinho_ambar', 'sub_danca_carmesim', 'assin_lamina_aureo'], B: ['sub_esquiva_relampago', 'redemoinho_anil', 'sub_foice_ceifadora', 'assin_lamina_anil'] },
-    atirador: { A: ['sub_armadilha_batedor', 'tiroImpacto_verdete', 'assin_atirador_anil', 'assin_atirador_ambar'], B: ['sub_disparo_marcador', 'recuar_ambar', 'sub_flecha_horizonte', 'sub_rajada_precisa'] },
-    tecelao: { A: ['bencaoPrisma', 'sub_barreira_prismatica', 'santuarioLuz', 'sub_convergencia_vital'], B: ['invocarTotem', 'sub_pulso_arcano', 'invocarSentinela', 'sub_cataclismo_prismatico'] },
-  };
-  for (const [classe, ramos] of Object.entries(PROGRESSO_RAMO)) {
-    for (const [ramo, templates] of Object.entries(ramos)) {
-      const def = RAMOS_SUBCLASSE[classe][ramo];
-      const etapas = [
-        { nivel: 28, ordem: 1, template: templates[0], sufixo: 'I' },
-        { nivel: 35, ordem: 1, template: templates[1], sufixo: 'II' },
-        { nivel: 50, idOriginal: 45, ordem: 2, template: templates[2], sufixo: 'I' },
-        { nivel: 54, idOriginal: 50, ordem: 2, template: templates[3], sufixo: 'II' },
-        { nivel: 58, ordem: 2, template: templates[3], sufixo: 'III', icone: `trilha_${classe}_${ramo.toLowerCase()}_50` },
-      ];
-      for (const etapa of etapas) {
-        const id = `trilha_${classe}_${ramo.toLowerCase()}_${etapa.idOriginal || etapa.nivel}`;
-        const base = HABILIDADES[etapa.template];
-        const sub = etapa.ordem === 1 ? def.sub1 : def.sub2;
-        const fator = etapa.sufixo === 'III' ? 1.24 : etapa.sufixo === 'II' ? 1.15 : 1.08;
-        const habilidade = { ...base, nome: `${sub.nome} · Técnica ${etapa.sufixo}`, icone: etapa.icone || id, iconeFixo: etapa.icone || null,
-          desc: `${base.desc} Aprimorada pela trilha de ${sub.nome}.`,
-          dano: base.dano ? base.dano.map((v) => Math.round(v * fator)) : base.dano,
-          cura: Array.isArray(base.cura) ? base.cura.map((v) => Math.round(v * fator)) : base.cura,
-          escudo: Array.isArray(base.escudo) ? base.escudo.map((v) => Math.round(v * fator)) : base.escudo };
-        HABILIDADES[id] = habilidade;
-        KITS[classe].push([etapa.nivel, id, base.cor || 'neutra', etapa.ordem, ramo]);
-      }
-    }
-  }
+  // </skills>
   for (const [classe, lista] of Object.entries(KITS)) for (const [nivel, id, cor, sub, ramo] of lista) {
     Object.assign(HABILIDADES[id], { cor, nivel, sub: sub || 0, ramo: ramo || null, classe, icone: HABILIDADES[id].iconeFixo || id });
   }
@@ -1098,16 +1348,20 @@ const REGRAS = (() => {
     const feitas = personagem?.estado_servidor?.missoes?.feitas || {};
     return ordemSub === 1 ? !!feitas.despertar_sub1 : ordemSub === 2 ? !!(feitas.despertar_sub1 && feitas.despertar_sub2_nv50 && RAMOS_SUBCLASSE[personagem.classe]?.[personagem.estado_servidor?.ramo]) : true;
   }
-  function maxCoresAtivas(p) {
-    if (!p) return 2;
-    return ((p.nivel || 1) >= 50 && temMissaoSubclasse(p, 2)) ? 2 : 1;
+  // Até escolher a subclasse, os 4 elementos valem. Depois, só os 2 dela.
+  function coresPermitidas(p) {
+    const ramo = p && p.estado_servidor && p.estado_servidor.ramo;
+    return (ramo && (p.nivel || 1) >= 20 && PARES[p.classe] && PARES[p.classe][ramo]) || MATIZES;
   }
+  function maxCoresAtivas(p) { return coresPermitidas(p).length; }
   function escolherRamo(p, ramo) {
     if (ramo !== 'A' && ramo !== 'B') return { erro: 'Ramo inválido.' };
     if ((p.nivel || 1) < 20 || !temMissaoSubclasse(p, 1)) return { erro: 'Conclua a Prova da 1ª Subclasse (Nv 20) primeiro.' };
     const est = p.estado_servidor = p.estado_servidor || {};
     if (est.ramo && est.ramo !== ramo) return { erro: 'Você já escolheu um ramo. Resete seus pontos no NPC da cidade para trocar de ramo.' };
     est.ramo = ramo;
+    delete est.ativas; // a barra antiga pode ter skills dos elementos que fecharam
+    for (const cor of Object.keys(p.matizes || {})) if (!coresPermitidas(p).includes(cor)) { p.pontos_livres = (p.pontos_livres || 0) + (p.matizes[cor] || 0); delete p.matizes[cor]; }
     const rObj = RAMOS_SUBCLASSE[p.classe]?.[ramo];
     return { ramo, nome: rObj?.sub1?.nome || ramo };
   }
@@ -1127,23 +1381,22 @@ const REGRAS = (() => {
     return out;
   }
   function aprendidas(classe, nivel, personagem = null) {
-    const coresAtivas = personagem ? matizesUsadas(personagem).map(([m]) => m) : null;
     const ramoAtual = personagem?.estado_servidor?.ramo || null;
     return (KITS[classe] || [])
       .filter(([n, , cor, sub, ramo]) => {
         if ((nivel || 1) < n) return false;
         if (sub && !temMissaoSubclasse(personagem, sub)) return false;
         if (personagem && ramo && ramo !== ramoAtual) return false;
-        if (personagem && coresAtivas && coresAtivas.length > 0 && cor && cor !== 'neutra' && !coresAtivas.includes(cor)) return false;
+        if (personagem && ramoAtual && (nivel || 1) >= 20 && cor && cor !== 'neutra' && !PARES[classe][ramoAtual].includes(cor)) return false;
         return true;
       })
       .map(([, id]) => id);
   }
-  // as 6 habilidades que vão para o combate (escolhidas no menu; sem escolha, as 6 primeiras)
+  // as 6 habilidades que vão para o combate (escolhidas no menu; sem escolha válida, o golpe básico e as 5 skills mais novas)
   function ativasDe(p) {
     const ok = aprendidas(p.classe, p.nivel, p);
     const escolha = ((p.estado_servidor && p.estado_servidor.ativas) || []).filter((id, i, a) => ok.includes(id) && a.indexOf(id) === i).slice(0, MAX_ATIVAS);
-    return escolha.length ? escolha : ok.slice(0, MAX_ATIVAS);
+    return escolha.length ? escolha : ok.length <= MAX_ATIVAS ? ok : [ok[0], ...ok.slice(1 - MAX_ATIVAS)];
   }
   function definirAtivas(p, lista) {
     const ok = aprendidas(p.classe, p.nivel, p);
@@ -1446,10 +1699,10 @@ const REGRAS = (() => {
     const matizes = {};
     let devolver = 0;
     for (const [k, v] of Object.entries(p.matizes || {})) { if (MATIZES.includes(k)) matizes[k] = v; else devolver += v || 0; }
-    // Preserva a maior alocação e restitui só os pontos que ficaram sem cor válida.
+    // Devolve os pontos dos elementos que a subclasse fechou.
     // Após salvar, uma nova normalização encontra apenas as cores permitidas.
     const alocadas = Object.entries(matizes).filter(([,n]) => n > 0).sort((a,b) => b[1]-a[1]);
-    for (const [cor, valor] of alocadas.slice(maxCoresAtivas(p))) {
+    for (const [cor, valor] of alocadas.filter(([c]) => !coresPermitidas(p).includes(c))) {
       devolver += Number(valor);
       delete matizes[cor];
     }
@@ -1522,6 +1775,8 @@ const REGRAS = (() => {
     if (m.raid && (!m.furia || m.furia < 0.35)) m.furia = 0.35;
     else if (m.chefe && (!m.furia || m.furia < 0.25)) m.furia = 0.25;
     m.vida = Math.round(m.vida * fVida);
+    const sobe = Math.max(0, Math.min(1, (m.nivel - 10) / 30)), grande = m.chefe || m.raid, fDano2 = 1 + ((m.raid ? RAID_DANO_ : grande ? CHEFE_DANO : m.minichefe ? MINI_DANO : COMUM_DANO) - 1) * sobe;
+    if ((grande || m.minichefe) && m.especial) { const e = m.especial, f = 1 - (1 - CHEFE_CURA_) * sobe; for (const k of ['escudoSi', 'curaSi']) if (e[k]) e[k] = Math.round(e[k] * f); if (e.regen) e.regen = { ...e.regen, valor: Math.round(e.regen.valor * f) }; } for (const g of [m.ataque, m.especial]) if (g && g.dano) g.dano = g.dano.map((v) => Math.round(v * fDano2));
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
     if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
     if (m.especial && m.especial.dano) m.especial.dano = [Math.round(m.especial.dano[0] * fDano), Math.round(m.especial.dano[1] * fDano)];
@@ -1539,13 +1794,12 @@ const REGRAS = (() => {
   function matizesUsadas(p) {
     // A prévia também respeita o limite antes da normalização.
     const cores = Object.entries(p.matizes || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    return p.classe ? cores.slice(0, maxCoresAtivas(p)) : cores;
+    return p.classe ? cores.filter(([c]) => coresPermitidas(p).includes(c)) : cores;
   }
 
   function podeInvestir(p, matiz) {
     if (p.pontos_livres <= 0 || !MATIZES.includes(matiz)) return false;
-    const usadas = matizesUsadas(p).map(([m]) => m);
-    return usadas.includes(matiz) || usadas.length < maxCoresAtivas(p); // 2 cores após a prova do nível 50
+    return coresPermitidas(p).includes(matiz);
   }
 
   function investir(p, matiz, qtd = 1) {
@@ -1604,7 +1858,7 @@ const REGRAS = (() => {
     }
     const usadas = matizesUsadas({ matizes: m });
     const [prim, sec] = usadas;
-    const sinergia = !!(prim && sec && vizinhas(prim[0], sec[0]));
+    const sinergia = !!(prim && sec);
     const pas = passivasDe(p.classe, p.nivel, p);
     const forcaCor = {};
     // Curva de matiz controlada com retorno decrescente acima de 60 pts (evita multiplicadores explosivos no endgame)
@@ -1639,7 +1893,7 @@ const REGRAS = (() => {
       multNivel,
       multDano: multNivel + eq.dano + bonusDanoSub,
       danoEquip: eq.dano,
-      roubo: pas.mestreLaminas ? 0.12 : 0, critico: Math.min(0.60, critBase + critNivel + eq.critico + bonusCritSub),
+      roubo: 0, critico: Math.min(0.60, critBase + critNivel + eq.critico + bonusCritSub),
       multCura: (multNivel + eq.dano * 0.5) * multCuraSub, multEscudo: (multNivel + eq.dano * 0.5) * multEscSub,
       reducao: Math.min(redMax, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
       conjunto:eq.conjunto, matizesEfetivas: m,
@@ -2839,7 +3093,7 @@ const REGRAS = (() => {
   const PLANO_UP = [
     { faixa: 'Nv 1–5',   titulo: 'Despertar no Mundo Cinza',   zonas: 'Clareira Cinzenta · Bosque das Cinzas · Margem Anil',
       foco: 'Aprenda o combate tático, minere ferro e forje o Conjunto de Ferro ou Viajante.',
-      dica: 'Invista seus pontos de nível em 1 cor principal (+3% por ponto na cor, +1% nas neutras).' },
+      dica: 'Invista seus pontos de nível nos elementos das skills que você mais usa (+1% por ponto). No nível 20, a subclasse define seus 2 elementos.' },
     { faixa: 'Nv 5–12',  titulo: '1ª Cidade: Brasaforte & Cripta', zonas: 'Brasaforte (Rubro) · Fornalha Profunda · Cripta Desbotada',
       foco: 'Domine a primeira cidade elemental, derrote o Senhor da Fornalha (Nv 12) e o Arauto Desbotado (Nv 13).',
       dica: 'Habilidades Anil causam +45% de dano em Brasaforte. Primeiras Relíquias caem nos chefes!' },
@@ -2859,7 +3113,7 @@ const REGRAS = (() => {
       foco: 'Enfrente elites ancestrais, o Inquisidor sem Cor (Nv 45) e o Vigia do Núcleo (Nv 50).',
       dica: 'No Planalto Astral, reúna 3 ou 4 jogadores para enfrentar o Cinzento Devorador.' },
     { faixa: 'Nv 50–60', titulo: 'Fronteiras Astrais & Masmorras Temáticas', zonas: 'Planalto Astral · Fronteira do Eclipse · Bastilha · Claustro · Arsenal',
-      foco: 'Conclua a nova prova do Nv 50 para liberar a segunda subclasse. Alcance o Nv 60 (Técnica III no Nv 58) e farme as 3 masmorras focadas em Pesado, Leve/Couro e Armas!',
+      foco: 'Conclua a nova prova do Nv 50 para liberar a segunda subclasse. Alcance o Nv 60 (última skill da subclasse) e farme as 3 masmorras focadas em Pesado, Leve/Couro e Armas!',
       dica: 'Cada masmorra Nv 50–60 foca seus drops num tipo de equipamento e guarda novas Relíquias Lendárias e Míticas.' },
   ];
 
@@ -2880,7 +3134,7 @@ const REGRAS = (() => {
     { id: 'lorde_fenda',      nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
     { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
     { id: 'elite_prisma',     nome: 'Eco do Prisma Antigo',      desc: 'Derrote 3 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], nivelMin: 40, meta: 3, rec: { xp: 3800, moedas: 1800, pocoes: 10 } },
-    { id: 'despertar_sub2_nv50',   nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução e a segunda cor. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 4000, moedas: 2000, pocoes: 10 } },
+    { id: 'despertar_sub2_nv50',   nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução, a reação dos seus 2 elementos e as skills do Nv 50 ao 60. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 4000, moedas: 2000, pocoes: 10 } },
     { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 6000, moedas: 4000, pocoes: 12 } },
     { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
     { id: 'bastilha_pesada',  nome: 'Muralha de Obsidiana',      desc: 'Derrote o Soberano de Obsidiana na Bastilha de Obsidiana (Nv 56 · Foco Pesado/Escudos).', tipo: 'matarTipo', nivelMin: 50, tipos: ['soberano_obsidiana'], meta: 1, rec: { xp: 9000, moedas: 3200, pocoes: 10 } },
@@ -2946,12 +3200,14 @@ const REGRAS = (() => {
     const fc = ator && ator.atrib && ator.atrib.forcaCor;
     if (!fc) return 1;
     const cor = (h && h.cor) || 'neutra';
+    if (h && h.cor2) { const a = fc[cor] || 1, b = fc[h.cor2] || 1; return Math.max(a, b) + (Math.min(a, b) - 1) * MISTA; }
     return fc[cor] || fc.neutra || 1;
   };
   const ATRIB_MONSTRO = { multNivel: 1, multDano: 1, roubo: 0, critico: 0.05, multCura: 1, multEscudo: 1, reducao: 0, alcanceExtra: 0, multEfeito: 1, primaria: null };
 
   // Fraquezas e resistências elementais (usa a cor da habilidade; para neutras, usa a cor primária do jogador)
   function fatorElemental(atacante, alvo, h) {
+    if (h && h.cor2) { const a = fatorElemental(atacante, alvo, { cor: h.cor }), b = fatorElemental(atacante, alvo, { cor: h.cor2 }); return a.mult >= b.mult ? a : b; }
     const cor = (h && h.cor && h.cor !== 'neutra') ? h.cor : (atacante && atacante.atrib && atacante.atrib.primaria);
     if (!cor || !alvo) return { mult: 1, delta: 0, cor: null };
     let r = 0;
@@ -2971,6 +3227,42 @@ const REGRAS = (() => {
     fraquezas.sort((a, b) => b.pct - a.pct);
     resistencias.sort((a, b) => b.pct - a.pct);
     return { fraquezas, resistencias };
+  }
+
+  const MISTA = 0.6, FRIO_DANO = 0.1, DOSE = 1.6, BRASA_TURNO = 0.8, EXPLOSAO = 14, ESPALHA = 0.6, SELO = 0.15, COMUM = 1.4, MINI = 1.25, CHEFE = 1.15, CHEFE_CURA = 0.5, RAID_ONDA = 0.8, RAID_DANO = 1.8, GUARDA = 0.08;
+  const buff = (a, b) => (a && a.buffs && a.buffs[b]) || 0;
+  const ehJog = (a) => a && a.lado === 'jogador';
+  const chefao = (a) => { const m = MONSTROS[a.tipo] || {}; return !!(m.chefe || m.raid || m.minichefe || m.imunePreso); };
+  const quem = (a) => a.uid || a.id;
+  const colegas = (estado, ator, r) => vivos(estado).filter((a) => a.lado === ator.lado && a !== ator && dist(a, ator) <= r);
+  const maisFerido = (l) => l.slice().sort((a, b) => a.vida / a.vidaMax - b.vida / b.vidaMax)[0];
+  const RAIO_EST = 2;
+  const fixo = (estado, ator, alvo, base, h, ev, extra) => aplicarDano(estado, alvo, Math.max(1, Math.round(base * escalaDoT(ator, h) * fatorElemental(ator, alvo, h).mult)), ev, extra || {});
+  const invocs = (estado) => Object.entries(estado.chao).filter(([, c]) => c.invocacao && c.invocacao.lado === 'jogador').sort((a, b) => a[1].invocacao.ord - b[1].invocacao.ord);
+  const casaDe = (k) => { const [x, y] = k.split(',').map(Number); return { x, y }; };
+  function selar(estado, ator, alvo, ev, manter) {
+    if (!manter) for (const o of vivos(estado)) if (o !== alvo && o.marca && o.marca.por === quem(ator)) o.marca = null;
+    alvo.marca = { por: quem(ator), bonus: SELO }; ev.push({ tipo: 'status', alvo: alvo.id, texto: 'Selado' });
+  }
+  function esfriar(estado, ator, alvo, n, ev, h) {
+    if (alvo.vida <= 0) return;
+    const c = estado.chao[chave(alvo.x, alvo.y)]; if (c && c.poca) n *= 2;
+    if (pas(ator, 'ceifadora')) addVeneno(alvo, n, ev, ator, h, estado);
+    const jaTeve = (alvo.semGelo || 0) >= estado.turno;
+    alvo.frio = Math.min(jaTeve ? 2 : 3, (alvo.frio || 0) + n);
+    if (alvo.frio >= 3) congelar(estado, ator, alvo, ev, h); else ev.push({ tipo: 'status', alvo: alvo.id, texto: 'Frio ' + alvo.frio });
+  }
+  function congelar(estado, ator, alvo, ev, h) {
+    if ((alvo.semGelo || 0) >= estado.turno) return false;
+    alvo.frio = 0; alvo.semGelo = estado.turno + 2;
+    if (chefao(alvo) || alvo.nivel - (ator.nivel || 1) >= 8) alvo.meiaForca = true; else alvo.congelado = true;
+    if (alvo.marca && (pas(ator, 'colosso') || pas(ator, 'sumoArcanista'))) ator.escudo += Math.round(ator.vidaMax * 0.12);
+    ev.push({ tipo: 'status', alvo: alvo.id, texto: 'Congelado' }); return true;
+  }
+  function aoMorrer(estado, alvo, ev) {
+    const j = estado.atores.jogador; if (!j || j.vida <= 0) return;
+    if (alvo.anuncio >= estado.turno) j.energiaPX = (j.energiaPX || 0) + 5;
+    if (pas(j, 'olhoFalcao') && alvo.marca) { const o = vivos(estado).filter((m) => m.lado === 'monstro').sort((a, b) => dist(a, alvo) - dist(b, alvo))[0]; if (o) { selar(estado, j, o, ev); if (alvo.veneno) { o.veneno = Math.min(10, o.veneno + alvo.veneno); o.venenoDano = Math.max(o.venenoDano || 0, alvo.venenoDano || 2); } } }
   }
 
   // ---------- Utilidades ----------
@@ -2994,7 +3286,7 @@ const REGRAS = (() => {
 
   function novoAtor(dados) {
     return {
-      escudo: 0, lentidao: 0, sangramento: null, queimadura: null, veneno: 0, venenoMax: 5, brasas: 0, corrosao: null,
+      escudo: 0, lentidao: 0, sangramento: null, queimadura: null, veneno: 0, venenoMax: 10, brasas: 0, frio: 0, buffs: {}, corrosao: null,
       enraizado: 0, preso: false, congelado: false, selado: 0, semAtaque: false, confuso: 0, confusoAgora: false, cego: 0, cegoAgora: 0,
       marca: null, reflexo: 0, gelarAtacante: 0, invisivel: false, copias: 0, regen: [], recargas: {}, tiroDuplo: 0,
       proximoBonus: 0, proximoVeneno: 0, rouboTemp: null, pacto: 0, pactoCura: 0, reerguer: null, vigiliaUsada: false,
@@ -3006,7 +3298,7 @@ const REGRAS = (() => {
   }
 
   // Postura tática de Guarda / Foco (1x por turno, acessível a todas as classes)
-  const DEFESA = { custo: 2, escudoPct: 0.14, reducaoProx: 0.15, critProx: 0.15, danoProx: 0.12 };
+  const DEFESA = { custo: 2, escudoPct: 0.08, reducaoProx: 0.15, critProx: 0.15, danoProx: 0.12 };
   const RUNAS_INFO = {
     poder:   { nome: 'Runa de Poder',   desc: '+25% dano no próximo ataque', cor: '#e0503c' },
     energia: { nome: 'Runa de Energia', desc: '+2 de energia imediata',      cor: '#f2dc96' },
@@ -3208,6 +3500,8 @@ const REGRAS = (() => {
     let extra = h.alcance[1] > 1 && h.visao ? (ator.atrib.alcanceExtra || 0) : 0;
     if (h.alcance[1] > 1 && pas(ator, 'tecelao_anil') >= 1) extra += 1;
     if (h.alcance[1] > 1 && pas(ator, 'batedor')) extra += 1;
+    if (h.dano && h.alcance[1] > 1 && buff(ator, 'mira')) extra += 2;
+    if (h.dano && h.alcance[1] > 1 && buff(ator, 'corvo')) extra += 1;
     return [h.alcance[0], h.alcance[1] + extra];
   }
   const cheb = (a, b) => hexDist(a, b);
@@ -3244,10 +3538,10 @@ const REGRAS = (() => {
       const d = dist(ator, c);
       if (d < amin || d > amax) continue;
       if (h.linha && hexEmLinha(ator, c) < 0) continue;
-      if (h.visao && !temVisao(estado, ator, c)) continue;
+      if (h.visao && !temVisao(estado, ator, c) && !(buff(ator, 'rastrear') && (atorEm(estado, x, y) || {}).marca)) continue;
       if (h.alvo === 'zona') { alcance.push(c); alvos.push(c); continue; }
       if (h.alvo === 'casa') {
-        if (h.teleporte || h.estandarte) { if (!livre(estado, x, y)) continue; }
+        if (h.teleporte || h.estandarte || h.planta || h.invocar || h.fonte || h.muro) { if (!livre(estado, x, y)) continue; }
         else if (passosMax ? !passosMax.has(chave(x, y)) : !(livre(estado, x, y) && linhaLivre(estado, ator, c))) continue;
         alcance.push(c); alvos.push(c);
         continue;
@@ -3288,7 +3582,10 @@ const REGRAS = (() => {
 
     function aplicarDano(estado, alvo, dano, eventos, extra = {}) {
     if (!extra.custo && alvo.protecaoPX===estado.turno) dano=Math.round(dano/2);
+    if (alvo.banido) return;
+    const eraVivo = alvo.vida > 0;
     alvo.vida = Math.max(0, alvo.vida - dano);
+    if (eraVivo && alvo.vida <= 0 && alvo.lado === 'monstro') aoMorrer(estado, alvo, eventos);
     if (estado.stats) {
       if (alvo.lado === 'monstro') {
         estado.stats.danoCausado += dano;
@@ -3326,7 +3623,7 @@ const REGRAS = (() => {
     if (atacante.combo > 1) m *= 1 + Math.min(4, atacante.combo - 1) * 0.06;
     const sede = pas(atacante, 'guardiao_rubro');
     if (sede) m *= 1 + Math.min(0.2, Math.floor((1 - atacante.vida / atacante.vidaMax) * 25) / 100) * sede;
-    if (alvo.marca && alvo.marca.por === atacante.id) m *= 1 + alvo.marca.bonus;
+    if (alvo.marca && alvo.marca.por === quem(atacante)) m *= 1 + alvo.marca.bonus;
     if (alvo.corrosao) m *= 1 + 0.1 * alvo.corrosao.pilhas;
     if (alvo.sangramento && pas(atacante, 'atirador_rubro')) m *= 1 + 0.15 * pas(atacante, 'atirador_rubro');
     if (h) {
@@ -3348,11 +3645,32 @@ const REGRAS = (() => {
   // opc: { h, perto, distancia, magia, mult }
   function causarDano(estado, atacante, alvo, faixa, rnd, eventos, opc = {}) {
     const h = opc.h;
+    if (alvo.banido) return 0;
+    let multN = 1; const ch = estado.chao || {};
+    if (atacante.lado === 'monstro') {
+      multN *= 1 - FRIO_DANO * (atacante.frio || 0);
+      if (atacante.meiaForca) multN *= 0.5;
+      if (atacante.vapor >= estado.turno) multN *= 0.85;
+      if (atacante.fraco >= estado.turno) multN *= 0.8;
+      if (buff(alvo, 'pactoInv')) { const i = invocs(estado)[0]; if (i) { delete ch[i[0]].invocacao; delete alvo.buffs.pactoInv; return 0; } }
+      if (buff(alvo, 'aparar')) multN *= 0.6;
+      if (buff(alvo, 'espelho')) multN *= 0.5;
+      if (buff(alvo, 'juramento')) multN *= 0.8;
+      if (alvo.invisivel) multN *= 0.7;
+      if (buff(alvo, 'guarda') && atacante.marca && dist(atacante, alvo) === 1) multN *= 0.75;
+      if (pertoDoEstandarte(estado, alvo)) multN *= 0.85;
+      if ((ch[chave(alvo.x, alvo.y)] || {}).santuario) multN *= 0.8;
+    } else {
+      if (buff(atacante, 'corvo') && alvo.marca) multN *= 1 + 0.04 * alvo.veneno;
+      if (buff(atacante, 'rastrear') && alvo.marca) multN *= 1.15;
+      if (pas(atacante, 'destruidor') && alvo.vida < alvo.vidaMax * 0.4) multN *= 1.25;
+    }
+    opc = { ...opc, mult: (opc.mult || 1) * multN };
     // ilusões desviam o ataque
     if (alvo.copias > 0) { alvo.copias -= 1; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Acertou a ilusão' }); return 0; }
     const mir = pas(alvo, 'tecelao_violeta');
     if (mir && rnd() < 0.2 * mir) { eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Miragem: errou' }); return 0; }
-    let chance = atacante.atrib.critico;
+    let chance = atacante.atrib.critico + (buff(atacante, 'toxina') ? 0.03 * alvo.veneno : 0);
     if(alvo.veneno>=5 && veste(atacante,25)) chance+=0.12;
     if(atacante.passosTurno>=3 && ativarPX(atacante,12)) chance+=0.10;
     const costas = pas(atacante, 'lamina_violeta');
@@ -3407,6 +3725,10 @@ const REGRAS = (() => {
     // Queimadura aplica Fragilidade (-10% redução de dano enquanto queima)
     if (alvo.queimadura) red = Math.max(0, red - 0.10);
     dano = Math.round(dano * (1 - red));
+    if (atacante.lado === 'monstro' && ehJog(alvo) && !buff(alvo, 'juramento')) {
+      const g = colegas(estado, alvo, 3).find((a) => buff(a, 'juramento'));
+      if (g) { const parte = Math.round(dano * 0.4); dano -= parte; let r = Math.round(parte * 0.8); const ab = Math.min(g.escudo, r); g.escudo -= ab; r -= ab; if (r > 0) aplicarDano(estado, g, r, eventos, { absorvido: ab }); }
+    }
     let absorvido = 0;
     const ignora = !!(h && h.ignoraEscudo) || !!opc.ignoraEscudo;
     if (alvo.escudo > 0 && !ignora) { absorvido = Math.min(alvo.escudo, dano); alvo.escudo -= absorvido; dano -= absorvido; }
@@ -3429,6 +3751,18 @@ const REGRAS = (() => {
     if(absorvido && !alvo.escudo && alvo.vida>0 && ativarPX(alvo,24,3)) curar(alvo,Math.round(alvo.vidaMax*0.05),eventos,estado);
     if(distanciaPX===1 && dano>0 && ativarPX(alvo,11)) addBrasas(estado,atacante,1,eventos,alvo);
     atacante.primeiroGolpe = false;
+    if (atacante.lado === 'monstro' && ehJog(alvo) && alvo.vida > 0) {
+      const levou = dano + absorvido, perto = dist(atacante, alvo) === 1, dv = (b, cor) => fixo(estado, alvo, atacante, b, { cor }, eventos, { reflexo: true });
+      if (buff(alvo, 'aparar')) { delete alvo.buffs.aparar; aplicarDano(estado, atacante, Math.round(levou / 0.6 * 0.4 + 6 * escalaDoT(alvo, { cor: 'neutra' })), eventos, { reflexo: true }); }
+      if (buff(alvo, 'espelho')) { delete alvo.buffs.espelho; aplicarDano(estado, atacante, levou * 2, eventos, { reflexo: true }); esfriar(estado, alvo, atacante, 2, eventos); }
+      if (buff(alvo, 'contra') && perto) { dv(14, 'aureo'); if (atacante.vida > 0) selar(estado, alvo, atacante, eventos); }
+      if (buff(alvo, 'egide')) { delete alvo.buffs.egide; if (atacante.vida > 0) selar(estado, alvo, atacante, eventos); }
+      if (buff(alvo, 'escudoChamas') && perto) addBrasas(estado, atacante, 2, eventos, alvo, { cor: 'rubro' });
+      if (buff(alvo, 'veu') && perto) addVeneno(atacante, 2, eventos, alvo, { cor: 'violeta' });
+      if (buff(alvo, 'muralhaViva')) esfriar(estado, alvo, atacante, 1, eventos);
+    }
+    if (ehJog(atacante) && buff(atacante, 'acesa') && h && (h.cor || 'neutra') === 'neutra' && alvo.vida > 0) addBrasas(estado, alvo, 1, eventos, atacante, { cor: 'rubro' });
+    if (ehJog(atacante) && alvo.marca && atacante.julgou >= estado.turno && !atacante.julgouJa) { atacante.julgouJa = true; curar(atacante, Math.round(atacante.vidaMax * 0.02), eventos, estado); }
     // roubo de vida
     let roubo = atacante.atrib.roubo || 0;
     if (opc.perto) roubo += 0.1 * pas(atacante, 'lamina_rubro');
@@ -3465,6 +3799,7 @@ const REGRAS = (() => {
     const antes = ator.vida;
     ator.vida = Math.min(ator.vidaMax, ator.vida + valorEf);
     const ganho = ator.vida - antes;
+    if (valorEf > 0 && buff(ator, 'vinculo') && estado) { const f = maisFerido(colegas(estado, ator, 6)), q = Math.round(valorEf * 0.5); if (f && f.vida < f.vidaMax) f.vida = Math.min(f.vidaMax, f.vida + q); else ator.escudo += q; }
     if(ganho>0 && ativarPX(ator,8)) escudoPX(ator,ganho*0.2,eventos);
     if(ator.queimadura && ativarPX(ator,21,4)) ator.queimadura=null;
     if(valor>ganho && ativarPX(ator,27,3)) escudoPX(ator,Math.min((valor-ganho)*0.30,ator.vidaMax*0.08),eventos);
@@ -3475,7 +3810,11 @@ const REGRAS = (() => {
     return ganho;
   }
   // curas de habilidade: passam pelas passivas de cura
-  function curaHabilidade(estado, ator, valor, eventos) {
+  function curaHabilidade(estado, ator, valor, eventos, h = {}) {
+    const v0 = Math.round(valor * ator.atrib.multCura);
+    if (h.curaAliado) { const f = maisFerido([ator, ...colegas(estado, ator, h.curaAliado)]); if (f !== ator) { const ganho = curar(f, v0, eventos, estado); if (h.sobraEscudo) f.escudo += Math.round((v0 - ganho) * h.sobraEscudo); return; } }
+    if (h.grupo) for (const a of colegas(estado, ator, h.grupo)) curar(a, v0, eventos, estado);
+    if (h.curaFerido) { const f = maisFerido(colegas(estado, ator, h.curaFerido)); if (f) curar(f, v0, eventos, estado); }
     const hemo = pas(ator, 'tecelao_rubro');
     if (hemo) { valor = Math.round(valor * (1 + 0.4 * hemo)); if (ator.vida > 3) aplicarDano(estado, ator, Math.round(3 * hemo), eventos, { custo: true }); }
     const curado = curar(ator, Math.round(valor * ator.atrib.multCura), eventos, estado);
@@ -3499,31 +3838,34 @@ const REGRAS = (() => {
   }
 
   function addBrasas(estado, alvo, n, eventos, fonte = null, h = null) {
-    const dExpl = Math.max(12, Math.round(12 * escalaDoT(fonte, h)));
-    alvo.brasaDano = Math.max(alvo.brasaDano || 12, dExpl);
+    const esc = escalaDoT(fonte, h) * (fonte && ehJog(fonte) ? fatorElemental(fonte, alvo, h && h.cor2 ? h : { cor: 'rubro' }).mult : 1);
+    alvo.brasaDano = Math.max(alvo.brasaDano || 0, Math.max(6, Math.round(EXPLOSAO * esc)));
     alvo.brasas += n;
-    if (alvo.brasas >= 5) {
-      const expl = alvo.brasaDano || 12;
-      alvo.brasas = 0;
-      alvo.brasaDano = 0;
-      eventos.push({ tipo: 'explosao', alvo: alvo.id });
-      aplicarDano(estado, alvo, expl, eventos, { explosao: true });
-      espalharPX(estado,fonte,alvo,eventos);
-    } else eventos.push({ tipo: 'status', alvo: alvo.id, texto: `${alvo.brasas} brasas` });
+    while (alvo.brasas >= 5 && alvo.vida > 0) { alvo.brasas -= 5; explodir(estado, alvo, alvo.brasaDano, eventos, fonte); }
+    if (alvo.brasas > 0) eventos.push({ tipo: 'status', alvo: alvo.id, texto: alvo.brasas + ' brasas' });
+  }
+  function explodir(estado, alvo, dano, eventos, fonte) {
+    const selado = !!alvo.marca, frio = alvo.frio || alvo.congelado || alvo.meiaForca; eventos.push({ tipo: 'explosao', alvo: alvo.id });
+    aplicarDano(estado, alvo, dano, eventos, { explosao: true }); espalharPX(estado, fonte, alvo, eventos);
+    if (!ehJog(fonte)) return;
+    const viz = vivos(estado).filter((m) => m.lado === alvo.lado && m !== alvo && dist(m, alvo) === 1);
+    for (const v of viz) aplicarDano(estado, v, Math.round(dano * ESPALHA), eventos, { explosao: true });
+    if (selado && pas(fonte, 'mestreLaminas')) curar(fonte, Math.round(fonte.vidaMax * 0.02), eventos, estado);
+    if (selado && buff(fonte, 'cinzas')) fonte.escudo += Math.round(dano);
+    if (alvo.veneno && (pas(fonte, 'destruidor') || pas(fonte, 'arquimago'))) for (const v of viz) { v.veneno = Math.min(10, Math.max(v.veneno, alvo.veneno)); v.venenoDano = Math.max(v.venenoDano || 0, alvo.venenoDano || 2); }
+    if (alvo.veneno && !viz.length && (pas(fonte, 'destruidor') || pas(fonte, 'arquimago')) && alvo.vida > 0) alvo.veneno = Math.min(10, alvo.veneno + 1);
   }
   function addVeneno(alvo, n, eventos, fonte = null, h = null) {
-    if (alvo.lado === 'monstro' && MONSTROS[alvo.tipo]?.imuneVeneno) {
-      eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Imune a Veneno' });
-      return;
-    }
-    const dDose = Math.max(2, Math.round(2.4 * escalaDoT(fonte, h)));
-    alvo.venenoDano = alvo.veneno > 0 ? Math.max(alvo.venenoDano || 2, dDose) : dDose;
-    alvo.veneno = Math.min(alvo.venenoMax, alvo.veneno + n);
-    eventos.push({ tipo: 'status', alvo: alvo.id, texto: `Veneno ${alvo.veneno}` });
+    if (alvo.vida <= 0) return;
+    const fraco = alvo.lado === 'monstro' && MONSTROS[alvo.tipo] && MONSTROS[alvo.tipo].imuneVeneno ? 0.5 : 1;
+    const dDose = Math.max(ehJog(fonte) ? 1.5 : 2, DOSE * fraco * escalaDoT(fonte, h) * (ehJog(fonte) ? fatorElemental(fonte, alvo, h && h.cor2 ? h : { cor: 'violeta' }).mult : 1.4));
+    alvo.venenoDano = alvo.veneno > 0 ? Math.max(alvo.venenoDano || 1, dDose) : dDose;
+    alvo.veneno = Math.min(ehJog(alvo) ? 5 : 10, alvo.veneno + n);
+    eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Veneno ' + alvo.veneno });
   }
 
   // ---------- Chão: fogo, gelo, espinhos, mato, água, armadilhas e estandarte ----------
-  function alagada(estado, x, y) { return !!(estado.chao && estado.chao[chave(x, y)] && estado.chao[chave(x, y)].agua); }
+  function alagada(estado, x, y) { return !!(estado.chao && estado.chao[chave(x, y)] && (estado.chao[chave(x, y)].agua || estado.chao[chave(x, y)].muro)); }
   function porNoChao(estado, x, y, tipo, valor) {
     if (!dentro(estado, x, y) || bloqueiaPasso(estado.casas[y][x])) return;
     const k = chave(x, y);
@@ -3533,7 +3875,7 @@ const REGRAS = (() => {
     for (const [k, c] of Object.entries(estado.chao || {})) {
       if (!c.estandarte || c.estandarte.lado !== ator.lado) continue;
       const [x, y] = k.split(',').map(Number);
-      if (hexDist({ x, y }, ator) <= 1) return true;
+      if (hexDist({ x, y }, ator) <= RAIO_EST) return true;
     }
     return false;
   }
@@ -3554,7 +3896,7 @@ const REGRAS = (() => {
         ator.energia += 2;
         txt = '⚡ Runa de Energia (+2 EN)';
       } else if (tipo === 'escudo') {
-        const ganho = Math.max(5, Math.round(ator.vidaMax * 0.15 * (ator.atrib.multEscudo || 1)));
+        const ganho = Math.max(5, Math.round(ator.vidaMax * 0.12));
         ator.escudo += ganho;
         eventos.push({ tipo: 'escudo', alvo: ator.id, valor: ator.escudo });
         txt = `🛡 Runa de Escudo (+${ganho})`;
@@ -3569,6 +3911,9 @@ const REGRAS = (() => {
       eventos.push({ tipo: 'explosao', alvo: ator.id });
       aplicarDano(estado, ator, t.dano, eventos, { armadilha: true });
       if(t.lado==='jogador' && ator.vida>0 && ativarPX(estado.atores.jogador,18)) addVeneno(ator,2,eventos,estado.atores.jogador);
+      const jg = estado.atores.jogador;
+      if (t.frio && ator.vida > 0) esfriar(estado, jg, ator, t.frio, eventos, { cor: 'anil' });
+      if (t.brasas && ator.vida > 0) addBrasas(estado, ator, t.brasas, eventos, jg, { cor: 'rubro' });
       if (t.enraizar) {
         const jNv = (estado.atores.jogador && estado.atores.jogador.nivel) || 1;
         if (ator.lado === 'monstro' && ator.nivel - jNv >= 8) {
@@ -3687,8 +4032,10 @@ const REGRAS = (() => {
       else { alvo.confuso = 1; marcarTenacidade(); eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sem rumo' }); }
     }
     if (h.cegar) { alvo.cego = h.cegar; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Cego' }); }
-    if (h.marcar) { alvo.marca = { por: ator.id, bonus: Math.max(0.15, (alvo.marca && alvo.marca.bonus) || 0) }; eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Marcado' }); }
-    if (h.brasas) addBrasas(estado, alvo, h.brasas, eventos, ator, h);
+    if (h.marcar) selar(estado, ator, alvo, eventos);
+    const teveFrio = alvo.frio || alvo.congelado || alvo.meiaForca;
+    if (h.brasas) { addBrasas(estado, alvo, h.brasas, eventos, ator, h); if (teveFrio && pas(ator, 'guardiaoCaca')) { alvo.cego = 2; alvo.vapor = estado.turno; } }
+    if (h.frio) { const tb = alvo.brasas; esfriar(estado, ator, alvo, h.frio, eventos, h); if (tb && pas(ator, 'guardiaoCaca')) { alvo.cego = 2; alvo.vapor = estado.turno; } }
     if (h.detonar && alvo.brasas > 0 && alvo.vida > 0) {
       const d = Math.max(1, Math.round(alvo.brasas * h.detonar * escalaDoT(ator, h))); alvo.brasas = 0; alvo.brasaDano = 0;
       eventos.push({ tipo: 'explosao', alvo: alvo.id });
@@ -3722,7 +4069,7 @@ const REGRAS = (() => {
     ator.guardaAtiva = true;
     ator.focoCrit = Math.max(ator.focoCrit || 0, DEFESA.critProx);
     ator.proximoBonus = Math.max(ator.proximoBonus || 0, DEFESA.danoProx);
-    const ganho = Math.max(5, Math.round(ator.vidaMax * DEFESA.escudoPct * (ator.atrib.multEscudo || 1)));
+    const ganho = Math.max(5, Math.round(ator.vidaMax * DEFESA.escudoPct));
     ator.escudo += ganho;
     if (estado.stats && ator.lado === 'jogador') estado.stats.guardas += 1;
     const eventos = [
@@ -3741,6 +4088,9 @@ const REGRAS = (() => {
     if (ator.energia < h.custo) return { erro: 'Energia insuficiente.' };
     if (ator.recargas[habId] > 0) return { erro: `Em recarga: mais ${ator.recargas[habId]} turno(s).` };
     if (h.custoVida && ator.vida <= h.custoVida) return { erro: 'Vida insuficiente.' };
+    if (h.vidaPct && ator.vida <= ator.vidaMax * (h.vidaPct + 0.1)) return { erro: 'Vida insuficiente.' };
+    if (h.soParado && ator.passosTurno) return { erro: 'Só sem andar.' };
+    if (h.precisaInv && invocs(estado).length < h.precisaInv) return { erro: 'Precisa de invocação.' };
     const { alvos } = areaHabilidade(estado, ator, habId);
     if (!alvos.some((p) => p.x === alvoPos.x && p.y === alvoPos.y)) return { erro: 'Alvo inválido.' };
 
@@ -3748,14 +4098,38 @@ const REGRAS = (() => {
     if (h.recarga) ator.recargas[habId] = h.recarga;
     const eventos = [{ tipo: 'uso', ator: atorId, hab: habId, x: alvoPos.x, y: alvoPos.y }];
     if (h.custoVida) aplicarDano(estado, ator, h.custoVida, eventos, { custo: true });
+    if (h.vidaPct) aplicarDano(estado, ator, Math.round(ator.vidaMax * h.vidaPct), eventos, { custo: true });
+    ator.buffs = ator.buffs || {};
+    if (h.buff) for (const b in h.buff) ator.buffs[b] = h.buff[b];
+    if (h.energia) ator.energia += h.energia;
+    if (h.foco) ator.focoCrit = h.foco;
+    if (h.julgar) { ator.julgou = estado.turno + h.julgar; }
+    ator.julgouJa = false;
+    if (h.invisivel) ator.invisivel = true;
     const ef = ator.atrib.multEfeito || 1;
     const perto = (h.alvo === 'inimigo' && h.alcance && h.alcance[1] <= 1) || (h.alvo === 'area' && !h.raioArea) || !!h.avancar || !!h.teleAdj;
     const opcGolpe = { h, perto, distancia: !perto, magia: ator.classe === 'tecelao' };
     const temDano = h.dano && h.dano[1] > 0;
 
+    const volta = (c, o) => { for (const v of hexVizinhos(c)) for (const t in o) porNoChao(estado, v.x, v.y, t, { turnos: o[t], lado: ator.lado, dano: Math.max(2, Math.round(4 * escalaDoT(ator, h))) }); };
+    const chaoEm = (cs, o) => { for (const v of cs) for (const t in o) porNoChao(estado, v.x, v.y, t, { turnos: o[t], lado: ator.lado, dano: Math.max(2, Math.round(4 * escalaDoT(ator, h))), cura: Math.max(3, Math.round(6 * escalaCura(ator, h))) }); };
     if (h.alvo === 'si') {
+      if (h.sobraEscudo && !(h.curaAliado && maisFerido([ator, ...colegas(estado, ator, h.curaAliado)]) !== ator)) { const falta = ator.vidaMax - ator.vida, v = Math.round(12 * escalaCura(ator, h)); if (v > falta) ator.escudo += Math.round((v - falta) * h.sobraEscudo); }
+      if (h.cegarPerto) for (const m of monstrosVivos(estado)) if (dist(m, ator) <= 3) { m.cego = h.cegarPerto; m.vapor = estado.turno; }
+      if (h.invisivel || h.proximoVeneno) { if (h.proximoVeneno) ator.proximoVeneno = h.proximoVeneno; }
+      if (h.chaoVoltaSi) volta(ator, h.chaoVoltaSi);
+      if (h.chaoSi) chaoEm([ator, ...hexVizinhos(ator)], h.chaoSi);
+      if (h.trocaInv) { const i = invocs(estado)[0], o = casaDe(i[0]); if (livre(estado, o.x, o.y)) { const inv = estado.chao[i[0]].invocacao; delete estado.chao[i[0]].invocacao; porNoChao(estado, ator.x, ator.y, 'invocacao', inv); ator.x = o.x; ator.y = o.y; ator.teleportou = true; eventos.push({ tipo: 'teleporte', ator: atorId, passos: [{ x: o.x, y: o.y }] }); } }
+      if (h.quimera) { const [a, b] = invocs(estado), x = estado.chao[a[0]].invocacao, y = estado.chao[b[0]].invocacao; delete estado.chao[a[0]].invocacao; Object.assign(y, { nome: 'Quimera', dano: [0, 1].map((k) => Math.round((x.dano[k] + y.dano[k]) * h.quimera)), alcance: Math.max(x.alcance, y.alcance), turnos: 4, brasas: 1, veneno: 1, respingo: true, unica: false }); }
+      if (h.polvora) for (const m of monstrosVivos(estado)) {
+        let n = 0; for (const [k, c] of Object.entries(estado.chao)) { const p = casaDe(k), t = c.armadilha || c.mina; if (t && t.lado === ator.lado && dist(p, m) <= 1) { n++; aplicarDano(estado, m, Math.round(t.dano * 1.3), eventos, { explosao: true }); addBrasas(estado, m, 1, eventos, ator, h); } }
+        const c = estado.chao[chave(m.x, m.y)]; if (c && c.chamas && m.vida > 0) fixo(estado, ator, m, h.polvora.fogo, h, eventos, { fogo: true });
+      }
+      if (h.polvora) for (const c of Object.values(estado.chao)) { delete c.armadilha; delete c.mina; delete c.chamas; }
       if (h.escudo) { ator.escudo += Math.round(sortear(rnd, h.escudo) * ef * forca(ator, h) * (ator.atrib.multEscudo || 1)); eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
-      if (h.cura) curaHabilidade(estado, ator, sortear(rnd, h.cura) * forca(ator, h) * (pas(ator, 'arquimago') ? 1.15 : 1), eventos);
+      if (h.cura) curaHabilidade(estado, ator, sortear(rnd, h.cura) * forca(ator, h) * (pas(ator, 'arquimago') ? 1.15 : 1), eventos, h);
+      if (h.escudoAliado) { const f = maisFerido(colegas(estado, ator, h.escudoAliado)); if (f) { f.escudo += ator.escudo; limparEfeitosRuins(f, eventos); } }
+      if (h.regen && h.grupo) for (const a of colegas(estado, ator, h.grupo)) a.regen.push({ valor: Math.max(1, Math.round(h.regen.valor * escalaCura(ator, h))), turnos: h.regen.turnos });
       if (h.pacto) ator.pacto = h.pacto;
       if (h.reflexo) ator.reflexo = h.reflexo;
       if (h.gelarAtacante) ator.gelarAtacante = h.gelarAtacante;
@@ -3769,7 +4143,18 @@ const REGRAS = (() => {
       const dChama = Math.max(4, Math.round(4 * escalaDoT(ator, h)));
       if (h.chamasVolta) { for (const c of vizinhas8(ator)) porNoChao(estado, c.x, c.y, 'chamas', { turnos: h.chamasVolta, dano: dChama }); eventos.push({ tipo: 'chao' }); }
     } else if (h.alvo === 'casa') {
-      if (h.estandarte) {
+      if (h.planta) {
+        const { mina, ...pl } = h.planta, ativas = Object.entries(estado.chao).filter(([, c]) => (c.armadilha || c.mina) && (c.armadilha || c.mina).lado === ator.lado);
+        if (ativas.length >= MAX_ARMADILHAS) { delete ativas[0][1].armadilha; delete ativas[0][1].mina; }
+        porNoChao(estado, alvoPos.x, alvoPos.y, mina ? 'mina' : 'armadilha', { ...pl, dano: Math.round(pl.dano * escalaDoT(ator, h) * (pas(ator, 'cacador') ? 1.1 : 1)), turnos: 4, lado: ator.lado });
+      } else if (h.fonte) {
+        const cf = Math.round(h.fonte.cura * escalaCura(ator, h));
+        for (const c of hexRaio(alvoPos, 2)) porNoChao(estado, c.x, c.y, 'fonte', { turnos: h.fonte.turnos, cura: cf });
+        for (const a of vivos(estado)) if (a.lado === ator.lado && dist(a, alvoPos) <= 2) curar(a, cf, eventos, estado);
+      } else if (h.muro) {
+        const alvoM = monstrosVivos(estado).sort((a, b) => dist(a, alvoPos) - dist(b, alvoPos))[0], lados = hexVizinhos(alvoPos).filter((c) => livre(estado, c.x, c.y)).sort((a, b) => Math.abs(dist(a, alvoM) - dist(alvoPos, alvoM)) - Math.abs(dist(b, alvoM) - dist(alvoPos, alvoM))).slice(0, 2);
+        for (const c of [alvoPos, ...lados]) porNoChao(estado, c.x, c.y, 'muro', { turnos: h.muro });
+      } else if (h.estandarte) {
         porNoChao(estado, alvoPos.x, alvoPos.y, 'estandarte', { turnos: h.estandarte, lado: ator.lado, cura: Math.max(5, Math.round(5 * escalaCura(ator, h))) });
         eventos.push({ tipo: 'chao' });
       } else if (h.invocar) {
@@ -3779,7 +4164,7 @@ const REGRAS = (() => {
           if (cv.invocacao && cv.invocacao.lado === ator.lado) invs.push({ k: ck, ord: cv.invocacao.ord || 0 });
         }
         invs.sort((a, b) => a.ord - b.ord);
-        while (invs.length >= 2) {
+        while (invs.length >= 3) {
           const velha = invs.shift();
           if (estado.chao[velha.k]) {
             delete estado.chao[velha.k].invocacao;
@@ -3795,13 +4180,15 @@ const REGRAS = (() => {
         porNoChao(estado, alvoPos.x, alvoPos.y, 'invocacao', {
           nome: h.invocar.nome, dano: [d0, d1], alcance: h.invocar.alcance || 4,
           turnos: (h.invocar.turnos || 3) + durExtra, cor: h.invocar.cor || 'anil',
-          queimadura: qInv, lado: ator.lado, ord: estado._ordInv,
+          queimadura: qInv, brasas: h.invocar.brasas, veneno: h.invocar.veneno, unica: h.invocar.unica, todos: h.invocar.todos, respingo: h.invocar.respingo, hc: { cor: h.cor, cor2: h.cor2 }, lado: ator.lado, ord: estado._ordInv,
         });
         eventos.push({ tipo: 'chao' });
         eventos.push({ tipo: 'status', alvo: atorId, texto: `✦ ${h.invocar.nome}` });
       } else {
         const origem = { x: ator.x, y: ator.y };
         const passos = h.caminhoMax ? caminho(estado, ator, alvoPos) : [alvoPos];
+        if (h.rastroGelo) for (const c of [origem, ...passos.slice(0, -1)]) porNoChao(estado, c.x, c.y, 'gelo', { turnos: h.rastroGelo, lado: ator.lado });
+        if (h.bonusNoGelo && (estado.chao[chave(alvoPos.x, alvoPos.y)] || {}).gelo) ator.proximoBonus = h.bonusNoGelo;
         ator.x = alvoPos.x; ator.y = alvoPos.y;
         eventos.push({ tipo: h.teleporte ? 'teleporte' : (h.caminhoMax ? 'mover' : 'salto'), ator: atorId, passos });
         if (h.teleporte) ator.teleportou = true;
@@ -3842,9 +4229,12 @@ const REGRAS = (() => {
         if (alvo.lado === ator.lado || cheb(alvo, ator) > r) continue;
         atingidos++;
         if (temDano) causarDano(estado, ator, alvo, h.dano, rnd, eventos, opcGolpe);
+        if (h.porEscudoArea && alvo.vida > 0) aplicarDano(estado, alvo, Math.round(ator.escudo * h.porEscudoArea), eventos, {});
         efeitosNoAlvo(estado, ator, alvo, h, eventos, ef);
         if (h.empurrar && alvo.vida > 0) empurrar(estado, ator, alvo, h.empurrar, eventos, h);
       }
+      if (h.chao) chaoEm(hexRaio(ator, r).filter((c) => c.x !== ator.x || c.y !== ator.y), h.chao);
+      if (h.curaSi) curaHabilidade(estado, ator, h.curaSi * forca(ator, h), eventos, h);
       if (h.curaPorAlvo && atingidos) curar(ator, Math.round(h.curaPorAlvo * atingidos * escalaCura(ator, h)), eventos);
       if (h.invisivel) { ator.invisivel = true; eventos.push({ tipo: 'status', alvo: atorId, texto: 'Nas sombras' }); }
       if (h.bosque) { for (const c of [{ x: ator.x, y: ator.y }, ...vizinhas8(ator)]) porNoChao(estado, c.x, c.y, 'bosque', { turnos: h.bosque, lado: ator.lado, cura: Math.max(5, Math.round(5 * escalaCura(ator, h))), fonte: atorId }); eventos.push({ tipo: 'chao' }); }
@@ -3852,6 +4242,11 @@ const REGRAS = (() => {
       if (h.escudoSi) { ator.escudo += Math.round(h.escudoSi * (ator.lado === 'jogador' ? ef * forca(ator, h) * (ator.atrib.multEscudo || 1) : 1)); eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
     } else if (h.alvo === 'zona') {
       const casas = [{ x: alvoPos.x, y: alvoPos.y }, ...vizinhas8(alvoPos)];
+      if (h.isca) for (const m of monstrosVivos(estado)) if (dist(m, alvoPos) <= h.isca && dist(m, alvoPos) > 1 && !MONSTROS[m.tipo].imunePreso) moverPor(estado, m, dirDe(m, alvoPos), dist(m, alvoPos) - 1, eventos, 'empurrao');
+      if (h.chao) chaoEm(casas, h.chao);
+      if (h.curaSi) curaHabilidade(estado, ator, h.curaSi * forca(ator, h), eventos, h);
+      if (h.campo) { let n = h.campo.n; for (const c of casas) if (n && livre(estado, c.x, c.y)) { n--; porNoChao(estado, c.x, c.y, n % 2 ? 'armadilha' : 'mina', { dano: Math.round(h.campo.dano * escalaDoT(ator, h) * 1.1), ...(n % 2 ? { frio: 2 } : { brasas: 2 }), turnos: 4, lado: ator.lado }); } }
+      if (h.cataclismo) { const iv = invocs(estado); opcGolpe.mult = 1 + h.cataclismo * iv.length; for (const [k] of iv) delete estado.chao[k].invocacao; }
       for (const alvo of vivos(estado)) {
         if (alvo.lado === ator.lado || !casas.some((c) => c.x === alvo.x && c.y === alvo.y)) continue;
         if (temDano) causarDano(estado, ator, alvo, h.dano, rnd, eventos, opcGolpe);
@@ -3893,15 +4288,53 @@ const REGRAS = (() => {
       }
       const sangravaAntes = !!alvo.sangramento;
       let dano = 0;
-      if (temDano) dano = causarDano(estado, ator, alvo, h.dano, rnd, eventos, opcGolpe);
+      const antes0 = { selado: !!alvo.marca, brasas: alvo.brasas, veneno: alvo.veneno, congelado: alvo.congelado || alvo.meiaForca, frio: alvo.frio, ferido: ator.vida < ator.vidaMax * (h.dobraFerido || 0), costas: ator.x > alvo.x || ator.teleportou };
+      let hx = h, mx = 1;
+      if (h.seSelado && antes0.selado) hx = { ...hx, ...h.seSelado };
+      if (h.estilhaco && antes0.congelado) { mx *= h.estilhaco; alvo.congelado = false; alvo.meiaForca = false; }
+      if (h.cerco) mx *= 1 + h.cerco * (1 - ator.vida / ator.vidaMax);
+      if (h.sentenca && antes0.selado && chefao(alvo) && alvo.vida < alvo.vidaMax * h.sentenca) mx *= 1.5;
+      if (h.ceifa && h.ceifa.selado && antes0.selado) mx *= h.ceifa.selado;
+      if (h.quebra && h.quebra.porEscudo && antes0.selado) fixo0(Math.round(ator.escudo * h.quebra.porEscudo));
+      function fixo0(v) { if (v > 0) aplicarDano(estado, alvo, v, eventos, {}); }
+      const fila = [alvo];
+      if (h.linhaToda) { const dr = dirDe(ator, alvo); for (const m of monstrosVivos(estado)) if (m !== alvo && dist(m, ator) <= h.alcance[1] && hexEmLinha(ator, m) === hexEmLinha(ator, alvo)) fila.push(m); }
+      if (h.dois) { const o = monstrosVivos(estado).filter((m) => m !== alvo && dist(m, ator) <= h.alcance[1] + 1)[0]; if (o) { causarDano(estado, ator, o, h.dano, rnd, eventos, opcGolpe); efeitosNoAlvo(estado, ator, o, { ...h, marcar: false }, eventos, ef); if (o.vida > 0) selar(estado, ator, o, eventos, true); } else mx *= 1 + h.dois * 0.5; }
+      for (const m of fila.slice(1)) { causarDano(estado, ator, m, h.dano, rnd, eventos, opcGolpe); efeitosNoAlvo(estado, ator, m, h, eventos, ef); if (h.puxar && m.vida > 0) puxar(estado, ator, m, h.puxar, eventos); }
+      for (let g = 0; temDano && g < (h.golpes || 1) && alvo.vida > 0; g++) { dano += causarDano(estado, ator, alvo, h.dano, rnd, eventos, { ...opcGolpe, h: hx, mult: mx }); if (h.golpes && g && h.brasas && alvo.vida > 0) addBrasas(estado, alvo, h.brasas, eventos, ator, h); }
       // tiros extras: cópia que atira junto e Legião
       if (temDano && opcGolpe.distancia && alvo.vida > 0 && ((h.tiroDuploCopia && ator.copias > 0) || ator.tiroDuplo > 0)) {
         eventos.push({ tipo: 'status', alvo: atorId, texto: 'Tiro duplo' });
         causarDano(estado, ator, alvo, h.dano, rnd, eventos, { ...opcGolpe, mult: 0.5 });
       }
       if (h.respingo) for (const outro of vivos(estado)) if (outro.lado !== ator.lado && outro.id !== alvo.id && cheb(outro, alvo) === 1) causarDano(estado, ator, outro, h.respingo, rnd, eventos, opcGolpe);
-      if (h.curaPct && dano > 0) curar(ator, Math.round(dano * h.curaPct * ator.atrib.multCura), eventos);
-      efeitosNoAlvo(estado, ator, alvo, h, eventos, ef);
+      if (h.curaPct && dano > 0) curar(ator, Math.round(dano * h.curaPct * (h.sangria && antes0.brasas ? h.sangria : 1)), eventos);
+      efeitosNoAlvo(estado, ator, alvo, hx, eventos, ef);
+      if (alvo.vida > 0) {
+        if (h.quebra && antes0.selado) { alvo.marca = null; if (h.quebra.escudo) ator.escudo += Math.round(h.quebra.escudo * forca(ator, h) * (ator.atrib.multEscudo || 1)); }
+        if (h.termica) { if (antes0.frio || antes0.congelado) addBrasas(estado, alvo, 2, eventos, ator, h); else if (antes0.brasas) esfriar(estado, ator, alvo, 2, eventos, h); else addBrasas(estado, alvo, 1, eventos, ator, h); }
+        if (h.traicoeira) { if (antes0.selado) addVeneno(alvo, h.traicoeira, eventos, ator, h); else selar(estado, ator, alvo, eventos); }
+        if (h.dobraCostas && antes0.costas) addVeneno(alvo, Math.max(1, alvo.veneno), eventos, ator, h);
+        if (h.dobraFerido && antes0.ferido) { addBrasas(estado, alvo, h.brasas, eventos, ator, h); addVeneno(alvo, h.veneno, eventos, ator, h); }
+        if (h.geleiraSeFrio) { if (antes0.frio) congelar(estado, ator, alvo, eventos, h); else esfriar(estado, ator, alvo, 1, eventos, h); }
+        if (h.sentenca && antes0.selado && !chefao(alvo) && alvo.vida < alvo.vidaMax * h.sentenca) aplicarDano(estado, alvo, alvo.vida, eventos, {});
+        if (h.gastaBrasas && antes0.brasas >= h.gastaBrasas) { alvo.brasas = Math.max(0, alvo.brasas - h.gastaBrasas); alvo.corrosao = { pilhas: 2, turnos: 3 }; }
+        if (h.ruina && alvo.veneno) alvo.corrosao = { pilhas: Math.min(3, Math.ceil(alvo.veneno / h.ruina)), turnos: 3 };
+        if (h.anuncio) alvo.anuncio = estado.turno + h.anuncio;
+        if (h.banir) { if (chefao(alvo)) alvo.meiaForca = true; else { alvo.congelado = true; alvo.banido = true; } }
+        if (h.provocar) { alvo.fraco = estado.turno; ator.provocou = estado.turno; }
+        if (h.aviso && antes0.selado) alvo.aviso = Math.round(h.aviso * escalaDoT(ator, h));
+        if (h.sangueRuim) { if (ator.queimadura) addBrasas(estado, alvo, 2, eventos, ator, h); if (ator.lentidao) esfriar(estado, ator, alvo, 1, eventos, h); if (ator.sangramento || ator.corrosao) alvo.corrosao = { pilhas: 1, turnos: 2 }; limparEfeitosRuins(ator, eventos); }
+        if (h.cerco && alvo.veneno) { const n = alvo.veneno; alvo.veneno = 0; addBrasas(estado, alvo, n, eventos, ator, h); }
+        if (h.enxame) for (const v of monstrosVivos(estado)) if (v !== alvo && dist(v, alvo) <= 2) { v.veneno = Math.max(v.veneno, alvo.veneno); v.venenoDano = Math.max(v.venenoDano || 0, alvo.venenoDano); }
+      }
+      if (h.sede && antes0.veneno) curar(ator, Math.round(ator.vidaMax * h.sede * antes0.veneno), eventos, estado);
+      if (h.juizo && antes0.brasas) { alvo.brasas = 0; if (alvo.vida > 0) fixo(estado, ator, alvo, h.juizo.porBrasa * antes0.brasas * (antes0.selado ? 1 : 0.5), h, eventos, { explosao: true }); curar(ator, Math.round(ator.vidaMax * h.juizo.cura * antes0.brasas), eventos, estado); if (antes0.selado && pas(ator, 'mestreLaminas')) curar(ator, Math.round(ator.vidaMax * 0.02), eventos, estado); }
+      if (h.ceifa && alvo.vida > 0 && antes0.veneno) { alvo.veneno = 0; aplicarDano(estado, alvo, Math.round(h.ceifa.porDose / DOSE * (alvo.venenoDano || 1) * antes0.veneno * (h.ceifa.congelado && antes0.congelado ? h.ceifa.congelado : 1)), eventos, { veneno: true }); }
+      if (h.energiaSeMatar && alvo.vida <= 0) ator.energia += h.energiaSeMatar;
+      if (h.chaoAlvo) for (const t in h.chaoAlvo) porNoChao(estado, alvo.x, alvo.y, t, { turnos: h.chaoAlvo[t] });
+      if (h.chaoVolta) volta(alvo, h.chaoVolta);
+      if (h.estilhaco && antes0.congelado) for (const v of monstrosVivos(estado)) if (v !== alvo && dist(v, alvo) === 1) aplicarDano(estado, v, Math.round(dano * 0.5), eventos, {});
       if (h.banquete && alvo.vida > 0 && alvo.sangramento) {
         const s = alvo.sangramento, resto = Math.round(s.dano * s.pilhas * s.turnos * 1.5);
         alvo.sangramento = null;
@@ -3954,7 +4387,7 @@ const REGRAS = (() => {
       if (estado.stats) estado.stats.habilidades += 1;
       if (temDano) {
         ator.atacouTurno = true;
-        const corHab = h.cor && h.cor !== 'neutra' ? h.cor : null;
+        const corHab = h.cor && h.cor !== 'neutra' ? h.cor + (h.cor2 || '') : null;
         if (corHab && ator.ultimaCor && ator.ultimaCor !== corHab && !ator.ressonanciaTurno) {
           ator.ressonanciaTurno = true;
           ator.combo = Math.min(5, (ator.combo || 0) + 2);
@@ -4015,22 +4448,29 @@ const REGRAS = (() => {
           if (alvoM) {
             const danoInv = Math.round((c.invocacao.dano[0] + c.invocacao.dano[1]) / 2);
             eventos.push({ tipo: 'tiroInvocacao', de: { x: ix, y: iy }, alvo: alvoM.id, cor: c.invocacao.cor });
-            aplicarDano(estado, alvoM, danoInv, eventos, { fogo: !!c.invocacao.queimadura });
+            const inv = c.invocacao, jg = estado.atores.jogador, ali = buff(jg, 'alimentar') ? 1.8 : 1;
+            const lst = inv.todos ? vivos.filter((m) => m.vida > 0 && dist({ x: ix, y: iy }, m) <= inv.alcance) : [alvoM, ...(inv.respingo ? vivos.filter((m) => m.vida > 0 && m !== alvoM && dist(m, alvoM) === 1) : [])];
+            for (const m of lst) { aplicarDano(estado, m, Math.round(danoInv * ali * (1 + (m.marca ? SELO : 0)) * fatorElemental(jg, m, inv.hc).mult * (m === alvoM || inv.todos ? 1 : 0.6)), eventos, {}); if (m.vida > 0) { if (inv.brasas) addBrasas(estado, m, inv.brasas, eventos, jg, inv.hc); if (inv.veneno) addVeneno(m, inv.veneno, eventos, jg, inv.hc); } }
+            if (inv.unica) inv.turnos = 0;
             if (alvoM.vida > 0 && c.invocacao.queimadura) {
               alvoM.queimadura = { ...c.invocacao.queimadura };
             }
           }
         }
         if (estado.fim) return { eventos };
+        if (estado.atores.jogador.buffs) delete estado.atores.jogador.buffs.alimentar;
+        for (const [k, c] of Object.entries(estado.chao)) if (c.invocacao && c.invocacao.turnos <= 0) { delete c.invocacao; if (!Object.keys(c).length) delete estado.chao[k]; }
       }
     }
+    if (proximo === 'jogador') for (const m of monstrosVivos(estado)) { m.frio = Math.max(0, (m.frio || 0) - 1); m.meiaForca = false; m.banido = false; m.aviso = 0; }
     estado.vez = proximo;
     eventos.push({ tipo: 'turno', vez: proximo });
     if (proximo === 'jogador') {
       estado.turno += 1;
       // efeitos de chão contam por rodada
       for (const [k, c] of Object.entries(estado.chao)) {
-        for (const tipo of ['chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte', 'armadilha', 'mina', 'invocacao']) {
+        if (c.invocacao && c.invocacao.turnos === 1 && buff(estado.atores.jogador, 'fenix')) { const jg = estado.atores.jogador; delete jg.buffs.fenix; c.invocacao.turnos = 3; for (const m of monstrosVivos(estado)) if (dist(m, casaDe(k)) <= 3) { fixo(estado, jg, m, 14, { cor: 'rubro' }, eventos, { explosao: true }); addBrasas(estado, m, 1, eventos, jg, { cor: 'rubro' }); } }
+        for (const tipo of ['nevoa', 'nuvem', 'poca', 'muro', 'fonte', 'santuario', 'fogoFatuo', 'chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte', 'armadilha', 'mina', 'invocacao']) {
           if (c[tipo] && typeof c[tipo].turnos === 'number' && --c[tipo].turnos <= 0) delete c[tipo];
         }
         if (!Object.keys(c).length) delete estado.chao[k];
@@ -4047,7 +4487,8 @@ const REGRAS = (() => {
       ator.lentoPX=ator.lentidao>0;
     ator.passosTurno = 0; ator.defendeuTurno = false; ator.guardaAtiva = false; ator.ressonanciaTurno = false; ator.atacouTurno = false;
       for (const k of Object.keys(ator.recargas)) if (--ator.recargas[k] <= 0) delete ator.recargas[k];
-      ator.energia = Math.max(0, ator.energiaMax - ator.lentidao);
+      ator.energia = Math.max(0, ator.energiaMax - ator.lentidao - (ator.frio || 0));
+      if (ehJog(ator)) for (const b in ator.buffs) if (--ator.buffs[b] <= 0) delete ator.buffs[b];
       ator.energia+=ator.energiaPX||0; ator.energiaPX=0;
       ator.lentidao = 0;
       if (ator.congelado) { ator.energia = 0; ator.congelado = false; eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Perdeu o turno' }); }
@@ -4059,6 +4500,10 @@ const REGRAS = (() => {
       if (ator.rouboTemp && --ator.rouboTemp.turnos <= 0) ator.rouboTemp = null;
       if (ator.reerguer && --ator.reerguer.turnos <= 0) ator.reerguer = null;
       if (ator.corrosao && --ator.corrosao.turnos <= 0) ator.corrosao = null;
+      if (ator.lado === 'monstro' && ator.brasas > 0) {
+        const q = Math.max(1, Math.round((ator.brasaDano || 6) / EXPLOSAO * BRASA_TURNO * ator.brasas)); aplicarDano(estado, ator, q, eventos, { fogo: true });
+        const jg = estado.atores.jogador; if (ator.marca && buff(jg, 'cinzas')) jg.escudo += q * 3;
+      }
       // feridas, queimaduras e veneno
       if (ator.sangramento) {
         const s = ator.sangramento;
@@ -4070,14 +4515,21 @@ const REGRAS = (() => {
         if (ator.vida > 0) addBrasas(estado, ator, 1, eventos, ator.queimadura.fonte ? estado.atores[ator.queimadura.fonte] : null);
         if (ator.queimadura && --ator.queimadura.turnos <= 0) ator.queimadura = null;
       }
-      if (ator.veneno > 0 && ator.vida > 0) { aplicarDano(estado, ator, (ator.venenoDano || 2) * ator.veneno, eventos, { veneno: true }); ator.veneno -= 1; if (ator.veneno <= 0) ator.venenoDano = 0; }
+      if (ator.veneno > 0 && ator.vida > 0) { aplicarDano(estado, ator, Math.round((ator.venenoDano || 2) * ator.veneno), eventos, { veneno: true }); if (ehJog(ator)) ator.veneno -= 1; if (ator.veneno <= 0) ator.venenoDano = 0; }
       if (ator.danoAtrasado && ator.vida > 0) { aplicarDano(estado, ator, ator.danoAtrasado, eventos, {}); ator.danoAtrasado = 0; }
+      if (ator.lado === 'monstro' && ator.vida > 0 && hexVizinhos(ator).some((v) => (estado.chao[chave(v.x, v.y)] || {}).muro)) esfriar(estado, estado.atores.jogador, ator, 1, eventos, { cor: 'anil' });
       // chão embaixo
       const c = estado.chao[chave(ator.x, ator.y)];
       if (c && ator.vida > 0) {
-        if (c.chamas) aplicarDano(estado, ator, c.chamas.dano || 4, eventos, { fogo: true });
+        const jg = estado.atores.jogador, inimigo = ator.lado === 'monstro';
+        if (inimigo && c.nevoa) { esfriar(estado, jg, ator, 1, eventos, { cor: 'anil' }); addVeneno(ator, 1, eventos, jg, { cor: 'violeta' }); }
+        if (inimigo && c.nuvem) addVeneno(ator, 1, eventos, jg, { cor: 'violeta' });
+        if (inimigo && c.fogoFatuo) { aplicarDano(estado, ator, c.fogoFatuo.dano, eventos, { fogo: true }); addVeneno(ator, 1, eventos, jg, { cor: 'violeta' }); }
+        if (inimigo && c.gelo) esfriar(estado, jg, ator, 1, eventos, { cor: 'anil' });
+        if (!inimigo && (c.fonte || c.santuario)) curar(ator, (c.fonte || c.santuario).cura || 4, eventos, estado);
+        if (c.chamas && !(inimigo === false && c.chamas.lado === 'jogador')) aplicarDano(estado, ator, c.chamas.dano || 4, eventos, { fogo: true });
         if (c.espinho && c.espinho.lado !== ator.lado && ator.vida > 0) { aplicarDano(estado, ator, c.espinho.dano || 5, eventos, { espinho: true }); ator.energia = Math.max(0, ator.energia - 2); }
-        if (c.gelo && c.gelo.lado !== ator.lado) { ator.energia = Math.max(0, ator.energia - 2); eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Gelo: -2 energia' }); }
+        if (c.gelo && c.gelo.lado !== ator.lado) { ator.energia = Math.max(0, ator.energia - 1); }
         if (c.bosque && ator.vida > 0) { if (c.bosque.lado === ator.lado) curar(ator, c.bosque.cura || 5, eventos); else addVeneno(ator, 2, eventos, c.bosque.fonte ? estado.atores[c.bosque.fonte] : null); }
       }
       if (ator.vida > 0 && pertoDoEstandarte(estado, ator)) {
@@ -4221,6 +4673,7 @@ const REGRAS = (() => {
       }
       const passo = (prox) => {
         m.x = prox.x; m.y = prox.y; m.energia -= 1;
+        if (m.aviso) { const a = m.aviso; m.aviso = 0; aplicarDano(estado, m, a, eventos, {}); if (m.vida <= 0) { verificarFim(estado); return false; } }
         const ultimo = eventos[eventos.length - 1];
         if (ultimo && ultimo.tipo === 'mover' && ultimo.ator === mid) ultimo.passos.push(prox);
         else eventos.push({ tipo: 'mover', ator: mid, passos: [prox] });
@@ -4238,7 +4691,7 @@ const REGRAS = (() => {
       const podeUsarEm = (g, alvo) => {
         if (!g || !alvo || alvo.vida <= 0 || m.semAtaque) return false;
         const aMax = Math.max(g.alcance[0], g.alcance[1] - (m.cegoAgora || 0));
-        if (alvo.invisivel && g.alcance[1] > 1) return false;
+        if (alvo.invisivel && dist(m, alvo) > 2) return false;
         const d = dist(m, alvo);
         return d >= g.alcance[0] && d <= aMax && (!g.visao || temVisao(estado, m, alvo));
       };
@@ -4268,6 +4721,7 @@ const REGRAS = (() => {
           if (esp.dano && esp.dano[1] > 0) {
             dano = causarDano(estado, m, j, esp.dano, rnd, eventos, { perto: esp.alcance[1] <= 1, distancia: esp.alcance[1] > 1, ignoraEscudo: !!esp.ignoraEscudo });
           }
+          if (cfgM.raid && m.partyTam >= 3 && esp.dano) for (const o of vivos(estado)) if (o.lado === 'jogador' && o !== j && dist(o, j) <= 2) causarDano(estado, m, o, esp.dano.map((v) => Math.round(v * RAID_ONDA)), rnd, eventos, { distancia: true, ignoraEscudo: !!esp.ignoraEscudo });
           if (esp.curaPct && dano > 0 && m.vida > 0) curar(m, Math.round(dano * esp.curaPct), eventos);
           if (esp.curaSi && m.vida > 0) curar(m, esp.curaSi, eventos);
           if (esp.escudoSi && m.vida > 0) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: mid, valor: m.escudo }); }
@@ -4322,6 +4776,7 @@ const REGRAS = (() => {
   }
 
   return {
+    PARES, FRIO_DANO, RAIO_EST, INVIS_CURTA: true, VENENO_FICA: true, BRASA_QUEIMA: true, K: {"MISTA":0.6,"FRIO_DANO":0.1,"DOSE":1.6,"BRASA_TURNO":0.8,"EXPLOSAO":14,"ESPALHA":0.6,"SELO":0.15,"COMUM":1.4,"MINI":1.25,"CHEFE":1.15,"CHEFE_CURA":0.5,"RAID_ONDA":0.8,"RAID_DANO":1.8,"GUARDA":0.08},
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
@@ -4335,7 +4790,7 @@ const REGRAS = (() => {
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
-    OPOSTA, SUBCLASSES, RAMOS_SUBCLASSE, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas, maxCoresAtivas, escolherRamo, temMissaoSubclasse,
+    OPOSTA, SUBCLASSES, RAMOS_SUBCLASSE, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas, maxCoresAtivas, coresPermitidas, escolherRamo, temMissaoSubclasse,
     mover, usarHabilidade, passarTurno, turnoMonstro,
   };
 })();

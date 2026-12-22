@@ -54,6 +54,9 @@ const origemMonstro = (tipo) => {
 };
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
+// efeitos temporários das skills, como aparecem na etiqueta do personagem
+const NOME_BUFF = { aparar: 'Aparar', acesa: 'Lâmina acesa', contra: 'Contragolpe', cinzas: 'Cinzas sagradas', guarda: 'Guarda do duelo', egide: 'Égide', juramento: 'Juramento', muralhaViva: 'Muralha viva', espelho: 'Espelho d’água', escudoChamas: 'Escudo em chamas', veu: 'Véu', mira: 'Mira firme', rastrear: 'Rastrear', corvo: 'Olhar do corvo', toxina: 'Toxina pura', vinculo: 'Vínculo', pactoInv: 'Pacto', alimentar: 'Alimentar', fenix: 'Fênix' };
+
 class CenaCombate extends Phaser.Scene {
   constructor() { super('combate'); }
 
@@ -616,12 +619,21 @@ class CenaCombate extends Phaser.Scene {
     if (a.veneno > 0) pill('debuff', `☠ Veneno ${a.veneno}`);
     if (a.brasas > 0) pill('debuff', `💥 ${a.brasas}/5 Brasas`);
     if (a.corrosao) pill('debuff', `🧪 Corroído x${a.corrosao.pilhas}`);
-    if (a.congelado) pill('debuff', a.danoAtrasado ? '🌀 Vazio' : '🧊 Congelado');
+    if (a.frio > 0) pill('debuff', `❄ Frio ${a.frio}/3`);
+    if (a.congelado) pill('debuff', a.banido ? '🌀 Fora da luta' : a.danoAtrasado ? '🌀 Vazio' : '🧊 Congelado');
+    if (a.meiaForca) pill('debuff', '🧊 Meia força');
+    if (a.lado === 'monstro' && this.estado) {
+      const t = this.estado.turno;
+      if (a.fraco >= t) pill('debuff', '⬇ Desafiado -20%');
+      if (a.vapor >= t) pill('debuff', '♨ Vapor -15%');
+      if (a.anuncio >= t) pill('debuff', '☠ Morte anunciada');
+    }
+    for (const b in a.buffs || {}) if (NOME_BUFF[b] && a.buffs[b] > 0) pill('buff', `✦ ${NOME_BUFF[b]} ${a.buffs[b]}t`);
     if (a.enraizado || a.preso) pill('debuff', '🌿 Enraizado');
-    if (a.selado) pill('debuff', '🔒 Selado');
+    if (a.selado) pill('debuff', '🔒 Sem especial');
     if (a.confuso) pill('debuff', '💫 Sem rumo');
     if (a.cego) pill('debuff', '👁‍🗨 Cego');
-    if (a.marca) pill('debuff', '🎯 Marcado');
+    if (a.marca) pill('debuff', '☀ Selado +15%');
     return p.join('');
   }
 
@@ -682,7 +694,7 @@ class CenaCombate extends Phaser.Scene {
     const nums = [];
     if (est.dano) {
       const tagEl = est.deltaElem > 0 ? ` <em class="pv-bom">▲+${est.deltaElem}%</em>` : est.deltaElem < 0 ? ` <em class="pv-ruim">▼${est.deltaElem}%</em>` : '';
-      nums.push(`<span class="pv-dano">⚔ ${est.dano[0]}–${est.dano[1]}${tagEl}</span>`);
+      nums.push(`<span class="pv-dano">⚔ ${est.dano[0]}–${est.dano[1]}${h.golpes > 1 ? ` ×${h.golpes}` : ''}${tagEl}</span>`);
       if (est.danoCrit) nums.push(`<span class="pv-crit">💥 ${est.critPct}% Crit (${est.danoCrit[0]}–${est.danoCrit[1]})</span>`);
     }
     if (est.escudo) nums.push(`<span class="pv-esc">🛡 ${est.escudo[0]}–${est.escudo[1]}</span>`);
@@ -746,9 +758,17 @@ class CenaCombate extends Phaser.Scene {
       partes.push(`✦ ${ri.nome}: ${ri.desc}`);
     }
     if (chao && chao.chamas) partes.push('🔥 Chamas (-4 vida/t)');
-    if (chao && chao.gelo) partes.push('❄ Gelo (-2 EN)');
+    if (chao && chao.gelo) partes.push('❄ Gelo (inimigo ganha 1 de frio)');
+    if (chao && chao.poca) partes.push('💧 Poça (o frio vale em dobro)');
+    if (chao && chao.nevoa) partes.push('🌫 Névoa (1 de frio e 1 dose por turno)');
+    if (chao && chao.nuvem) partes.push('☠ Esporos (1 dose por turno)');
+    if (chao && chao.fogoFatuo) partes.push('🔥 Fogo-fátuo (queima e envenena)');
+    if (chao && chao.fonte) partes.push(`⛲ Fonte (cura ${chao.fonte.cura} por turno)`);
+    if (chao && chao.santuario) partes.push('☀ Santuário (cura e protege 20%)');
+    if (chao && chao.muro) partes.push('🧊 Muro (ninguém passa)');
+    if (chao && chao.invocacao) partes.push(`✦ ${chao.invocacao.nome} (${chao.invocacao.turnos}t)`);
     if (chao && chao.espinho) partes.push('🌿 Espinhos (-5 vida, -2 EN)');
-    if (chao && chao.estandarte) partes.push('🚩 Estandarte (+10% dano, +5 cura)');
+    if (chao && chao.estandarte) partes.push('🚩 Estandarte (até 2 casas: -15% de dano sofrido, +10% de dano e cura)');
     if (custo !== undefined) {
       partes.push(`🥾 Mover: ${custo} EN${(j.passosTurno || 0) + custo >= 2 ? ' (ativa Flanco +12% Crit!)' : ''}`);
     }
@@ -994,14 +1014,14 @@ class CenaCombate extends Phaser.Scene {
     try {
       let r = REGRAS.passarTurno(e);
       this.atualizarUi();
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
       if (await this.checarFim()) return;
       await this.esperar(320);
       r = REGRAS.turnoMonstro(e, this.rnd);
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
       if (await this.checarFim()) return;
       r = REGRAS.passarTurno(e);
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
       if (await this.checarFim()) return;
       this.rodadaParty++;
       const ord = this.ordemTurnosParty();
@@ -1071,15 +1091,15 @@ class CenaCombate extends Phaser.Scene {
       // Vez do monstro (Solo)
       let r = REGRAS.passarTurno(e);
       this.atualizarUi();
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
       if (await this.checarFim()) return;
       await this.esperar(350);
       r = REGRAS.turnoMonstro(e, this.rnd);
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
       if (await this.checarFim()) return;
       // Volta para o jogador
       r = REGRAS.passarTurno(e);
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
       if (await this.checarFim()) return;
       this.comecarTurnoJogador();
     } catch (err) {
@@ -1107,6 +1127,10 @@ class CenaCombate extends Phaser.Scene {
       return;
     }
     if (habId && REGRAS.HABILIDADES[habId].custoVida && e.atores.jogador.vida <= REGRAS.HABILIDADES[habId].custoVida) {
+      this.mensagem('Vida insuficiente.');
+      return;
+    }
+    if (habId && REGRAS.HABILIDADES[habId].vidaPct && e.atores.jogador.vida <= e.atores.jogador.vidaMax * (REGRAS.HABILIDADES[habId].vidaPct + 0.1)) {
       this.mensagem('Vida insuficiente.');
       return;
     }
@@ -1191,7 +1215,7 @@ class CenaCombate extends Phaser.Scene {
     this.habSelecionada = null;
     this.atualizarUi();
     try {
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
     } catch (err) {
       console.error('Erro ao animar defesa:', err);
     }
@@ -1214,7 +1238,7 @@ class CenaCombate extends Phaser.Scene {
     this.atualizarUi();
     this.registrarLog('eu', 'Usou Poção de Vida.');
     try {
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
     } catch (err) {
       console.error('Erro ao animar poção:', err);
     }
@@ -1271,7 +1295,7 @@ class CenaCombate extends Phaser.Scene {
     this.limparRealces();
     this.atualizarUi();
     try {
-      for (const ev of r.eventos) await this.animar(ev);
+      await this.animarTodos(r.eventos);
     } catch (err) {
       console.error('Erro ao animar ação:', err);
     }
@@ -1411,6 +1435,11 @@ class CenaCombate extends Phaser.Scene {
     for (const mid of this.monstrosIds) this.virarPara(mid, 'jogador');
   }
 
+  async animarTodos(eventos) {
+    for (const ev of eventos) await this.animar(ev);
+    if (this.sys && this.sys.isActive()) this.desenharChao(); // skills podem mudar o chão sem avisar
+  }
+
   async animar(ev) {
     if (!this.sys || !this.sys.isActive()) return;
     if (ev.tipo === 'mover') {
@@ -1441,7 +1470,7 @@ class CenaCombate extends Phaser.Scene {
       const alvoS = this.sprites[ev.alvo];
       if (!alvoS || !ev.de) return;
       const p0 = this.tela(ev.de.x, ev.de.y);
-      const corHex = ev.cor === 'rubro' ? 0xff6e4a : 0x72c8ff;
+      const corHex = ev.cor === 'rubro' ? 0xff6e4a : ev.cor === 'violeta' ? 0xb478f0 : 0x72c8ff;
       const bola = this.add.circle(p0.x, p0.y - 26, 6, corHex, 0.95).setStrokeStyle(2, 0xffffff, 0.9).setDepth(62000);
       await this.tween({ targets: bola, x: alvoS.x, y: alvoS.y - 22, duration: 220 });
       bola.destroy();
@@ -1479,10 +1508,11 @@ class CenaCombate extends Phaser.Scene {
           this.tweens.add({ targets: anel, radius: 52, alpha: 0, duration: 280, onComplete: () => anel.destroy() });
         }
       }
-      const distancia = ev.distancia || (h && h.visao);
+      const distancia = ev.distancia || (h && (h.visao || (h.alvo === 'inimigo' && h.alcance && h.alcance[1] > 1 && !h.teleAdj && !h.avancar)));
+      const corUso = (h && h.cor && h.cor !== 'neutra' && REGRAS.INFO_MATIZ[h.cor]) ? REGRAS.INFO_MATIZ[h.cor].cor : this.corDoAtor(ev.ator);
       if (alvoAtor && distancia) {
         const para = this.sprites[alvoAtor.id];
-        const bola = this.add.circle(de.x, de.y - 22, ev.especial ? 8 : 6, ev.especial ? 0xffb84d : this.corDoAtor(ev.ator)).setDepth(60000);
+        const bola = this.add.circle(de.x, de.y - 22, ev.especial ? 8 : 6, ev.especial ? 0xffb84d : corUso).setDepth(60000);
         await this.tween({ targets: bola, x: para.x, y: para.y - 18, duration: 240 });
         bola.destroy();
       } else if (alvoAtor) {
@@ -1492,12 +1522,12 @@ class CenaCombate extends Phaser.Scene {
         de.setPosition(ox, oy);
       } else if (h && h.alvo === 'zona') {
         const c = this.tela(ev.x, ev.y);
-        const anel = this.add.circle(c.x, c.y, 12, this.corDoAtor(ev.ator), 0.25).setStrokeStyle(3, this.corDoAtor(ev.ator)).setDepth(60000);
+        const anel = this.add.circle(c.x, c.y, 12, corUso, 0.25).setStrokeStyle(3, corUso).setDepth(60000);
         await this.tween({ targets: anel, radius: 70, alpha: 0, duration: 360 });
         anel.destroy();
       } else if (h && h.alvo === 'area') {
-        const anel = this.add.circle(de.x, de.y - 14, 10).setStrokeStyle(3, this.corDoAtor(ev.ator)).setDepth(60000);
-        await this.tween({ targets: anel, radius: 60, alpha: 0, duration: 300 });
+        const anel = this.add.circle(de.x, de.y - 14, 10).setStrokeStyle(3, corUso).setDepth(60000);
+        await this.tween({ targets: anel, radius: 30 + 32 * (h.raioArea || 1), alpha: 0, duration: 300 });
         anel.destroy();
       }
     } else if (ev.tipo === 'dano') {
@@ -1596,14 +1626,21 @@ class CenaCombate extends Phaser.Scene {
       if (c.agua) losango(p, 0x3a6aa8, 0.75, 0x9ac4f0);
       if (c.bosque) { losango(p, 0x3c7a46, 0.45, 0x7ec88a); for (const [dx, dy] of [[-10, 2], [8, -2], [0, 5]]) { g.fillStyle(0x6fbf7a, 0.9); g.fillTriangle(p.x + dx - 3, p.y + dy, p.x + dx + 3, p.y + dy, p.x + dx, p.y + dy - 8); } }
       if (c.espinho) { losango(p, 0x2e4a30, 0.5, 0x9ad0a0); g.lineStyle(1.5, 0xb8e0b0, 0.9); for (const dx of [-12, -4, 4, 12]) g.lineBetween(p.x + dx, p.y + 3, p.x + dx + 2, p.y - 6); }
+      if (c.poca) { losango(p, 0x2f6fb8, 0.4, 0x8fd4ff); g.lineStyle(1.2, 0xcdeeff, 0.8); g.strokeEllipse(p.x - 4, p.y + 1, 14, 5); g.strokeEllipse(p.x + 8, p.y - 3, 8, 3); }
       if (c.gelo) losango(p, 0xbfe4ff, 0.45, 0xe8f6ff);
+      if (c.fonte) { losango(p, 0x8fd4ff, 0.28, 0xd8f4ff); g.fillStyle(0xe8fbff, 0.9); for (const [dx, dy] of [[-9, 1], [0, -4], [8, 2]]) g.fillCircle(p.x + dx, p.y + dy, 2); }
+      if (c.santuario) { losango(p, 0xffe070, 0.3, 0xfff3b0); g.fillStyle(0xfffbe0, 0.9); g.fillRect(p.x - 1, p.y - 7, 2, 10); g.fillRect(p.x - 5, p.y - 3, 10, 2); }
+      if (c.nevoa) { losango(p, 0x8a9be0, 0.34, 0xc8d0ff); g.fillStyle(0xdfe4ff, 0.35); for (const [dx, dy, l] of [[-7, 2, 20], [6, -3, 18], [0, -8, 14]]) g.fillEllipse(p.x + dx, p.y + dy, l, 6); }
+      if (c.nuvem) { losango(p, 0x6a3aa0, 0.32, 0xc084ff); g.fillStyle(0x9be85a, 0.85); for (const [dx, dy] of [[-10, 2], [-2, -6], [7, 0], [2, 5]]) g.fillCircle(p.x + dx, p.y + dy, 2); }
+      if (c.fogoFatuo) { losango(p, 0x6a2a90, 0.42, 0xff8ad0); for (const [dx, dy] of [[-8, 2], [6, 0], [0, -4]]) { g.fillStyle(0xb050ff, 0.95); g.fillTriangle(p.x + dx - 4, p.y + dy + 3, p.x + dx + 4, p.y + dy + 3, p.x + dx, p.y + dy - 10); g.fillStyle(0xffb0e8, 0.95); g.fillTriangle(p.x + dx - 2, p.y + dy + 3, p.x + dx + 2, p.y + dy + 3, p.x + dx, p.y + dy - 4); } }
+      if (c.muro) { losango(p, 0x8fd4ff, 0.5, 0xf2fcff); for (const [dx, alt, l] of [[-9, 22, 6], [0, 32, 7], [9, 18, 6]]) { g.fillStyle(0x3d8fdc, 1); g.fillTriangle(p.x + dx - l, p.y + 4, p.x + dx + l, p.y + 4, p.x + dx, p.y - alt); g.fillStyle(0xd8f4ff, 0.95); g.fillTriangle(p.x + dx - l, p.y + 4, p.x + dx, p.y + 4, p.x + dx, p.y - alt); } }
       if (c.chamas) { losango(p, 0xd0601e, 0.45, 0xffb060); for (const [dx, dy] of [[-8, 2], [6, 0], [0, -3]]) { g.fillStyle(0xffa040, 0.95); g.fillTriangle(p.x + dx - 4, p.y + dy + 3, p.x + dx + 4, p.y + dy + 3, p.x + dx, p.y + dy - 9); g.fillStyle(0xffe08a, 0.95); g.fillTriangle(p.x + dx - 2, p.y + dy + 3, p.x + dx + 2, p.y + dy + 3, p.x + dx, p.y + dy - 4); } }
       if (c.armadilha && c.armadilha.lado === 'jogador') { g.lineStyle(2, 0xc0e8a0, 0.95); g.strokeCircle(p.x, p.y, 7); g.lineBetween(p.x - 5, p.y - 5, p.x + 5, p.y + 5); g.lineBetween(p.x + 5, p.y - 5, p.x - 5, p.y + 5); }
       if (c.mina && c.mina.lado === 'jogador') { g.fillStyle(0x2a2420, 1); g.fillCircle(p.x, p.y, 6); g.fillStyle(0xffa040, 1); g.fillCircle(p.x, p.y - 2, 2); }
       if (c.estandarte) { g.lineStyle(3, 0x6a4a30, 1); g.lineBetween(p.x, p.y + 2, p.x, p.y - 44); g.fillStyle(0xf2dc96, 1); g.fillTriangle(p.x, p.y - 44, p.x + 18, p.y - 38, p.x, p.y - 30); }
       if (c.invocacao) {
-        const corI = c.invocacao.cor === 'rubro' ? 0xff6242 : 0x64bfff;
-        const claroI = c.invocacao.cor === 'rubro' ? 0xffd2a8 : 0xd8f4ff;
+        const corI = c.invocacao.cor === 'rubro' ? 0xff6242 : c.invocacao.cor === 'violeta' ? 0x9a5ce0 : 0x64bfff;
+        const claroI = c.invocacao.cor === 'rubro' ? 0xffd2a8 : c.invocacao.cor === 'violeta' ? 0xe2c8ff : 0xd8f4ff;
         g.fillStyle(corI, 0.25); g.fillEllipse(p.x, p.y + 2, 34, 16);
         g.lineStyle(1.5, claroI, 0.9); g.strokeEllipse(p.x, p.y + 2, 32, 15);
         g.fillStyle(0x2a2434, 1); g.fillRoundedRect(p.x - 6, p.y - 26, 12, 26, 3);

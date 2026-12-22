@@ -1,0 +1,5 @@
+// node valeskill.js <regras> <classe> <ramo> <segundos>: barras sorteadas nas mesmas lutas (chefes e comuns); mostra o quanto cada skill ajuda.
+const [,,arq,classe,ramo,seg]=process.argv,nv=60,L=require('./luta.js')(arq),{R,H,rq,mist,alvos,joga,uso,heroi}=L,A=alvos(nv),p=heroi(classe,nv,mist(nv,...R.PARES[classe][ramo]),ramo),ap=R.aprendidas(classe,nv,p),lin=[],u={},fim=Date.now()+seg*1000;let n=0;
+while(Date.now()<fim){const l=ap.slice(),b=[];while(b.length<6)b.push(l.splice(Math.floor(rq()*l.length),1)[0]);p.estado_servidor.ativas=b;for(const q in uso)delete uso[q];const i=n++%8,ch=i<5,x=ch?A.che[i%A.che.length]:A.com[(i*3)%A.com.length],t=ch?10:12,r=joga(p,x,ch?[x.m.tipo]:[x.m.tipo,x.m.tipo],3000+i*7,1,t);
+ const d=Math.max(.02,r.v?1:r.d)/r.t*t,y=Math.log(d)-.9*Math.log(.35+(1-r.hp)/Math.max(.05,r.d));lin.push([b,y,i]);for(const h of b){(u[h]=u[h]||[0,0])[0]++;u[h][1]+=uso[h]||0}}
+console.log('DADOS '+JSON.stringify({ap,lin:lin.map(([b,y,g])=>[b.map(h=>ap.indexOf(h)),+y.toFixed(3),g]),u,nomes:ap.map(i=>H[i].nome+(H[i].sub?'':'°'))}))

@@ -1,0 +1,11 @@
+// usa cada skill nova muitas vezes ao acaso e procura erro, número inválido e skill que nunca funciona
+const {carrega,heroi}=require('./comum.js');const [R,Z]=carrega('src/regras.js');const H=R.HABILIDADES;
+let sd=5;const rnd=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296);const uso={},er={};let lutas=0,ruim=0;const lim=Date.now()+45000;
+const zs=[];for(const z of Object.values(Z))for(const m of z.monstros||[])if(R.MONSTROS[m.tipo].nivel>=45)zs.push([z,m]);
+const num=(o,c)=>{for(const k in o){const v=o[k];if(typeof v==='number'&&!Number.isFinite(v))throw 'NaN em '+c+k;if(v&&typeof v==='object'&&!['casas','atrib'].includes(k))num(v,c+k+'.')}};
+while(Date.now()<lim)for(const c of ['guardiao','lamina','atirador','tecelao'])for(const r of ['A','B']){const [a,b]=R.PARES[c][r];const p=heroi(R,c,60,{[a]:89,[b]:88},r);const ap=R.aprendidas(c,60,p);
+ p.estado_servidor.ativas=ap.slice().sort(()=>rnd()-.5).slice(0,6);const [z,m]=zs[Math.floor(rnd()*zs.length)];const e=R.criarCombate(z.mapa,m,p,[m.tipo,m.tipo,m.tipo].slice(0,1+Math.floor(rnd()*3)),lutas,null,1);lutas++;
+ for(let t=0;t<14&&!e.fim;t++){for(let k=0;k<14&&!e.fim;k++){const j=e.atores.jogador;const h=j.habilidades[Math.floor(rnd()*6)];if(j.recargas[h]>0||j.energia<H[h].custo)continue;const al=R.areaHabilidade(e,j,h).alvos;if(!al.length){const q=[...R.alcancaveis(e,j).keys()];if(q.length&&rnd()<.5){const [x,y]=q[Math.floor(rnd()*q.length)].split(',').map(Number);R.mover(e,'jogador',{x,y})}continue}
+   try{const q=R.usarHabilidade(e,'jogador',h,al[Math.floor(rnd()*al.length)],rnd);if(q.erro)er[H[h].nome+': '+q.erro]=(er[H[h].nome+': '+q.erro]||0)+1;else uso[h]=(uso[h]||0)+1;num(e,'')}catch(x){ruim++;const s=H[h].nome+' '+(x.stack||x).toString().split('\n').slice(0,2).join(' ');er[s]=(er[s]||0)+1}}
+  try{if(!e.fim)R.passarTurno(e);if(!e.fim)R.turnoMonstro(e,rnd);if(!e.fim)R.passarTurno(e);num(e,'')}catch(x){ruim++;const s='turno '+(x.stack||x).toString().split('\n').slice(0,2).join(' ');er[s]=(er[s]||0)+1}}}
+console.log('lutas',lutas,'falhas',ruim,'skills usadas',Object.keys(uso).length);console.log(Object.entries(er).sort((a,b)=>b[1]-a[1]).slice(0,25));const n=Object.keys(H).filter(h=>h.startsWith('n_')&&!uso[h]);console.log('nunca usadas',n.length,n.map(h=>H[h].nome).join(', '));
