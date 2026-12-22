@@ -32,7 +32,7 @@ const REGRAS_CONTA = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b109" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b110" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -114,6 +114,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
     campoU.addEventListener('input', () => { campoU.value = campoU.value.toLowerCase(); conferir(); });
     campoS.addEventListener('input', conferir);
     campoU.focus();
+    mostrarInstalar();
 
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -212,6 +213,35 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       } catch (e) { erro('Falha de conexão ao excluir.'); b.disabled = false; }
     });
     document.getElementById('sair-conta').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    mostrarInstalar();
+    if (user.id !== 'exemplo') FUNCAO_JOGO.acordar(cfg.SUPABASE_URL);
+    adiantarPersonagens(lista);
+  }
+
+  // Enquanto a pessoa escolhe, desenha um personagem por vez, começando pelo último jogado.
+  let rodadaLobby = 0;
+  async function adiantarPersonagens(lista) {
+    const rodada = ++rodadaLobby;
+    let ultimo = null; try { ultimo = localStorage.getItem('kromatike_ultimo'); } catch (_) {}
+    const ordem = [...lista].sort((a, b) => (b.id === ultimo) - (a.id === ultimo) || (b.nivel || 1) - (a.nivel || 1));
+    for (const bruto of ordem) {
+      if (rodada !== rodadaLobby || window.jogo) return;
+      const p = REGRAS.normalizar(bruto);
+      await VISUAL.adiantar(p.classe, VISUAL.corPrincipal(p), VISUAL.aparenciaDe(p));
+    }
+  }
+
+  // Botão de instalar: só aparece quando o navegador permite e o jogo ainda não está instalado.
+  let convite = null;
+  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); convite = ev; mostrarInstalar(); });
+  window.addEventListener('appinstalled', () => { convite = null; document.getElementById('instalar-app')?.remove(); });
+  function mostrarInstalar() {
+    const caixa = tela.querySelector('.caixa-lobby, #form-login');
+    if (!convite || !caixa || document.getElementById('instalar-app')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'secundario'; b.id = 'instalar-app'; b.textContent = 'Instalar como aplicativo';
+    b.onclick = async () => { const c = convite; convite = null; b.remove(); await c.prompt(); };
+    caixa.append(b);
   }
 
   function mostrarEdicao(user, personagem, lista = []) {
@@ -379,6 +409,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
   }
 
   function entrar(user, personagem) {
+    try { localStorage.setItem('kromatike_ultimo', personagem.id); } catch (_) {}
     tela.style.display = 'none';
     const rede = criarRede(sb, personagem.id || user.id, personagem);
     iniciarJogo(personagem, rede);

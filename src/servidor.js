@@ -16,6 +16,12 @@ const FUNCAO_JOGO = {
   conferir(erro) {
     if (erro?.name === 'FunctionsRelayError' || [502, 503, 504].includes(erro?.context?.status)) this.nome = 'jogo';
   },
+  // Um toque só, no lobby: o servidor já fica ligado quando a primeira ação chegar. Não lê nem grava nada.
+  acordar(url) {
+    if (this.acordada) return;
+    this.acordada = true;
+    fetch(`${url}/functions/v1/${this.nome}`, { method: 'OPTIONS' }).catch(() => {});
+  },
 };
 
 const SERVIDOR = {

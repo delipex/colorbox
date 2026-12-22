@@ -21,7 +21,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b109');
+      worker = new Worker('src/boneco-worker.js?v=b110');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -91,6 +91,23 @@ const VISUAL = (() => {
   };
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
+  // No lobby, desenha a folha do personagem antes de o jogo abrir (fica guardada no aparelho).
+  const adiantadas = new Map(); // chave → { parcial, ouvir, fim }
+  function adiantar(classe, cor, ap) {
+    const k = chave(classe, cor, ap);
+    if (adiantadas.has(k)) return adiantadas.get(k).fim;
+    const a = { parcial: null, ouvir: null };
+    a.fim = (async () => {
+      const guardada = await cacheLer(k);
+      if (guardada) return guardada;
+      const r = await desenhar(BONECO.visualDaClasse(classe, cor, ap), (p) => { a.parcial = p; a.ouvir?.(p); });
+      if (!r.erro) cacheGravar(k, r);
+      return r;
+    })().catch(() => null);
+    adiantadas.set(k, a);
+    return a.fim;
+  }
+
   // garante a textura e as animações de uma combinação classe + cor
   function garantir(cena, classe, cor, ap) {
     const k = chave(classe, cor, ap);
@@ -99,6 +116,15 @@ const VISUAL = (() => {
     // resolve assim que existir algo para mostrar (o boneco parado); a folha completa chega depois
     const pr = new Promise((pronto) => {
       (async () => {
+        const antes = adiantadas.get(k);
+        if (antes) {
+          adiantadas.delete(k);
+          antes.ouvir = (p) => { pintarTextura(cena, k, p); pronto(k); };
+          if (antes.parcial) antes.ouvir(antes.parcial);
+          const r = await antes.fim;
+          antes.ouvir = null;
+          if (r && !r.erro) { pintarTextura(cena, k, r); pronto(k); return; }
+        }
         const guardada = await cacheLer(k);
         if (guardada) { pintarTextura(cena, k, guardada); pronto(k); return; }
         const r = await desenhar(BONECO.visualDaClasse(classe, cor, ap), (parcial) => { pintarTextura(cena, k, parcial); pronto(k); });
@@ -285,5 +311,5 @@ const VISUAL = (() => {
     return url;
   }
 
-  return { elmoOculto, definirElmoOculto, corPrincipal, garantir, criar, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
+  return { elmoOculto, definirElmoOculto, corPrincipal, garantir, adiantar, criar, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
 })();

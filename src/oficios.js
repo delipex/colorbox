@@ -407,8 +407,34 @@ const SVG_EQUIP_ISOLADO = {
   amuleto:         (c) => `<path d="M6.5 3.5 Q12 11 17.5 3.5" fill="none" stroke="#e0c278" stroke-width="2"/><polygon points="12,8.5 17.5,14.5 12,21 6.5,14.5" fill="${c}" stroke="#e0c278" stroke-width="1.6"/><polygon points="12,8.5 17.5,14.5 12,15 9.5,12" fill="#fff" opacity="0.45"/>`,
 };
 
+// As miniaturas das peças PX (quase 800 KB) só baixam depois que o jogador entrou no mundo, ou na primeira vez que alguma aparece.
+// Até chegarem, a peça fica com a moldura vazia; depois todas as que estão na tela são preenchidas.
+const MINIATURAS = {
+  pedido: null,
+  carregar() {
+    return this.pedido ||= new Promise((ok) => {
+      const s = document.createElement('script');
+      s.src = 'src/icones-colecoes.js?v=b110';
+      s.onload = () => { this.preencher(); ok(true); };
+      s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
+      document.head.append(s);
+    });
+  },
+  preencher() {
+    document.querySelectorAll('img[data-px]').forEach((i) => {
+      const png = globalThis.ICONES_PRISMA?.[i.dataset.px];
+      if (png) i.src = 'data:image/png;base64,' + png;
+      i.removeAttribute('data-px');
+    });
+  },
+};
+
 function iconeEquipamentoHtml(obj) {
-  const png=globalThis.ICONES_PRISMA?.[obj?.codigo||obj?.referenciaPX];
+  const px=obj?.codigo||obj?.referenciaPX, png=globalThis.ICONES_PRISMA?.[px];
+  if(!png&&!globalThis.ICONES_PRISMA&&/^PX\d+$/.test(px||'')){
+    MINIATURAS.carregar();
+    return '<span class="icone-equip svg rar-'+(obj.raridade||'')+(obj.aprimoramento>=5?' aprim-5':'')+'" style="--c:'+corItemHex(obj)+'"><img data-px="'+px+'" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated" alt=""></span>';
+  }
   if(png) return '<span class="icone-equip svg rar-'+(obj.raridade||'')+(obj.aprimoramento>=5?' aprim-5':'')+'" style="--c:'+corItemHex(obj)+'"><img loading="lazy" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated" alt="" src="data:image/png;base64,'+png+'"></span>';
   const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
   const vis = (obj && obj.visual) || (rec && rec.visual);

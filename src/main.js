@@ -2108,6 +2108,8 @@ function iniciarJogo(personagem, rede) {
   };
   window.jogo.events.once('ready', ajustarTela);
   window.addEventListener('resize', ajustarTela);
+  // com o mundo já aberto, baixa as miniaturas para a bolsa abrir pronta
+  setTimeout(() => MINIATURAS.carregar(), 8000);
 }
 
 // Modo de teste sem servidor: abra com ?offline no endereço.
