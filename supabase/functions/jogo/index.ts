@@ -1491,9 +1491,12 @@ const REGRAS = (() => {
     m._escalado = true;
     const chefeOuMini = !!(m.chefe || m.minichefe);
     const fVidaBase = idM === 'desbotado' ? 1.10 : m.raid ? 1.24 : chefeOuMini ? 1.22 : 1.16;
-    const fVida = m.raid ? fVidaBase * 1.45 : m.chefe ? fVidaBase * 1.25 : m.minichefe ? (m.nivel >= 35 ? fVidaBase * 0.85 : fVidaBase) : (m.nivel >= 35 ? fVidaBase * 0.68 : fVidaBase);
+    const fVida = m.raid ? fVidaBase * 2.40
+      : m.chefe ? fVidaBase * (m.nivel >= 40 ? 2.20 : 1.45)
+      : m.minichefe ? (m.nivel >= 35 ? fVidaBase * 0.90 : fVidaBase)
+      : (m.nivel >= 35 ? fVidaBase * 0.68 : fVidaBase);
     const fDanoBase = idM === 'desbotado' ? 1.08 : m.raid ? 1.14 : chefeOuMini ? 1.14 : 1.10;
-    const fDano = m.nivel >= 45 ? fDanoBase * 1.15 : fDanoBase;
+    const fDano = (m.chefe || m.raid) && m.nivel >= 40 ? fDanoBase * 1.25 : m.nivel >= 45 ? fDanoBase * 1.15 : fDanoBase;
     m.vida = Math.round(m.vida * fVida);
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
     if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
