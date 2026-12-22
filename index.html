@@ -253,7 +253,23 @@
     .hud-chat .chat-canal.party { border-color: #3f9c73; background: #143225; color: #7ef2ba; }
     .hud-chat .chat-enviar { flex: none; padding: 0 10px; border: 1px solid #8a6b35; background: linear-gradient(180deg, #b89143, #7e5f25); color: #161008; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; text-shadow: 0 1px 0 #f2dc9666; }
     .hud-chat .chat-enviar:hover { filter: brightness(1.12); }
-    .hud-chat.minimizado .mensagens, .hud-chat.minimizado #hud-form-chat, .hud-chat.minimizado .chat-emotes { display: none !important; }
+    .hud-chat .chat-abas { display: inline-flex; gap: 3px; }
+    .hud-chat .chat-aba { padding: 2px 7px; font: 700 11px/1.2 system-ui, sans-serif; background: #1e1812; border: 1px solid #4e3d24; color: #b9aa8e; cursor: pointer; }
+    .hud-chat .chat-aba.ativa { background: #342818; border-color: #d4ab53; color: #fff3d2; }
+    .hud-chat .chat-aba.novo::after { content: ' •'; color: #ffd166; }
+    .hud-chat .loot-log { flex: 1; min-height: 0; max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 4px 2px; font-size: 11.5px; }
+    .hud-chat .loot-log[hidden] { display: none; }
+    .hud-chat .loot-resumo { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; background: #18130e; border: 1px solid #524026; color: #ffe5a3; font-size: 11px; }
+    .hud-chat .loot-resumo button { padding: 1px 6px; font-size: 10px; background: #2a2016; border: 1px solid #5a4628; color: #cfc0a2; cursor: pointer; }
+    .hud-chat .loot-card { padding: 5px 6px; background: #15110d; border-left: 2px solid #7a5f2e; display: flex; flex-direction: column; gap: 2px; }
+    .hud-chat .loot-card.ultimo { border-left-color: #ffd166; background: #1c1610; }
+    .hud-chat .loot-card header { display: flex; justify-content: space-between; gap: 6px; color: #e8dab8; font-size: 11px; }
+    .hud-chat .loot-card header time { color: #8c7e66; font-size: 10px; }
+    .hud-chat .loot-nums { color: #7eead9; font-weight: 600; font-size: 11px; }
+    .hud-chat .loot-itens { display: flex; flex-wrap: wrap; gap: 3px; }
+    .hud-chat .loot-drop { padding: 1px 5px; background: #201a14; border: 1px solid var(--rc, #6a5838); color: var(--rc, #e8dab8); font-size: 10.5px; }
+    .hud-chat .loot-mats { color: #b5a78e; font-size: 10.5px; }
+    .hud-chat.minimizado .mensagens, .hud-chat.minimizado .loot-log, .hud-chat.minimizado #hud-form-chat, .hud-chat.minimizado .chat-emotes { display: none !important; }
     .hud-chat.minimizado .chat-topo { border-bottom: 0; padding-bottom: 2px; }
     .hud-aviso { position: absolute; left: 50%; bottom: calc(var(--seguro-b) + var(--barra-h) + 10px); transform: translateX(-50%); max-width: min(460px, calc(100vw - 2 * var(--btn) - 40px)); padding: 6px 12px;
       background: #1d1814f0; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #7a5f2e; font-size: 12.5px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
@@ -1207,7 +1223,7 @@
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b75">
+<link rel="stylesheet" href="src/identidade.css?v=b76">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1234,7 +1250,10 @@
     <div class="hud-chat moldura" id="hud-chat">
       <div class="chat-topo">
         <div class="chat-titulo">
-          <b>Chat Global</b>
+          <div class="chat-abas">
+            <button type="button" class="chat-aba ativa" id="btn-aba-chat">Chat</button>
+            <button type="button" class="chat-aba" id="btn-aba-loot" title="XP e drops dos últimos combates (local)">Loot</button>
+          </div>
           <span class="chat-online" id="hud-chat-online" title="Clique para ver quem está online e em qual região">1 online</span>
           <span class="chat-badge" id="chat-nao-lidas" hidden></span>
         </div>
@@ -1245,6 +1264,7 @@
       </div>
       <div class="hud-online-lista" id="hud-online-lista" hidden></div>
       <div class="mensagens" id="hud-mensagens"></div>
+      <div class="loot-log" id="hud-loot" hidden></div>
       <div class="chat-emotes" id="hud-chat-emotes" hidden>
         <button type="button" data-msg="👋 Olá, aventureiros!">👋 Olá</button>
         <button type="button" data-msg="⚔️ Bora caçar juntos?">⚔️ Grupo?</button>
@@ -1275,24 +1295,24 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b75"></script>
-  <script src="src/regras.js?v=b75"></script>
-  <script src="src/boneco.js?v=b75"></script>
-  <script defer src="src/icones-colecoes.js?v=b75"></script>
-  <script src="src/colecoes.js?v=b75"></script>
-  <script src="src/visual.js?v=b75"></script>
-  <script src="src/acoes.js?v=b75"></script>
-  <script src="src/servidor.js?v=b75"></script>
-  <script src="src/historia.js?v=b75"></script>
-  <script src="src/hud.js?v=b75"></script>
-  <script src="src/monstros-arte.js?v=b75"></script>
-  <script src="src/cenario-arte.js?v=b75"></script>
-  <script src="src/social.js?v=b75"></script>
-  <script src="src/main.js?v=b75"></script>
-  <script src="src/combate.js?v=b75"></script>
-  <script src="src/personagem.js?v=b75"></script>
-  <script src="src/oficios.js?v=b75"></script>
-  <script src="src/rede.js?v=b75"></script>
-  <script src="src/conta.js?v=b75"></script>
+  <script src="src/mapa.js?v=b76"></script>
+  <script src="src/regras.js?v=b76"></script>
+  <script src="src/boneco.js?v=b76"></script>
+  <script defer src="src/icones-colecoes.js?v=b76"></script>
+  <script src="src/colecoes.js?v=b76"></script>
+  <script src="src/visual.js?v=b76"></script>
+  <script src="src/acoes.js?v=b76"></script>
+  <script src="src/servidor.js?v=b76"></script>
+  <script src="src/historia.js?v=b76"></script>
+  <script src="src/hud.js?v=b76"></script>
+  <script src="src/monstros-arte.js?v=b76"></script>
+  <script src="src/cenario-arte.js?v=b76"></script>
+  <script src="src/social.js?v=b76"></script>
+  <script src="src/main.js?v=b76"></script>
+  <script src="src/combate.js?v=b76"></script>
+  <script src="src/personagem.js?v=b76"></script>
+  <script src="src/oficios.js?v=b76"></script>
+  <script src="src/rede.js?v=b76"></script>
+  <script src="src/conta.js?v=b76"></script>
 </body>
 </html>

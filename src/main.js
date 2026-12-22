@@ -1187,6 +1187,11 @@ class CenaMundo extends Phaser.Scene {
       const relTxt=todosDrops.map(i=>' · ★ '+i.nome).join('');
       const grpTxt=lista.length>1?' ('+lista.length+' monstros)':'';
       HUD.sistema(`Vitória${grpTxt}: +${res.xp} XP${res.moedas ? ` · +${res.moedas} moedas` : ''}${res.subiu ? ` · Subiu para Nv ${this.personagem.nivel}!` : ''}`);
+      HUD.registrarCombateLoot?.({
+        monstros: lista.map((gm) => REGRAS.MONSTROS[gm.tipo]?.nome || gm.tipo),
+        xp: res.xp || 0, moedas: res.moedas || 0, reliquias: todosDrops, drops: res.drops || {},
+        subiu: !!res.subiu, nivel: this.personagem.nivel,
+      });
       for (const it of todosDrops) {
         const rar = REGRAS.RARIDADES?.[it.raridade]?.nome || it.raridade || 'Item';
         HUD.sistema(`★ Drop [${rar}]: ${it.nome}${it.nivel ? ` (Nv ${it.nivel})` : ''}`);

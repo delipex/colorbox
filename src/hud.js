@@ -12,7 +12,11 @@ const HUD = (() => {
     if (t === 1 && ZONAS[c.zona]?.dungeon) return { brasa: '#2a1a16', mar: '#223a54', sol: '#6c5424', vesp: '#221632' }[c.tema] || '#2a2830';
     return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d44c1c' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#1e5078' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#211938' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : t === 3 && c.tema === 'prisma' ? '#1a2038' : COR_MINI[t] || COR_MINI[0]);
   };
-  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false, naoLidas = 0, canalChatAtivo = 'global';
+  let jogo = null, personagem = null, timerAviso = null, timerMini = null, ultimoChat = 0, zonaMostrada = false, ligado = false, naoLidas = 0, canalChatAtivo = 'global', abaChatAtiva = 'chat';
+  let sessaoLoot = (() => {
+    try { return JSON.parse(sessionStorage.getItem('px_loot_sessao') || 'null') || { xp: 0, moedas: 0, itens: 0, lutas: 0, hist: [] }; }
+    catch (_) { return { xp: 0, moedas: 0, itens: 0, lutas: 0, hist: [] }; }
+  })();
   let ultimoRosto = '', ultimasAtivas = '';
   const COR_MATIZ = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#be96e6', neutro: '#c4b89e' };
 
@@ -175,6 +179,22 @@ const HUD = (() => {
       if (btn) { btn.textContent = canalChatAtivo === 'party' ? 'Party' : 'Global'; btn.classList.toggle('party', canalChatAtivo === 'party'); }
       if (inp) { inp.placeholder = canalChatAtivo === 'party' ? 'Falar na Party... (Enter)' : 'Falar com todos... (Enter)'; inp.focus(); }
     });
+    const trocarAbaChat = (aba) => {
+      abaChatAtiva = aba;
+      $('btn-aba-chat')?.classList.toggle('ativa', aba === 'chat');
+      $('btn-aba-loot')?.classList.toggle('ativa', aba === 'loot');
+      if (aba === 'loot') $('btn-aba-loot')?.classList.remove('novo');
+      if ($('hud-mensagens')) $('hud-mensagens').hidden = aba !== 'chat';
+      if ($('hud-loot')) $('hud-loot').hidden = aba !== 'loot';
+      if ($('hud-form-chat')) $('hud-form-chat').style.display = aba === 'chat' ? '' : 'none';
+      $('hud-chat-emotes')?.setAttribute('hidden', '');
+      $('hud-chat')?.classList.remove('minimizado');
+      if ($('btn-chat-min')) $('btn-chat-min').textContent = '▾';
+      if (aba === 'loot') renderizarLoot();
+    };
+    $('btn-aba-chat')?.addEventListener('click', () => trocarAbaChat('chat'));
+    $('btn-aba-loot')?.addEventListener('click', () => trocarAbaChat('loot'));
+    renderizarLoot();
     $('hud-form-chat').onsubmit = (ev) => { ev.preventDefault(); enviarChat(); };
     clearInterval(timerMini);
     timerMini = setInterval(desenharMinimapa, 400);
@@ -549,5 +569,56 @@ const HUD = (() => {
   }
   function fecharMapa() { $('mapa-grande')?.remove(); clearInterval(timerMapa); $('btn-mapa')?.classList.remove('ativo'); }
 
-  return { ligar, aviso, chat, sistema, alternarMapa, fecharMapa };
+  function salvarLootSessao() {
+    try { sessionStorage.setItem('px_loot_sessao', JSON.stringify(sessaoLoot)); } catch (_) {}
+  }
+  function renderizarLoot() {
+    const box = $('hud-loot');
+    if (!box) return;
+    const resumo = `<div class="loot-resumo"><span>Sessão: <b>+${sessaoLoot.xp} XP</b> · +${sessaoLoot.moedas}🪙 · ${sessaoLoot.itens} itens (${sessaoLoot.lutas}L)</span><button type="button" id="btn-limpar-loot">Limpar</button></div>`;
+    const cards = sessaoLoot.hist.length ? sessaoLoot.hist.map((h, i) => {
+      const dropsHtml = (h.reliquias || []).map((it) => {
+        const cor = REGRAS.RARIDADES?.[it.raridade]?.cor || '#e8dab8';
+        return `<span class="loot-drop" style="--rc:${cor}">★ ${escapar(it.nome)}${it.nivel ? ` Nv${it.nivel}` : ''}</span>`;
+      }).join('');
+      const matsHtml = h.mats ? `<div class="loot-mats">📦 ${escapar(h.mats)}</div>` : '';
+      return `<div class="loot-card ${i === 0 ? 'ultimo' : ''}">
+        <header><b>${i === 0 ? '⚔ Última: ' : ''}${escapar(h.titulo)}</b><time>${escapar(h.hora)}</time></header>
+        <div class="loot-nums">+${h.xp} XP${h.moedas ? ` · +${h.moedas} moedas` : ''}${h.subiu ? ` · ★ Nv ${h.nivel}!` : ''}</div>
+        ${dropsHtml ? `<div class="loot-itens">${dropsHtml}</div>` : ''}
+        ${matsHtml}
+      </div>`;
+    }).join('') : '<p class="nota" style="padding:8px 4px;margin:0">Vença um combate para ver aqui o XP e os drops recebidos.</p>';
+    box.innerHTML = resumo + cards;
+    $('btn-limpar-loot')?.addEventListener('click', () => {
+      sessaoLoot = { xp: 0, moedas: 0, itens: 0, lutas: 0, hist: [] };
+      salvarLootSessao();
+      renderizarLoot();
+    });
+  }
+  function registrarCombateLoot(dados) {
+    if (!dados) return;
+    const rels = (dados.reliquias || []).map((it) => ({ nome: it.nome, raridade: it.raridade, nivel: it.nivelReq || it.nivel || 0 }));
+    const mats = Object.entries(dados.drops || {}).map(([k, q]) => `${q}x ${REGRAS.MATERIAIS?.[k]?.nome || k}`).join(', ');
+    sessaoLoot.xp += Number(dados.xp) || 0;
+    sessaoLoot.moedas += Number(dados.moedas) || 0;
+    sessaoLoot.itens += rels.length;
+    sessaoLoot.lutas += 1;
+    sessaoLoot.hist.unshift({
+      hora: horaAgora(),
+      titulo: (dados.monstros || []).slice(0, 3).join(', ') || 'Combate',
+      xp: Number(dados.xp) || 0,
+      moedas: Number(dados.moedas) || 0,
+      reliquias: rels,
+      mats,
+      subiu: !!dados.subiu,
+      nivel: dados.nivel || 0,
+    });
+    if (sessaoLoot.hist.length > 20) sessaoLoot.hist.length = 20;
+    salvarLootSessao();
+    renderizarLoot();
+    if (abaChatAtiva !== 'loot') $('btn-aba-loot')?.classList.add('novo');
+  }
+
+  return { ligar, aviso, chat, sistema, registrarCombateLoot, alternarMapa, fecharMapa };
 })();
