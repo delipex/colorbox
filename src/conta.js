@@ -25,8 +25,9 @@ const REGRAS_CONTA = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b16`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/prizmak.svg?v=b103" alt="Prizmak"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
-const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${retrato(k.id, k.cor, 'SE')}" alt="">`).join('')}</div>`;
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/prizmak.png?v=b104" alt="Prizmak" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+// olho em pixel do campo de senha (aberto mostra, riscado esconde)
+const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
 (function () {
   if (location.search.includes('offline')) return; // modo de teste: main.js cuida de tudo
@@ -70,14 +71,13 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     el(`
       <form class="caixa caixa-entrada" id="form-login" novalidate>
         ${logo('Recupere as cores do reino.')}
-        ${vitrine()}
         <div class="abas" role="tablist">
           <button type="button" role="tab" data-aba="entrar" class="${criar ? '' : 'ativa'}">Entrar</button>
           <button type="button" role="tab" data-aba="criar" class="${criar ? 'ativa' : ''}">Criar conta</button>
         </div>
         <label>Usuário<input id="usuario" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="none"></label>
         ${criar ? `<ul class="regras" data-regras="usuario">${lista(REGRAS_CONTA.usuario)}</ul>` : ''}
-        <label>Senha<span class="campo-senha"><input id="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" maxlength="64"><button type="button" class="ver" aria-label="Mostrar senha">ver</button></span></label>
+        <label>Senha<span class="campo-senha"><input id="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" maxlength="64"><button type="button" class="ver" aria-label="Mostrar senha" aria-pressed="false">${OLHO}</button></span></label>
         ${criar ? `<ul class="regras" data-regras="senha">${lista(REGRAS_CONTA.senha)}</ul>
         <label>Confirmar senha<input id="senha2" type="password" autocomplete="new-password" maxlength="64"></label>` : ''}
         <p id="erro" class="erro" role="alert"></p>
@@ -89,10 +89,12 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     const campoU = document.getElementById('usuario'), campoS = document.getElementById('senha');
     form.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => mostrarLogin(b.dataset.aba));
     form.querySelector('.ver').onclick = (ev) => {
+      const botaoVer = ev.currentTarget;
       const mostrar = campoS.type === 'password';
       campoS.type = mostrar ? 'text' : 'password';
       const c2 = document.getElementById('senha2'); if (c2) c2.type = campoS.type;
-      ev.target.textContent = mostrar ? 'ocultar' : 'ver';
+      botaoVer.setAttribute('aria-pressed', mostrar);
+      botaoVer.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
     };
     // regras acendem enquanto a pessoa digita
     const conferir = () => {
@@ -166,8 +168,8 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
         <span class="jogar">Jogar</span></button>
         <div class="vaga-acoes${jaEditou ? ' so-excluir' : ''}">
-          ${jaEditou ? '' : `<button type="button" class="btn-editar-char" data-editar="${p.id}" title="Mudar nick e aparência (uso único)">✎ Editar (1x)</button>`}
-          <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">🗑 Excluir</button>
+          ${jaEditou ? '' : `<button type="button" class="btn-editar-char" data-editar="${p.id}" title="Mudar nick e aparência (uso único)">Editar (1x)</button>`}
+          <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">Excluir</button>
         </div></div>`;
     };
     el(`

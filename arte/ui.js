@@ -1,5 +1,5 @@
 // PRIZMAK: peças da interface em pixel (molduras de 9 partes para CSS border-image).
-// Uso: node arte/ui.js  → arte/ui/moldura.png, slot.png, botao.png, botao-ativo.png
+// Uso: node arte/ui.js  → arte/ui/moldura.png, slot.png, botao.png, botao-ativo.png, botao-ouro.png
 const path = require('path');
 const fs = require('fs');
 const { Img, salvar } = require('./pixel-util');
@@ -56,6 +56,20 @@ function botao(ativo) {
   return T.img;
 }
 
+// botão principal: placa de ouro polido, para a ação mais importante da tela
+function botaoOuro() {
+  const T = nova(12, 12);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
+    const borda = Math.min(x, y, 11 - x, 11 - y);
+    let c = y < 5 ? '#f2c14e' : y < 6 ? '#e6b040' : '#d69a34';
+    if (borda === 0) c = '#120c06';
+    else if (borda === 1) c = (y === 1 || x === 1) ? '#fff0c0' : '#7a4a18';
+    T.px(x, y, c);
+  }
+  for (const [x, y] of [[0, 0], [11, 0], [0, 11], [11, 11]]) T.px(x, y, null);
+  return T.img;
+}
+
 if (require.main === module) {
   const PASTA = path.join(__dirname, 'ui');
   fs.mkdirSync(PASTA, { recursive: true });
@@ -63,5 +77,6 @@ if (require.main === module) {
   salvar(slot(), 1, 'slot', PASTA);
   salvar(botao(false), 1, 'botao', PASTA);
   salvar(botao(true), 1, 'botao-ativo', PASTA);
+  salvar(botaoOuro(), 1, 'botao-ouro', PASTA);
   console.log('ok');
 }

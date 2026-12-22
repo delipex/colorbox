@@ -5,58 +5,51 @@
 }
 #tela .caixa-entrada{
   box-sizing:border-box;width:min(100%,446px);max-width:none;flex:none;
-  border:2px solid #dfb15f;border-radius:3px;padding:22px 28px;gap:13px;
-  background:linear-gradient(165deg,#252049fa,#10172afa 44%,#110f22fc);
-  box-shadow:0 0 0 3px #130f23,0 0 0 4px #ad7848,0 14px 50px #060421ac,inset 0 0 0 4px #121024,inset 0 0 0 5px #85634487;
+  border:12px solid transparent;border-image:url(../arte/ui/moldura.png?v=b16) 6 fill / 12px stretch;image-rendering:pixelated;
+  border-radius:0;background:none;padding:14px 26px 18px;gap:13px;box-shadow:none;
+  filter:drop-shadow(0 0 2px #000) drop-shadow(0 12px 26px #000c);
 }
 #tela .caixa-entrada:before,#tela .caixa-entrada:after{content:none}
 #tela .logo{padding:0;text-align:center}
-#tela .marca-px{display:block;width:min(100%,355px);height:auto;margin:0 auto;filter:drop-shadow(0 4px 5px #0a0618a8)}
-#tela .reino-px{display:flex;align-items:center;justify-content:center;gap:10px;font:800 13px/1.2 Cinzel,Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#ffe9af;margin:4px 0 0}
-.reino-px:before,.reino-px:after{content:'';height:3px;width:48px;background:linear-gradient(90deg,transparent,#cf9650)}
-.reino-px:after{transform:scaleX(-1)}
-#tela .logo p{color:#c4c9e1;font:14px/1.4 system-ui;letter-spacing:0;margin:7px 0 0}
+#tela .marca-px{display:block;width:344px;max-width:none;height:auto;margin:0 auto;image-rendering:pixelated}
+#tela .reino-px{display:flex;align-items:center;justify-content:center;gap:10px;font:400 21px/1 'Jersey 15',monospace;letter-spacing:.12em;text-transform:uppercase;color:#e8cf7c;text-shadow:0 2px 0 #000;margin:8px 0 0}
+.reino-px:before,.reino-px:after{content:'';height:2px;width:40px;background:#8a6424;box-shadow:0 2px 0 #120c06}
+#tela .logo p{color:#d6c8a8;font:400 19px/1.15 'Jersey 15',monospace;letter-spacing:.02em;margin:8px 0 0}
 #form-login .logo p{display:none}
-#tela .logo .beta{right:-10px;top:-7px;background:none;box-shadow:none;border:0;color:#bab5d4;font:10px system-ui;letter-spacing:2px}
-#tela .vitrine{background:radial-gradient(ellipse at 50% 100%,#786bc752,transparent 70%);height:86px;border-bottom:1px solid #88735799;border-radius:0;gap:4px;overflow:hidden}
-#tela .vitrine img{width:min(22%,70px);height:auto;filter:drop-shadow(0 0 6px #b4c5ff40)}
-#tela .abas{border-radius:2px;background:#0d0f20;border:1px solid #484264}
-#tela .abas button{border-radius:0;font:21px/1 'Jersey 15',Georgia,serif;color:#bebfd8}
-#tela .abas button.ativa{background:linear-gradient(#473768,#30284e);color:#ffe19c;box-shadow:inset 0 -2px #eac16f}
-#tela label,#tela .grupo>span{color:#e9ddc5}
-#tela input:not([type=radio]), #tela .opcao, #tela .ver, #tela button.secundario{background:#0b0e20;border:1px solid #504c6d;border-radius:4px;color:#e1e4ff}
-#tela input:focus,#tela button:focus-visible{outline:2px solid #f3c473;outline-offset:1px}
-#tela button.principal,#tela .vaga .jogar{border-radius:2px;background:linear-gradient(#ffda83,#efb755 48%,#e0a246 49%,#d69642);border:1px solid #ffe4a2;box-shadow:0 3px #804524,inset 0 0 0 2px #edb550;color:#341f19;font:24px/1 'Jersey 15',serif;letter-spacing:.04em;padding:9px}
+#tela .logo .beta{right:-16px;top:-4px;border:6px solid transparent;border-image:url(../arte/ui/botao.png?v=b16) 3 fill / 6px stretch;image-rendering:pixelated;background:none;box-shadow:none;border-radius:0;padding:0 3px 1px;color:#ffe08a;font:400 17px/14px 'Jersey 15',monospace;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 0 #000}
+#tela .abas{border:0;border-radius:0;gap:6px;background:none;overflow:visible}
+#tela .abas button{border:6px solid transparent!important;border-image:url(../arte/ui/botao.png?v=b16) 3 fill / 6px stretch!important;image-rendering:pixelated;background:none!important;padding:5px 4px!important;font:400 22px/1 'Jersey 15',monospace;color:#a89878!important;text-shadow:0 2px 0 #000}
+#tela .abas button.ativa{border-image-source:url(../arte/ui/botao-ativo.png?v=b16)!important;background:none!important;color:#fff0c0!important}
+#tela label,#tela .grupo>span{color:#e8cf7c;font:400 19px/1.1 'Jersey 15',monospace;letter-spacing:.03em}
+#tela input:not([type=radio]){border:6px solid transparent;border-image:url(../arte/ui/slot.png?v=b16) 3 fill / 6px stretch;image-rendering:pixelated;background:none;border-radius:0;color:#fff0c8;font:16px/1.3 system-ui;padding:6px 8px}
+#tela .opcao{border:6px solid transparent;border-image:url(../arte/ui/botao.png?v=b16) 3 fill / 6px stretch;image-rendering:pixelated;background:none;border-radius:0;color:#c8b890;font:400 19px/1 'Jersey 15',monospace;padding:3px 6px}
+#tela .opcao.ativa{border-image-source:url(../arte/ui/botao-ativo.png?v=b16);background:none;color:#fff0c0}
+#tela input:-webkit-autofill{-webkit-text-fill-color:#fff0c8;box-shadow:inset 0 0 0 99px #141110}
+#tela .campo-senha .ver{display:grid;place-items:center;width:48px;padding:0!important;border:6px solid transparent!important;border-image:url(../arte/ui/botao.png?v=b16) 3 fill / 6px stretch!important;image-rendering:pixelated;background:none!important;border-radius:0;color:#e8cf7c!important}
+#tela .ver .risco{display:none}
+#tela .ver[aria-pressed=true]{border-image-source:url(../arte/ui/botao-ativo.png?v=b16)!important}
+#tela .ver[aria-pressed=true] .risco{display:inline;fill:#ff8a70}
+#tela button.secundario{border:6px solid transparent;border-image:url(../arte/ui/botao.png?v=b16) 3 fill / 6px stretch;image-rendering:pixelated;background:none;border-radius:0;color:#ead39a;font:400 20px/1 'Jersey 15',monospace;text-shadow:0 2px 0 #000}
+#tela input:focus,#tela button:focus-visible{outline:2px solid #f2c14e;outline-offset:-1px}
+#tela button.principal,#tela .vaga .jogar{border:6px solid transparent;border-image:url(../arte/ui/botao-ouro.png?v=b104) 3 fill / 6px stretch;image-rendering:pixelated;background:none;border-radius:0;box-shadow:none;color:#2c1a08;font:400 26px/1 'Jersey 15',monospace;letter-spacing:.05em;text-shadow:0 1px 0 #ffe9a8;padding:6px}
 #tela button:hover{filter:brightness(1.13)}
-#tela .dica,#tela .vaga small,#tela .previa small{color:#bbbcd3;text-align:center}
+/* na Jersey 15 o 6 parece 8: regras e campos ficam na fonte do sistema */
+#tela .regras{font:12px/1.35 system-ui;color:#b8a888}
+#tela .regras li.ok{color:#a8d88a}
+#tela .dica{color:#c8b890;font:400 18px/1.15 'Jersey 15',monospace;text-align:center;margin:0}
+#tela .vaga small,#tela .previa small{color:#c8b890;text-align:center}
+#tela .classe small{font:12px/1.3 system-ui;letter-spacing:0;color:#c8b890}
+#tela .erro{font:400 19px/1.15 'Jersey 15',monospace;margin:0}
 #tela .erro:empty{display:none}
-#tela .caixa-lobby{width:min(100%,520px)}
-#tela .caixa-criacao{width:min(100%,710px);gap:10px}
-#tela :is(.caixa-lobby,.caixa-criacao) .marca-px{width:216px}
+#tela .caixa-lobby{width:min(100%,540px)}
+#tela .caixa-criacao{width:min(100%,730px);gap:10px}
+#tela :is(.caixa-lobby,.caixa-criacao) .marca-px{width:172px}
 #tela :is(.caixa-lobby,.caixa-criacao) .reino-px{display:none}
-#tela .vaga,#tela .previa,#tela .classe{border-radius:4px;background:radial-gradient(ellipse at 50% 80%,#272842,#12152b);border:1px solid #494968!important}
+#tela .vaga,#tela .previa,#tela .classe{border:6px solid transparent!important;border-image:url(../arte/ui/slot.png?v=b16) 3 fill / 6px stretch!important;image-rendering:pixelated;background:none!important;border-radius:0}
+#tela .classe:has(input:checked){border-image-source:url(../arte/ui/botao-ativo.png?v=b16)!important}
+#tela .vaga strong,#tela .previa strong,#tela .classe strong{font:400 21px/1 'Jersey 15',monospace;letter-spacing:.03em;text-transform:none;color:#fff0c8}
 #tela .vaga img{height:114px;width:76px}
-#tela .vaga .jogar{font-size:18px;padding:4px 22px}
-#tela .vaga.vazia{background:#17172e;border:1px dashed #78668c!important}
-#tela .classe:has(input:checked),#tela .opcao.ativa,#tela .vaga:hover{background:#342b49;border-color:#ffd58c!important;color:#ffe19c}
-#tela .criacao{margin-bottom:2px}
-#tela .grupo .linha{flex-wrap:wrap}
-#tela .classes .classe{padding:4px 8px}
-#tela .classes .classe small{color:#cccbe1}
-#tela .escolhas,#tela .criacao label,#tela .classe{min-width:0}
-#tela .escolhas{gap:8px}
-#tela .criacao .previa{align-self:stretch;display:grid;place-items:center}
-#tela .criacao .previa img{object-fit:contain}
-#tela .regras{color:#b9bcd8}
-#botoes .hud-menu button{background:linear-gradient(#3b3243,#1a1623);color:#ffe1a4;border:1px solid #b99458;box-shadow:inset 0 0 0 2px #1a1220,0 2px 4px #0008;border-radius:3px;padding:3px}
-#botoes .hud-menu button:hover,#botoes .hud-menu button.ativo{background:#614027;color:#fff4bd;border-color:#ffe5ac}
-#botoes .hud-menu button svg{width:20px;height:20px}
-#modal-prologo .prologo-caixa,.prep-combate,#px-troca,.engaste-px{background:linear-gradient(150deg,#282139,#151423 74%);border:2px solid #d9ac61;border-radius:3px;box-shadow:0 0 0 3px #140f18,0 10px 34px #03031199}
-#modal-prologo .prologo-caixa{padding:20px}
-#modal-prologo .prologo-caixa p{color:#f0e4d0;line-height:1.55}
-#modal-prologo .prologo-caixa:before{content:'';display:block;margin:0 auto 6px;width:46px;height:56px;background:url('../arte/logo/prisma.svg') center / contain no-repeat}
-#modal-prologo .gemas{display:none}
-#px-troca h2,.engaste-px b{color:#ffe0a0}
+#tela .vaga .jogar{font-size:20px;padding:1px 18px}
 #px-troca h2{font:30px 'Jersey 15',serif;margin:0 0 10px}
 #px-troca button,.engaste-px button{border:1px solid #967248;background:#312535;color:#ffe1ac;border-radius:2px}
 .compendio-card,.compendio-set{background:linear-gradient(100deg,#272035,#181726);border-radius:2px;gap:9px;padding:9px}
@@ -67,38 +60,33 @@
 .compendio-pag{display:flex;align-items:center;justify-content:space-between;margin:8px 0;color:#f6daa4;font:12px system-ui}
 .compendio-pag button:disabled{opacity:.4}
 @media(max-height:730px){
- #tela .vitrine{display:none}
  #tela .caixa-entrada{padding-block:15px;gap:10px}
- #tela .marca-px{width:260px}
- #tela .caixa-criacao .marca-px{width:160px}
+ #tela .marca-px{width:172px}
+}
+@media(max-width:404px){
+ #tela .marca-px{width:min(100%,344px)}
 }
 @media(max-width:560px){
  #tela{padding:18px 15px;background-position:78% center}
- #tela .caixa-entrada{padding:18px 16px;gap:11px}
- #tela .logo .beta{right:0}
- #tela .reino-px{font-size:11px;letter-spacing:.13em}
+ #tela .caixa-entrada{padding:12px 8px 14px;gap:11px}
+ #tela .logo .beta{right:-6px;top:-4px}
  #tela .criacao{grid-template-columns:minmax(0,1fr);gap:10px}
  #tela .criacao .previa img{width:104px;height:156px}
  #tela .classes .classe{display:flex;gap:4px;text-align:center;flex-direction:column}
- #tela .vaga strong{font-size:12px;overflow-wrap:anywhere}
+ #tela .vaga strong{font-size:18px;overflow-wrap:anywhere}
  #tela .vagas,#tela .classes{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
  #tela .vaga{min-width:0;padding:9px 4px}
- #tela .caixa-criacao .marca-px{width:165px}
  #botoes .hud-menu{max-width:calc(100vw - 12px);gap:3px}
  #botoes .hud-menu button{min-width:0;box-sizing:border-box;width:min(11.4vw,46px)}
  #botoes .hud-menu button svg{width:17px;height:17px}
 }
 
-#tela .vaga{background:radial-gradient(ellipse at 50% 74%,#34365a,#17162b 82%)!important}
-#tela .vaga.vazia{background:#16172d!important}
-#tela .vaga.vazia:hover{background:#28203e!important}
+#tela .vaga.vazia:hover{border-image-source:url(../arte/ui/botao.png?v=b16)!important}
 #tela .vaga-wrap .vaga-acoes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #tela .vaga-wrap .vaga-acoes.so-excluir{grid-template-columns:1fr}
 #tela .aviso-edicao{margin:0 0 10px;padding:8px 10px;border-radius:4px;background:#2f2114;border:1px solid #b8843b;color:#ffe6b3;font-size:12.5px;line-height:1.35}
-#tela .vaga-wrap .btn-editar-char{border-radius:2px;background:#1f2838;color:#c9e4ff;border:1px solid #4d6c91;font-size:12px;padding:7px;cursor:pointer}
-#tela .vaga-wrap .btn-editar-char:hover{background:#2d3d56;color:#fff}
-#tela .vaga-wrap .btn-excluir-char{border-radius:2px;background:#281926;color:#efafad;border:1px solid #693b4b;font-size:12px;padding:7px}
-#tela .vaga-wrap .btn-excluir-char:hover{background:#582331;color:white}
+#tela .vaga-wrap :is(.btn-editar-char,.btn-excluir-char){border:6px solid transparent;border-image:url(../arte/ui/botao.png?v=b16) 3 fill / 6px stretch;image-rendering:pixelated;background:none;border-radius:0;color:#ead39a;font:400 18px/1 'Jersey 15',monospace;padding:2px 0;white-space:nowrap;cursor:pointer}
+#tela .vaga-wrap .btn-excluir-char{color:#ff9a86}
 #tela .vaga-wrap{min-width:0}
 .compendio-icone{flex:0 0 46px}
 .engaste-px small{font-size:12px;color:#d6d5e6}
