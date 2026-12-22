@@ -79,7 +79,7 @@ Total mapeado: **89 receitas de craft** + **26 relíquias de drop fixo** (+ drop
 | `arma_lamina_neutro` | **Adaga de ferro** | arma · `adagas` | 5 | comum (roll até épico) | `ferro` | `adagas (neutro)` | lamina | dano: 2.5%–5% | Craft (ferreiro · prof Nv 1) |
 | `arma_tecelao_neutro` | **Cajado de madeira** | arma · `cajado` | 5 | comum (roll até épico) | `ferro` | `cajado (neutro)` | tecelao | dano: 5%–10% | Craft (escultor · prof Nv 1) |
 | `gumeFerro` | **Gume de ferro *(legado/oculta)*** | arma · `arma_pesada` | 5 | comum (roll até épico) | `ferro` | `espada (neutro)` | guardiao | dano: 5%–10% | Craft (ferreiro · prof Nv 1) |
-| `machadoFerro` | **Machado de guerra** | arma · `arma_pesada` | 5 | comum (roll até épico) | `ferro` | `machado (neutro)` | guardiao | dano: 8%–13% | Craft (ferreiro · prof Nv 2) |
+| `machadoFerro` | **Machado de guerra *(legado/oculta)*** | arma · `arma_pesada` | 5 | comum (roll até épico) | `ferro` | `machado (neutro)` | guardiao | dano: 8%–13% | Craft (ferreiro · prof Nv 2) |
 | `arma_atirador_anil` | **Arco da Maré** | arma · `arco` | 15 | incomum (roll até épico) | `mare` | `arco (anil)` | atirador | dano: 8%–12%, reducao: 3%–5% | Craft (escultor · prof Nv 3) |
 | `arma_atirador_aureo` | **Arco Solar** | arma · `arco` | 15 | incomum (roll até épico) | `solaria` | `arco (aureo)` | atirador | dano: 8%–12%, vida: 10–16 | Craft (escultor · prof Nv 3) |
 | `arma_atirador_rubro` | **Arco de Brasaforte** | arma · `arco` | 15 | incomum (roll até épico) | `brasa` | `arco (rubro)` | atirador | dano: 14%–19% | Craft (escultor · prof Nv 3) |
@@ -112,7 +112,7 @@ Total mapeado: **89 receitas de craft** + **26 relíquias de drop fixo** (+ drop
 
 | ID | Nome | Slot / Subtipo | Nv Req | Raridade | Conjunto | Visual Previsto | Classes | Atributos Base | Origem |
 |---|---|---|---:|---|---|---|---|---|---|
-| `aljavaCaca` | **Aljava reforçada** | secundaria · `aljava` | 5 | comum (roll até épico) | `solaria` | `aljava (aureo)` | atirador | dano: 4%–8%, critico: 2%–4% | Craft (alfaiate · prof Nv 2) |
+| `aljavaCaca` | **Aljava reforçada** | secundaria · `aljava` | 5 | comum (roll até épico) | `leve` | `aljava (neutro)` | atirador | dano: 4%–8%, critico: 2%–4% | Craft (alfaiate · prof Nv 2) |
 | `escudoFerro` | **Escudo de ferro** | secundaria · `escudo` | 5 | comum (roll até épico) | `ferro` | `escudo (neutro)` | guardiao | vida: 8–14, reducao: 2%–4% | Craft (armoreiro · prof Nv 2) |
 | `orbeCinza` | **Orbe de sombra** | secundaria · `orbe` | 5 | comum (roll até épico) | `leve` | `orbe (neutro)` | tecelao | dano: 3%–6%, critico: 2%–4% | Craft (escultor · prof Nv 2) |
 | `escudoBrasa` | **Escudo de Brasaforte** | secundaria · `escudo` | 15 | incomum (roll até épico) | `brasa` | `escudo (rubro)` | guardiao | vida: 14–20, reducao: 3%–5%, dano: 3%–5% | Craft (armoreiro · prof Nv 4) |
@@ -125,25 +125,22 @@ Total mapeado: **89 receitas de craft** + **26 relíquias de drop fixo** (+ drop
 | `orbeVazio` | **Orbe errante** | secundaria · `orbe` | 25 | raro (roll até épico) | `sombra` | `orbe (violeta)` | tecelao | dano: 6%–10%, critico: 3%–5% | Craft (escultor · prof Nv 6) |
 | `egide_obsidiana` | **Bastião de Obsidiana** | secundaria · `escudo` | 54 | lendario | `prisma` | `escudoTorre (lendario)` | guardiao | vida: 78–102, reducao: 9%–12%, dano: 8%–12% | Drop Relíquia · Bastilha de Obsidiana · Soberano (Nv 56) |
 
-## 6. Capas (5 itens)
+## 6. Capas (4 itens)
 
 | ID | Nome | Slot / Subtipo | Nv Req | Raridade | Conjunto | Visual Previsto | Classes | Atributos Base | Origem |
 |---|---|---|---:|---|---|---|---|---|---|
 | `capaLonga` | **Capa longa** | capa · `livre` | 5 | comum (roll até épico) | `leve` | `capaLonga (neutro)` | guardiao, lamina, atirador, tecelao | vida: 6–11, reducao: 1%–2% | Craft (alfaiate · prof Nv 1) |
-| `veu_arauto` | **Véu do Arauto** | capa · `livre` | 13 | raro | `sombra` | `capaRasgada (violeta)` | guardiao, lamina, atirador, tecelao | vida: 26–36, dano: 7%–11%, critico: 3%–5% | Drop Relíquia · Chefe Arauto Desbotado (Nv 13+) |
 | `mantoPele` | **Manto com gola de pele** | capa · `livre` | 15 | incomum (roll até épico) | `brasa` | `mantoPele (rubro)` | guardiao, lamina, atirador, tecelao | vida: 14–22, reducao: 2%–4% | Craft (alfaiate · prof Nv 4) |
 | `capaRasgada` | **Capa do Arauto** | capa · `livre` | 35 | epico (roll até épico) | `sombra` | `capaRasgada (violeta)` | guardiao, lamina, atirador, tecelao | dano: 6%–10%, critico: 3%–5% | Craft (alfaiate · prof Nv 7) |
 | `manto_nevoa` | **Véu da Névoa Astral** | capa · `livre` | 56 | lendario | `prisma` | `capaRasgada (lendario)` | guardiao, lamina, atirador, tecelao | vida: 56–74, dano: 11%–15%, critico: 6%–9% | Drop Relíquia · Claustro da Névoa · Matriarca (Nv 58) |
 
-## 7. Anéis e Amuletos (14 itens)
+## 7. Anéis e Amuletos (12 itens)
 
 | ID | Nome | Slot / Subtipo | Nv Req | Raridade | Conjunto | Visual Previsto | Classes | Atributos Base | Origem |
 |---|---|---|---:|---|---|---|---|---|---|
 | `amuletoCobre` | **Amuleto de cobre** | amuleto · `livre` | 5 | comum (roll até épico) | `leve` | `cor: neutro` | guardiao, lamina, atirador, tecelao | vida: 8–12 | Craft (joalheiro · prof Nv 1) |
-| `anelCobre` | **Anel de cobre** | anel · `livre` | 5 | comum (roll até épico) | `brasa` | `cor: rubro` | guardiao, lamina, atirador, tecelao | critico: 2%–4% | Craft (joalheiro · prof Nv 2) |
+| `anelCobre` | **Anel de cobre *(legado/oculta)*** | anel · `livre` | 5 | comum (roll até épico) | `brasa` | `cor: rubro` | guardiao, lamina, atirador, tecelao | critico: 2%–4% | Craft (joalheiro · prof Nv 2) |
 | `anelFerro` | **Anel de ferro** | anel · `livre` | 5 | comum (roll até épico) | `ferro` | `cor: neutro` | guardiao, lamina, atirador, tecelao | vida: 6–10, critico: 1%–3% | Craft (joalheiro · prof Nv 1) |
-| `presa_lobo` | **Anel Presa Cinza** | anel · `livre` | 10 | raro | `ferro` | `cor: neutro` | guardiao, lamina, atirador, tecelao | critico: 5%–8%, dano: 4%–7% | Drop Relíquia · Cripta Desbotada · Guardião (Nv 10+) |
-| `coracao_magma` | **Coração de Magma** | amuleto · `livre` | 11 | raro | `brasa` | `cor: rubro` | guardiao, lamina, atirador, tecelao | dano: 7%–11%, vida: 18–26 | Drop Relíquia · Fornalha Profunda · Senhor (Nv 11+) |
 | `amuletoAmbar` | **Amuleto de âmbar** | amuleto · `livre` | 15 | incomum (roll até épico) | `solaria` | `cor: aureo` | guardiao, lamina, atirador, tecelao | vida: 10–16 | Craft (joalheiro · prof Nv 3) |
 | `anelGeada` | **Anel da maré** | anel · `livre` | 15 | incomum (roll até épico) | `mare` | `cor: anil` | guardiao, lamina, atirador, tecelao | vida: 10–16, reducao: 2%–4% | Craft (joalheiro · prof Nv 4) |
 | `anelRubro` | **Anel de brasa** | anel · `livre` | 15 | incomum (roll até épico) | `brasa` | `cor: rubro` | guardiao, lamina, atirador, tecelao | dano: 4%–7%, critico: 2%–4% | Craft (joalheiro · prof Nv 4) |

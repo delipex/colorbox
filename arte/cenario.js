@@ -485,7 +485,7 @@ function cinza(img, quanto = 0.72) {
   out.p = img.p.map((p) => {
     if (!p) return null;
     const l = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2];
-    return [Math.round(p[0] + (l - p[0]) * quanto - 2), Math.round(p[1] + (l - p[1]) * quanto), Math.round(p[2] + (l - p[2]) * quanto + 5), p[3]];
+    return [Math.round(p[0] + (l - p[0]) * quanto - 2), Math.round(p[1] + (l - p[1]) * quanto), Math.min(255, Math.round(p[2] + (l - p[2]) * quanto + 5)), p[3]];
   });
   return out;
 }

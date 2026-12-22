@@ -657,9 +657,10 @@ function abrirCompendio(cena) {
     .filter(([, r]) => !r.oculta)
     .map(([id, r]) => ({ ...r, receita: id, aquisicao: `Forja · ${r.oficina || 'Oficina'}` }));
   const reliquias = Object.entries(REGRAS.RELIQUIAS)
+    .filter(([, r]) => REGRAS.emUso(r))
     .map(([id, r]) => ({ ...r, reliquia: id, aquisicao: r.origem || 'Drop de monstro/boss' }));
   const itens = [...receitas, ...reliquias,
-    ...REGRAS.ARSENAL.map(it=>({...it,aquisicao:it.codigo+' · Monstros de nível próximo ou superior · '+REGRAS.descreverItem(it)})),
+    ...REGRAS.ARSENAL.filter(REGRAS.emUso).map(it=>({...it,aquisicao:it.codigo+' · Monstros de nível próximo ou superior · '+REGRAS.descreverItem(it)})),
     ...REGRAS.GENERALISTAS.map(it=>({...it,aquisicao:'Generalista · Chefes 40+ e raids · '+REGRAS.descreverItem(it)}))];
   const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let pagina=0; const lote=24;
@@ -687,7 +688,7 @@ function abrirCompendio(cena) {
         </div>
       </article>`;
     }).join('');
-    const setsHtml = filtro!=='conjuntos'?'':Object.entries(REGRAS.CONJUNTOS).filter(([id, cj]) => achou(cj.nome) || itens.some((it) => it.conjunto === id && achou(it.nome)))
+    const setsHtml = filtro!=='conjuntos'?'':Object.entries(REGRAS.CONJUNTOS).filter(([id]) => itens.some((it) => it.conjunto === id)).filter(([id, cj]) => achou(cj.nome) || itens.some((it) => it.conjunto === id && achou(it.nome)))
       .map(([id, cj]) => {
         const pecas = itens.filter((it) => it.conjunto === id);
         const bonus = cj.niveis.map((n) => `${n.pecas} peças: ${REGRAS.descreverBonus(n.bonus) + (n.efeito ? ' · ' + n.efeito : '')}`).join(' · ');

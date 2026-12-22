@@ -126,7 +126,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b25';
+    const V = '?v=b26';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
@@ -956,16 +956,19 @@ class CenaMundo extends Phaser.Scene {
     return achado;
   }
 
+  // pessoas vizinhas na praça têm imagens que se sobrepõem: vale a mais perto do ponto tocado
   objetoNoPonto(wx, wy) {
+    let perto = null;
     const checar = (o, tipo) => {
       if (!o || !o.sprite || !o.sprite.visible) return null;
       const b = o.sprite.getBounds();
-      if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) return { tipo, x: o.x, y: o.y, veio: tipo === 'veio' ? o : undefined };
+      if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) return { tipo, x: o.x, y: o.y, longe: Math.abs(wx - b.centerX) + Math.abs(wy - b.centerY) * 0.5, veio: tipo === 'veio' ? o : undefined };
       return null;
     };
     for (const [o, t] of [[this.vendedor, 'vendedor'], [this.armoreiro, 'armoreiro'], [this.escultor, 'escultor'], [this.artesa, 'artesa'], [this.joalheiro, 'joalheiro'], [this.bigorna, 'bigorna'], [this.teleporte, 'teleporte']]) {
-      const r = checar(o, t); if (r) return r;
+      const r = checar(o, t); if (r && (!perto || r.longe < perto.longe)) perto = r;
     }
+    if (perto) return perto;
     for (const v of this.veios || []) { const r = checar(v, 'veio'); if (r) return r; }
     return null;
   }

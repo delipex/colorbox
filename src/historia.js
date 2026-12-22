@@ -96,7 +96,7 @@ const HISTORIA = (() => {
             <small><b>Dica:</b> ${u.dica}</small>
           </div>`;
         }).join('');
-        const rels = Object.values(REGRAS.RELIQUIAS || {}).map((r) => {
+        const rels = Object.values(REGRAS.RELIQUIAS || {}).filter(REGRAS.emUso).map((r) => {
           const rar = REGRAS.RARIDADES?.[r.raridade];
           const tipo = REGRAS.tipoEquipDe ? REGRAS.tipoEquipDe(r) : 'livre';
           const infoTipo = REGRAS.TIPOS_EQUIP?.[tipo];

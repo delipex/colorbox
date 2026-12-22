@@ -39,6 +39,12 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   }
   console.log('5000 desbotados',runas,'runas',gen,'generalistas');
   assert.ok(gen>80&&gen<300&&runas===0,'Taxa esperada ~3.5%: '+gen);
+  // antes do Nv 15: um conjunto por tipo e um kit de arma por classe, tanto na oficina quanto nos monstros
+  const iniciais=Object.values(R.RECEITAS).filter(r=>R.emUso(r)&&R.nivelRequeridoEquip(r)<15);
+  assert.equal(new Set(iniciais.map(r=>r.slot+(r.classe||R.tipoEquipDe(r)))).size,iniciais.length,'peça inicial repetida');
+  for(const classe of ['lamina','guardiao','atirador','tecelao'])for(const [t,m] of Object.entries(R.MONSTROS))for(let i=0;i<60;i++)
+    for(const it of R.premios({...copy(q),classe,nivel:m.nivel},[t],rnd,3,'clareira').reliquias)
+      assert.ok(m.nivel<15?iniciais.includes(R.RECEITAS[it.receita]):R.nivelRequeridoEquip(it)>=15,t+' soltou '+it.nome);
   assert.equal(Object.keys(R.RUNAS_ITEM).length,12);
   for(const def of [...R.ARSENAL,...Object.values(R.RECEITAS),...Object.values(R.RELIQUIAS)]){
     assert.ok(def.generalista&&!def.matiz&&!def.atributos.matiz&&Object.keys(def.atributos).length,def.nome);

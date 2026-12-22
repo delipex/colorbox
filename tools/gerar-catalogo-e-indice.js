@@ -86,6 +86,7 @@ for (const [mon, arr] of Object.entries(R.DROP_RELIQUIAS)) {
 }
 
 for (const [id, r] of Object.entries(R.RELIQUIAS)) {
+  if (!R.emUso(r)) continue;
   const te = R.tipoEquipDe(r);
   todos.push({
     id, nome: r.nome, modo: 'Drop Relíquia · ' + (r.origem || (dropFontes[id] || []).join('; ')),

@@ -634,6 +634,8 @@
     .icone-equip::after { content: ''; position: absolute; inset: -1px; box-shadow: inset 0 -2px 0 var(--c, transparent); pointer-events: none; }
     .icone-equip img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
     .icone-equip svg { width: 24px; height: 24px; }
+    /* miniatura tirada do modelo do personagem: folha com 5 cores e 52 modelos */
+    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b103) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
     .icone-equip.vazio { --c: transparent; }
     .icone-equip.vazio svg { width: 20px; height: 20px; fill: #5e4f3b; color: #5e4f3b; opacity: .7; }
     .receita.com-icone { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
@@ -921,7 +923,7 @@
     .on-dupla { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; margin-bottom: 3px; background: #1e2836; border: 1px solid #568ec8; font-size: 11px; color: #bfe4ff; }
     .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: 10.5px !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
     /* Ícones de Classe e Subclasse */
-    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b102) no-repeat; image-rendering: pixelated; }
+    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b103) no-repeat; image-rendering: pixelated; }
     .linha-ico-cl, .sub-linha-ico { display: inline-flex; align-items: center; gap: 5px; }
     /* Mochila limpa em grade de slots + brilho de raridade (Épico, Lendário, Mítico) */
     .mochila-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 4px 0 8px; }
@@ -1080,31 +1082,31 @@
     .doll-slot.mitico .icone-equip, .mochila-slot.mitico { box-shadow: inset 0 0 0 1.5px #ff5ea8, 0 0 16px #ff5ea8aa !important; }
     /* Borda luminosa estilo MU ao redor da silhueta do próprio item (SVG) + brilho especial +5 */
     .icone-equip { overflow: hidden; }
-    .icone-equip.rar-epico svg {
+    .icone-equip.rar-epico svg, .icone-equip.rar-epico i {
       filter: drop-shadow(0 0 1.5px #e6b8ff) drop-shadow(0 0 4px #c882ffdd) drop-shadow(0 0 7px #9f52ff99);
     }
-    .icone-equip.rar-lendario svg {
+    .icone-equip.rar-lendario svg, .icone-equip.rar-lendario i {
       filter: drop-shadow(0 0 1.5px #fff5b8) drop-shadow(0 0 4.5px #ffd166ee) drop-shadow(0 0 9px #ff9d00aa);
       animation: muLendarioItem 2.4s ease-in-out infinite;
     }
-    .icone-equip.rar-mitico svg {
+    .icone-equip.rar-mitico svg, .icone-equip.rar-mitico i {
       filter: drop-shadow(0 0 1.5px #ffd4ee) drop-shadow(0 0 5px #ff5ea8f0) drop-shadow(0 0 10px #ffd166aa);
       animation: muMiticoItem 2s ease-in-out infinite;
     }
-    .icone-equip.aprim-3 svg {
+    .icone-equip.aprim-3 svg, .icone-equip.aprim-3 i {
       filter: drop-shadow(0 0 1.5px #fff2cc) drop-shadow(0 1px 2px #000c);
     }
     .icone-equip.aprim-5 {
       box-shadow: inset 0 0 10px #7ef9ff66, inset 0 0 0 1.5px #8ef8ff !important;
     }
-    .icone-equip.aprim-5 svg {
+    .icone-equip.aprim-5 svg, .icone-equip.aprim-5 i {
       filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4px #7ef9ffee) drop-shadow(0 0 8px #38d6ffbb);
       animation: muMaisCincoItem 1.8s ease-in-out infinite;
     }
-    .icone-equip.rar-lendario.aprim-5 svg {
+    .icone-equip.rar-lendario.aprim-5 svg, .icone-equip.rar-lendario.aprim-5 i {
       filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 4.5px #ffd166ff) drop-shadow(0 0 8px #7ef9ffdd);
     }
-    .icone-equip.rar-mitico.aprim-5 svg {
+    .icone-equip.rar-mitico.aprim-5 svg, .icone-equip.rar-mitico.aprim-5 i {
       filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 5px #ff5ea8ff) drop-shadow(0 0 9px #7ef9ffdd);
     }
     .icone-equip.aprim-5::after {
@@ -1223,7 +1225,7 @@
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b102">
+<link rel="stylesheet" href="src/identidade.css?v=b103">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1295,25 +1297,26 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b102"></script>
-  <script src="src/regras.js?v=b102"></script>
-  <script src="src/boneco.js?v=b102"></script>
-  <script defer src="src/icones-colecoes.js?v=b102"></script>
-  <script src="src/colecoes.js?v=b102"></script>
-  <script src="src/visual.js?v=b102"></script>
-  <script src="src/acoes.js?v=b102"></script>
-  <script src="src/servidor.js?v=b102"></script>
-  <script src="src/historia.js?v=b102"></script>
-  <script src="src/hud.js?v=b102"></script>
-  <script src="src/monstros-arte.js?v=b102"></script>
-  <script src="src/classes-arte.js?v=b102"></script>
-  <script src="src/cenario-arte.js?v=b102"></script>
-  <script src="src/social.js?v=b102"></script>
-  <script src="src/main.js?v=b102"></script>
-  <script src="src/combate.js?v=b102"></script>
-  <script src="src/personagem.js?v=b102"></script>
-  <script src="src/oficios.js?v=b102"></script>
-  <script src="src/rede.js?v=b102"></script>
-  <script src="src/conta.js?v=b102"></script>
+  <script src="src/mapa.js?v=b103"></script>
+  <script src="src/regras.js?v=b103"></script>
+  <script src="src/boneco.js?v=b103"></script>
+  <script defer src="src/icones-colecoes.js?v=b103"></script>
+  <script src="src/colecoes.js?v=b103"></script>
+  <script src="src/visual.js?v=b103"></script>
+  <script src="src/acoes.js?v=b103"></script>
+  <script src="src/servidor.js?v=b103"></script>
+  <script src="src/historia.js?v=b103"></script>
+  <script src="src/hud.js?v=b103"></script>
+  <script src="src/monstros-arte.js?v=b103"></script>
+  <script src="src/classes-arte.js?v=b103"></script>
+  <script src="src/cenario-arte.js?v=b103"></script>
+  <script src="src/social.js?v=b103"></script>
+  <script src="src/main.js?v=b103"></script>
+  <script src="src/combate.js?v=b103"></script>
+  <script src="src/personagem.js?v=b103"></script>
+  <script src="src/itens-arte.js?v=b103"></script>
+  <script src="src/oficios.js?v=b103"></script>
+  <script src="src/rede.js?v=b103"></script>
+  <script src="src/conta.js?v=b103"></script>
 </body>
 </html>

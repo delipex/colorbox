@@ -341,12 +341,20 @@ const SVG_EQUIP_ISOLADO = {
 };
 
 function iconeEquipamentoHtml(obj) {
-  const png=globalThis.ICONES_PRISMA?.[obj?.codigo];
+  const png=globalThis.ICONES_PRISMA?.[obj?.codigo||obj?.referenciaPX];
   if(png) return '<span class="icone-equip svg rar-'+(obj.raridade||'')+(obj.aprimoramento>=5?' aprim-5':'')+'" style="--c:'+corItemHex(obj)+'"><img loading="lazy" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated" alt="" src="data:image/png;base64,'+png+'"></span>';
   const rec = obj && obj.receita ? REGRAS.RECEITAS[obj.receita] : obj;
   const vis = (obj && obj.visual) || (rec && rec.visual);
   const slot = (obj && obj.slot) || (rec && rec.slot);
   const cor = corItemHex(obj);
+  // o desenho da peça que o personagem veste (arte/itens.js); joias são achadas pelo nome de fábrica
+  const fonte = rec || REGRAS.RELIQUIAS[obj?.reliquia] || obj;
+  const linha = ITENS_ARTE.linhas[vis?.id] ?? ITENS_ARTE.linhas[(REGRAS.RELIQUIAS[obj?.reliquia] || fonte)?.nome];
+  if (linha !== undefined) {
+    const col = Math.max(0, ITENS_ARTE.colunas.indexOf(REGRAS.RUNAS_ITEM[obj?.runa]?.cor || obj?.matiz || 'neutro'));
+    const apr = obj?.aprimoramento || 0;
+    return `<span class="icone-equip peca${obj?.raridade ? ` rar-${obj.raridade}` : ''}${apr >= 5 ? ' aprim-5' : apr >= 3 ? ' aprim-3' : ''}" style="--c:${cor}"><i style="background-position:${col * 100 / (ITENS_ARTE.colunas.length - 1)}% ${linha * 100 / (Object.keys(ITENS_ARTE.linhas).length - 1)}%"></i></span>`;
+  }
   const chaveVis = vis && vis.id;
   const fn = (chaveVis && SVG_EQUIP_ISOLADO[chaveVis])
     || (slot === 'anel' && SVG_EQUIP_ISOLADO.anel)

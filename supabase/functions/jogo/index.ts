@@ -1674,6 +1674,8 @@ const REGRAS = (() => {
     else if (n <= 40) base = 38000 + 5200 * (n - 30) + 120 * (n - 30) ** 2;
     else if (n <= 50) base = 102000 + 10800 * (n - 40);
     else              base = 210000 + 22000 * (n - 50) + 700 * (n - 50) ** 2;
+    // Começo mais leve, para não desanimar quem chega; do Nv 16 em diante vale a exigência cheia.
+    if (n <= 15) base = Math.round(base * (n <= 12 ? 0.80 : n === 13 ? 0.83 : n === 14 ? 0.86 : 0.90));
     // Virada de dezena (Nv 9, 19, 29, 39, 49, 59): +15% de XP para marcar a passagem de faixa
     return n % 10 === 9 ? Math.round(base * 1.15) : base;
   }
@@ -2082,6 +2084,10 @@ const REGRAS = (() => {
     if (typeof src.nivel === 'number') return NIVEL_REQ_TIER[src.nivel] || Math.max(1, (src.nivel - 1) * 3);
     return 1;
   }
+  // Antes do Nv 15 existe um conjunto por tipo (pesado, couro, tecido) e um kit de arma por classe, todos das oficinas.
+  // A variação começa no Nv 15. Peças antigas do catálogo continuam válidas para quem já tem, só não saem mais.
+  const NIVEL_VARIACAO = 15;
+  const emUso = (obj) => !obj.oculta && (!!obj.custo || nivelRequeridoEquip(obj) >= NIVEL_VARIACAO);
   function motivoBloqueioEquip(classeOuP, obj, ignorarNivel = false) {
     const classe = typeof classeOuP === 'string' ? classeOuP : (classeOuP && classeOuP.classe);
     const prof = PROFICIENCIA_CLASSE[classe];
@@ -2160,9 +2166,6 @@ const REGRAS = (() => {
   };
   // Regra estrita: monstros só dropam relíquias com nivelReq <= nível do monstro; Épicos, Lendários e Míticos são bem raros!
   const DROP_RELIQUIAS = {
-    guardiao_cinza:   [{ id: 'presa_lobo', chance: 0.035 }],
-    senhor_brasa:     [{ id: 'coracao_magma', chance: 0.025 }],
-    arauto:           [{ id: 'veu_arauto', chance: 0.025 }],
     senhora_mare:     [{ id: 'coroa_mare', chance: 0.025 }],
     cavaleiro_solar:  [{ id: 'egide_zenite', chance: 0.010 }],
     grifo_dourado:    [{ id: 'botas_zenite', chance: 0.028 }, { id: 'aljava_zenite', chance: 0.018 }],
@@ -2242,7 +2245,7 @@ const REGRAS = (() => {
       if (filtradas.length) cands = filtradas;
     }
     if (!cands.length) return null;
-    const [,baseRec]=cands[Math.floor(rnd()*cands.length)];
+    const [idRec,baseRec]=cands[Math.floor(rnd()*cands.length)];
     const nivelReq=Math.min(nvMon,Math.max(1,nivelRequeridoEquip(baseRec)));
     const item={
       id:'gen_'+Date.now().toString(36)+'_'+Math.floor(rnd()*1e9).toString(36),
@@ -2252,6 +2255,12 @@ const REGRAS = (() => {
     };
     if(baseRec.classe)item.classe=baseRec.classe;
     if(baseRec.visual)item.visual={...baseRec.visual};
+    if(nvMon<NIVEL_VARIACAO){
+      // Mesma peça da oficina; a raridade diz o quanto ela chega perto do máximo da faixa.
+      const q=raridade==='comum'?0.3:raridade==='incomum'?0.65:1;
+      item.receita=idRec;item.nome=baseRec.nome;
+      item.atributos=Object.fromEntries(Object.entries(baseRec.atributos).map(([k,[lo,hi]])=>{const v=lo+(hi-lo)*q;return [k,k==='vida'?Math.round(v):Math.round(v*1000)/1000];}));
+    }
     return parearItem(item);
   }
 
@@ -2628,7 +2637,7 @@ const REGRAS = (() => {
       };
       function peca(tema,qualquerClasse=false,ehRaid=false) {
         const poolBase=qualquerClasse?[...ARSENAL,...GENERALISTAS]:ARSENAL.filter(it=>!motivoBloqueioEquip(p,it,true));
-        const pool=poolBase.filter(it=>(qualquerClasse||it.nivelReq<=nv) &&
+        const pool=poolBase.filter(it=>it.nivelReq>=NIVEL_VARIACAO && (qualquerClasse||it.nivelReq<=nv) &&
           (!tema || (tema==='armas'?it.slot==='arma':tema==='pesado'?['pesada','escudo'].includes(it.tipoEquip):['couro','tecido','orbe','grimorio','aljava'].includes(it.tipoEquip))));
         if(!pool.length && tema) return peca(null,qualquerClasse,ehRaid);
         if(!pool.length) return;
@@ -2648,7 +2657,7 @@ const REGRAS = (() => {
       } else {
         const chanceEquip=(mon.chefe?0.28:(mon.variante||mon.minichefe||mon.campo)?0.14:0.035)*sorte;
         if(reliquias.length<vagas && rnd()<Math.min(0.45,chanceEquip)) {
-          if(nv>=10) peca(foco,false,null);
+          if(nv>=NIVEL_VARIACAO) peca(foco,false,null);
           else {
             const leg=sortearEquipamentoMonstro(p,tp,rnd,Infinity,zona);
             if(leg) reliquias.push(leg);
@@ -2678,7 +2687,7 @@ const REGRAS = (() => {
     gumeCobre:       { oculta: true, oficina: 'ferreiro', nome: 'Gume de cobre',      slot: 'arma',     tipoEquip: 'arma_pesada', nivel: 5, custo: { cobre: 6, tinta: 3, nucleo: 1 }, atributos: { dano: [0.12, 0.18] }, xp: 60, base: 'cobre', visual: { id: 'espada', cor: 'rubro' } },
 
     // --- FERREIRO: armas de metal (Guardião/Lâmina), armaduras pesadas (Guardião), escudos (Guardião) ---
-    machadoFerro:    { oficina: 'ferreiro', nome: 'Machado de guerra',      slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 2, custo: { ferro: 6, po: 3 },                  atributos: { dano: [0.08, 0.13] }, xp: 35, base: 'ferro',   visual: { id: 'machado', cor: 'neutro' }, conjunto: 'ferro' },
+    machadoFerro:    { oculta: true, oficina: 'ferreiro', nome: 'Machado de guerra',      slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 2, custo: { ferro: 6, po: 3 },                  atributos: { dano: [0.08, 0.13] }, xp: 35, base: 'ferro',   visual: { id: 'machado', cor: 'neutro' }, conjunto: 'ferro' },
     alabardaRubra:   { oficina: 'ferreiro', nome: 'Alabarda de Brasaforte', slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 5, custo: { rubro: 6, escama: 3, ferro: 3 },    atributos: { dano: [0.16, 0.22], critico: [0.02, 0.04] }, xp: 70, base: 'rubro', visual: { id: 'alabarda', cor: 'rubro' }, conjunto: 'brasa' },
     montanteColosso: { oficina: 'ferreiro', nome: 'Montante colossal',      slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { rubro: 7, carvao: 4, nucleo: 2 },   atributos: { dano: [0.20, 0.26], vida: [10, 16] }, xp: 95, base: 'rubro', visual: { id: 'montante', cor: 'rubro' }, conjunto: 'colosso' },
     marteloMare:     { oficina: 'ferreiro', nome: 'Martelo da Maré',        slot: 'arma',       tipoEquip: 'arma_pesada', classe: 'guardiao', nivel: 7, custo: { sal: 7, quitina: 4, perola: 2 },    atributos: { dano: [0.16, 0.22], reducao: [0.04, 0.06] }, xp: 95, base: 'sal', visual: { id: 'martelo', cor: 'anil' }, conjunto: 'mare' },
@@ -2711,7 +2720,7 @@ const REGRAS = (() => {
 
     // --- JOALHEIRO: anéis, amuletos e pingentes (todas as classes) ---
     anelFerro:       { oficina: 'joalheiro', nome: 'Anel de ferro',          slot: 'anel',       tipoEquip: 'livre', nivel: 1, custo: { ferro: 4, po: 2 },                    atributos: { vida: [6, 10], critico: [0.01, 0.03] }, xp: 25, base: 'ferro', cor: 'neutro', conjunto: 'ferro' },
-    anelCobre:       { oficina: 'joalheiro', nome: 'Anel de cobre',          slot: 'anel',       tipoEquip: 'livre', nivel: 2, custo: { cobre: 4, tinta: 2 },                 atributos: { critico: [0.02, 0.04] }, xp: 30, base: 'cobre', cor: 'rubro', conjunto: 'brasa' },
+    anelCobre:       { oculta: true, oficina: 'joalheiro', nome: 'Anel de cobre',          slot: 'anel',       tipoEquip: 'livre', nivel: 2, custo: { cobre: 4, tinta: 2 },                 atributos: { critico: [0.02, 0.04] }, xp: 30, base: 'cobre', cor: 'rubro', conjunto: 'brasa' },
     anelRubro:       { oficina: 'joalheiro', nome: 'Anel de brasa',          slot: 'anel',       tipoEquip: 'livre', nivel: 4, custo: { rubro: 4, carvao: 2, cobre: 2 },      atributos: { dano: [0.04, 0.07], critico: [0.02, 0.04] }, xp: 50, base: 'rubro', cor: 'rubro', conjunto: 'brasa' },
     anelGeada:       { oficina: 'joalheiro', nome: 'Anel da maré',           slot: 'anel',       tipoEquip: 'livre', nivel: 4, custo: { sal: 4, perola: 1, cobre: 2 },        atributos: { vida: [10, 16], reducao: [0.02, 0.04] }, xp: 50, base: 'sal', cor: 'anil', conjunto: 'mare' },
     anelAmetista:    { oficina: 'joalheiro', nome: 'Anel de ametista',       slot: 'anel',       tipoEquip: 'livre', nivel: 6, custo: { ametista: 4, essencia: 1, tinta: 2 }, atributos: { critico: [0.03, 0.05], matiz: [2, 4] }, xp: 70, base: 'ametista', cor: 'violeta', conjunto: 'sombra' },
@@ -2742,7 +2751,7 @@ const REGRAS = (() => {
     botasArcanas:    { oficina: 'alfaiate', nome: 'Botas arcanas',          slot: 'botas',      tipoEquip: 'tecido', nivel: 5, custo: { sal: 4, perola: 2, seda: 3 },         atributos: { dano: [0.06, 0.10], matiz: [4, 6] }, xp: 70, base: 'sal', visual: { id: 'botasTecido', cor: 'anil' }, conjunto: 'mare' },
 
     // Aljavas (Atirador)
-    aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', tipoEquip: 'aljava', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'aureo' }, conjunto: 'solaria' },
+    aljavaCaca:      { oficina: 'alfaiate', nome: 'Aljava reforçada',       slot: 'secundaria', tipoEquip: 'aljava', nivel: 2, custo: { po: 3, lasca: 3, po_luz: 2 },         atributos: { dano: [0.04, 0.08], critico: [0.02, 0.04] }, xp: 35, base: 'lasca', visual: { id: 'aljava', cor: 'neutro' }, conjunto: 'leve' },
     aljavaSombra:    { oficina: 'alfaiate', nome: 'Aljava das sombras',     slot: 'secundaria', tipoEquip: 'aljava', nivel: 6, custo: { seda: 5, ametista: 4, essencia: 2 },  atributos: { dano: [0.07, 0.11], critico: [0.04, 0.06] }, xp: 80, base: 'seda', visual: { id: 'aljava', cor: 'violeta' }, conjunto: 'sombra' },
 
     // Capas (Livres para todas as classes)
@@ -4781,7 +4790,7 @@ const REGRAS = (() => {
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
     ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
-    TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, motivoBloqueioEquip, podeEquipar,
+    TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
