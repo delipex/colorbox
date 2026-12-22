@@ -625,15 +625,18 @@ function abrirCompendio(cena) {
     ...REGRAS.ARSENAL.map(it=>({...it,aquisicao:it.codigo+' · Monstros de nível próximo ou superior · '+REGRAS.descreverItem(it)})),
     ...REGRAS.GENERALISTAS.map(it=>({...it,aquisicao:'Generalista · Chefes 40+ e raids · '+REGRAS.descreverItem(it)}))];
   const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let pagina=0; const lote=24;
   let filtro = 'itens';
   let busca = '';
 
   const desenhar = () => {
     const achou = (s) => String(s || '').toLocaleLowerCase('pt-BR').includes(busca.toLocaleLowerCase('pt-BR'));
-    const itensHtml = itens.filter((it) => {
+    const encontrados = itens.filter((it) => {
       const cj = REGRAS.CONJUNTOS[it.conjunto]?.nome || '';
       return filtro !== 'conjuntos' && (filtro === 'itens' || (filtro === 'reliquias' && it.reliquia) || (filtro==='runas' && it.generalista)) && (achou(it.nome) || achou(it.aquisicao) || achou(cj));
-    }).map((it) => {
+    });
+    const pags=Math.ceil(encontrados.length/lote);
+    const itensHtml=encontrados.slice(pagina*lote,(pagina+1)*lote).map((it) => {
       const rar = REGRAS.RARIDADES[it.raridade];
       const cj = it.conjunto && REGRAS.CONJUNTOS[it.conjunto]?.nome;
       const req = REGRAS.nivelRequeridoEquip(it);
@@ -647,7 +650,7 @@ function abrirCompendio(cena) {
         </div>
       </article>`;
     }).join('');
-    const setsHtml = Object.entries(REGRAS.CONJUNTOS).filter(([id, cj]) => achou(cj.nome) || itens.some((it) => it.conjunto === id && achou(it.nome)))
+    const setsHtml = filtro!=='conjuntos'?'':Object.entries(REGRAS.CONJUNTOS).filter(([id, cj]) => achou(cj.nome) || itens.some((it) => it.conjunto === id && achou(it.nome)))
       .map(([id, cj]) => {
         const pecas = itens.filter((it) => it.conjunto === id);
         const bonus = cj.niveis.map((n) => `${n.pecas} peças: ${REGRAS.descreverBonus(n.bonus) + (n.efeito ? ' · ' + n.efeito : '')}`).join(' · ');
@@ -660,12 +663,13 @@ function abrirCompendio(cena) {
     painel.innerHTML = `<div class="cabeca"><div><h2>Compêndio</h2><small>Equipamentos, origens e bônus de conjunto</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-voltar-bolsa>← Bolsa</button><button class="fechar" aria-label="Fechar">×</button></div></div>
       <input class="compendio-busca" type="search" placeholder="Buscar item, conjunto ou origem" value="${escapar(busca)}">
       <div class="compendio-filtros"><button type="button" data-filtro-comp="itens" class="${filtro === 'itens' ? 'ativa' : ''}">Todos</button><button type="button" data-filtro-comp="reliquias" class="${filtro === 'reliquias' ? 'ativa' : ''}">Relíquias</button><button type="button" data-filtro-comp="conjuntos" class="${filtro === 'conjuntos' ? 'ativa' : ''}">Conjuntos</button><button type="button" data-filtro-comp="runas" class="${filtro==='runas'?'ativa':''}">Runas</button></div>
-      ${filtro==='runas'?'<section class="engaste-px"><b>Chefes Nv 40+ · Engaste na Bolsa</b><small>Escolha uma peça generalista. Um encaixe por peça. Remoção gratuita.</small>'+Object.values(REGRAS.RUNAS_ITEM).filter(r=>achou(r.nome)).map(r=>'<small>◆ '+r.nome+' · '+REGRAS.descreverBonus(r.bonus)+'</small>').join('')+'</section>':''}
-      ${filtro === 'conjuntos' ? `<div class="compendio-sets">${setsHtml || '<p class="nota">Nenhum conjunto corresponde à busca.</p>'}</div>` : `<div class="compendio-lista">${itensHtml || '<p class="nota">Nenhum equipamento corresponde à busca.</p>'}</div>`}`;
+      ${filtro==='runas'?'<section class="engaste-px"><b>Chefes Nv 40+ · Engaste na Bolsa</b><small>Escolha uma peça generalista. Um encaixe por peça. Remoção gratuita.</small>'+Object.values(REGRAS.RUNAS_ITEM).filter(r=>achou(r.nome)).map(r=>'<small><span style="color:'+({rubro:'#ff8175',aureo:'#ffd476',anil:'#71ccff',violeta:'#cd9aff'})[r.cor]+'">◆ '+r.nome+'</span>'+' · '+REGRAS.descreverBonus(r.bonus)+'</small>').join('')+'</section>':''}
+      ${filtro === 'conjuntos' ? `<div class="compendio-sets">${setsHtml || '<p class="nota">Nenhum conjunto corresponde à busca.</p>'}</div>` : `${pags>1?'<nav class="compendio-pag"><button class="btn-tut" data-pag="-1" '+(pagina?'':'disabled')+'>← Anterior</button><span>'+(pagina+1)+' / '+pags+' · '+encontrados.length+' itens</span><button class="btn-tut" data-pag="1" '+(pagina+1<pags?'':'disabled')+'>Próxima →</button></nav>':''}<div class="compendio-lista">${itensHtml || '<p class="nota">Nenhum equipamento corresponde à busca.</p>'}</div>`}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-voltar-bolsa]').onclick = () => { painel.remove(); alternarBolsa(cena); };
-    painel.querySelector('.compendio-busca').oninput = (ev) => { busca = ev.target.value; const pos = ev.target.selectionStart; desenhar(); const input = painel.querySelector('.compendio-busca'); input.focus(); input.setSelectionRange(pos, pos); };
-    painel.querySelectorAll('[data-filtro-comp]').forEach((b) => b.onclick = () => { filtro = b.dataset.filtroComp; desenhar(); });
+    painel.querySelectorAll('[data-pag]').forEach(b=>b.onclick=()=>{pagina+=Number(b.dataset.pag);desenhar();painel.scrollTop=0;});
+    painel.querySelector('.compendio-busca').oninput = (ev) => { pagina=0; busca = ev.target.value; const pos = ev.target.selectionStart; desenhar(); const input = painel.querySelector('.compendio-busca'); input.focus(); input.setSelectionRange(pos, pos); };
+    painel.querySelectorAll('[data-filtro-comp]').forEach((b) => b.onclick = () => { pagina=0; filtro = b.dataset.filtroComp; desenhar(); });
   };
   desenhar();
 }

@@ -25,8 +25,7 @@ const REGRAS_CONTA = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b16`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-// logo: brasão em pixel, nome dourado e a faixa 'o reino sem cores'
-const logo = (sub) => `<div class="logo"><img class="brasao" src="arte/logo/brasao.png?v=b16" alt=""><h1>PRIZMAX</h1><div class="faixa-logo"><span>O reino sem cores</span></div><p>${sub}</p><span class="beta">beta</span></div>`;
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/prizmax.svg" alt="Prizmax"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${retrato(k.id, k.cor, 'SE')}" alt="">`).join('')}</div>`;
 
 (function () {
@@ -149,7 +148,12 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
 
   function mostrarLobby(user, lista) {
     const porVaga = [];
-    for (let v = 1; v <= VAGAS; v++) porVaga.push(lista.find((p) => (p.slot || 1) === v) || (v > 1 ? lista.filter((p) => !p.slot || p.slot === 1)[1] : null) || null);
+    const extras=[];
+    for(const p of lista) {
+      if(p.slot>=1 && p.slot<=VAGAS && !porVaga[p.slot-1]) porVaga[p.slot-1]=p;
+      else extras.push(p);
+    }
+    for(let i=0;i<VAGAS;i++) porVaga[i] ||= extras.shift() || null;
     const cartao = (p, v) => {
       if (p) p = REGRAS.normalizar(p);
       if (!p) return `<button type="button" class="vaga vazia" data-criar="${v}"><span class="mais">+</span><strong>Criar personagem</strong><small>vaga ${v}</small></button>`;

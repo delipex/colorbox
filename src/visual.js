@@ -108,6 +108,23 @@ const VISUAL = (() => {
   function criar(cena, x, y, classe, cor, dir = 'S', ap = null) {
     const s = cena.add.sprite(x, y, '__DEFAULT').setOrigin(0.5, 1).setAlpha(0);
     s.visual = { classe, cor, dir, ap, chave: null, andando: false };
+    // Na Party, exibe uma pose imediatamente enquanto o Worker prepara a animação.
+    if(cena.sessaoPX && !cena.textures.exists(chave(classe,cor,ap))) {
+      const pose='pose_'+chave(classe,cor,ap)+'_'+dir;
+      const mostrar=()=>{
+        if(s.scene && !s.visual.chave && cena.textures.exists(pose))s.setTexture(pose).setOrigin(.5,ORIGEM_Y).setAlpha(1);
+      };
+      if(cena.textures.exists(pose)) mostrar();
+      else {
+        const img=new Image();
+        img.onload=()=>{
+          if(!s.scene || s.visual.chave)return;
+          if(!cena.textures.exists(pose))cena.textures.addImage(pose,img);
+          mostrar();
+        };
+        img.src=imagemURL(classe,cor,ap,dir==='E'?Math.PI/2:0);
+      }
+    }
     garantir(cena, classe, cor, ap).then((k) => {
       if (!s.scene || s.visual.cor !== cor || !cena.textures.exists(k)) return;
       s.visual.chave = k;

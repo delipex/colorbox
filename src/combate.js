@@ -373,7 +373,7 @@ class CenaCombate extends Phaser.Scene {
     const base = (this.ui?.querySelector('.base')?.offsetHeight || 150) * d;
     this.livre = { w: this.scale.width, h: Math.max(100, this.scale.height - topo - base) };
     const porLargura = this.livre.w / (6 * TILE_W), porAltura = this.livre.h / (7 * LINHA_H + 80);
-    const zoom = Math.max(1, Math.floor(Math.min(porLargura, porAltura) + 0.25));
+    const zoom = this.sessaoPX && porLargura<1.25 ? Math.max(.72,Math.min(1, this.livre.w/(7*TILE_W))) : Math.max(1, Math.floor(Math.min(porLargura, porAltura) + 0.25));
     const cam = this.cameras.main;
     cam.setZoom(zoom);
     // a área livre fica entre as barras: o centro dela está deslocado do centro da tela
@@ -385,6 +385,11 @@ class CenaCombate extends Phaser.Scene {
     const a = this.sprites.jogador;
     const vivosM = REGRAS.monstrosVivos(this.estado).map((m) => this.sprites[m.id]).filter(Boolean);
     if (!vivosM.length) return { x: a.x, y: a.y - 24 };
+    if(this.sessaoPX && this.aliados?.size) {
+      const grupo=[a,...vivosM,...Array.from(this.aliados.values(),o=>o.sprite).filter(s=>s?.visible)];
+      const xs=grupo.map(s=>s.x),ys=grupo.map(s=>s.y);
+      return {x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2-32};
+    }
     const mx = vivosM.reduce((s, sp) => s + sp.x, 0) / vivosM.length;
     const my = vivosM.reduce((s, sp) => s + sp.y, 0) / vivosM.length;
     return { x: (a.x + mx) / 2, y: (a.y + my) / 2 - 24 };
@@ -859,6 +864,9 @@ class CenaCombate extends Phaser.Scene {
     const ord = this.ordemTurnosParty();
     const meuId = this.meuIdCombate();
     const ativo = this.estado?.vez === 'monstro' ? 'monstros' : (this.turnoAtivoId || ord[0]);
+    const topo=this.ui.querySelector('.topo');
+    const alvoBarra=topo.querySelector('.centro');
+    if(alvoBarra)box.style.top=Math.ceil(alvoBarra.getBoundingClientRect().bottom-this.ui.getBoundingClientRect().top+6)+'px';
     const chips = ord.map((id, idx) => {
       const eu = id === meuId;
       const nome = eu ? (this.estado?.atores?.jogador?.nome || 'Você') : (this.aliados.get(id)?.nomeTxt || 'Aliado');
@@ -1206,7 +1214,7 @@ class CenaCombate extends Phaser.Scene {
     const classe = CORES_CLASSE[ev.classe] ? ev.classe : 'lamina';
     const aura = this.add.ellipse(p.x, p.y + 4, 38, 18, 0x56d896, 0.24)
       .setStrokeStyle(1.8, 0x8ef2be, 0.9).setDepth(prof(ax, ay) - 0.1);
-    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, ev.cor || 'neutro', 'E', ev.aparencia || null).setDepth(prof(ax, ay) + 0.45);
+    const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, ev.cor || ev.atrib?.primaria || 'neutro', 'E', ev.aparencia || null).setDepth(prof(ax, ay) + 0.45);
     const nome = this.add.text(p.x, p.y - 88, `🤝 ${ev.nome || 'Aliado'} · Nv ${ev.nivel || 1}`, {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9ef5c8', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(65000).setResolution(2);

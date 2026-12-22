@@ -128,6 +128,7 @@ class CenaMundo extends Phaser.Scene {
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
     const V = '?v=b24';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
+    if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'pedra_a', 'pedra_b', 'grama'];
     pecas.push('bigorna', 'veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
@@ -1010,6 +1011,10 @@ class CenaMundo extends Phaser.Scene {
     this.cameras.main.removeBounds();
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(false);
     for (const gm of grupo) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(false);
+    // O fundo da arena compartilha a cena do mapa. Ocultar apenas rótulos visíveis.
+    this.rotulosDaPraca=this.children.list.filter(o=>o.type==='Text' && o.visible);
+    for(const m of this.monstros)for(const o of [m.sprite,m.aura])if(o?.visible)this.rotulosDaPraca.push(o);
+    for(const txt of this.rotulosDaPraca)txt.setVisible(false);
     this.scene.pause();
     this.scene.launch('combate', {
       mapa: this.mapa,
@@ -1041,6 +1046,8 @@ class CenaMundo extends Phaser.Scene {
     this.alvoInteracao = null;
     this.minerando = false;
     this.scene.stop('combate');
+    for(const txt of this.rotulosDaPraca||[])if(txt.scene)txt.setVisible(true);
+    this.rotulosDaPraca=[];
     this.scene.resume();
     this.scene.wake('hud');
     // Re-sincroniza outros jogadores online que se moveram enquanto a cena estava pausada no combate

@@ -8,6 +8,12 @@ Object.assign(CenaMundo.prototype, {
   criarTexturasOficios() {},
 
   criarObjetos() {
+    // Artesãos têm pose fixa. A folha de caminhada fica reservada para os jogadores.
+    const comerciante=(cena,x,y,classe,cor,dir,ap)=>{
+      const k='praca_'+classe,d=BONECO.DIM;
+      if(!cena.textures.exists(k))return VISUAL.criar(cena,x,y,classe,cor,dir,ap);
+      return cena.add.image(x,y,k).setOrigin(.5,(d.CY+21*Math.cos(Math.PI/6)/d.ESC+4)/d.H);
+    };
     this.criarTexturasOficios();
     this.bigorna = null;
     this.armoreiro = null;
@@ -32,48 +38,48 @@ Object.assign(CenaMundo.prototype, {
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
         this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'c_bigorna' + this.sufixo).setOrigin(ARTE_CENARIO.bigorna.ox, ARTE_CENARIO.bigorna.oy).setDepth(prof(x, y)) };
-        this.add.text(p.x, p.y - 46, 'Ferreiro · Armas de Metal', {
+        this.add.text(p.x, p.y - 46, 'Ferreiro', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ARMOREIRO) {
-        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'guardiao', 'rubro', 'SW', { sexo: 'm', pele: '#b88462', cabelo: { estilo: 'curto', cor: '#4a3222' } })
+        const sprite = comerciante(this, p.x, p.y + 6, 'guardiao', 'rubro', 'SW', { sexo: 'm', pele: '#b88462', cabelo: { estilo: 'curto', cor: '#4a3222' } })
           .setDepth(prof(x, y) + 0.5);
         this.armoreiro = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Armoreiro Torin · Placas e Escudos', {
+        this.add.text(p.x, p.y - 108, 'Armoreiro Torin', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffb088', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ESCULTOR) {
-        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'escultor', 'anil', 'SE', { sexo: 'm', pele: '#c79772', cabelo: { estilo: 'curto', cor: '#6b4a32' } })
+        const sprite = comerciante(this, p.x, p.y + 6, 'escultor', 'anil', 'SE', { sexo: 'm', pele: '#c79772', cabelo: { estilo: 'curto', cor: '#6b4a32' } })
           .setDepth(prof(x, y) + 0.5);
         this.escultor = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Escultor Gael · Arcos e Focos', {
+        this.add.text(p.x, p.y - 108, 'Escultor Gael', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ARTESA) {
-        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'artesa', 'violeta', 'SW', { sexo: 'f', pele: '#d9b08c', cabelo: { estilo: 'longo', cor: '#7d3a58' } })
+        const sprite = comerciante(this, p.x, p.y + 6, 'artesa', 'violeta', 'SW', { sexo: 'f', pele: '#d9b08c', cabelo: { estilo: 'longo', cor: '#7d3a58' } })
           .setDepth(prof(x, y) + 0.5);
         this.artesa = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Artesã Lira · Couro, Tecido e Capas', {
+        this.add.text(p.x - 22, p.y - 100, 'Artesã Lira', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.JOALHEIRO) {
-        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'tecelao', 'aureo', 'SE', { sexo: 'f', pele: '#e0b892', cabelo: { estilo: 'coque', cor: '#3c2848' } })
+        const sprite = comerciante(this, p.x, p.y + 6, 'tecelao', 'aureo', 'SE', { sexo: 'f', pele: '#e0b892', cabelo: { estilo: 'coque', cor: '#3c2848' } })
           .setDepth(prof(x, y) + 0.5);
         this.joalheiro = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Joalheira Vera · Anéis e Amuletos', {
+        this.add.text(p.x, p.y - 108, 'Joalheira Vera', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffe494', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.VENDEDOR) {
         // Mercadora Ilsa: mesmo boneco dos personagens, olhando para quem chega do centro
-        const sprite = VISUAL.criar(this, p.x, p.y + 6, 'vendedor', 'aureo', 'SE', { sexo: 'f', pele: '#cf9f78', cabelo: { estilo: 'coque', cor: '#bdb8b0' } })
+        const sprite = comerciante(this, p.x, p.y + 6, 'vendedor', 'aureo', 'SE', { sexo: 'f', pele: '#cf9f78', cabelo: { estilo: 'coque', cor: '#bdb8b0' } })
           .setDepth(prof(x, y) + 0.5);
         this.vendedor = { x, y, sprite };
-        this.add.text(p.x, p.y - 108, 'Mercadora Ilsa · Poções', {
+        this.add.text(p.x, p.y - 108, 'Mercadora Ilsa', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
@@ -82,6 +88,7 @@ Object.assign(CenaMundo.prototype, {
     const cfgZ = ZONAS[this.zona];
     if (cfgZ && cfgZ.bigorna && this.inicioZona) {
       const cands = [
+        { x: this.inicioZona.x - 1, y: this.inicioZona.y - 5 },
         { x: this.inicioZona.x - 3, y: this.inicioZona.y - 1 },
         { x: this.inicioZona.x + 3, y: this.inicioZona.y - 1 },
         { x: this.inicioZona.x, y: this.inicioZona.y - 3 },
@@ -100,7 +107,7 @@ Object.assign(CenaMundo.prototype, {
       g.strokePoints([new Phaser.Geom.Point(0, -38), new Phaser.Geom.Point(10, -14), new Phaser.Geom.Point(0, 2), new Phaser.Geom.Point(-10, -14)], true);
       const cont = this.add.container(pp.x, pp.y, [g]).setDepth(prof(pt.x, pt.y) + 0.45);
       this.tweens.add({ targets: cont, y: pp.y - 5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.add.text(pp.x, pp.y - 46, '✦ Pedra de Teleporte · Cidades', {
+      this.add.text(pp.x, pp.y - 46, '✦ Teleporte', {
         fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9fe2ff', stroke: '#111114', strokeThickness: 3,
       }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       this.teleporte = { x: pt.x, y: pt.y, sprite: halo };
