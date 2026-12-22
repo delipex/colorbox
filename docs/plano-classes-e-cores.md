@@ -27,6 +27,27 @@ Hoje a cor única chega a +118% de força e o prismático ficaria em +44%. A cur
 1: 2 habilidades base e as 4 tintas. 3 e 8: 3ª e 4ª habilidade base. 20: subclasse. 30: segunda habilidade da subclasse.
 50: evolução da subclasse e habilidade máxima. 60: maestria.
 
+## Imagens das skills (refazer todas)
+Pedido do Felipe em 22/12/2026.
+Problemas de hoje:
+- O mesmo desenho serve para habilidades diferentes: alvo roxo, fogo, escudo dourado e cristal de gelo se repetem dentro da mesma classe.
+- O ícone mostra um símbolo solto, e não a ação.
+- Desenhos cortados na borda, em 44x44, difíceis de ler na barra do celular.
+- Cor do ícone nem sempre bate com a cor da habilidade (há neutras em roxo, dourado e vermelho).
+
+Regras do desenho novo:
+- A ação da habilidade no centro, com a arma da classe: dá para saber o que ela faz sem ler.
+- As 5 versões de uma habilidade base têm a mesma silhueta. Muda a cor e o efeito em volta (sangue e fogo, luz, gelo, sombra).
+- Moldura diz o tipo: simples na base, dupla na subclasse, com cristal no golpe supremo.
+- Sem repetição, sem corte na borda, legível no tamanho da barra do celular.
+
+Conta: 80 da base (4 classes x 4 habilidades x 5 versões) + 16 supremos + 24 de subclasse = 120 imagens.
+Ordem: 1 habilidade da Lâmina nas 5 versões para aprovar o estilo, depois a Lâmina inteira, depois as outras classes.
+
 ## Etapas
-1. Tela nova de Skills aprovada. 2. Lâmina completa como exemplo. 3. Teste de equilíbrio (monocor x dupla x prismático).
-4. Guardião, Atirador e Tecelão. 5. 64 ícones novos no máximo, mais supremos. 6. Personagens atuais: pontos devolvidos, ramo mantido.
+1. Aprovar o plano e a tela nova de Skills.
+2. Aprovar o estilo das imagens com o Corte da Lâmina nas 5 versões.
+3. Lâmina completa: regras, tela e imagens.
+4. Teste de equilíbrio entre uma cor, duas cores e prismático.
+5. Guardião, Atirador e Tecelão, com as imagens de cada um.
+6. Personagens atuais: pontos devolvidos e ramo mantido.
