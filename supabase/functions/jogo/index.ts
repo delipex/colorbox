@@ -1402,10 +1402,10 @@ const REGRAS = (() => {
     if (n <= 10) return 630 + 210 * (n - 5);
     if (n <= 20) return 1680 + 360 * (n - 10);
     if (n <= 25) return 5280 + 620 * (n - 20);
-    if (n <= 30) return 8380 + 1384 * (n - 25);
-    if (n <= 40) return 15300 + 1500 * (n - 30) + 24*(n-30)**2;
-    if (n <= 50) return 32700 + 2600 * (n - 40);
-    return 58700 + 3400 * (n - 50);
+    if (n <= 30) return 8380 + 1824 * (n - 25);
+    if (n <= 40) return 17500 + 2450 * (n - 30) + 40 * (n - 30) ** 2;
+    if (n <= 50) return 46000 + 4200 * (n - 40);
+    return 88000 + 7800 * (n - 50) + 220 * (n - 50) ** 2;
   }
 
   // XP diminui muito ao farmar conteúdo muito abaixo do nível do personagem.
