@@ -276,7 +276,7 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona);
+        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);

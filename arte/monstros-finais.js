@@ -56,6 +56,7 @@ const M = {
   draco: mat('#6b459c', { brilho: '#c9a4ff' }), dracoEsc: mat('#4a2e72'), ventre: mat('#dba36c'), membrana: mat('#b2486f', { brilho: '#ff9a8a' }), ossoAsa: mat('#36224f'),
   leao: mat('#d99a45', { brilho: '#ffe6a8' }), leaoEsc: mat('#9a6428'), abismo: mat('#1f6f78', { brilho: '#8affea' }), abismoEsc: mat('#134650'), abismoVentre: mat('#9ed8b8'),
   cr: mat('#e8596a', { brilho: '#ffd8dc' }), co: mat('#f0be4a', { brilho: '#fff4c8' }), ca: mat('#4f9ce8', { brilho: '#dff2ff' }), cv: mat('#a566e0', { brilho: '#f0d8ff' }), prisma: mat('#c4b4ea', { brilho: '#ffffff', luz: '#e6fbff' }), prismaEsc: mat('#7f6cb0'),
+  la: mat('#8a5a3c', { brilho: '#e0b080' }), laEsc: mat('#5c3826'), laClara: mat('#b98456', { brilho: '#ffe0b0' }), neve: mat('#eef6ff', { brilho: '#ffffff' }), gelo: mat('#7cc4ee', { brilho: '#ffffff', luz: '#d8f4ff' }), marfim: mat('#f2e6c8', { brilho: '#ffffff' }),
 };
 
 // ---------- monstros ----------
@@ -281,10 +282,33 @@ function soberanoSolNegro() {
   return fim(S, 22, 79);
 }
 
+// Mamute Ancestral: montanha de lã com presas enormes, neve no lombo e cristais de gelo antigos
+function mamuteAncestral() {
+  const { S, add_ } = cena(), C = M.la, E = M.laEsc, L = M.laClara;
+  for (const [x, z] of [[5.4, 8], [5.6, -8.6]]) lados(s => { add_('pele', C, p => cone(p, v(s * x, 16, z), v(s * (x + 0.6), 5, z + 0.4), 4.6, 3.5)); add_('x', E, p => cone(p, v(s * (x + 0.6), 5.4, z + 0.4), v(s * (x + 0.6), 1.9, z + 0.6), 3.7, 3.7)); for (const d of [-2, 0, 2]) add_('x', M.marfim, p => elip(p, v(s * (x + 0.6) + d, 1.2, z + 4), v(0.95, 1, 0.8))); });
+  add_('pele', C, p => elip(p, v(0, 21, -5), v(9.6, 9, 12))); add_('pele', C, p => elip(p, v(0, 26, 4), v(9.4, 9.4, 9)));
+  // saia de lã comprida
+  for (let i = 0; i < 9; i++) lados(s => { const z = 9 - i * 2.9, b = 11 - (i % 3) * 1.9; add_('x', i % 2 ? E : L, p => cone(p, v(s * 8.2, 19, z), v(s * (9.3 - (i > 6 ? 1.4 : 0)), b, z - 0.8), 2.3, 0.4)); });
+  // cabeça alta, topete e orelhas
+  add_('pele', C, p => elip(p, v(0, 32, 12.6), v(6.8, 8, 6.6))); add_('pele', C, p => elip(p, v(0, 38.6, 10.6), v(5, 4.4, 4.8)));
+  for (const [x, z, y] of [[0, 14.6, 34.6], [-2.8, 14, 35.6], [2.8, 14, 35.6], [-4.8, 12, 36], [4.8, 12, 36]]) add_('x', L, p => cone(p, v(x * 0.8, 42, 10.6), v(x * 1.35, y, z + 2.6), 2, 0.35));
+  lados(s => { add_('x', E, p => elip(p, v(s * 7.8, 32.6, 9), v(1.4, 4.6, 3.6))); add_('x', L, p => elip(p, v(s * 8.7, 32.2, 9.6), v(0.7, 3, 2.3))); add_('x', M.vazio, p => elip(p, v(s * 4.2, 32.6, 17.6), v(1.5, 1.4, 1))); add_('x', M.ciano, p => elip(p, v(s * 4.4, 32.6, 18.4), v(0.85, 0.8, 0.6))); });
+  // tromba enrolada para cima
+  corrente(add_, C, [v(0, 29.6, 17.6), v(0, 22, 20.6), v(0, 14.6, 21), v(0, 9.4, 23.4), v(0, 9.4, 27), v(0, 12.6, 28.6)], [3.7, 3, 2.5, 2.1, 1.7, 1.4]); for (const [y, z, r] of [[25, 21.6, 2.4], [21, 23, 2.1], [17, 23, 1.9]]) add_('x', E, p => elip(p, v(0, y, z), v(r, 0.5, 1.2)));
+  // presas: descem, abrem e voltam em curva
+  lados(s => { add_('x', E, p => elip(p, v(s * 3.8, 26, 16.6), v(2.5, 2.6, 2.4))); corrente(add_, M.marfim, [v(s * 3.9, 25.4, 17), v(s * 7, 16.6, 22), v(s * 9.4, 12, 28), v(s * 8.6, 13.4, 33.4), v(s * 5.2, 18.4, 35)], [2, 1.9, 1.6, 1.15, 0.25], 'x'); add_('x', M.gelo, p => cone(p, v(s * 6.6, 17.6, 21.4), v(s * 7.5, 15.4, 23.4), 2.35, 2.25)); });
+  // neve e cristais no lombo
+  add_('x', M.neve, p => elip(p, v(0, 33.4, 2.4), v(6.6, 2.7, 5.8))); add_('x', M.neve, p => elip(p, v(0, 29, -7), v(6.8, 1.9, 6.6))); add_('x', M.neve, p => elip(p, v(0, 42.4, 9.6), v(3.2, 1.3, 2.8)));
+  for (const [x, y, z, h, a, r] of [[0, 34, 1, 11, 0, 2.2], [-4, 32.6, 0, 7.6, -3, 1.7], [4, 32.6, 0, 7.6, 3, 1.7], [0, 29.4, -7, 8.6, 0, 1.9], [-3.6, 28.6, -9, 5.6, -2.4, 1.4], [3.6, 28.6, -9, 5.6, 2.4, 1.4]]) add_('x', M.gelo, cristal(v(x, y, z), v(x + a, y + h, z - 3.4), r));
+  corrente(add_, C, [v(0, 23, -16), v(0, 16, -19.4), v(0, 11, -19.8)], [1.7, 1.1, 0.9]); add_('x', E, p => cone(p, v(0, 11.4, -19.8), v(0, 6.6, -20.4), 1.5, 0.3));
+  return fim(S, 36, 48);
+}
+
 const G = { W: 190, H: 230, CY: 200 };
 module.exports = {
   draco_crepusculo: { f: draco, sombra: [22, 7.5], dim: G }, arauto_astral: { f: arautoAstral, sombra: [13, 4.6], dim: G }, colosso_prisma: { f: colossoObsidiana, sombra: [25, 8.5], dim: G }, serpente_astral: { f: serpenteAstral, sombra: [20, 7], dim: G },
   quimera_astral: { f: quimeraAstral, sombra: [19, 6.5], dim: G }, espectro_eclipse: { f: espectroEclipse, sombra: [12, 4.2], dim: G }, executor_cinza: { f: executorEclipse, sombra: [17, 6], dim: G }, sentinela_astral_elite: { f: sentinelaAstral, sombra: [16, 5.5], dim: G },
   quimera_abissal_elite: { f: hidraAbissal, sombra: [25, 8.5], dim: G }, inquisidor_eclipse_elite: { f: inquisidorEclipse, sombra: [18, 6.2], dim: G }, soberano_obsidiana: { f: soberanoObsidiana, sombra: [26, 9], dim: G }, matriarca_nevoa: { f: matriarcaNevoa, sombra: [22, 7.5], dim: G },
   arquiteto_eclipse: { f: arquitetoEclipse, sombra: [17, 6], dim: G }, mae_prisma: { f: maePrisma, sombra: [22, 7.5], dim: G }, leviata_celeste: { f: leviataCeleste, sombra: [26, 8.5], dim: G }, sol_negro: { f: soberanoSolNegro, sombra: [22, 7.5], dim: G },
+  mamute_ancestral: { f: mamuteAncestral, sombra: [27, 9], dim: G },
 };

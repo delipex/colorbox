@@ -440,7 +440,7 @@ const HUD = (() => {
 
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
   const POS_MUNDO = {
-    bastilha_obsidiana: [14, 5], claustro_nevoa: [34, 5], nucleo_cinzento: [58, 5], arsenal_astral: [84, 5],
+    bastilha_obsidiana: [13, 5], claustro_nevoa: [32, 5], picos_silencio: [51, 5], nucleo_cinzento: [69, 5], arsenal_astral: [87, 5],
     planalto_astral: [20, 16], serra_prisma: [52, 16], fronteira_eclipse: [82, 16],
     cidadela_sol: [22, 29], solaria: [54, 29],
     fornalha: [20, 43], cripta: [80, 43],
@@ -449,7 +449,7 @@ const HUD = (() => {
     santuario: [20, 91], marefunda: [52, 91], abismo_vesp: [82, 91],
   };
   const NOME_MUNDO = {
-    bastilha_obsidiana: 'Bastilha', claustro_nevoa: 'Claustro', nucleo_cinzento: 'Núcleo', arsenal_astral: 'Arsenal',
+    bastilha_obsidiana: 'Bastilha', claustro_nevoa: 'Claustro', picos_silencio: 'Picos', nucleo_cinzento: 'Núcleo', arsenal_astral: 'Arsenal',
     planalto_astral: 'Planalto', serra_prisma: 'Serra Prisma', fronteira_eclipse: 'Fronteira',
     cidadela_sol: 'Cidadela', solaria: 'Solária',
     fornalha: 'Fornalha', cripta: 'Cripta',
@@ -460,7 +460,7 @@ const HUD = (() => {
   const LIGACOES = [
     ['planalto_astral', 'bastilha_obsidiana'], ['planalto_astral', 'claustro_nevoa'],
     ['serra_prisma', 'planalto_astral'], ['serra_prisma', 'fronteira_eclipse'],
-    ['fronteira_eclipse', 'arsenal_astral'], ['serra_prisma', 'nucleo_cinzento'],
+    ['fronteira_eclipse', 'arsenal_astral'], ['serra_prisma', 'nucleo_cinzento'], ['serra_prisma', 'picos_silencio'],
     ['solaria', 'serra_prisma'], ['solaria', 'cidadela_sol'],
     ['brasaforte', 'fornalha'], ['brasaforte', 'clareira'], ['solaria', 'clareira'],
     ['clareira', 'bosque'], ['bosque', 'cripta'], ['bosque', 'vesperia'], ['vesperia', 'abismo_vesp'],
