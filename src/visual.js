@@ -1,15 +1,15 @@
-// PRIZMAX: personagens animados em 8 direções.
-// O visual vem da classe (kit inicial) e da cor principal do jogador. A folha de sprites é desenhada
-// por src/boneco.js num Worker e guardada; enquanto não fica pronta, aparece a silhueta provisória.
+﻿// PRIZMAX: personagens animados em 8 direÃ§Ãµes.
+// O visual vem da classe (kit inicial) e da cor principal do jogador. A folha de sprites Ã© desenhada
+// por src/boneco.js num Worker e guardada; enquanto nÃ£o fica pronta, aparece a silhueta provisÃ³ria.
 
 const VISUAL = (() => {
   const { DIRS, FASES, DIM } = BONECO;
-  const NQ = FASES.length;             // quadros por direção (parado + andar)
-  const ESCALA = 1;                    // 1:1; o zoom inteiro da câmera define o tamanho na tela
-  const ORIGEM_Y = (DIM.CY + 21 * Math.cos(Math.PI / 6) / DIM.ESC + 4) / DIM.H; // pés 4 px acima da âncora
-  const pendentes = new Map();         // chave → Promise
+  const NQ = FASES.length;             // quadros por direÃ§Ã£o (parado + andar)
+  const ESCALA = 1;                    // 1:1; o zoom inteiro da cÃ¢mera define o tamanho na tela
+  const ORIGEM_Y = (DIM.CY + 21 * Math.cos(Math.PI / 6) / DIM.ESC + 4) / DIM.H; // pÃ©s 4 px acima da Ã¢ncora
+  const pendentes = new Map();         // chave â†’ Promise
   let worker = null, seq = 0;
-  const espera = new Map();            // id → resolve
+  const espera = new Map();            // id â†’ resolve
 
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
@@ -50,10 +50,10 @@ const VISUAL = (() => {
   }
   async function cacheGravar(k, r) {
     const db = await banco(); if (!db) return;
-    try { db.transaction('folhas', 'readwrite').objectStore('folhas').put({ w: r.w, h: r.h, data: r.data }, VERSAO_ARTE + ':' + k); } catch (e) { /* sem espaço: tudo bem */ }
+    try { db.transaction('folhas', 'readwrite').objectStore('folhas').put({ w: r.w, h: r.h, data: r.data }, VERSAO_ARTE + ':' + k); } catch (e) { /* sem espaÃ§o: tudo bem */ }
   }
 
-  // cria (ou atualiza) a textura da folha, com os quadros e as animações de andar
+  // cria (ou atualiza) a textura da folha, com os quadros e as animaÃ§Ãµes de andar
   function pintarTextura(cena, k, r) {
     let tex = cena.textures.exists(k) ? cena.textures.get(k) : null;
     if (!tex) {
@@ -69,7 +69,7 @@ const VISUAL = (() => {
   function corPrincipal(p) {
     try { return REGRAS.atributos(p).primaria || 'neutro'; } catch (e) { return 'neutro'; }
   }
-  // aparência escolhida na criação + equipamentos visíveis: { sexo, pele, cabelo, equip }
+  // aparÃªncia escolhida na criaÃ§Ã£o + equipamentos visÃ­veis: { sexo, pele, cabelo, equip }
   const SLOTS_VISUAIS = ['elmo', 'peitoral', 'capa', 'botas', 'arma', 'secundaria'];
   const textoAp = (ap) => {
     if (!ap) return '';
@@ -84,7 +84,7 @@ const VISUAL = (() => {
   };
   const chave = (classe, cor, ap) => `bon_${classe}_${cor}${ap ? '_' + textoAp(ap) : ''}`;
 
-  // garante a textura e as animações de uma combinação classe + cor
+  // garante a textura e as animaÃ§Ãµes de uma combinaÃ§Ã£o classe + cor
   function garantir(cena, classe, cor, ap) {
     const k = chave(classe, cor, ap);
     if (cena.textures.exists(k)) return Promise.resolve(k);
@@ -104,11 +104,11 @@ const VISUAL = (() => {
     return pr;
   }
 
-  // cria o sprite: começa invisível e revela assim que a folha fica pronta (nunca trava em alpha 0)
+  // cria o sprite: comeÃ§a invisÃ­vel e revela assim que a folha fica pronta (nunca trava em alpha 0)
   function criar(cena, x, y, classe, cor, dir = 'S', ap = null) {
     const s = cena.add.sprite(x, y, '__DEFAULT').setOrigin(0.5, 1).setAlpha(0);
     s.visual = { classe, cor, dir, ap, chave: null, andando: false };
-    // Na Party, exibe uma pose imediatamente enquanto o Worker prepara a animação.
+    // Na Party, exibe uma pose imediatamente enquanto o Worker prepara a animaÃ§Ã£o.
     if(cena.sessaoPX && !cena.textures.exists(chave(classe,cor,ap))) {
       const pose='pose_'+chave(classe,cor,ap)+'_'+dir;
       const mostrar=()=>{
@@ -140,7 +140,7 @@ const VISUAL = (() => {
     if (v.andando) s.play(`${v.chave}_andar_${v.dir}`, true);
     else { s.stop(); s.setFrame(lin * NQ); }
   }
-  // direção a partir do deslocamento na tela
+  // direÃ§Ã£o a partir do deslocamento na tela
   const ANG = { E: 0, SE: 26.57, S: 90, SW: 153.43, W: 180, NW: -153.43, N: -90, NE: -26.57 };
   function direcao(dx, dy) {
     if (!dx && !dy) return null;
@@ -180,7 +180,7 @@ const VISUAL = (() => {
       aplicar(s);
     });
   }
-  // aparência completa de um personagem: corpo, pele, cabelo, subclasse, raridade e cores dos atributos dos equipamentos
+  // aparÃªncia completa de um personagem: corpo, pele, cabelo, subclasse, raridade e cores dos atributos dos equipamentos
   const MAPA_SLOT_BONECO = { elmo: 'elmo', armadura: 'peitoral', capa: 'capa', botas: 'botas', arma: 'arma', secundaria: 'secundaria' };
   const ORDEM_RAR = { mitico: 4, lendario: 3, epico: 2, raro: 1 };
   function corDaRuna(item) {
@@ -190,13 +190,13 @@ const VISUAL = (() => {
   function corPorAtributos(item, fallback = 'neutro') {
     if (!item) return fallback;
     if (item.generalista) return corDaRuna(item) || 'neutro';
-    // 1) Respeita primeiro a cor própria do Conjunto de Cor / Monstro / Receita
+    // 1) Respeita primeiro a cor prÃ³pria do Conjunto de Cor / Monstro / Receita
     const corConj = item.conjunto && typeof REGRAS !== 'undefined' && REGRAS.CONJUNTOS?.[item.conjunto]?.cor;
     if (corConj && corConj !== 'neutro' && BONECO.CORES[corConj]) return corConj;
     if (item.cor && item.cor !== 'neutro' && BONECO.CORES[item.cor]) return item.cor;
     if (item.visual?.cor && item.visual.cor !== 'neutro' && BONECO.CORES[item.visual.cor]) return item.visual.cor;
     if (item.matiz && BONECO.CORES[item.matiz]) return item.matiz;
-    // 2) Paletas nobres exclusivas para Épicos, Lendários e Míticos sem cor fixa de conjunto
+    // 2) Paletas nobres exclusivas para Ã‰picos, LendÃ¡rios e MÃ­ticos sem cor fixa de conjunto
     if (item.raridade === 'mitico' && BONECO.CORES.mitico) return 'mitico';
     if (item.raridade === 'lendario' && BONECO.CORES.lendario) return 'lendario';
     if (item.raridade === 'epico' && BONECO.CORES.epico) return 'epico';
@@ -209,7 +209,7 @@ const VISUAL = (() => {
     if (at.vida > 0) return 'aureo';
     return 'neutro';
   }
-  // Preferência visual por personagem. O inventário e os bônus não mudam.
+  // PreferÃªncia visual por personagem. O inventÃ¡rio e os bÃ´nus nÃ£o mudam.
   const elmosDaSessao = new Map();
   const chaveElmo = p => 'prizmax:ocultarElmo:' + (p.id ?? ('offline:' + p.classe));
   function elmoOculto(p) {
@@ -262,7 +262,7 @@ const VISUAL = (() => {
     return Object.keys(ap).length ? ap : null;
   }
 
-  // imagem parada (64 x 96) para retrato, lobby e prévia da criação; yaw 0 = de frente
+  // imagem parada (64 x 96) para retrato, lobby e prÃ©via da criaÃ§Ã£o; yaw 0 = de frente
   const imagens = new Map();
   function imagemURL(classe, cor, ap, yaw = 0) {
     const k = chave(classe, cor, ap) + '_' + yaw.toFixed(2);
