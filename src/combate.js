@@ -50,6 +50,11 @@ const escalaMonstro = (tipo) => {
 const origemMonstro = (tipo) => {
   return ARTE_MONSTROS[arteMonstro(tipo)] || { ox: 0.5, oy: 1, h: 40 };
 };
+// Vira o monstro sem tirar os pés da casa: o ponto do chão raramente fica no meio da imagem.
+function virarMonstro(s, direita) {
+  if (s.pivoX == null) s.pivoX = s.flipX ? 1 - s.originX : s.originX;
+  return s.setFlipX(direita).setOrigin(direita ? 1 - s.pivoX : s.pivoX, s.originY);
+}
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
 // efeitos temporários das skills, como aparecem na etiqueta do personagem
@@ -502,7 +507,7 @@ class CenaCombate extends Phaser.Scene {
     const s = this.sprites && this.sprites[id], o = this.sprites && this.sprites[outroId];
     if (!s || !o) return;
     if (s.visual) VISUAL.virar(s, o.x - s.x, o.y - s.y);
-    else if (o.x !== s.x) s.setFlipX(o.x > s.x); // sprites de monstros olham para a esquerda por padrão
+    else if (o.x !== s.x) virarMonstro(s, o.x > s.x); // sprites de monstros olham para a esquerda por padrão
   }
 
   // ---------- Interface HTML ----------
@@ -1425,7 +1430,7 @@ class CenaCombate extends Phaser.Scene {
       return c;
     });
     const luz = { a: 1 };
-    const seguir = () => { for (const c of copias) if (s.scene) c.setPosition(s.x + c.dx, s.y + c.dy).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setFlipX(s.flipX).setDepth(s.depth - 0.02).setAlpha(luz.a * (s.visible ? 1 : 0)); };
+    const seguir = () => { for (const c of copias) if (s.scene) c.setPosition(s.x + c.dx, s.y + c.dy).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setFlipX(s.flipX).setOrigin(s.originX, s.originY).setDepth(s.depth - 0.02).setAlpha(luz.a * (s.visible ? 1 : 0)); };
     seguir();
     const fim = () => copias.forEach((c) => c.destroy());
     this.tweens.add({ targets: luz, a: 0, delay: ms * 0.45, duration: ms * 0.55, onUpdate: seguir, onComplete: fim, onStop: fim });
@@ -1457,7 +1462,7 @@ class CenaCombate extends Phaser.Scene {
     for (const passo of passos) {
       const p = this.tela(passo.x, passo.y);
       if (s.visual) VISUAL.andar(s, p.x - s.x, p.y - s.y);
-      else if (p.x !== s.x) s.setFlipX(p.x > s.x);
+      else if (p.x !== s.x) virarMonstro(s, p.x > s.x);
       s.setDepth(prof(passo.x, passo.y) + 0.5);
       this.escudos[id].setDepth(prof(passo.x, passo.y) + 0.6);
       await this.tween({ targets: [s], x: p.x, y: p.y + 6, duration: dur,

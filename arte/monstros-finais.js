@@ -288,3 +288,5 @@ module.exports = {
   quimera_abissal_elite: { f: hidraAbissal, sombra: [25, 8.5], dim: G }, inquisidor_eclipse_elite: { f: inquisidorEclipse, sombra: [18, 6.2], dim: G }, soberano_obsidiana: { f: soberanoObsidiana, sombra: [26, 9], dim: G }, matriarca_nevoa: { f: matriarcaNevoa, sombra: [22, 7.5], dim: G },
   arquiteto_eclipse: { f: arquitetoEclipse, sombra: [17, 6], dim: G }, mae_prisma: { f: maePrisma, sombra: [22, 7.5], dim: G }, leviata_celeste: { f: leviataCeleste, sombra: [26, 8.5], dim: G }, sol_negro: { f: soberanoSolNegro, sombra: [22, 7.5], dim: G },
 };
+// ferramentas para arte/monstros-refeitos.js (fora da lista de monstros)
+Object.defineProperty(module.exports, 'FERRAMENTAS', { value: { M, tri, anel, anelDeitado, disco, cristal, corrente, lados, estrelas, asa, pata, fim, mistura, G } });

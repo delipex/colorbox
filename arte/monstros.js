@@ -732,6 +732,8 @@ const MONSTROS = {
   ...require('./monstros-finais'),
 };
 
+module.exports = { MONSTROS };
+
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
 function desenhar(tipo) {
   const cfg = MONSTROS[tipo];

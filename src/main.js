@@ -150,7 +150,7 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b29';
+    const V = '?v=b30';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b64');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
@@ -1036,7 +1036,8 @@ class CenaMundo extends Phaser.Scene {
       this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
     }
     const sprite = this.add.image(p.x, p.y + 4, texturaDeCriatura(this,tipo)).setOrigin(origemMonstro(tipo).ox, origemMonstro(tipo).oy).setDepth(prof(x, y) + 0.3)
-      .setScale(escM).setFlipX(Math.random() < 0.5);
+      .setScale(escM);
+    virarMonstro(sprite, Math.random() < 0.5);
     if (tintaMonstro(tipo)) sprite.setTint(tintaMonstro(tipo));
     const escala = sprite.scaleY;
     this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
@@ -1085,7 +1086,7 @@ class CenaMundo extends Phaser.Scene {
               }
               m.pos = prox;
               const p = isoParaTela(prox.x, prox.y);
-              if (Math.abs(p.x - m.sprite.x) > 1) m.sprite.setFlipX(p.x > m.sprite.x);
+              if (Math.abs(p.x - m.sprite.x) > 1) virarMonstro(m.sprite, p.x > m.sprite.x);
               m.sprite.setDepth(prof(prox.x, prox.y) + 0.3);
               this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 420 });
               this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 420 });
@@ -1120,7 +1121,7 @@ class CenaMundo extends Phaser.Scene {
       m.pos = n;
       const p = isoParaTela(n.x, n.y);
       // vira o monstro para o lado em que está andando (sprites olham para a esquerda por padrão)
-      if (Math.abs(p.x - m.sprite.x) > 1) m.sprite.setFlipX(p.x > m.sprite.x);
+      if (Math.abs(p.x - m.sprite.x) > 1) virarMonstro(m.sprite, p.x > m.sprite.x);
       m.sprite.setDepth(prof(n.x, n.y) + 0.3);
       this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 500 });
       this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 500 });
@@ -1176,7 +1177,7 @@ class CenaMundo extends Phaser.Scene {
   atacarMonstro(m) {
     if (this.emCombate || this.iniciandoCombate || this.atravessando || !m || !m.vivo) return;
     this.alvoCombate = m;
-    if (m.sprite && this.jogador) m.sprite.setFlipX(this.jogador.x > m.sprite.x);
+    if (m.sprite && this.jogador) virarMonstro(m.sprite, this.jogador.x > m.sprite.x);
     this.marcarAlvo(m);
     if (hexDist(m.pos, this.pos) <= 1) {
       if (!this.andando) this.iniciarCombate(m);
