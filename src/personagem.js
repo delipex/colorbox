@@ -718,7 +718,7 @@ async function abrirInspecaoJogador(d, cena = null) {
     const podeParty = cena?.rede && d.id && String(d.id) !== String(cena.rede.userId);
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2 class="linha-ico-cl">${icoCl} <span></span></h2><small>${subAt ? `${subAt.nome} (${REGRAS.CLASSES[classe].nome})` : REGRAS.CLASSES[classe].nome} · Nível ${pReal?.nivel || d.nivel || 1} · ${nomeCor}</small></div>
+        <div><h2 class="linha-ico-cl">${icoCl} <span class="insp-nome"></span></h2><small>${subAt ? `${subAt.nome} (${REGRAS.CLASSES[classe].nome})` : REGRAS.CLASSES[classe].nome} · Nível ${pReal?.nivel || d.nivel || 1} · ${nomeCor}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
       <div class="insp-hero">
@@ -727,7 +727,7 @@ async function abrirInspecaoJogador(d, cena = null) {
       ${podeParty ? '<button type="button" class="btn-entrar-dung" data-insp-party style="margin:6px 0">🤝 Convidar para Party</button><button type="button" class="btn-entrar-dung" data-troca>⇄ Trocar equipamentos</button>' : ''}
       <h3>Equipamentos Vestidos (9 slots)</h3>
       <div class="insp-grade">${dadosBanco === undefined ? '<p class="nota">Carregando itens do jogador...</p>' : pecas}</div>`;
-    painel.querySelector('h2 span').textContent = (pReal && pReal.nome) || d.nome || 'Portador';
+    painel.querySelector('h2 .insp-nome').textContent = (pReal && pReal.nome) || d.nome || 'Portador';
     painel.querySelector('.fechar').onclick = () => painel.remove();
     painel.querySelector('[data-troca]')?.addEventListener('click',()=>SOCIAL.troca(cena,d.id));
     painel.querySelector('[data-insp-party]')?.addEventListener('click', () => {
