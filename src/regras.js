@@ -874,7 +874,7 @@ const REGRAS = (() => {
     m._escalado = true;
     const chefeOuMini = !!(m.chefe || m.minichefe);
     const fVidaBase = idM === 'desbotado' ? 1.10 : m.raid ? 1.24 : chefeOuMini ? 1.22 : 1.16;
-    const fVida = m.nivel >= 35 ? fVidaBase * (m.raid ? 0.58 : chefeOuMini ? 0.54 : 0.68) : fVidaBase;
+    const fVida = m.raid ? fVidaBase * 1.45 : m.chefe ? fVidaBase * 1.25 : m.minichefe ? (m.nivel >= 35 ? fVidaBase * 0.85 : fVidaBase) : (m.nivel >= 35 ? fVidaBase * 0.68 : fVidaBase);
     const fDanoBase = idM === 'desbotado' ? 1.08 : m.raid ? 1.14 : chefeOuMini ? 1.14 : 1.10;
     const fDano = m.nivel >= 45 ? fDanoBase * 1.15 : fDanoBase;
     m.vida = Math.round(m.vida * fVida);
@@ -977,7 +977,7 @@ const REGRAS = (() => {
     const bonusRedSub = pas.baluarte ? 0.12 : 0;
     const multCuraSub = (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
     const multEscSub = (pas.baluarte ? 1.15 : 1) * (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
-    const enBaseMelee = (p.classe === 'guardiao' || p.classe === 'lamina') ? 11 : 10;
+    const enBaseMelee = (p.classe === 'guardiao' || p.classe === 'lamina') ? 9 : 10;
     const redMax = p.classe === 'guardiao' ? 0.55 : 0.48;
     return {
       vidaMax: Math.round(vida),
