@@ -108,22 +108,22 @@ const ZONAS = {
     veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: progressão escalonada de cada refúgio elemental e sua masmorra
-  brasaforte: { nome: 'Brasaforte', faixa: [5, 10], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11,
+  brasaforte: { nome: 'Brasaforte', faixa: [5, 10], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11, chanceRocha: 0.05, chanceArvore: 0.05, cidadeNova: true,
     subzonas: { NO: 'Cratera da Fornalha', NL: 'Campos de Brasa', SO: 'Fissuras de Magma', SL: 'Estrada Rubra' },
     monstros: { semente: 4343, qtd: 62, longe: 14, tipos: (d, r, q) => q === 'NO' ? (r < 0.58 ? 'golem_brasa' : 'salamandra') : q === 'SO' ? (r < 0.60 ? 'salamandra' : 'golem_brasa') : q === 'NL' ? (r < 0.62 ? 'cao_brasa' : 'salamandra') : (r < 0.52 ? 'cao_brasa' : 'golem_brasa') },
     veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'clareira' }], entrada: { x: 18, y: 18, para: 'fornalha' } },
-  marefunda: { nome: 'Maré Funda', faixa: [10, 15], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
+  marefunda: { nome: 'Maré Funda', faixa: [10, 15], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true, cidadeNova: true,
     subzonas: { NO: 'Recife Raso', NL: 'Costa do Santuário', SO: 'Abismo Gelado', SL: 'Praia de Sal' },
     monstros: { semente: 6363, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SO' ? (r < 0.58 ? 'serpente_gelo' : 'espirito') : q === 'NL' ? (r < 0.48 ? 'serpente_gelo' : 'caranguejo') : q === 'SL' ? (r < 0.60 ? 'caranguejo' : 'espirito') : (r < 0.55 ? 'espirito' : 'caranguejo') },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }], entrada: { x: 64, y: 18, para: 'santuario' } },
-  solaria: { nome: 'Solária', faixa: [15, 21], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
+  solaria: { nome: 'Solária', faixa: [15, 21], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true, cidadeNova: true,
     subzonas: { NO: 'Dunas Douradas', NL: 'Acesso à Cidadela', SO: 'Oásis Solar', SL: 'Mirante dos Falcões' },
     monstros: { semente: 5353, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'NL' ? (r < 0.42 ? 'cavaleiro_solar' : r < 0.75 ? 'sentinela' : 'falcao_solar') : q === 'SL' ? (r < 0.58 ? 'falcao_solar' : 'cavaleiro_solar') : q === 'SO' ? (r < 0.55 ? 'mariposa' : 'sentinela') : (r < 0.48 ? 'mariposa' : 'falcao_solar') },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }, { lado: 'norte', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'cidadela_sol' } },
-  vesperia: { nome: 'Vespéria', faixa: [21, 27], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
+  vesperia: { nome: 'Vespéria', faixa: [21, 27], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true, cidadeNova: true,
     subzonas: { NO: 'Bosque dos Esporos', NL: 'Pântano Sombrio', SO: 'Teias da Névoa', SL: 'Beira do Abismo' },
     monstros: { semente: 7373, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SL' ? (r < 0.45 ? 'tecelao_sombrio' : r < 0.78 ? 'aranha' : 'sombra') : q === 'NL' ? (r < 0.55 ? 'sombra' : 'tecelao_sombrio') : q === 'SO' ? (r < 0.60 ? 'aranha' : 'cogumelo_esporo') : (r < 0.58 ? 'cogumelo_esporo' : 'sombra') },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
@@ -298,6 +298,29 @@ function ruaDaCidade(x, y, c) {
   const d = Math.hypot(x - c, y - c);
   return d < 3.5 || (d < 12.4 && ((y - c) % 4 === 0 || Math.abs(x - c) <= 1));
 }
+// ---------- cidade em tamanho de gente (cfg.cidadeNova) ----------
+// Lotes: [dx, dy, desenho, virada] a partir do centro; dy é a casa da frente (a quina de baixo da construção).
+// Cada cidade tem o seu desenho: marco em lugar diferente, casas em outra ordem e enfeites próprios.
+const LOTES_CIDADE = [[0, -6, 'templo_g', 0], [-4, -6, 1, 0], [4, -6, 0, 1], [-8, -6, 2, 0], [8, -6, 1, 1], [-9, 0, 0, 0], [9, 0, 2, 1], [-7, 8, 1, 0], [7, 8, 0, 1], [-4, 10, 2, 0], [4, 10, 1, 1]];
+const ENFEITES_CIDADE = [[-3, -4, 'poste'], [3, -4, 'poste'], [-3, 5, 'poste'], [3, 5, 'poste'], [-6, -3, 'canteiro'], [6, -3, 'canteiro'], [-6, 4, 'canteiro'], [6, 4, 'canteiro'], [-10, 4, 'barris'], [10, -4, 'barris'], [-2, -9, 'canteiro'], [2, -9, 'canteiro']];
+const POSTES = [[-3, -4, 'poste'], [3, -4, 'poste'], [-3, 5, 'poste'], [3, 5, 'poste']];
+const CIDADES_NOVAS = {
+  solaria: { lotes: LOTES_CIDADE, enfeites: ENFEITES_CIDADE, rua2: -4.4 },
+  // só tem saída a leste: a grande forja fecha o lado oeste
+  brasaforte: { lotes: [[-9, 0, 'forja_g', 0], [-1, -8, 2, 0], [-6, -8, 1, 0], [4, -8, 0, 1], [8, -6, 1, 1], [9, 6, 2, 1], [-8, 8, 0, 0], [-4, 10, 1, 0], [5, 8, 0, 1]],
+    enfeites: [...POSTES, [-6, 3, 'adorno'], [6, -3, 'adorno'], [-6, -4, 'barris'], [11, 3, 'barris'], [6, 3, 'poste'], [0, 10, 'adorno']], rua2: -5.6 },
+  // o farol fica ao sul, de frente para o mar
+  marefunda: { lotes: [[0, 10, 'farol_g', 0], [-4, -6, 0, 0], [5, -6, 2, 1], [-9, -4, 2, 0], [9, -6, 0, 1], [-9, 6, 1, 0], [9, 2, 1, 1], [6, 10, 0, 1], [-5, 10, 2, 0]],
+    enfeites: [...POSTES, [-7, 2, 'adorno'], [7, 5, 'adorno'], [3, 10, 'barris'], [-3, -9, 'poste'], [2, -9, 'poste'], [10, 7, 'adorno'], [-6, -9, 'barris']], rua2: -4.4 },
+  // só tem saída a oeste: a torre fecha o lado leste
+  vesperia: { lotes: [[9, 0, 'torre_vesp_g', 0], [-2, -6, 1, 0], [-7, -6, 0, 0], [4, -8, 2, 1], [-9, 6, 2, 0], [-5, 10, 0, 0], [1, 10, 1, 1], [7, 8, 0, 1]],
+    enfeites: [...POSTES.slice(0, 3), [-6, -3, 'poste'], [-6, 3, 'adorno'], [6, 4, 'adorno'], [8, -6, 'adorno'], [-10, -4, 'adorno'], [4, 10, 'barris'], [6, -4, 'poste'], [-3, -10, 'adorno']], rua2: -4.4 },
+};
+// chão ocupado por uma construção: losango de 1, 2, 3 e 2 casas (8 no total)
+const baseDaConstrucao = (x, y) => [[x, y], [x - 1, y - 1], [x, y - 1], [x - 1, y - 2], [x, y - 2], [x + 1, y - 2], [x - 1, y - 3], [x, y - 3]];
+// muralha: toda casa de dentro que tem vizinha do lado de fora (anel sem falhas), menos nos quatro portões
+const dentroDoMuro = (dx, dy) => Math.hypot(dx + (dy & 1) * 0.5, dy) < 13.3;
+const muroDaCidade = (dx, dy) => Math.abs(dx) > 1 && Math.abs(dy) > 2 && dentroDoMuro(dx, dy) && hexVizinhos({ x: dx, y: dy }).some((v) => !dentroDoMuro(v.x, v.y));
 function gerarCidade(cfg) {
   const rnd = mulberry32(cfg.semente);
   const c = Math.floor(MAP_SIZE / 2);
@@ -321,6 +344,7 @@ function gerarCidade(cfg) {
   // rochas e árvores
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
     if (mapa[y][x] !== T.CHAO || dist(x, y) < 14.5) continue;
+    if (cfg.cidadeNova && (Math.abs(x - c) <= 2 || Math.abs(y - c) <= 1 || dist(x, y + 2) < 14.5 || dist(x, y - 2) < 14.5)) continue; // estradas e entorno da muralha livres
     const r = rnd();
     const cr = cfg.chanceRocha ?? 0.06, ca = cfg.chanceArvore ?? 0.04;
     if (r < cr) mapa[y][x] = T.PEDRA; else if (r < cr + ca) mapa[y][x] = T.ARVORE;
@@ -329,14 +353,14 @@ function gerarCidade(cfg) {
   for (let y = c - 11; y <= c + 11; y++) for (let x = c - 11; x <= c + 11; x++) {
     const d = dist(x, y);
     if (d > 11.2 || d < 4) continue;
-    if (ruaDaCidade(x, y, c)) continue;
+    if (cfg.cidadeNova || ruaDaCidade(x, y, c)) continue;
     // Menos casas amontoadas e mais espaçadas para destacar construções maiores e mais proporcionais
     if (((y - c) & 1) === 1 && Math.abs(x - c) % 3 === 1 && rnd() < 0.46) mapa[y][x] = T.CASA;
   }
   // muro de rocha em volta, com portões nos quatro lados
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
     const d = dist(x, y);
-    if (d > 12.6 && d < 13.6 && Math.abs(x - c) > 1 && Math.abs(y - c) > 1) mapa[y][x] = T.PEDRA;
+    if (cfg.cidadeNova ? muroDaCidade(x - c, y - c) : d > 12.6 && d < 13.6 && Math.abs(x - c) > 1 && Math.abs(y - c) > 1) mapa[y][x] = T.PEDRA;
   }
   // veios nas rochas de fora
   let veios = 0;
@@ -354,7 +378,14 @@ function gerarCidade(cfg) {
     mapa[c + 3][c] = T.JOALHEIRO;
   }
   // templo no fim da avenida, ao norte da praça (com margem livre para casas vizinhas não sobreporem o templo)
-  if (cfg.templo) {
+  if (cfg.cidadeNova) {
+    const cid = CIDADES_NOVAS[Object.keys(ZONAS).find((k) => ZONAS[k] === cfg)] || CIDADES_NOVAS.solaria;
+    for (const [dx, dy] of cid.lotes) for (const [x, y] of baseDaConstrucao(c + dx, c + dy)) mapa[y][x] = T.CASA;
+    for (const [dx, dy] of cid.enfeites) mapa[c + dy][c + dx] = T.PEDRA;
+    // mestres espalhados na borda da praça, sem um nome em cima do outro
+    for (const [dx, dy, de] of [[4, -2, 2], [-4, -2, -2], [4, 2, 2], [-4, 2, -2]]) { mapa[c + dy][c + dx] = mapa[c + dy][c + de]; mapa[c + dy][c + de] = T.CHAO; }
+    mapa[c + 3][c] = T.CHAO; mapa[c + 5][c + 1] = T.JOALHEIRO;
+  } else if (cfg.templo) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
       if (dentroDoMapa(c + dx, c - 6 + dy) && mapa[c - 6 + dy][c + dx] === T.CASA) mapa[c - 6 + dy][c + dx] = T.CHAO;
     }
@@ -611,6 +642,36 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
 }
 
 // Veios da região: posição e tipo de minério
+// ---------- Baús perdidos ----------
+// Nascem ao acaso nas regiões abertas (nunca em dungeon). O lugar sai do relógio e da região, então servidor e
+// navegadores chegam ao mesmo baú sem trocar mensagem nenhuma. Cada região tem 3 vagas; cada vaga vira a cada 10 min.
+const BAU = { TURNO_MS: 600000, VAGAS: 3, CHANCE: 0.5, POR_DIA: 30 };
+const casasDeBau = {};
+function bausDaZona(id, agora) {
+  const cfg = ZONAS[id];
+  if (!cfg || cfg.dungeon) return [];
+  const casas = casasDeBau[id] ||= (() => {
+    const z = gerarZona(id), livre = casasAlcancaveis(z.mapa, z.inicio), L = [], longe = (o, x, y, d) => Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) >= d;
+    const bichos = listaMonstros(z.mapa, id);
+    for (let y = 4; y < MAP_SIZE - 5; y++) for (let x = 4; x < MAP_SIZE - 4; x++) {
+      if (z.mapa[y][x] !== T.CHAO || !livre.has(x + ',' + y) || !longe(z.inicio, x, y, 9)) continue;
+      // lugar aberto, sem árvore ou pedra na frente escondendo o baú
+      let aberto = true;
+      for (let dy = -1; dy <= 3 && aberto; dy++) for (let dx = -1; dx <= 1; dx++) if (BLOQUEIA.has(z.mapa[y + dy][x + dx])) aberto = false;
+      if (aberto && z.portais.every((o) => longe(o, x, y, 4)) && bichos.every((o) => longe(o, x, y, 2))) L.push({ x, y });
+    }
+    return L;
+  })();
+  const lista = [], base = [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  for (let i = 0; i < BAU.VAGAS && casas.length; i++) {
+    const t = agora + i * BAU.TURNO_MS / BAU.VAGAS, turno = Math.floor(t / BAU.TURNO_MS), rnd = mulberry32(base ^ Math.imul(turno * BAU.VAGAS + i, 0x9e3779b1));
+    if (rnd() >= BAU.CHANCE) continue;
+    const c = casas[Math.floor(rnd() * casas.length)];
+    if (!lista.some((b) => b.x === c.x && b.y === c.y)) lista.push({ ...c, vaga: i, turno, some: agora + BAU.TURNO_MS - (t % BAU.TURNO_MS) });
+  }
+  return lista;
+}
+
 function listaVeios(mapa, id = ZONA_INICIAL) {
   const cfg = ZONAS[id] || ZONAS[ZONA_INICIAL];
   const rnd = mulberry32(cfg.veios.semente);
@@ -2581,6 +2642,31 @@ const REGRAS = (() => {
         xp:Math.round(xpParaSubir(p.nivel)*[.08,.04,.1][id]),moedas:p.nivel*(id+3),
         }));
   }
+  // Baú perdido: moedas e poções. Equipamento só nos mapas de nível alto e com chance mínima, sempre épico ou mítico.
+  // O ganho acompanha o menor entre o nível do mapa e o do jogador (+5): correr até o fim do mundo no Nv 1 não rende.
+  const BAU_EPICO = 0.0015, BAU_MITICO = 0.0002, BAU_NV_EPICO = 30, BAU_NV_MITICO = 43;
+  function premioBau(p, faixa, rnd) {
+    const nivel = Number(p.nivel) || 1, nv = Math.min(faixa[1], nivel + 5);
+    const ref = Object.entries(MONSTROS).filter(([k, m]) => MOEDAS_MONSTRO[k] && !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= Math.max(1, nv)).sort((a, b) => b[1].nivel - a[1].nivel)[0];
+    const [lo, hi] = (ref && MOEDAS_MONSTRO[ref[0]]) || [1, 2], media = (lo + hi) / 2;
+    const premio = { moedas: 0, pocoes: 0, item: null }, r = rnd();
+    if (r < 0.80) premio.moedas = Math.max(3, Math.round(media * (1.2 + rnd() * 1.6)));
+    if (r >= 0.55) premio.pocoes = 1 + (rnd() < 0.25 ? 1 : 0);
+    const alto = faixa[0] >= BAU_NV_EPICO && nivel >= faixa[0] - 5, sorte = rnd();
+    const raridade = !alto ? null : faixa[0] >= BAU_NV_MITICO && sorte < BAU_MITICO ? 'mitico' : sorte < BAU_MITICO + BAU_EPICO ? 'epico' : null;
+    if (raridade) {
+      const L = ARSENAL.filter((it) => !motivoBloqueioEquip(p, it, true) && it.nivelReq >= NIVEL_VARIACAO && it.nivelReq <= nv), topo = Math.max(...L.map((it) => it.nivelReq));
+      const bons = L.filter((it) => it.nivelReq >= topo - 5);
+      if (bons.length) premio.item = pecaDoArsenal(bons[Math.floor(rnd() * bons.length)], raridade, 'Baú perdido', rnd);
+    }
+    return premio;
+  }
+  function pecaDoArsenal(base, raridade, origem, rnd, n = 0) {
+    const multR = MULT_RARIDADE[raridade] || 1, atributos = {};
+    for (const [k, v] of Object.entries(base.atributos || {})) atributos[k] = k === 'energia' || k === 'matiz' ? v : k === 'vida' ? Math.max(1, Math.round(v * multR)) : Math.round(v * multR * 1000) / 1000;
+    return { ...base, atributos, raridade, origem, generalista: true, id: 'px_' + Date.now().toString(36) + '_' + n + '_' + Math.floor(rnd() * 1e9).toString(36) };
+  }
+
   function premios(p,tipos,rnd,sorte,zona) {
     const drops={}, reliquias=[];
     let moedas=0, xpBase=0;
@@ -3346,6 +3432,38 @@ const REGRAS = (() => {
     return monstrosDe(estado).filter((a) => a.vida > 0);
   }
 
+  // Onde cada um começa a luta: sorteado pela semente (cliente e servidor chegam ao mesmo lugar), sempre a uma distância justa.
+  // Corpo a corpo começa a 3–5 casas do alvo; à distância, a 4–6. Se o terreno não deixar, devolve null e vale a posição fixa.
+  function sortearPosicoes(casas, semente, longe, quantos) {
+    const rnd = mulberry32((semente ^ 0x2c1b3c6d) >>> 0), est = { casas, atores: {}, chao: {} }, livres = [];
+    const passa = (c) => casas[c.y] && casas[c.y][c.x] !== undefined && !bloqueiaPasso(casas[c.y][c.x]);
+    for (let y = 1; y < ARENA - 1; y++) for (let x = 1; x < ARENA - 1; x++) if (passa({ x, y }) && hexVizinhos({ x, y }).filter(passa).length >= 3) livres.push({ x, y });
+    const um = (L) => L[Math.floor(rnd() * L.length)];
+    for (let t = 0; t < 30 && livres.length; t++) {
+      const pj = um(livres), alcanca = (c) => { const r = caminho(est, pj, c, true); return r && r.length <= hexDist(pj, c) + 3; };
+      const perto = livres.filter((c) => { const d = hexDist(c, pj); return d >= longe - 1 && d <= longe + 1 && alcanca(c); });
+      if (!perto.length) continue;
+      const mons = [um(perto)];
+      while (mons.length < quantos) {
+        const resto = livres.filter((c) => hexDist(c, pj) >= longe - 1 && hexDist(c, mons[0]) <= 3 && mons.every((o) => hexDist(c, o) >= 2) && alcanca(c));
+        if (!resto.length) break;
+        mons.push(um(resto));
+      }
+      if (mons.length === quantos) return { pj, mons };
+    }
+    return null;
+  }
+  // casa livre mais próxima de quem abriu a luta, para cada aliado do grupo
+  function vagaPerto(estado, ancora) {
+    const mons = monstrosDe(estado), L = [];
+    for (let y = 0; y < estado.tamanho; y++) for (let x = 0; x < estado.tamanho; x++) {
+      const c = { x, y }, d = hexDist(c, ancora);
+      if (d < 1 || d > 4 || !livre(estado, x, y) || estado.chao[chave(x, y)] || mons.some((m) => hexDist(m, c) < 3)) continue;
+      const r = caminho({ ...estado, atores: {} }, c, ancora, true);
+      if (r && r.length <= d + 2) L.push({ ...c, d });
+    }
+    return L.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x)[0] || null;
+  }
   function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, partyTam = 1) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
@@ -3362,10 +3480,12 @@ const REGRAS = (() => {
       { x: ARENA - 3, y: Math.max(1, meio - 2) },
       { x: ARENA - 3, y: Math.min(ARENA - 2, meio + 2) },
     ];
-    casas[pj.y][pj.x] = CHAO;
     const listaTipos = (Array.isArray(tipoMonstro) ? tipoMonstro : [tipoMonstro]).filter((t) => MONSTROS[t]).slice(0, 3);
     if (!listaTipos.length) listaTipos.push('desbotado');
-    for (let i = 0; i < listaTipos.length; i++) {
+    const sorteio = semente ? sortearPosicoes(casas, semente, ehMelee ? 4 : 5, listaTipos.length) : null;
+    if (sorteio) { Object.assign(pj, sorteio.pj); sorteio.mons.forEach((c, i) => Object.assign(posMons[i], c)); }
+    casas[pj.y][pj.x] = CHAO;
+    if (!sorteio) for (let i = 0; i < listaTipos.length; i++) {
       const pm = posMons[i];
       casas[pm.y][pm.x] = CHAO;
       if (!caminho({ casas, atores: {}, chao: {} }, pj, pm, true)) {
@@ -3416,7 +3536,9 @@ const REGRAS = (() => {
     const j = estado.atores.jogador;
     if (pas(j, 'atirador_violeta')) j.copias = 1;
     if (pas(j, 'atirador_verdete')) {
-      for (const dx of [2, 3, 1]) if (livre(estado, pj.x + dx, pj.y)) { estado.chao[chave(pj.x + dx, pj.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete') * (j.atrib?.multDano || 1) * (j.atrib?.multEfeito || 1) * (pas(j, 'cacador') ? 1.1 : 1)), enraizar: 1, lado: 'jogador' } }; break; }
+      // no caminho até o primeiro monstro
+      const rota = caminho(estado, pj, posMons[0], true) || [], ate = [rota[1], rota[2], rota[0]].filter((c) => c && livre(estado, c.x, c.y));
+      for (const c of ate) { estado.chao[chave(c.x, c.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete') * (j.atrib?.multDano || 1) * (j.atrib?.multEfeito || 1) * (pas(j, 'cacador') ? 1.1 : 1)), enraizar: 1, lado: 'jogador' } }; break; }
     }
     // 2 Runas Prismáticas em posições ALEATÓRIAS pela semente da luta (determinístico cliente↔servidor)
     const rSeed = (((semente || (ox * 73 + oy * 137)) ^ 0x5f3759df) >>> 0);
@@ -4795,7 +4917,7 @@ const REGRAS = (() => {
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
@@ -5010,6 +5132,26 @@ const ACOES = (() => {
         est.veios[k] = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'minerar');
         REGRAS.contratos(p,ctx.agora,'minerar');
+        return { resposta: r };
+      }
+
+      case 'abrirBau': {
+        const zona = String(dados.zona), dia = new Date(ctx.agora - 10800000).toISOString().slice(0, 10);
+        // 5 s de folga para o baú que some enquanto o pedido viaja
+        const achar = (t) => bausDaZona(zona, t).find((b) => b.vaga === Number(dados.vaga) && b.turno === Number(dados.turno));
+        const bau = achar(ctx.agora) || achar(ctx.agora - 5000);
+        if (!bau) return { erro: 'Esse baú já sumiu.' };
+        if (est.baus?.dia !== dia) est.baus = { dia, n: 0, vistos: est.baus?.vistos || {} };
+        const k = zona + ':' + bau.vaga;
+        if (est.baus.vistos[k] === bau.turno) return { erro: 'Você já abriu esse baú.' };
+        if (est.baus.n >= BAU.POR_DIA) return { erro: `Você já abriu ${BAU.POR_DIA} baús hoje. Amanhã tem mais.` };
+        const faixa = ZONAS[zona].faixa || [1, 1];
+        if (REGRAS.itensNaMochila(p) >= REGRAS.MAX_MOCHILA) return { erro: 'Libere um espaço na mochila para abrir o baú.' };
+        const r = REGRAS.premioBau(p, faixa, ctx.rnd);
+        p.inventario.moedas = (p.inventario.moedas || 0) + r.moedas;
+        p.inventario.pocoes = (p.inventario.pocoes || 0) + r.pocoes;
+        if (r.item) (p.inventario.itens ||= []).push(r.item);
+        est.baus.vistos[k] = bau.turno; est.baus.n += 1;
         return { resposta: r };
       }
 
@@ -5288,9 +5430,14 @@ async function sessaoPX(admin,p,d,ctx) {
         j.uid=q.id;
         if(!i) s.arena=e;
         else {
-          j.id=q.id; j.x=3; j.y+=[0,-1,1,-2][i];
-          s.arena.casas[j.y][j.x]=0;
-          s.arena.casas[j.y][4]=0;
+          const vaga=REGRAS.vagaPerto(s.arena,s.arena.atores.jogador);
+          j.id=q.id;
+          if(vaga) {j.x=vaga.x; j.y=vaga.y;}
+          else {
+            j.x=3; j.y=5+[0,-1,1,-2][i];
+            s.arena.casas[j.y][j.x]=0;
+            s.arena.casas[j.y][4]=0;
+          }
           s.arena.atores[q.id]=j;
         }
       }

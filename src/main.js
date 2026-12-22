@@ -106,7 +106,15 @@ const MATA = {
   // [peça, peso, tamanho mínimo, variação]; as três últimas são baixas e não tapam ninguém
   bosque: [['arvore_b', 26, 1.05, 0.55], ['arvore_a', 14, 1.15, 0.4], ['arvore_alta', 15, 1.1, 0.45], ['arvore_jovem', 13, 1.1, 0.5], ['arvore_seca', 8, 1.1, 0.4], ['arbusto', 12, 1.05, 0.4], ['toco', 6, 1, 0.25], ['tronco_caido', 6, 1.05, 0.25]],
   campo: [['arvore_a', 26, 1.1, 0.5], ['arvore_alta', 20, 1.05, 0.5], ['arvore_b', 10, 1.05, 0.4], ['arvore_jovem', 18, 1.1, 0.5], ['arvore_seca', 4, 1.1, 0.3], ['arbusto', 14, 1.05, 0.4], ['toco', 5, 1, 0.25], ['tronco_caido', 3, 1.05, 0.25]],
+  brasa: [['arvore_queimada', 44, 1.15, 0.5], ['arvore_seca', 16, 1.1, 0.4], ['montanha_brasa', 15, 0.95, 0.4], ['toco', 9, 1, 0.3], ['tronco_caido', 9, 1.05, 0.3]],
+  sol: [['arvore_ouro', 56, 1, 0.65], ['arvore_seca', 8, 1.1, 0.3], ['arbusto', 16, 1.05, 0.4], ['toco', 8, 1, 0.3], ['tronco_caido', 7, 1.05, 0.3]],
+  mar: [['pinho_neve', 60, 0.95, 0.75], ['montanha_neve', 12, 0.95, 0.4], ['arvore_seca', 12, 1.1, 0.4], ['toco', 7, 1, 0.3], ['tronco_caido', 9, 1.05, 0.3]],
+  vesp: [['cogumelo', 54, 0.85, 0.95], ['arvore_seca', 18, 1.1, 0.5], ['montanha_vesp', 12, 0.95, 0.4], ['toco', 7, 1, 0.3], ['tronco_caido', 9, 1.05, 0.3]],
+  prisma: [['arvore_ouro', 55, 1, 0.6], ['arvore_seca', 25, 1.1, 0.4], ['tronco_caido', 20, 1.05, 0.3]],
 };
+// tom das peças comuns (tronco, toco, pedra) em cada terra, para combinarem com o chão
+const TOM_COMUM = { brasa: 0x9a7c70, sol: 0xffe6a8, mar: 0xdce8f6, vesp: 0xa492bc, prisma: 0xa8a6ca };
+const COMUNS = new Set(['arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_b', 'rocha_ponta']);
 const BAIXAS = new Set(['arbusto', 'toco', 'tronco_caido']);
 // sorteio fixo por casa: o mapa é sempre o mesmo, mas vizinhas não repetem o desenho
 const sorteCasa = (x, y, s = 0) => { let n = Math.imul(x + 11, 374761393) ^ Math.imul(y + 7, 668265263) ^ Math.imul(s + 1, 1274126177); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -115,12 +123,15 @@ function pecaDaMata(lista, x, y) {
   const e = escolhe(x, y, 1), viz = [escolhe(x - 1, y, 1), escolhe(x, y - 1, 1)];
   return viz.some((q) => q[0] === e[0]) ? escolhe(x, y, 2) : e;
 }
+// dungeons: qual piso e parede cada tema usa, o tom das peças de pedra e a cor do fogo
+const PISO_DUNGEON = { brasa: 'brasa', mar: 'mar', sol: 'sol', vesp: 'vesp', cripta: 'cripta' };
+const TOM_DUNGEON = { brasa: [0x9c7868, 0xff9a3a], mar: [0xa4c4dc, 0x8fe0ff], sol: [0xf0d8a4, 0xffc84a], vesp: [0x9080b0, 0xc080ff], cripta: [0x908ca4, 0x8affc0] };
 const ARTE_TEMAS = {
-  brasa: { chao: 'brasa', agua: 'lava', rua: 'rua', pedra: ['rocha_brasa'], arvore: ['arvore_queimada'], casa: ['casa_a', 'casa_b'], tufo: null },
-  sol: { chao: 'trigo', agua: 'agua', rua: 'calcario', pedra: ['pedra_sol'], arvore: ['arvore_ouro'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'trigo', templo: 'templo', cidade: { casas: ['casa_g_sol_0', 'casa_g_sol_1', 'casa_g_sol_2'], muro: 'muro_sol', torre: 'torre_sol', piso: 'piso_solaria' } },
-  vesp: { chao: 'musgo', agua: 'pantano', rua: 'ardosia', pedra: ['pedra_ametista'], arvore: ['cogumelo'], casa: ['casa_vesp_a', 'casa_vesp_b'], tufo: 'cogumelinhos', templo: 'torre_vesp' },
-  mar: { chao: 'neve', agua: 'gelo', rua: 'tabuas', pedra: ['pedra_gelo'], arvore: ['pinho_neve'], casa: ['casa_mar_a', 'casa_mar_b'], tufo: null, templo: 'farol' },
-  prisma: { chao: 'prisma', agua: 'abismo', rua: 'ardosia', pedra: ['pedra_ametista'], arvore: ['arvore_ouro'], relevo: ['montanha', 'cristais'], casa: ['casa_sol_a', 'casa_sol_b'], tufo: 'cogumelinhos' },
+  brasa: { chao: 'brasa', agua: 'lava', rua: 'rua', pedra: ['rocha_brasa', 'pedra_b', 'rocha_ponta'], arvore: ['arvore_queimada'], casa: [], tufo: null, cidade: { casas: ['casa_g_brasa_0', 'casa_g_brasa_1', 'casa_g_brasa_2'], muro: 'muro_brasa', torre: 'portao_brasa', piso: 'piso_brasaforte', poste: 'poste_brasa', adorno: 'adorno_brasa' } },
+  sol: { chao: 'trigo', agua: 'agua', rua: 'calcario', pedra: ['pedra_sol', 'pedra_b', 'rocha_ponta'], arvore: ['arvore_ouro'], casa: [], tufo: 'trigo', cidade: { casas: ['casa_g_sol_0', 'casa_g_sol_1', 'casa_g_sol_2'], muro: 'muro_sol', torre: 'torre_sol', piso: 'piso_solaria' } },
+  vesp: { chao: 'musgo', agua: 'pantano', rua: 'ardosia', pedra: ['pedra_ametista', 'pedra_b', 'rocha_ponta'], arvore: ['cogumelo'], casa: [], tufo: 'cogumelinhos', cidade: { casas: ['casa_g_vesp_0', 'casa_g_vesp_1', 'casa_g_vesp_2'], muro: 'muro_vesp', torre: 'portao_vesp', piso: 'piso_vesperia', poste: 'poste_vesp', adorno: 'adorno_vesp' } },
+  mar: { chao: 'neve', agua: 'gelo', rua: 'tabuas', pedra: ['pedra_gelo', 'pedra_b', 'rocha_ponta'], arvore: ['pinho_neve'], casa: [], tufo: null, cidade: { casas: ['casa_g_mar_0', 'casa_g_mar_1', 'casa_g_mar_2'], muro: 'muro_mar', torre: 'portao_mar', piso: 'piso_marefunda', poste: 'poste_mar', adorno: 'adorno_mar' } },
+  prisma: { chao: 'prisma', agua: 'abismo', rua: 'ardosia', pedra: ['pedra_ametista', 'pedra_b', 'rocha_ponta'], arvore: ['arvore_ouro'], relevo: ['montanha', 'cristais'], casa: [], tufo: 'cogumelinhos' },
 };
 
 // ---------- Cena principal ----------
@@ -143,15 +154,16 @@ class CenaMundo extends Phaser.Scene {
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
-    const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, ...(T.relevo || []), T.tufo, T.templo] : ['arvore_a', 'arvore_b', 'arvore_alta', 'arvore_jovem', 'arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_a', 'pedra_b', 'rocha_ponta', 'grama'];
+    const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, ...(T.relevo || []), ...(cfg.dungeon ? [] : MATA[cfg.tema] || []).map((l) => l[0]), T.tufo] : ['arvore_a', 'arvore_b', 'arvore_alta', 'arvore_jovem', 'arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_a', 'pedra_b', 'rocha_ponta', 'grama'];
     carregar('c_bau', 'arte/cenario/bau.png' + V); carregar('c_bau_aberto', 'arte/cenario/bau_aberto.png' + V);
-    if (cfg.cidadeNova) { pecas.push(...T.cidade.casas, 'templo_g', ...['_e', '_se', '_so'].map((d) => T.cidade.muro + d), T.cidade.torre, 'poste', 'canteiro', 'barris'); carregar('c_piso_cidade_' + p.zona, `arte/cenario/${T.cidade.piso}.png${V}`); }
+    if (cfg.cidadeNova) { pecas.push(...new Set([...T.cidade.casas, ...['_e', '_se', '_so'].map((d) => T.cidade.muro + d), T.cidade.torre, ...CIDADES_NOVAS[p.zona].lotes.filter((l) => typeof l[2] === 'string').map((l) => l[2]), ...CIDADES_NOVAS[p.zona].enfeites.map((e) => T.cidade[e[2]] || e[2])])); carregar('c_piso_cidade_' + p.zona, `arte/cenario/${T.cidade.piso}.png${V}`); }
+    if (cfg.dungeon) { const t = PISO_DUNGEON[cfg.tema] || 'cripta'; carregar('dg_piso_' + t, `arte/dungeon/piso_${t}.png${V}`); carregar('dg_parede_' + t, `arte/dungeon/parede_${t}.png${V}`); carregar('dg_selo', 'arte/dungeon/selo.png' + V); for (const n of ['coluna', 'coluna_quebrada', 'ossos', 'caveira', 'entulho', 'tocha', 'chama']) carregar('c_' + n, `arte/cenario/${n}.png${V}`); }
     pecas.push('veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
     for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
     for (const t of ['rubro', 'aureo', 'anil', 'violeta', 'cinza', 'cripta']) carregar('c_portal_' + t, `arte/cenario/portal_${t}.png${V}`);
     const chaos = T ? [T.chao, T.agua, T.rua] : [cfg.tema, 'terra', 'agua'];
     // chão das regiões vizinhas, para a borda do mapa continuar na terra ao lado
-    if (T?.relevo) for (const s of cfg.saidas || []) { const z = ZONAS[s.para] || {}, t = ARTE_TEMAS[z.tema]?.chao || z.tema, sv = (z.cidade || z.colorida) ? '' : '_cinza'; for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${sv}`, `arte/cenario/chao_${t}_${i}${sv}.png${V}`); }
+    if (!cfg.dungeon) for (const s of cfg.saidas || []) { const z = ZONAS[s.para] || {}, t = ARTE_TEMAS[z.tema]?.chao || z.tema, sv = (z.cidade || z.colorida) ? '' : '_cinza'; for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${sv}`, `arte/cenario/chao_${t}_${i}${sv}.png${V}`); }
     for (const t of chaos) for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${suf}`, `arte/cenario/chao_${t}_${i}${suf}.png${V}`);
   }
 
@@ -181,6 +193,7 @@ class CenaMundo extends Phaser.Scene {
     const zona = gerarZona(this.zona, this.sementeDungeon);
     this.mapa = zona.mapa;
     this.portais = zona.portais;
+    this.salasDungeon = zona.salas;
     this.inicioZona = zona.inicio;
     this.alcancaveis = typeof casasAlcancaveis === 'function' ? casasAlcancaveis(this.mapa, this.inicioZona) : null;
     this.tema = zona.cfg.tema;
@@ -400,7 +413,7 @@ class CenaMundo extends Phaser.Scene {
 
   // Manchas suaves no chão (mato mais escuro, mais claro, terra batida) e trilhas: quebram o ladrilho repetido
   manchasDoChao(cfg) {
-    const cores = { sol: [0x8d8a3c, 0xc9b268, 0xa88448, 0xb8935a], prisma: [0x3a4a5c, 0x5a5c80, 0x34384e, 0x6a6474], mar: [0xc4d4e4, 0xf4f8fc, 0xb4c4d8, 0xa8a49a], vesp: [0x2e3a34, 0x4e4460, 0x2a2834, 0x5a4a58], brasa: [0x2c2422, 0x54402e, 0x3a2420, 0x5c4a3e] }[this.tema];
+    const cores = { sol: [0x8d8a3c, 0xc9b268, 0xa88448, 0xb8935a], prisma: [0x3a4a5c, 0x5a5c80, 0x34384e, 0x6a6474], mar: [0xc4d4e4, 0xf4f8fc, 0xb4c4d8, 0xa8a49a], vesp: [0x2e3a34, 0x4e4460, 0x2a2834, 0x5a4a58], brasa: [0x2c2422, 0x54402e, 0x3a2420, 0x5c4a3e], campo: [0x5a6650, 0x84887a, 0x6c665a, 0x7c7468], bosque: [0x4a584a, 0x6a7462, 0x565a4e, 0x6a645a], margem: [0x687878, 0x9a9a90, 0x747268, 0x8a8274] }[this.tema];
     if (!cores || cfg.dungeon) return [];
     const moldes = [0, 1, 2].map((n) => {
       const k = 'mancha_' + n; if (this.textures.exists(k)) return k;
@@ -412,13 +425,50 @@ class CenaMundo extends Phaser.Scene {
       }
       t.refresh(); return k;
     });
-    const L = [], c = Math.floor(MAP_SIZE / 2), por = (px, py, cor, alfa, s) => L.push({ tex: moldes[Math.floor(s * 3)], wx: Math.round(px - 120), wy: Math.round(py - 58), cor, alfa });
+    const L = [], c = Math.floor(MAP_SIZE / 2), seco = (px, py) => { for (const a of [-100, -50, 0, 50, 100]) for (const b of [-44, 0, 44]) { const l = Math.round((py + b) / LINHA_H), k = Math.round((px + a) / TILE_W - (l & 1 ? 0.5 : 0)); if (this.mapa[l]?.[k] === T.AGUA) return false; } return true; }, por = (px, py, cor, alfa, s) => seco(px, py) && L.push({ tex: moldes[Math.floor(s * 3)], wx: Math.round(px - 120), wy: Math.round(py - 58), cor, alfa });
     for (let i = 0; i < 150; i++) { const p = isoParaTela(Math.floor(sorteCasa(i, 1, 21) * MAP_SIZE), Math.floor(sorteCasa(i, 2, 22) * MAP_SIZE)); por(p.x, p.y, cores[i % 3], 0.3 + sorteCasa(i, 3, 23) * 0.18, sorteCasa(i, 4, 24)); }
+    // beira da estrada gasta nas regiões abertas
+    if (!cfg.cidade) for (const s of cfg.saidas || []) for (let k = 4; k < c + 1; k += 1.5) for (const l of [-1, 1]) { const [vx, vy] = { norte: [0, -1], sul: [0, 1], leste: [1, 0], oeste: [-1, 0] }[s.lado], q = sorteCasa(Math.round(k * 2), l + 3, 26), p = isoParaTela(c, c); if (q > 0.25) por(p.x + vx * k * TILE_W + (vx ? 0 : l * (96 + q * 34)), p.y + vy * k * LINHA_H + (vy ? 0 : l * (42 + q * 20)), cores[3], 0.34, sorteCasa(Math.round(k * 2), l + 5, 27)); }
     if (cfg.cidadeNova) for (const s of cfg.saidas || []) for (let k = 13; k < c + 1; k++) {
       const [vx, vy] = { norte: [0, -1], sul: [0, 1], leste: [1, 0], oeste: [-1, 0] }[s.lado], p = isoParaTela(c + vx * k, c + vy * k);
       for (const j of [-0.4, 0.4]) por(p.x + (vx ? 0 : Math.sin(k * 0.7) * 14 + j * 60), p.y + (vy ? 0 : Math.sin(k * 0.7) * 8 + j * 26), cores[3], 0.3, sorteCasa(k, j > 0 ? 1 : 2, 25));
     }
     return L;
+  }
+
+  // Dungeon: colunas e tochas nas paredes de fundo, ossos e entulho no chão, selo na sala do chefe. Só desenho: nada bloqueia o caminho.
+  decorarDungeon() {
+    const [tom, fogo] = TOM_DUNGEON[this.tema] || TOM_DUNGEON.cripta, em = (x, y) => (dentroDoMapa(x, y) ? this.mapa[y][x] : T.PEDRA), sombra = this.add.graphics().setDepth(-9890);
+    const por = (n, x, y, dy, prf, esc = 1) => { const o = ARTE_CENARIO[n], p = isoParaTela(x, y); return this.add.image(p.x, p.y + dy, 'c_' + n).setOrigin(o.ox, o.oy).setDepth(prf).setScale(esc).setTint(tom); };
+    const luzes = [], usados = [];
+    for (let y = 1; y < MAP_SIZE - 1; y++) for (let x = 1; x < MAP_SIZE - 1; x++) {
+      const imp = y & 1, p = isoParaTela(x, y), s = sorteCasa(x, y, 31);
+      if (this.mapa[y][x] === T.PEDRA) {
+        // parede de fundo: as duas casas da frente são chão
+        const se = em(x + imp, y + 1) !== T.PEDRA, so = em(x + imp - 1, y + 1) !== T.PEDRA;
+        if (se || so) { sombra.fillStyle(0x05040a, 0.34); sombra.fillPoints([[-32, 8], [0, 17], [32, 8], [32, 18], [0, 29], [-32, 18]].map(([a, b]) => new Phaser.Geom.Point(p.x + a, p.y + b)), true); }
+        if (!(se && so)) continue;
+        const fundo = em(x, y - 1) === T.PEDRA && em(x, y - 2) === T.PEDRA; // pilar solto no meio da sala fica sem enfeite
+        if (fundo && x % 5 === 2) { const c = por(s < 0.28 ? 'coluna_quebrada' : 'coluna', x, y, 14, prof(x, y) + 0.3); this.arvores.push(c); c.alta = c.displayHeight - 16; c.meia = 14; }
+        else if (fundo && x % 5 === 0 && !usados.some(([a, b]) => Math.abs(a - x) < 4 && Math.abs(b - y) < 4)) { usados.push([x, y]); por('tocha', x, y, 4, prof(x, y) + 0.35, 1.3).setTint(0xffffff); luzes.push([p.x + 18, p.y - 35, prof(x, y) + 0.4]); }
+      } else if (this.mapa[y][x] === T.CHAO) {
+        const junto = hexVizinhos({ x, y }).some((v) => em(v.x, v.y) === T.PEDRA), n = s < (junto ? 0.035 : 0.004) ? 'entulho' : s < (junto ? 0.06 : 0.009) ? 'ossos' : s < (junto ? 0.075 : 0.013) ? 'caveira' : null;
+        if (n) { const o = por(n, x, y, 2, -9800 + y, 0.9 + sorteCasa(x, y, 32) * 0.4).setFlipX(s * 1000 % 2 < 1); if (n !== 'entulho') o.setTint(0xe6e0d4); }
+      }
+    }
+    const co = ARTE_CENARIO.chama;
+    // clarão macio, em degraus pontilhados
+    if (!this.textures.exists('clarao')) {
+      const t = this.textures.createCanvas('clarao', 128, 128), g = t.getContext(); g.fillStyle = '#fff';
+      for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const r = Math.hypot(x - 63, y - 63) / 63, f = Math.max(0, 1 - r) ** 1.3; g.globalAlpha = Math.max(0, Math.floor(f * 6 + sorteCasa(x, y, 40) * 0.9) / 6); if (g.globalAlpha > 0) g.fillRect(x, y, 2, 2); }
+      t.refresh();
+    }
+    for (const [x, y, d] of luzes) {
+      const chao = this.add.image(x - 8, y + 79, 'clarao').setDisplaySize(290, 132).setTint(fogo).setAlpha(0.24).setBlendMode('ADD').setDepth(-9870), aura = this.add.image(x, y - 6, 'clarao').setDisplaySize(118, 118).setTint(fogo).setAlpha(0.34).setBlendMode('ADD').setDepth(d - 0.01), f = this.add.image(x, y, 'c_chama').setOrigin(co.ox, co.oy).setDepth(d).setTint(fogo).setScale(1.2);
+      this.tweens.add({ targets: f, scaleY: 1.42, scaleX: 1.1, duration: 260 + (x * 7 + y) % 170, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: [aura, chao], alpha: '+=0.06', duration: 700 + (x + y) % 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    const salas = this.salasDungeon; if (salas?.length) { const c = salas[salas.length - 1], p = isoParaTela(Math.floor(c.x + c.w / 2), Math.floor(c.y + c.h / 2)), se = this.add.image(p.x, p.y, 'dg_selo').setDepth(-9880).setTint(fogo).setAlpha(0.42); this.tweens.add({ targets: se, alpha: 0.66, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); }
   }
 
   // Cidade nova: piso pintado, construções grandes, muro com torres nos portões e enfeites
@@ -432,12 +482,14 @@ class CenaMundo extends Phaser.Scene {
       this.arvores.push(s);
       return s;
     };
-    for (const [dx, dy, tipo, vira] of LOTES_CIDADE) {
+    const cid = CIDADES_NOVAS[this.zona];
+    for (const [dx, dy, tipo, vira] of cid.lotes) {
       const nome = typeof tipo === 'string' ? tipo : arte.casas[tipo], s = por(nome, dx, dy, vira), a = ARTE_CENARIO[nome];
       // a peça é ancorada no meio da base; o lote conta da quina da frente
-      s.y -= 30; s.setDepth(prof(cx + dx, cy + dy) - 0.4); if (tipo === 'templo_g') s.y -= 6;
+      s.y -= 30; s.setDepth(prof(cx + dx, cy + dy) - 0.4); if (typeof tipo === 'string') s.y -= 6;
     }
-    for (const [dx, dy, nome] of ENFEITES_CIDADE) { const s = por(nome, dx, dy); if (nome === 'poste') { const luz = this.add.ellipse(s.x, s.y - 98, 40, 40, 0xffd870, 0.16).setDepth(s.depth + 0.1); this.tweens.add({ targets: luz, alpha: 0.28, scale: 1.12, duration: 1400, yoyo: true, repeat: -1 }); } }
+    const LUZ = { brasa: [0, -88, 0xff8a3a], mar: [24, -88, 0xffe6a0], vesp: [28, -84, 0xb884ff] }[this.tema] || [0, -98, 0xffd870];
+    for (const [dx, dy, nome] of cid.enfeites) { const s = por(arte[nome] || nome, dx, dy); if (nome === 'poste') { const luz = this.add.ellipse(s.x + LUZ[0], s.y + LUZ[1], 40, 40, LUZ[2], 0.16).setDepth(s.depth + 0.1); this.tweens.add({ targets: luz, alpha: 0.28, scale: 1.12, duration: 1400, yoyo: true, repeat: -1 }); } }
     for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) if (muroDaCidade(dx, dy)) {
       if ((Math.abs(dx) === 2 && Math.abs(dy) > 8) || (Math.abs(dy) === 3 && Math.abs(dx) > 8)) por(arte.torre, dx, dy, false).setDepth(prof(cx + dx, cy + dy) + 0.2);
       // um pano de muro até cada vizinho da direita e de baixo
@@ -459,7 +511,7 @@ class CenaMundo extends Phaser.Scene {
     const MAX_RT = 2048;
     const colsRT = Math.ceil(totalW / MAX_RT), linsRT = Math.ceil(totalH / MAX_RT);
     const cw = Math.ceil(totalW / colsRT), ch = Math.ceil(totalH / linsRT);
-    const corFundo = { campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0x1e5078, vesp: 0x3e3a48, prisma: 0x454860 }[this.tema] || 0x6f7468;
+    const corFundo = ZONAS[this.zona].dungeon ? { cripta: 0x282630, brasa: 0x2a1e1b, mar: 0x233445, sol: 0x51412b, vesp: 0x231c2e }[this.tema] || 0x282630 : { campo: 0x6f7468, bosque: 0x60655c, margem: 0x83827a, cripta: 0x4a4752, brasa: 0x3d3532, sol: 0xb49a52, mar: 0xd4dfe9, vesp: 0x3e3a48, prisma: 0x454860 }[this.tema] || 0x6f7468;
     // peças de cada cidade (o resto do mundo usa as normais)
     const ARTE_TEMA = ARTE_TEMAS[this.tema];
     const cfgZona = ZONAS[this.zona] || ZONAS[ZONA_INICIAL];
@@ -483,6 +535,22 @@ class CenaMundo extends Phaser.Scene {
       }
     }
     const tilesChao = [];
+    // dungeon: recorta o piso contínuo e a folha de blocos em quadros
+    const dg = PISO_DUNGEON[this.tema] || 'cripta', texPiso = 'dg_piso_' + dg, texDg = 'dg_parede_' + dg;
+    if (cfgZona.dungeon) {
+      const tp = this.textures.get(texPiso), td = this.textures.get(texDg);
+      if (!td.has('5')) for (let i = 0; i < 6; i++) td.add(i, 0, i * 64, 0, 64, 71);
+      if (!tp.has('0_0')) for (let fx = 0; fx < 512; fx += 32) for (let fy = 0; fy < 432; fy += 27) tp.add(fx + '_' + fy, 0, fx, fy, TILE_W, TILE_H);
+    }
+    // franja: o mesmo chão de terra desmanchando em pontinhos, para a beira não mostrar o hexágono
+    const franjas = [], ehTerra = (x, y) => dentroDoMapa(x, y) && this.mapa[y][x] !== T.AGUA && (estradaDoCampo(x, y, cfgZona) || (!ARTE_TEMA && this.tema !== 'cripta' && this.tema !== 'bosque' && terra(x, y)));
+    const franja = (tex) => {
+      const k = 'franja_' + tex; if (this.textures.exists(k)) return k;
+      const W = 128, H = 72, t = this.textures.createCanvas(k, W, H), g = t.getContext(), im = this.textures.get(tex).getSourceImage();
+      for (let l = -1; l <= 3; l++) for (let q = -1; q <= 2; q++) g.drawImage(im, q * TILE_W + (l & 1 ? 0 : 32), l * LINHA_H - 9);
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const r = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)); if (sorteCasa(x, y, 50) < (r - 0.5) / 0.46) g.clearRect(x, y, 2, 2); }
+      t.refresh(); return k;
+    };
     const gramas = [];
     const reflexos=this.add.graphics().setDepth(-9880);
     const [luz,meio,sombra]=({brasa:[0xffe895,0xff6c31,0x921748],mar:[0xbdffff,0x34b0da,0x28588e],
@@ -512,16 +580,18 @@ class CenaMundo extends Phaser.Scene {
           reflexos.fillStyle(luz,.38).fillRect(p.x-9,p.y,7,1).fillRect(p.x+1,p.y-2,4,1);
         }
         const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
-        tilesChao.push({ tex: textura, wx: p.x - TILE_W / 2, wy: p.y - TILE_H / 2 });
+        const wx = p.x - TILE_W / 2, wy = p.y - TILE_H / 2;
+        if (cfgZona.dungeon && tipo !== T.AGUA) { if (!paredeVisivel || paredeVisivel[y][x]) tilesChao.push({ tex: texPiso, quadro: `${((wx % 512) + 512) % 512}_${(y * LINHA_H) % 432}`, wx, wy }); }
+        else tilesChao.push({ tex: textura, wx, wy });
+        if (!ehCidade && !cfgZona.dungeon && ehTerra(x, y)) { const viz = hexVizinhos({ x, y }); if (viz.some((q) => dentroDoMapa(q.x, q.y) && !ehTerra(q.x, q.y)) && !viz.some((q) => dentroDoMapa(q.x, q.y) && this.mapa[q.y][q.x] === T.AGUA)) franjas.push({ tex: franja(textura), wx: Math.round(p.x - 64), wy: Math.round(p.y - 36) }); }
         const sorte = rnd();
         if (tipo === T.PEDRA && cfgZona.dungeon) {
           if (paredeVisivel && !paredeVisivel[y][x]) continue;
-          const texBase = { brasa: 'parede_brasa', mar: 'parede_mar', sol: 'parede_sol', vesp: 'parede_vesp' }[this.tema] || 'parede';
-          const hVar = ((x * 73 + y * 137) >>> 0) % 10;
-          const sufVar = hVar < 2 ? '_2' : hVar < 5 ? '_1' : '';
-          const texP = this.textures.exists(texBase + sufVar) ? texBase + sufVar : texBase;
+          // na beira das salas, blocos de pedra; no miolo da rocha, só o topo escuro
+          const beira = hexVizinhos({ x, y }).some((q) => dentroDoMapa(q.x, q.y) && this.mapa[q.y][q.x] !== T.PEDRA), hVar = sorteCasa(x, y, 30);
+          const quadro = beira ? (hVar < 0.58 ? 0 : hVar < 0.74 ? 1 : hVar < 0.9 ? 2 : 3) : hVar < 0.7 ? 4 : 5;
           // base do bloco 3D encaixada exatamente na ponta inferior do hexágono
-          const imgP = this.add.image(p.x, p.y + TILE_H / 2, texP).setOrigin(0.5, 1).setDepth(prof(x, y));
+          const imgP = this.add.image(p.x, p.y + TILE_H / 2, texDg, quadro).setOrigin(0.5, 1).setDepth(prof(x, y));
           const tintaFx = this.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && FAIXAS_DUNGEON[this.faixaDungeon]?.tinta;
           if (tintaFx && tintaFx !== 0xffffff) imgP.setTint(tintaFx);
         } else if (tipo === T.SAIDA) {
@@ -552,30 +622,31 @@ class CenaMundo extends Phaser.Scene {
           const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.38 : 1.24).setFlipX(sorte < 0.3);
           this.arvores.push(casa);
         } else if (tipo === T.PEDRA) {
-          const n = ARTE_TEMA ? ARTE_TEMA.pedra[0] : sorte < 0.36 ? 'pedra_a' : sorte < 0.74 ? 'pedra_b' : 'rocha_ponta', o = ARTE_CENARIO[n];
-          this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.22 + sorte * 0.18).setFlipX(sorte < 0.25);
-        } else if (tipo === T.ARVORE && ARTE_TEMA?.relevo && sorte > 0.34) {
+          const n = ARTE_TEMA ? ARTE_TEMA.pedra[sorte < 0.46 ? 0 : sorte < 0.78 ? 1 : 2] : sorte < 0.36 ? 'pedra_a' : sorte < 0.74 ? 'pedra_b' : 'rocha_ponta', o = ARTE_CENARIO[n];
+          this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(0.95 + sorteCasa(x, y, 5) * 0.6).setFlipX(sorteCasa(x, y, 6) < 0.5).setTint(ARTE_TEMA && COMUNS.has(n) ? TOM_COMUM[this.tema] : 0xffffff);
+        } else if (tipo === T.ARVORE && ARTE_TEMA?.relevo && sorte > 0.62) {
           // montanhas onde a mata é fechada, cristais grandes no resto: só muda o desenho, a casa continua bloqueada igual
           const cheia = hexVizinhos({ x, y }).filter((q) => dentroDoMapa(q.x, q.y) && BLOQUEIA.has(this.mapa[q.y][q.x])).length >= 2;
-          const n = ARTE_TEMA.relevo[cheia || sorte > 0.8 ? 0 : 1], o = ARTE_CENARIO[n];
-          this.arvores.push(this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(((x * 5 + y * 3) & 3) < 2).setScale(n === 'cristais' ? 1 : 1 + ((x * 7 + y * 11) % 5) * 0.07));
+          const n = ARTE_TEMA.relevo[cheia || sorte > 0.86 ? 0 : 1], o = ARTE_CENARIO[n];
+          this.arvores.push(this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(((x * 5 + y * 3) & 3) < 2).setScale(0.75 + sorteCasa(x, y, 7) * 0.6).setTint(n === 'cristais' ? 0xffffff : [0xb4b4dc, 0xa8a4c8, 0xc4bce0][Math.floor(sorteCasa(x, y, 8) * 3)]));
         } else if (tipo === T.ARVORE) {
-          const mata = !ARTE_TEMA && pecaDaMata(MATA[this.tema] || MATA.campo, x, y), n = ARTE_TEMA ? ARTE_TEMA.arvore[0] : mata[0], o = ARTE_CENARIO[n];
+          const mata = pecaDaMata(MATA[this.tema] || MATA.campo, x, y), n = mata[0], o = ARTE_CENARIO[n];
           const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + this.sufixo)
             .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.42 + rnd() * 0.22).setFlipX(rnd() < 0.5);
-          if (mata) { arv.setScale(mata[2] + sorteCasa(x, y, 3) * mata[3]).setTint([0xffffff, 0xe9efe6, 0xd6dfdc, 0xf4ecdc][Math.floor(sorteCasa(x, y, 4) * 4)]); arv.baixa = BAIXAS.has(n); }
+          if (mata) { arv.setScale(mata[2] + sorteCasa(x, y, 3) * mata[3]).setTint(ARTE_TEMA && COMUNS.has(n) ? TOM_COMUM[this.tema] : [0xffffff, 0xe9efe6, 0xd6dfdc, 0xf4ecdc][Math.floor(sorteCasa(x, y, 4) * 4)]); arv.baixa = BAIXAS.has(n); }
           this.arvores.push(arv);
-        } else if (tipo === T.CHAO && !emEstrada && !(nova && Math.hypot(x - centroMapa, y - centroMapa) < 14) && sorte < 0.12 && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
+        } else if (tipo === T.CHAO && !emEstrada && !(nova && Math.hypot(x - centroMapa, y - centroMapa) < 14) && sorte < (cfgZona.dungeon ? (this.tema === 'vesp' ? 0.03 : 0) : this.tema === 'prisma' ? 0.04 : this.tema === 'vesp' ? 0.06 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
           gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10]);
         }
       }
     }
+    if (cfgZona.dungeon) this.decorarDungeon();
     if (nova) this.desenharCidade(centroMapa, centroMapa, ARTE_TEMA.cidade);
     // Renderiza cada bloco do chão isoladamente (beginDraw → tiles + tufos → endDraw) para nunca falhar em WebGL
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
     const texTufo = 'c_' + tufo + this.sufixo;
     const tufosPos = gramas.map(([gx, gy]) => ({ wx: Math.round(gx - og.w * og.ox), wy: Math.round(gy - og.h * og.oy) }));
-    const temBorda = !!ARTE_TEMA?.relevo && !cfgZona.dungeon;
+    const temBorda = !cfgZona.dungeon;
     if (temBorda) this.desenharBorda(cfgZona, totalW, totalH, corFundo);
     const manchas = this.manchasDoChao(cfgZona);
     for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
@@ -587,8 +658,9 @@ class CenaMundo extends Phaser.Scene {
       for (let i = 0; i < tilesChao.length; i++) {
         const t = tilesChao[i];
         if (t.wx + TILE_W <= bx || t.wy + TILE_H <= by || t.wx >= bx + w || t.wy >= by + h) continue;
-        rt.batchDraw(t.tex, Math.round(t.wx - bx), Math.round(t.wy - by));
+        if (t.quadro) rt.batchDrawFrame(t.tex, t.quadro, Math.round(t.wx - bx), Math.round(t.wy - by)); else rt.batchDraw(t.tex, Math.round(t.wx - bx), Math.round(t.wy - by));
       }
+      for (const f of franjas) if (f.wx + 128 > bx && f.wy + 72 > by && f.wx < bx + w && f.wy < by + h) rt.batchDraw(f.tex, f.wx - bx, f.wy - by);
       for (const m of manchas) if (m.wx + 240 > bx && m.wy + 116 > by && m.wx < bx + w && m.wy < by + h) rt.batchDraw(m.tex, m.wx - bx, m.wy - by, m.alfa, m.cor);
       for (let i = 0; i < tufosPos.length; i++) {
         const g = tufosPos[i];

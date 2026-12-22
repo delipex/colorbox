@@ -406,18 +406,27 @@ function rochaPontuda() {
 // Casas com a porta na altura do personagem (3 casas de largura). O mesmo molde serve a todas as cidades: muda só a paleta.
 const PALETA_CIDADE = {
   sol: { parede: mat('#eadfc6'), paredeB: mat('#dcc9a2'), base: mat('#b09a72'), viga: mat('#8a6a3e'), telha: mat('#d0a040'), cume: mat('#a87a28'), porta: mat('#5a4a30'), vidro: mat('#4a6a9a', { brilho: '#cfe6ff' }), folha: mat('#3f6ea8'), toldo: [mat('#c8503a'), mat('#f0e4c8')], metal: M.cupula, flor: [emissivo('#e0503c'), emissivo('#ffd870'), emissivo('#f4f0ff')] },
+  // Brasaforte: pedra escura, enxaimel e chaminés acesas
+  brasa: { parede: mat('#a08d78'), paredeB: mat('#5a4d47'), base: mat('#4a403c'), viga: mat('#3c2a20'), telha: mat('#8a3626', { luz: '#a4492f' }), cume: mat('#6a241c'), porta: mat('#4a2c1c'), vidro: emissivo('#ffb050'), folha: mat('#6e2a20'), toldo: [mat('#3a3230'), mat('#b04a2e')], metal: M.ferro, flor: null, caixote: [emissivo('#f07a32'), mat('#3a3436')] },
+  // Maré Funda: tábuas azuladas, telhado de ardósia com neve
+  mar: { parede: mat('#6e8294'), paredeB: mat('#5a4a3c'), base: mat('#7c8894'), viga: mat('#d4dce4'), telha: mat('#35507a'), cume: mat('#263a5a'), porta: mat('#8a4a34'), vidro: emissivo('#ffd88a'), folha: mat('#e4eaf0'), toldo: [mat('#2e5a8a'), mat('#eef2f6')], metal: M.cupula, flor: null, caixote: [mat('#8fb4c8'), mat('#c87a5a')], neve: true, tabua: mat('#52647a') },
+  // Vespéria: madeira escura, telhado pontudo violeta, janelas redondas
+  vesp: { parede: mat('#5c4c62'), paredeB: mat('#4c4656'), base: mat('#3a3542'), viga: mat('#2c2230'), telha: mat('#5a3a72', { luz: '#745092' }), cume: mat('#3c2650'), porta: mat('#38242e'), vidro: emissivo('#c79bff'), folha: mat('#2c2230'), toldo: [mat('#4a2e5e'), mat('#8a6aa0')], metal: M.ametista, flor: [emissivo('#8affd0'), emissivo('#d8b8ff'), emissivo('#8affd0')], caixote: [emissivo('#b070e8'), emissivo('#8affd0')], pico: 15, redonda: true },
 };
 // telhado de duas águas com fileiras de telha marcadas
 const telhas = (base, topo, l, pr, z0 = 0) => { const f = telhado(base, topo, l, pr), n = Math.hypot(topo - base, l); return (p) => { const q = [p[0], p[1], p[2] - z0], desce = (Math.abs(q[0]) * l - (q[1] - topo) * (topo - base)) / n, fila = desce / 4.6, k = fila - Math.floor(fila), col = (q[2] / 4.2 + (Math.floor(fila) & 1) * 0.5), m = Math.abs(col - Math.floor(col) - 0.5) * 2; return f(q) + 0.9 * (1 - k) * 0.55 + (m > 0.86 ? 0.35 : 0); }; };
 function casaGrande(tema, tipo) {
   const { S, add_ } = cena(), C = PALETA_CIDADE[tema], a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.3) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
-  const l = tipo === 1 ? 27 : 33, pr = tipo === 1 ? 24 : 23, h = tipo === 1 ? 76 : 48, alto = h + (tipo === 1 ? 22 : 26);
+  const l = tipo === 1 ? 27 : 33, pr = tipo === 1 ? 24 : 23, h = tipo === 1 ? 76 : 48, alto = h + (tipo === 1 ? 22 : 26) + (C.pico || 0);
   cx(C.parede, 0, h / 2, 0, l, h / 2, pr, 0.6);
   // empena
   a(C.parede, (p) => Math.max(telhado(h - 1, alto - 1.5, l - 0.5, pr)(p), Math.abs(p[2]) - pr));
   cx(C.base, 0, 3.4, 0, l + 1.1, 3.4, pr + 1.1, 0.4);
   // pedras soltas na base e cantos
   for (const [x, z] of [[-l, pr], [l, pr], [l, -pr]]) for (let y = 9; y < h - 4; y += 9) cx(C.base, x, y, z, (y / 9) & 1 ? 3.2 : 2.2, 2.6, (y / 9) & 1 ? 2.2 : 3.2, 0.4);
+  if (C.tabua) for (let y = 11; y < h - 3; y += 6) cx(C.tabua, 0, y, 0, l + 0.3, 0.45, pr + 0.3, 0.1);
+  // enxaimel: vigas em diagonal na fachada e na lateral
+  if (tema === 'brasa') for (const [u, lado] of [[-l + 9, 0], [l - 9, 0], [-12, 1], [13, 1]]) for (const s of [-1, 1]) a(C.viga, (p) => { const x = lado ? p[2] - u : p[0] - u, z = lado ? -p[0] - l : p[2] - pr, y = p[1] - (h - 13); return Math.max(Math.abs(x * 0.72 + s * y * 0.7) - 1, Math.abs(y) - 11, Math.abs(z) - 0.7); });
   // vigas
   cx(C.viga, 0, h - 1, 0, l + 0.8, 1.5, pr + 0.8, 0.2); if (tipo === 1) cx(C.viga, 0, 42, 0, l + 0.8, 1.5, pr + 0.8, 0.2);
   a(C.telha, telhas(h - 2.4, alto, l + 5, pr + 4.4)); cx(C.cume, 0, alto - 0.6, 0, 1.6, 1.4, pr + 5, 0.6);
@@ -428,9 +437,16 @@ function casaGrande(tema, tipo) {
   a(C.metal, (p) => elip(p, v(px + 5.4, 16, F + 2.2), v(1.1, 1.1, 0.8))); cx(C.base, px, 1.4, F + 5, 11.5, 1.4, 5, 0.4);
   const janela = (x, y, z, lado, flores) => { // lado 0: frente; 1: lateral que a câmera vê
     const c = (m, u, w, t, A, B, D, r) => (lado ? cx(m, -z - t, y + w, x + u, D, B, A, r) : cx(m, x + u, y + w, z + t, A, B, D, r));
+    if (C.redonda) {
+      const e = (m, t, r, dd) => a(m, (p) => elip(p, lado ? v(-z - t, y, x) : v(x, y, z + t), lado ? v(dd, r, r) : v(r, r, dd)));
+      e(C.viga, 0.4, 7.6, 1.2); e(C.vidro, 1.2, 5.8, 1); c(C.viga, 0, 0, 2.1, 0.5, 5.8, 0.3, 0.1); c(C.viga, 0, 0, 2.1, 5.8, 0.5, 0.3, 0.1);
+      if (flores) for (let i = 0; i < 3; i++) { const u = -4 + i * 4, q = lado ? v(-z - 2, y - 8.6, x + u) : v(x + u, y - 8.6, z + 2); a(M.caule, (p) => elip(p, q, v(0.8, 2.4, 0.8))); a(C.flor[i], (p) => Math.max(elip(p, [q[0], q[1] + 1.6, q[2]], v(2.4, 1.7, 2.4)), q[1] + 1.4 - p[1])); }
+      return;
+    }
     c(C.viga, 0, 0, 0.4, 6.2, 7.6, 0.8, 0.2); c(C.vidro, 0, 0, 0.9, 5, 6.4, 0.7, 0.1); c(C.viga, 0, 0, 1.5, 0.45, 6.4, 0.3, 0.1); c(C.viga, 0, 0, 1.5, 5, 0.45, 0.3, 0.1);
-    for (const s of [-1, 1]) { c(C.folha, s * 9, 0, 0.6, 2.7, 7.4, 0.7, 0.2); for (const q of [-4, 0, 4]) c(C.vidro, s * 9, q, 1.3, 1.9, 0.4, 0.2, 0.1); }
-    if (flores) { c(C.viga, 0, -9.4, 2.6, 7.4, 1.7, 2.2, 0.3); for (let i = 0; i < 7; i++) { const u = -6 + i * 2, m = i % 2 ? C.flor[i % 3] : M.folhaClara, q = lado ? v(-z - 3, y - 6.6 + (i % 3) * 0.8, x + u) : v(x + u, y - 6.6 + (i % 3) * 0.8, z + 3); a(m, (p) => elip(p, q, v(1.6, 1.6, 1.6))); } }
+    for (const s of [-1, 1]) { c(C.folha, s * 9, 0, 0.6, 2.7, 7.4, 0.7, 0.2); for (const q of [-4, 0, 4]) c(tema === 'sol' ? C.vidro : C.cume, s * 9, q, 1.3, 1.9, 0.4, 0.2, 0.1); }
+    if (flores && !C.flor) { c(C.neve ? M.neve : C.base, 0, -8.8, 1.8, 7.6, C.neve ? 1.5 : 1, 1.8, 0.8); if (C.neve) c(M.neve, 0, 8.4, 1.4, 7, 1.1, 1.4, 0.8); }
+    else if (flores) { c(C.viga, 0, -9.4, 2.6, 7.4, 1.7, 2.2, 0.3); for (let i = 0; i < 7; i++) { const u = -6 + i * 2, m = i % 2 ? C.flor[i % 3] : M.folhaClara, q = lado ? v(-z - 3, y - 6.6 + (i % 3) * 0.8, x + u) : v(x + u, y - 6.6 + (i % 3) * 0.8, z + 3); a(m, (p) => elip(p, q, v(1.6, 1.6, 1.6))); } }
   };
   if (tipo === 0) { janela(13, 26, pr, 0, true); janela(-9, 26, l, 1, false); janela(11, 26, l, 1, true); }
   if (tipo === 1) { janela(-14, 60, pr, 0, true); janela(14, 60, pr, 0, true); janela(0, 60, l, 1, true); janela(0, 24, l, 1, false); }
@@ -439,29 +455,120 @@ function casaGrande(tema, tipo) {
   a(C.viga, (p) => elip(p, v(0, h + 7, pr + 0.6), v(4.6, 4.6, 1))); a(C.vidro, (p) => elip(p, v(0, h + 7, pr + 1.2), v(3.4, 3.4, 0.9)));
   if (tipo === 0) { // toldo listrado sobre a vitrine e caixotes
     for (let i = 0; i < 7; i++) a(C.toldo[i % 2], (p) => { const u = p[0] - (1 + i * 4), t = (p[2] - pr) / 13; return Math.max(Math.abs(u) - 2.05, Math.abs(p[1] - (41 - t * 9)) - 0.8, -t * 13, (t - 1) * 13) * 0.8; });
-    for (const [x, z, k] of [[9, pr + 8, 5], [19, pr + 7, 4.4]]) { cx(C.viga, x, k * 0.8, z, k, k * 0.8, k * 0.8, 0.3); for (let i = 0; i < 6; i++) a(C.flor[i % 2], (p) => elip(p, v(x - 2.6 + (i % 3) * 2.6, k * 1.65, z - 1.4 + (i > 2 ? 2.6 : 0)), v(1.7, 1.5, 1.7))); }
+    for (const [x, z, k] of [[9, pr + 8, 5], [19, pr + 7, 4.4]]) { cx(C.viga, x, k * 0.8, z, k, k * 0.8, k * 0.8, 0.3); for (let i = 0; i < 6; i++) a((C.caixote || C.flor)[i % 2], (p) => elip(p, v(x - 2.6 + (i % 3) * 2.6, k * 1.65, z - 1.4 + (i > 2 ? 2.6 : 0)), v(1.7, 1.5, 1.7))); }
   }
   if (tipo === 1) { // sacada
     cx(C.viga, 0, 43.6, pr + 5, 13, 1, 5.4, 0.2); for (let i = 0; i < 9; i++) cx(C.viga, -12 + i * 3, 48.4, pr + 9.6, 0.5, 4.4, 0.5, 0.1); cx(C.viga, 0, 53, pr + 9.6, 13, 0.8, 0.8, 0.2); cx(C.porta, 0, 57, pr + 0.6, 5.6, 12, 0.7, 0.2); cx(C.vidro, 0, 59, pr + 1.2, 4.2, 8, 0.5, 0.1);
   }
   if (tipo === 2) { cx(C.base, 17, h + 18, -9, 4.4, 17, 4.4, 0.5); cx(C.viga, 17, h + 35, -9, 5.4, 1.4, 5.4, 0.3); for (const s of [-1, 1]) cx(C.viga, s * 13, 20, pr + 9, 1.1, 20, 1.1, 0.2); a(C.telha, (p) => Math.max(Math.abs(p[0]) - 16, Math.abs(p[1] - (46 - (p[2] - pr) * 0.5)) - 1.2, pr - p[2], p[2] - pr - 12.5) * 0.85); }
-  S.raio = 50; S.alto = alto + 14; return S;
+  if (C.neve) { // neve grossa na parte alta do telhado, com a borda irregular, e pingentes de gelo
+    const f = telhado(h - 2.4, alto + 1.6, l + 5.4, pr + 5.2);
+    a(M.neve, (p) => Math.max(f(p), h + (alto - h) * (0.36 + 0.13 * Math.sin(p[2] * 0.33 + (p[0] > 0 ? 2 : 0)) + 0.07 * Math.sin(p[2] * 0.9)) - p[1]) * 0.8);
+    for (let i = 0; i < 9; i++) a(M.gelo, (p) => cone(p, v(-l - 4.6, h - 5.4, -20 + i * 5), v(-l - 4.6, h - 9 - (i * 7 % 4) * 1.5, -20 + i * 5), 0.9, 0.15));
+  }
+  if (tema === 'brasa') { // chaminé larga com brasa no alto
+    const [x, z] = tipo === 1 ? [13, -10] : tipo === 0 ? [-15, -10] : [17, -9], y = alto + 9;
+    cx(C.base, x, (h + y) / 2, z, 5.6, (y - h) / 2, 5.6, 0.4); cx(C.viga, x, y, z, 6.8, 1.3, 6.8, 0.3); cx(M.brasa, x, y + 1.4, z, 4.4, 0.8, 4.4, 0.3); for (const d of [-5.7]) cx(M.brasaFraca, x + d, y - 7, z, 0.3, 2.4, 1, 0.1);
+  }
+  if (tema === 'vesp') { // cristal no cume e cogumelos no pé da parede
+    a(M.ametista, (p) => cone(p, v(0, alto, pr + 3), v(0, alto + 8, pr + 4), 1.5, 0.2));
+    for (const [x, z, k] of [[-l - 3, 12, 7], [-l - 4, 5, 4.6], [l - 4, pr + 5, 6], [l - 10, pr + 4, 4]]) { a(M.caule, (p) => cone(p, v(x, 0, z), v(x, k, z), 1.5, 1.1)); a(M.cogBrilho, (p) => Math.max(elip(p, v(x, k, z), v(k * 0.62, k * 0.5, k * 0.62)), k - 0.3 - p[1])); }
+    if (tipo === 1) { // torreão na quina
+      a(C.parede, (p) => cone(p, v(-l + 2, 40, pr - 2), v(-l + 2, h + 8, pr - 2), 9.4, 9.4)); a(C.base, (p) => cone(p, v(-l + 2, 30, pr - 2), v(-l + 2, 41, pr - 2), 2, 9.8)); a(C.telha, (p) => cone(p, v(-l + 2, h + 12, pr - 2), v(-l + 2, h + 40, pr - 2), 11.6, 0.6));
+      a(C.vidro, (p) => elip(p, v(-l + 2, h - 6, pr + 7), v(3, 5, 1.4))); a(C.vidro, (p) => elip(p, v(-l - 7, h - 6, pr - 2), v(1.4, 5, 3)));
+    }
+  }
+  S.raio = 52; S.alto = alto + 16; return S;
+}
+// ---------- marcos das cidades (o que o templo é para Solária) ----------
+function forjaGrande() {
+  const { S, add_ } = cena(), C = PALETA_CIDADE.brasa, a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.4) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
+  cx(C.base, 0, 2, 0, 44, 2, 36); cx(M.basaltoEsc, 0, 5, 0, 41, 1.6, 33);
+  cx(C.paredeB, 0, 30, -2, 37, 26, 27); for (const [x, z] of [[-37, 25], [37, 25], [37, -29]]) for (let y = 11; y < 54; y += 9) cx(C.base, x, y, z, (y / 9) & 1 ? 4 : 2.8, 3, (y / 9) & 1 ? 2.8 : 4);
+  for (let y = 14; y < 54; y += 8) cx(C.base, 0, y, -2, 37.3, 0.4, 27.3, 0.1);
+  a(C.telha, telhas(54, 84, 43, 32, -2)); cx(C.cume, 0, 83.4, -2, 2, 1.6, 33); cx(C.viga, 0, 54.6, -2, 38, 1.8, 28);
+  a(C.paredeB, (p) => Math.max(telhado(54, 82, 37, 27)([p[0], p[1], p[2] + 2]), Math.abs(p[2] + 2) - 27));
+  // boca da fornalha: arco de pedra, ferro derretido e grade
+  const arco = (m, w, h, z, d) => a(m, (p) => Math.max(Math.min(caixaR(p, v(-6, h / 2 + 5, z), v(w, h / 2, d), 0.2), elip(p, v(-6, h + 5, z), v(w, w * 0.9, d * 3))), Math.abs(p[2] - z) - d));
+  arco(C.base, 19, 22, 25.6, 2.4); arco(M.brasaFraca, 15, 21, 26.6, 2); arco(M.brasa, 11.5, 17, 27.4, 1.8); a(M.janela, (p) => elip(p, v(-6, 10, 29.2), v(8, 6, 1.4)));
+  for (const x of [-15, -9, -3, 3]) cx(M.bigorna, x, 13, 29.6, 0.8, 8.5, 0.6, 0.2); cx(M.bigorna, -6, 21, 29.6, 12, 0.8, 0.7, 0.2);
+  // martelo e escudo na empena, porta lateral
+  cx(M.ferro, 0, 66, 26.5, 7, 3, 1.4); cx(C.viga, 0, 58, 26.3, 1.2, 9, 1); a(C.porta, (p) => caixaR(p, v(25, 17, 25.6), v(6.5, 12, 0.8), 0.3)); cx(C.base, 25, 30.5, 25.8, 8, 1.6, 1.2); cx(M.brasa, 25, 36, 25.8, 3.6, 2.4, 0.7);
+  for (const z of [-16, 0, 14]) { cx(C.base, -37.3, 32, z, 0.8, 9, 5); cx(M.janela, -37.9, 32, z, 0.6, 7.4, 3.6); cx(C.viga, -38.4, 32, z, 0.4, 7.4, 0.5, 0.1); }
+  // duas chaminés altas com cintas de ferro
+  for (const [x, z, h, r] of [[20, -16, 124, 9], [-22, -18, 104, 7.4]]) { a(C.paredeB, (p) => cone(p, v(x, 50, z), v(x, h, z), r + 1.8, r)); for (let y = 66; y < h; y += 13) a(C.base, (p) => cone(p, v(x, y, z), v(x, y + 1, z), r + 1.4, r + 1.4)); a(C.base, (p) => Math.max(Math.hypot(p[0] - x, p[2] - z) - r - 2.6, Math.abs(p[1] - h - 6) - 2.4)); a(M.brasa, (p) => elip(p, v(x, h + 8.4, z), v(r - 0.6, 3.4, r - 0.6))); }
+  cx(M.bigorna, 33, 9, 32, 5, 2.2, 3); a(M.brasa, (p) => elip(p, v(20, 7, 33), v(4, 3, 3)));
+  S.raio = 58; S.alto = 142; return S;
+}
+function farolGrande() {
+  const { S, add_ } = cena(), C = PALETA_CIDADE.mar, a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.4) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
+  // rochedo com neve
+  for (const [x, z, r, h] of [[-4, 2, 34, 9], [20, 14, 17, 6], [-24, -8, 16, 7], [14, -18, 18, 7]]) { a(C.base, (p) => elip(p, v(x, 0, z), v(r, h, r * 0.86))); a(M.neve, (p) => Math.max(elip(p, v(x, 1, z), v(r - 1, h, r * 0.86 - 1)), h * 0.45 + 1.4 * Math.sin(p[0] * 0.3 + p[2] * 0.4) - p[1])); }
+  // casinha do faroleiro
+  cx(C.parede, 22, 20, 8, 15, 14, 14); for (let y = 12; y < 32; y += 5) cx(C.tabua, 22, y, 8, 15.3, 0.4, 14.3, 0.1); a(C.telha, (p) => telhas(33, 49, 19, 17)([p[0] - 22, p[1], p[2] - 8])); a(M.neve, (p) => Math.max(telhado(33, 50.4, 19.4, 17.6)([p[0] - 22, p[1], p[2] - 8]), 40 + 1.6 * Math.sin(p[2] * 0.5) - p[1])); cx(C.porta, 17, 16, 22.6, 4.6, 9.4, 0.7); cx(C.vidro, 29, 20, 22.6, 3.8, 4.4, 0.6); cx(C.viga, 29, 20, 23.2, 0.4, 4.4, 0.4, 0.1); cx(M.neve, 29, 14.8, 23.4, 5, 1, 1.4);
+  // torre listrada
+  const tx = -9, tz = -2; for (let i = 0; i < 7; i++) a(i % 2 ? M.farolAzul : M.farolBranco, (p) => Math.max(cone(p, v(tx, 4, tz), v(tx, 116, tz), 19, 11.6), Math.abs(p[1] - (14 + i * 15)) - 7.52));
+  for (const y of [40, 70, 98]) { const r = 19 - (y - 4) * 0.066; a(C.viga, (p) => elip(p, v(tx, y, tz + r - 0.4), v(3.6, 5.4, 1.4))); a(C.vidro, (p) => elip(p, v(tx, y, tz + r + 0.4), v(2.4, 4, 1.2))); }
+  cx(C.porta, tx, 17, tz + 18, 5, 11, 1.4); a(C.viga, (p) => elip(p, v(tx, 29, tz + 18), v(6, 3, 1.4)));
+  // varanda, lanterna acesa e cúpula
+  a(C.base, (p) => Math.max(Math.hypot(p[0] - tx, p[2] - tz) - 17, Math.abs(p[1] - 117) - 1.6)); a(M.bigorna, (p) => Math.max(Math.abs(Math.hypot(p[0] - tx, p[2] - tz) - 15.8) - 0.5, Math.abs(p[1] - 125) - 0.6)); for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6; cx(M.bigorna, tx + Math.cos(t) * 15.8, 121, tz + Math.sin(t) * 15.8, 0.5, 4.4, 0.5, 0.1); }
+  a(M.luzFarol, (p) => Math.max(Math.hypot(p[0] - tx, p[2] - tz) - 9, Math.abs(p[1] - 127) - 8.4)); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + 0.2; cx(M.farolAzul, tx + Math.cos(t) * 9.2, 127, tz + Math.sin(t) * 9.2, 0.8, 8.6, 0.8, 0.1); }
+  a(M.farolAzul, (p) => cone(p, v(tx, 137, tz), v(tx, 150, tz), 13, 1)); a(M.neve, (p) => Math.max(cone(p, v(tx, 138.4, tz), v(tx, 151.6, tz), 13, 1), 142 + 1.6 * Math.sin(p[0] * 0.7) - p[1])); a(M.cupula, (p) => elip(p, v(tx, 154, tz), v(2.2, 2.6, 2.2)));
+  S.raio = 46; S.alto = 160; return S;
+}
+function torreVespGrande() {
+  const { S, add_ } = cena(), C = PALETA_CIDADE.vesp, a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.4) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
+  for (let i = 0; i < 3; i++) a(i % 2 ? C.paredeB : C.base, (p) => Math.max(Math.hypot(p[0], p[2]) - 40 + i * 5, Math.abs(p[1] - 1.6 - i * 3.2) - 1.6));
+  const torre = (x, z, r0, r1, y0, y1, bico, dx) => {
+    a(C.paredeB, (p) => cone(p, v(x, y0, z), v(x, y1, z), r0, r1)); for (let y = y0 + 12; y < y1; y += 14) a(C.base, (p) => { const t = (y - y0) / (y1 - y0), r = r0 + (r1 - r0) * t; return Math.max(Math.hypot(p[0] - x, p[2] - z) - r - 0.7, Math.abs(p[1] - y) - 0.8); });
+    a(C.base, (p) => Math.max(Math.hypot(p[0] - x, p[2] - z) - r1 - 3, Math.abs(p[1] - y1) - 2));
+    // telhado em agulha, com a ponta torta
+    a(C.telha, (p) => { const t = Math.max(0, p[1] - y1) / bico, k = Math.floor((p[1] - y1) / 4.4), q = (p[1] - y1) / 4.4 - k; return Math.max(cone([p[0] - dx * t * t, p[1], p[2]], v(x, y1 + 5, z), v(x, y1 + bico, z), r1 + 5, 0.7) + (1 - q) * 0.5, y1 + 1 - p[1]) * 0.85; });
+    a(M.ametista, (p) => cone(p, v(x + dx, y1 + bico - 1, z), v(x + dx * 1.1, y1 + bico + 11, z), 2.4, 0.3));
+  };
+  torre(-3, -5, 24, 17, 8, 104, 54, 7); torre(22, 10, 11, 9.4, 8, 62, 32, 3); torre(-25, 6, 10, 8.4, 8, 46, 28, -3);
+  for (const [x, y, z, w, h] of [[-3, 56, 14.6, 4, 7], [-3, 86, 12.6, 3.6, 6], [22, 46, 20, 2.8, 5], [-25, 34, 15, 2.4, 4.4]]) { a(C.viga, (p) => elip(p, v(x, y, z - 0.4), v(w + 1.6, h + 1.6, 2))); a(C.vidro, (p) => elip(p, v(x, y, z + 0.6), v(w, h, 1.8))); cx(C.viga, x, y, z + 2.2, 0.5, h, 0.5, 0.1); }
+  for (const [y, z] of [[60, -5], [88, -5]]) a(C.vidro, (p) => elip(p, v(-3 - 24 + (y - 8) * 0.073 + 0.6, y, z), v(1.6, 5.4, 3.2)));
+  // porta com degraus e o olho violeta sobre ela
+  cx(C.base, -3, 18, 18.6, 9.4, 14, 1.6); a(C.base, (p) => elip(p, v(-3, 32, 18.6), v(9.4, 6, 1.8))); cx(C.porta, -3, 18, 20.4, 7, 13.4, 1); a(C.porta, (p) => elip(p, v(-3, 31, 20.4), v(7, 4.6, 1))); cx(C.metal, 1.6, 18, 21.6, 0.8, 0.8, 0.6); cx(C.paredeB, -3, 5, 32, 12, 2, 8); cx(C.base, -3, 3, 38, 14, 2, 8);
+  // cristais no chão e pedras flutuando
+  for (const [x, z, h, r, q] of [[30, 26, 17, 3.6, 3], [35, 20, 11, 2.6, 4], [-32, 22, 14, 3.2, -4], [-36, 14, 9, 2.2, -3], [16, 32, 8, 2, 1]]) a(M.ametista, (p) => cone(p, v(x, 2, z), v(x + q, h, z), r, 0.4));
+  for (const [x, y, z, r] of [[14, 118, 12, 3.4], [-26, 96, 8, 2.8], [26, 104, -6, 2.4]]) { a(M.ametista, (p) => cone(p, v(x, y, z), v(x, y + r * 2.4, z), r, 0.3)); a(M.ametista, (p) => cone(p, v(x, y - r * 2, z), v(x, y, z), 0.3, r)); }
+  S.raio = 46; S.alto = 174; return S;
 }
 // muralha: um pano de muro entre duas casas vizinhas do mapa (direções leste, sudeste e sudoeste) e a torre do portão
 const DIR_MURO = { e: [20.6, 20.6], se: [-7.1, 27.7], so: [-27.7, 7.1] };
 function panoMuro(tema, dir) {
   const { S, add_ } = cena(), C = PALETA_CIDADE[tema], [X, Z] = DIR_MURO[dir], L = Math.hypot(X, Z), ux = X / L, uz = Z / L, h = 25;
+  if (tema === 'mar') { // paliçada de troncos com neve nas pontas
+    const n = Math.round(L / 6), P = (p) => [p[0] * ux + p[2] * uz, p[1], -p[0] * uz + p[2] * ux];
+    for (let k = 0; k < n; k++) { const u = (k + 0.5) * L / n, y = h + 3 + (k * 7 + (dir === 'e' ? 0 : 3)) % 4, m = k % 2 ? mat('#6a5442') : C.paredeB; add_('x', m, (p) => { const q = P(p); return Math.max(Math.hypot(q[0] - u, q[2]) - 3.3, q[1] - y, -q[1]); }); add_('x', m, (p) => cone(P(p), v(u, y, 0), v(u, y + 5, 0), 3.2, 0.5)); add_('x', M.neve, (p) => cone(P(p), v(u, y + 2.2, 0), v(u, y + 6, 0), 2.6, 0.7)); }
+    for (const y of [9, 20]) for (const w of [-1, 1]) add_('x', C.viga === undefined ? C.base : mat('#4a3a2e'), (p) => caixaR(P(p), v(L / 2, y, w * 3.4), v(L / 2 + 1, 1.3, 0.8), 0.3)); add_('x', M.neve, (p) => caixaR(P(p), v(L / 2, 0.8, 0), v(L / 2 + 3, 1.6, 5.6), 1.4));
+    S.raio = L + 9; S.alto = h + 16; return S;
+  }
   // coordenadas do muro: u ao longo, w na espessura
   const cx = (m, u, y, w, a, b, d, r = 0.3) => add_('x', m, (p) => { const q = [p[0] * ux + p[2] * uz, p[1], -p[0] * uz + p[2] * ux]; return caixaR(q, v(u, y, w), v(a, b, d), r); });
   cx(C.paredeB, L / 2, h / 2, 0, L / 2 + 3, h / 2, 4.6); cx(C.base, L / 2, 2.4, 0, L / 2 + 3.4, 2.4, 5.4);
   for (const w of [-1, 1]) for (let l = 0; l < 3; l++) for (let k = 0; k < 4; k++) cx(C.base, (k + (l & 1 ? 0.55 : 0.1)) * L / 4 + 2, 8.4 + l * 5.6, w * 4.7, L / 9.5, 0.28, 0.25, 0.1);
-  cx(C.base, L / 2, h, 0, L / 2 + 3.2, 1.1, 5.5); for (let k = 0; k < 3; k++) cx(C.parede, (k + 0.5) * L / 3, h + 3.4, 0, L / 11, 2.6, 4.4);
+  cx(C.base, L / 2, h, 0, L / 2 + 3.2, 1.1, 5.5); 
+  if (tema === 'vesp') for (let k = 0; k < 4; k++) add_('x', k % 2 ? C.base : C.paredeB, (p) => { const q = [p[0] * ux + p[2] * uz, p[1], -p[0] * uz + p[2] * ux]; return cone(q, v((k + 0.5) * L / 4, h, 0), v((k + 0.5) * L / 4, h + (k % 2 ? 7 : 12), 0), 3, 0.3); });
+  else for (let k = 0; k < 3; k++) cx(tema === 'brasa' ? C.paredeB : C.parede, (k + 0.5) * L / 3, h + 3.4, 0, L / 11, 2.6, 4.4);
+  if (tema === 'brasa') for (const w of [-1, 1]) cx(M.brasaFraca, L / 2, 14, w * 4.8, 1.2, 4, 0.3, 0.1);
+  if (tema === 'vesp') for (const w of [-1, 1]) cx(M.ametista, L / 2, 14, w * 4.8, 1, 1.6, 0.3, 0.1);
   S.raio = L + 9; S.alto = h + 10; return S;
 }
 function torrePortao(tema) {
   const { S, add_ } = cena(), C = PALETA_CIDADE[tema], cx = (m, x, y, z, w, h, d) => add_('x', m, (p) => caixaR(p, v(x, y, z), v(w, h, d), 0.4)), r = 13, h = 54;
   cx(C.base, 0, 2.6, 0, r + 1.2, 2.6, r + 1.2); cx(C.paredeB, 0, h / 2, 0, r, h / 2, r); cx(C.base, 0, 30, 0, r + 0.5, 0.9, r + 0.5);
   for (const [x, z] of [[-r, r], [r, r], [-r, -r]]) for (let y = 9; y < h - 2; y += 9) cx(C.base, x, y, z, (y / 9) & 1 ? 2.6 : 1.8, 2.4, (y / 9) & 1 ? 1.8 : 2.6);
+  if (tema !== 'sol') {
+    const T = (m, f) => add_('x', m, f); cx(C.base, 0, h, 0, r + 2, 1.6, r + 2); cx(C.folha, 0, h - 17, r + 0.5, 5, 12, 0.4);
+    if (tema === 'brasa') { for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (a || b) cx(C.paredeB, a * (r - 0.4), h + 4.2, b * (r - 0.4), 2.8, 2.8, 2.8); T(M.bigorna, (p) => cone(p, v(0, h + 2, 0), v(0, h + 9, 0), 4, 8.4)); T(M.brasaFraca, (p) => elip(p, v(0, h + 11, 0), v(7.4, 3, 7.4))); for (const [x, z, y, q] of [[0, 0, 26, 4.4], [-3.4, 2, 20, 3], [3.4, 1, 21, 3.2], [1, -3, 18, 3]]) T(q > 4 ? M.brasa : M.janela, (p) => cone(p, v(x, h + 11, z), v(x * 0.6, h + y, z * 0.6), q, 0.4)); T(M.brasa, (p) => elip(p, v(0, h - 15, r + 1), v(2.6, 3.6, 0.5))); }
+    if (tema === 'mar') { T(C.telha, (p) => cone(p, v(0, h + 2, 0), v(0, h + 27, 0), 16.6, 0.8)); T(M.neve, (p) => Math.max(cone(p, v(0, h + 3.6, 0), v(0, h + 29, 0), 16.6, 0.9), h + 11 + 2 * Math.sin(Math.atan2(p[2], p[0]) * 5) - p[1])); T(M.farolBranco, (p) => Math.max(elip(p, v(0, h - 14, r + 1), v(3, 3, 0.6)))); cx(M.farolBranco, 0, h - 20, r + 1, 0.8, 5, 0.4); }
+    if (tema === 'vesp') { T(C.telha, (p) => { const k = (p[1] - h) / 4.4, q = k - Math.floor(k); return (cone(p, v(0, h + 3, 0), v(0, h + 40, 0), 16, 0.6) + (1 - q) * 0.5) * 0.85; }); T(M.ametista, (p) => cone(p, v(0, h + 39, 0), v(0, h + 48, 0), 2.2, 0.3)); T(M.ametista, (p) => elip(p, v(0, h - 15, r + 1), v(2.2, 3.6, 0.6))); }
+    T(C.vidro, (p) => elip(p, v(-r - 0.3, h - 14, 0), v(0.9, 5, 2.4)));
+    S.raio = 24; S.alto = h + 50; return S;
+  }
   cx(C.base, 0, h, 0, r + 2, 1.6, r + 2); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (a || b) cx(C.parede, a * (r - 0.4), h + 4.2, b * (r - 0.4), 2.8, 2.8, 2.8);
   add_('x', C.telha, (p) => { const q = Math.max(Math.abs(p[0]), Math.abs(p[2])), t = (p[1] - h - 3) / 24; return Math.max((q - 10.6 * (1 - t)) * 0.85, h + 3 - p[1]); });
   add_('x', M.sol, (p) => elip(p, v(0, h + 28, 0), v(1.8, 1.8, 1.8)));
@@ -475,12 +582,66 @@ function poste() {
   add_('x', M.sol, p => caixaR(p, v(0, 51.6, 0), v(2.5, 3.8, 2.5), 0.6)); add_('x', F, p => cone(p, v(0, 56, 0), v(0, 60, 0), 3.4, 0.5));
   S.raio = 7; S.alto = 64; return S;
 }
+function posteCidade(tema) {
+  const { S, add_ } = cena(), F = tema === 'mar' ? M.madeira : M.bigorna, a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.3) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
+  if (tema === 'brasa') { a(M.basalto, p => cone(p, v(0, 0, 0), v(0, 5, 0), 5, 3)); for (const s of [-1, 0, 1]) a(F, p => cone(p, v(s * 3.4, 2, s ? -1.6 : 3), v(0, 34, 0), 0.9, 0.9)); a(F, p => cone(p, v(0, 32, 0), v(0, 39, 0), 2, 6)); a(M.brasaFraca, p => elip(p, v(0, 40, 0), v(5.2, 2.2, 5.2))); for (const [x, z, y, r] of [[0, 0, 56, 3.4], [-2.6, 1, 50, 2.2], [2.6, 0.6, 51, 2.4]]) a(r > 3 ? M.brasa : M.janela, p => cone(p, v(x, 41, z), v(x * 0.5, y, z), r, 0.3)); }
+  if (tema === 'mar') { a(M.neve, p => elip(p, v(0, 0, 0), v(6, 2.6, 6))); a(F, p => cone(p, v(0, 0, 0), v(0, 54, 0), 2, 1.6)); cx(F, 4, 51, 0, 7, 1, 1); a(M.neve, p => caixaR(p, v(4, 52.6, 0), v(7, 0.8, 1.3), 0.7)); cx(M.bigorna, 9, 48, 0, 0.3, 2.4, 0.3); cx(M.luzFarol, 9, 42, 0, 2.6, 3.6, 2.6, 0.6); cx(M.bigorna, 9, 46, 0, 3.2, 0.7, 3.2); cx(M.bigorna, 9, 38, 0, 3.2, 0.7, 3.2); a(M.neve, p => elip(p, v(0, 54.6, 0), v(2.4, 1.6, 2.4))); }
+  if (tema === 'vesp') { a(M.pedraVespEsc, p => cone(p, v(0, 0, 0), v(0, 4, 0), 4.4, 2.6)); a(F, p => cone(p, v(0, 2, 0), v(0, 44, 0), 1.3, 1)); for (let i = 0; i < 6; i++) { const t0 = i * Math.PI / 6, t1 = (i + 1) * Math.PI / 6; a(F, p => cone(p, v(5 - Math.cos(t0) * 5, 44 + Math.sin(t0) * 9, 0), v(5 - Math.cos(t1) * 5, 44 + Math.sin(t1) * 9, 0), 0.9, 0.9)); } a(M.ametista, p => cone(p, v(10, 36, 0), v(10, 43, 0), 3.2, 1)); a(M.ametista, p => cone(p, v(10, 31, 0), v(10, 36, 0), 0.4, 3.2)); }
+  S.raio = 14; S.alto = 64; return S;
+}
+function adornoCidade(tema) {
+  const { S, add_ } = cena(), a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.3) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
+  if (tema === 'brasa') { // tanque de ferro derretido com lingotes
+    a(M.basalto, p => Math.max(Math.hypot(p[0], p[2]) - 14, Math.abs(p[1] - 4) - 4)); a(M.basaltoEsc, p => Math.max(Math.hypot(p[0], p[2]) - 15, Math.abs(p[1] - 8) - 1)); a(M.brasaFraca, p => Math.max(Math.hypot(p[0], p[2]) - 11.6, Math.abs(p[1] - 8.4) - 1)); for (const [x, z, r] of [[-3, 2, 4], [4, -2, 3.4], [2, 5, 2.4], [-5, -5, 2.6]]) a(M.janela, p => elip(p, v(x, 9.2, z), v(r, 0.7, r)));
+    for (let i = 0; i < 4; i++) cx(M.ferro, 9 - (i % 2) * 5, 9.8 + (i >> 1) * 2.4, 9 + (i % 2) * 2, 2.6, 1, 1.2);
+  }
+  if (tema === 'mar') { // barco a remo emborcado de lado, com neve
+    const casco = (k) => (p) => elip(p, v(0, 6.5, 0), v(7.4 - k, 7 - k, 18 - k)); a(M.porta, p => Math.max(casco(0)(p), -casco(1.3)([p[0], p[1] - 1.4, p[2]]), p[1] - 7.4)); a(M.farolAzul, p => Math.max(casco(-0.4)(p), -casco(0.9)([p[0], p[1] - 1, p[2]]), Math.abs(p[1] - 6.6) - 1)); for (const z of [-6, 4]) cx(M.madeira, 0, 5.6, z, 6, 0.6, 1.6); a(M.neve, p => elip(p, v(0.6, 3.6, -1), v(4.6, 2.2, 9))); a(M.madeira, p => cone(p, v(-9, 1, 10), v(5, 9.6, -12), 0.7, 0.7)); a(M.madeira, p => elip(p, v(5.6, 10, -13), v(1.6, 0.7, 3))); a(M.neve, p => elip(p, v(0, 0, 0), v(10, 1.6, 15)));
+  }
+  if (tema === 'vesp') { // canteiro de cogumelos que brilham
+    a(M.pedraVespEsc, p => Math.max(Math.hypot(p[0], p[2]) - 13.6, p[1] - 4.4, -p[1])); a(M.pedraVesp, p => Math.max(Math.hypot(p[0], p[2]) - 14.4, Math.abs(p[1] - 4.6) - 0.9)); a(M.musgo, p => elip(p, v(0, 4, 0), v(12, 2.6, 12)));
+    for (const [x, z, h, r, m] of [[-4, -2, 20, 6.4, 'chapeu'], [5, -4, 14, 4.8, 'cogBrilho'], [1, 6, 11, 4, 'chapeuEsc'], [8, 4, 9, 3, 'cogBrilho'], [-8, 5, 8.4, 3, 'cogBrilho'], [-2, 9, 6.6, 2, 'pinta']]) { a(M.caule, p => cone(p, v(x, 4, z), v(x, h, z), r * 0.28, r * 0.2)); a(M[m], p => Math.max(elip(p, v(x, h, z), v(r, r * 0.72, r)), h - 0.4 - p[1])); if (r > 6) for (const [u, w] of [[-3, 2], [2, 3.6], [2, -2]]) a(M.pinta, p => elip(p, v(x + u, h + 3.6, z + w), v(1.1, 0.8, 1.1))); }
+  }
+  S.raio = 20; S.alto = 32; return S;
+}
 function canteiro() {
   const { S, add_ } = cena(), C = PALETA_CIDADE.sol;
   add_('x', C.base, p => Math.max(Math.hypot(p[0], p[2]) - 13, p[1] - 5, -p[1])); add_('x', C.parede, p => Math.max(Math.hypot(p[0], p[2]) - 13.8, Math.abs(p[1] - 5) - 0.9));
   for (let i = 0; i < 9; i++) { const t = i * 2.4, r = 2 + i * 1.05; add_('x', i % 2 ? M.folhaClara : M.folha, p => elip(p, v(Math.cos(t) * r, 7.4 + (i % 3), Math.sin(t) * r), v(4.2, 3.6, 4.2))); }
   for (let i = 0; i < 14; i++) { const t = i * 2.4 + 0.8, r = 2.6 * Math.sqrt(i + 0.6); add_('x', C.flor[(i * 7 + (i >> 1)) % 3], p => elip(p, v(Math.cos(t) * r, 12.6 - r * 0.22, Math.sin(t) * r), v(1.15, 1.15, 1.15))); }
   S.raio = 15; S.alto = 15; return S;
+}
+// ---------- peças das dungeons (pedra neutra: o jogo pinta com o tom de cada uma) ----------
+const PD = mat('#b4b0ac'), PDE = mat('#8a8682'), OSSO = mat('#d8d0bc');
+function coluna(quebrada) {
+  const { S, add_ } = cena(), a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.4) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r)), h = quebrada ? 27 : 60;
+  cx(PDE, 0, 2.4, 0, 9.6, 2.4, 9.6); cx(PD, 0, 6, 0, 8, 1.6, 8);
+  a(PD, (p) => { const t = Math.atan2(p[2], p[0]), f = 6 - 0.45 * Math.max(0, Math.cos(t * 10)), alto = quebrada ? h + 3.4 * Math.sin(p[0] * 0.5) + 2.4 * Math.sin(p[2] * 0.7 + 1) : h; return Math.max(Math.hypot(p[0], p[2]) - f, 6 - p[1], p[1] - alto) * 0.8; });
+  if (!quebrada) { cx(PDE, 0, h + 1, 0, 7.4, 1.4, 7.4); cx(PD, 0, h + 4, 0, 9.4, 2, 9.4); cx(PDE, 0, 34, 0, 6.6, 1, 6.6, 0.8); }
+  else { a(PD, (p) => Math.max(Math.hypot(p[1] - 4.6, p[2] - 10 + p[0] * 0.2) - 4.8, Math.abs(p[0] - 9) - 6)); a(PDE, (p) => elip(p, v(-9, 1.6, 9), v(3, 2.4, 2.6))); }
+  S.raio = 18; S.alto = h + 9; return S;
+}
+function ossos(caveira) {
+  const { S, add_ } = cena(), a = (f) => add_('x', OSSO, f), osso = (A, B, r) => { a((p) => cone(p, A, B, r, r)); for (const q of [A, B]) { a((p) => elip(p, [q[0] + 0.5, q[1], q[2] + 0.5], v(r * 1.6, r * 1.4, r * 1.6))); } };
+  osso(v(-7, 0.9, 2), v(-1, 0.9, 6), 0.8); osso(v(2, 0.9, 6), v(8, 1.2, 2), 0.8); if (caveira) osso(v(-6, 1.6, -3), v(4, 1, -5), 0.8);
+  for (let i = 0; i < 3; i++) a((p) => { const R = Math.hypot(p[0] + 1 + i * 0.4, p[1] + 1) - 4.4 + i * 0.3; return Math.max(Math.abs(R) - 0.5, Math.abs(p[2] + 1 - i * 2) - 0.5, -p[1]); });
+  if (caveira) { a((p) => elip(p, v(5, 3.4, -1), v(3.2, 3, 3.4))); a((p) => caixaR(p, v(5, 1.2, 1.2), v(1.8, 1.2, 1.6), 0.5)); for (const s of [-1, 1]) add_('olho', M.porta, (p) => elip(p, v(5 + s * 1.2, 3.4, 2), v(0.8, 0.9, 0.6))); }
+  S.raio = 13; S.alto = 9; return S;
+}
+function entulho() {
+  const { S, add_ } = cena();
+  for (const [x, z, r, h, m] of [[-6, -2, 4.6, 3.6, PD], [1, 1, 5.4, 5, PDE], [7, 3, 3.4, 2.8, PD], [-3, 7, 2.8, 2.2, PDE], [5, -5, 3, 3, PD], [-9, 4, 1.8, 1.4, PD]]) add_('x', m, (p) => { const c = Math.cos(x), s = Math.sin(x), q = [(p[0] - x) * c - (p[2] - z) * s, p[1] - h * 0.6, (p[0] - x) * s + (p[2] - z) * c]; return caixaR(q, v(0, 0, 0), v(r * 0.8, h * 0.7, r * 0.6), 0.8); });
+  S.raio = 14; S.alto = 12; return S;
+}
+function tochaParede() {
+  const { S, add_ } = cena(), a = (m, f) => add_('x', m, f);
+  a(M.bigorna, (p) => elip(p, v(0.6, 6, 0.6), v(1.5, 2.4, 1.5))); a(M.bigorna, (p) => cone(p, v(0.6, 5.4, 0.6), v(4.4, 9, 4.4), 0.7, 0.7)); a(M.madeira, (p) => cone(p, v(4.6, 4, 4.6), v(4.6, 13, 4.6), 0.9, 1.4)); a(M.bigorna, (p) => cone(p, v(4.6, 12, 4.6), v(4.6, 15, 4.6), 1.8, 2.8));
+  S.raio = 9; S.alto = 18; return S;
+}
+function chama() {
+  const { S, add_ } = cena(), C1 = emissivo('#c8c8c8'), C2 = emissivo('#ffffff');
+  add_('x', C1, (p) => cone(p, v(0, 2.6, 0), v(0.4, 13, 0), 3, 0.3)); add_('x', C1, (p) => cone(p, v(-1.6, 2.6, 1), v(-2.2, 8.6, 1), 1.8, 0.3)); add_('x', C2, (p) => elip(p, v(0, 3.4, 2.6), v(1.9, 2.9, 1.4)));
+  S.raio = 6; S.alto = 16; return S;
 }
 function barris() {
   const { S, add_ } = cena();
@@ -521,6 +682,14 @@ function rochaBrasa() {
 }
 
 const PECAS = {
+  coluna: { f: () => coluna(false), W: 120, H: 220, CY: 200, sombra: [9, 4] }, coluna_quebrada: { f: () => coluna(true), W: 140, H: 200, CY: 180, sombra: [11, 5] }, ossos: { f: () => ossos(false), sombra: [7, 3] }, caveira: { f: () => ossos(true), sombra: [8, 3] }, entulho: { f: entulho, sombra: [10, 4] }, tocha: { f: tochaParede, sombra: [0.1, 0.1] }, chama: { f: chama, sombra: [0.1, 0.1] },
+  ...Object.fromEntries(['brasa', 'mar', 'vesp'].flatMap((t) => [
+    ...[0, 1, 2].map((n) => ['casa_g_' + t + '_' + n, { f: () => casaGrande(t, n), W: 320, H: 420, CY: 350, sombra: n === 1 ? [38, 19] : [44, 21] }]),
+    ...['e', 'se', 'so'].map((d) => ['muro_' + t + '_' + d, { f: () => panoMuro(t, d), W: 220, sombra: [1, 1] }]),
+    ['portao_' + t, { f: () => torrePortao(t), W: 180, H: 300, CY: 260, sombra: [19, 9] }],
+    ['poste_' + t, { f: () => posteCidade(t), sombra: [6, 2.4] }], ['adorno_' + t, { f: () => adornoCidade(t), sombra: [15, 6] }],
+  ])),
+  forja_g: { f: forjaGrande, W: 380, H: 460, CY: 380, sombra: [52, 26] }, farol_g: { f: farolGrande, W: 340, H: 520, CY: 440, sombra: [40, 20] }, torre_vesp_g: { f: torreVespGrande, W: 340, H: 560, CY: 470, sombra: [42, 21] },
   casa_g_sol_0: { f: () => casaGrande('sol', 0), W: 300, H: 330, CY: 270, sombra: [44, 21] },
   casa_g_sol_1: { f: () => casaGrande('sol', 1), W: 300, H: 380, CY: 310, sombra: [38, 19] },
   casa_g_sol_2: { f: () => casaGrande('sol', 2), W: 300, H: 340, CY: 280, sombra: [44, 21] },

@@ -103,12 +103,12 @@ const ZONAS = {
     veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: progressão escalonada de cada refúgio elemental e sua masmorra
-  brasaforte: { nome: 'Brasaforte', faixa: [5, 10], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11,
+  brasaforte: { nome: 'Brasaforte', faixa: [5, 10], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11, chanceRocha: 0.05, chanceArvore: 0.05, cidadeNova: true,
     subzonas: { NO: 'Cratera da Fornalha', NL: 'Campos de Brasa', SO: 'Fissuras de Magma', SL: 'Estrada Rubra' },
     monstros: { semente: 4343, qtd: 62, longe: 14, tipos: (d, r, q) => q === 'NO' ? (r < 0.58 ? 'golem_brasa' : 'salamandra') : q === 'SO' ? (r < 0.60 ? 'salamandra' : 'golem_brasa') : q === 'NL' ? (r < 0.62 ? 'cao_brasa' : 'salamandra') : (r < 0.52 ? 'cao_brasa' : 'golem_brasa') },
     veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'clareira' }], entrada: { x: 18, y: 18, para: 'fornalha' } },
-  marefunda: { nome: 'Maré Funda', faixa: [10, 15], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true,
+  marefunda: { nome: 'Maré Funda', faixa: [10, 15], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true, cidadeNova: true,
     subzonas: { NO: 'Recife Raso', NL: 'Costa do Santuário', SO: 'Abismo Gelado', SL: 'Praia de Sal' },
     monstros: { semente: 6363, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SO' ? (r < 0.58 ? 'serpente_gelo' : 'espirito') : q === 'NL' ? (r < 0.48 ? 'serpente_gelo' : 'caranguejo') : q === 'SL' ? (r < 0.60 ? 'caranguejo' : 'espirito') : (r < 0.55 ? 'espirito' : 'caranguejo') },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
@@ -118,7 +118,7 @@ const ZONAS = {
     monstros: { semente: 5353, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'NL' ? (r < 0.42 ? 'cavaleiro_solar' : r < 0.75 ? 'sentinela' : 'falcao_solar') : q === 'SL' ? (r < 0.58 ? 'falcao_solar' : 'cavaleiro_solar') : q === 'SO' ? (r < 0.55 ? 'mariposa' : 'sentinela') : (r < 0.48 ? 'mariposa' : 'falcao_solar') },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }, { lado: 'norte', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'cidadela_sol' } },
-  vesperia: { nome: 'Vespéria', faixa: [21, 27], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true,
+  vesperia: { nome: 'Vespéria', faixa: [21, 27], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true, cidadeNova: true,
     subzonas: { NO: 'Bosque dos Esporos', NL: 'Pântano Sombrio', SO: 'Teias da Névoa', SL: 'Beira do Abismo' },
     monstros: { semente: 7373, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SL' ? (r < 0.45 ? 'tecelao_sombrio' : r < 0.78 ? 'aranha' : 'sombra') : q === 'NL' ? (r < 0.55 ? 'sombra' : 'tecelao_sombrio') : q === 'SO' ? (r < 0.60 ? 'aranha' : 'cogumelo_esporo') : (r < 0.58 ? 'cogumelo_esporo' : 'sombra') },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
@@ -295,8 +295,22 @@ function ruaDaCidade(x, y, c) {
 }
 // ---------- cidade em tamanho de gente (cfg.cidadeNova) ----------
 // Lotes: [dx, dy, desenho, virada] a partir do centro; dy é a casa da frente (a quina de baixo da construção).
+// Cada cidade tem o seu desenho: marco em lugar diferente, casas em outra ordem e enfeites próprios.
 const LOTES_CIDADE = [[0, -6, 'templo_g', 0], [-4, -6, 1, 0], [4, -6, 0, 1], [-8, -6, 2, 0], [8, -6, 1, 1], [-9, 0, 0, 0], [9, 0, 2, 1], [-7, 8, 1, 0], [7, 8, 0, 1], [-4, 10, 2, 0], [4, 10, 1, 1]];
 const ENFEITES_CIDADE = [[-3, -4, 'poste'], [3, -4, 'poste'], [-3, 5, 'poste'], [3, 5, 'poste'], [-6, -3, 'canteiro'], [6, -3, 'canteiro'], [-6, 4, 'canteiro'], [6, 4, 'canteiro'], [-10, 4, 'barris'], [10, -4, 'barris'], [-2, -9, 'canteiro'], [2, -9, 'canteiro']];
+const POSTES = [[-3, -4, 'poste'], [3, -4, 'poste'], [-3, 5, 'poste'], [3, 5, 'poste']];
+const CIDADES_NOVAS = {
+  solaria: { lotes: LOTES_CIDADE, enfeites: ENFEITES_CIDADE, rua2: -4.4 },
+  // só tem saída a leste: a grande forja fecha o lado oeste
+  brasaforte: { lotes: [[-9, 0, 'forja_g', 0], [-1, -8, 2, 0], [-6, -8, 1, 0], [4, -8, 0, 1], [8, -6, 1, 1], [9, 6, 2, 1], [-8, 8, 0, 0], [-4, 10, 1, 0], [5, 8, 0, 1]],
+    enfeites: [...POSTES, [-6, 3, 'adorno'], [6, -3, 'adorno'], [-6, -4, 'barris'], [11, 3, 'barris'], [6, 3, 'poste'], [0, 10, 'adorno']], rua2: -5.6 },
+  // o farol fica ao sul, de frente para o mar
+  marefunda: { lotes: [[0, 10, 'farol_g', 0], [-4, -6, 0, 0], [5, -6, 2, 1], [-9, -4, 2, 0], [9, -6, 0, 1], [-9, 6, 1, 0], [9, 2, 1, 1], [6, 10, 0, 1], [-5, 10, 2, 0]],
+    enfeites: [...POSTES, [-7, 2, 'adorno'], [7, 5, 'adorno'], [3, 10, 'barris'], [-3, -9, 'poste'], [2, -9, 'poste'], [10, 7, 'adorno'], [-6, -9, 'barris']], rua2: -4.4 },
+  // só tem saída a oeste: a torre fecha o lado leste
+  vesperia: { lotes: [[9, 0, 'torre_vesp_g', 0], [-2, -6, 1, 0], [-7, -6, 0, 0], [4, -8, 2, 1], [-9, 6, 2, 0], [-5, 10, 0, 0], [1, 10, 1, 1], [7, 8, 0, 1]],
+    enfeites: [...POSTES.slice(0, 3), [-6, -3, 'poste'], [-6, 3, 'adorno'], [6, 4, 'adorno'], [8, -6, 'adorno'], [-10, -4, 'adorno'], [4, 10, 'barris'], [6, -4, 'poste'], [-3, -10, 'adorno']], rua2: -4.4 },
+};
 // chão ocupado por uma construção: losango de 1, 2, 3 e 2 casas (8 no total)
 const baseDaConstrucao = (x, y) => [[x, y], [x - 1, y - 1], [x, y - 1], [x - 1, y - 2], [x, y - 2], [x + 1, y - 2], [x - 1, y - 3], [x, y - 3]];
 // muralha: toda casa de dentro que tem vizinha do lado de fora (anel sem falhas), menos nos quatro portões
@@ -360,8 +374,9 @@ function gerarCidade(cfg) {
   }
   // templo no fim da avenida, ao norte da praça (com margem livre para casas vizinhas não sobreporem o templo)
   if (cfg.cidadeNova) {
-    for (const [dx, dy] of LOTES_CIDADE) for (const [x, y] of baseDaConstrucao(c + dx, c + dy)) mapa[y][x] = T.CASA;
-    for (const [dx, dy] of ENFEITES_CIDADE) mapa[c + dy][c + dx] = T.PEDRA;
+    const cid = CIDADES_NOVAS[Object.keys(ZONAS).find((k) => ZONAS[k] === cfg)] || CIDADES_NOVAS.solaria;
+    for (const [dx, dy] of cid.lotes) for (const [x, y] of baseDaConstrucao(c + dx, c + dy)) mapa[y][x] = T.CASA;
+    for (const [dx, dy] of cid.enfeites) mapa[c + dy][c + dx] = T.PEDRA;
     // mestres espalhados na borda da praça, sem um nome em cima do outro
     for (const [dx, dy, de] of [[4, -2, 2], [-4, -2, -2], [4, 2, 2], [-4, 2, -2]]) { mapa[c + dy][c + dx] = mapa[c + dy][c + de]; mapa[c + dy][c + de] = T.CHAO; }
     mapa[c + 3][c] = T.CHAO; mapa[c + 5][c + 1] = T.JOALHEIRO;
