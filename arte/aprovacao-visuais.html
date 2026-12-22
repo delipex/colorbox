@@ -157,7 +157,8 @@ const VISTAS = [0, Math.PI/4, Math.PI/2, Math.PI*0.75, Math.PI, -Math.PI*0.75, -
 const angs = new Map();
 
 function imgDataURL(visual, ang) {
-  const r = BONECO.render(visual, { ang, fase: null });
+  const S = BONECO.montar(visual);
+  const r = BONECO.render(S, ang);
   const cv = document.createElement('canvas');
   cv.width = r.w; cv.height = r.h;
   const ctx = cv.getContext('2d');
@@ -195,9 +196,10 @@ const SUBS_INFO = [
 function montarVisual(classe, equipExtra, sub = null) {
   const cor = CORES_TESTE[corIdx][0];
   const kit = BONECO.KITS[classe];
-  const eq = { ...kit.equip, ...equipExtra };
+  const eq = {};
+  for (const [sl, id] of Object.entries(equipExtra || {})) eq[sl] = { id, cor };
   const cab = { ...kit.cabelo, ...(sexo === 'f' ? { estilo: 'longo' } : {}) };
-  return { classe, cor, sexo, pele: '#e5b896', cabelo: cab, equip: eq, subclasse: sub };
+  return BONECO.visualDaClasse(classe, cor, { sexo, pele: '#e5b896', cabelo: cab, equip: eq, subclasse: sub });
 }
 
 function desenharTudo() {
