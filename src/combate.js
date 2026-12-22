@@ -313,7 +313,7 @@ class CenaCombate extends Phaser.Scene {
     for(const m of Object.values(antes.atores)){
       const g=m.golpeAvisado, novo=r.arena.atores[m.id];
       if(!g || !novo || novo.vida<=0 || m.congelado || m.selado>0 || m.banido || JSON.stringify(novo.golpeAvisado?.casas)===JSON.stringify(g.casas))continue;
-      this.animarEstouro({casas:g.casas});
+      this.animarEstouro({casas:g.casas,ator:m.id,tipoChefe:m.tipo});
     }
     for(const a of Object.values(r.arena.atores)){
       const old=antes.atores[a.id], sprite=localizar(a);
@@ -1087,7 +1087,8 @@ class CenaCombate extends Phaser.Scene {
     this.atualizarUi();
     const eu = this.estado.atores.jogador;
     const naMira = REGRAS.monstrosVivos(this.estado).some((m) => m.golpeAvisado?.casas.some((c) => c.x === eu.x && c.y === eu.y));
-    this.mensagem(naMira ? '⚠ O chão vai estourar! Saia das casas marcadas antes de passar a vez.' : `Toque numa casa clara para andar, ou escolha uma habilidade (1 a ${eu.habilidades.length}).`);
+    const avisado = REGRAS.monstrosVivos(this.estado).some((m) => m.golpeAvisado);
+    this.mensagem(naMira ? '⚠ O chão vai estourar! Saia das casas marcadas antes de passar a vez.' : avisado ? 'Você está a salvo aqui. Não termine a vez numa casa marcada.' : `Toque numa casa clara para andar, ou escolha uma habilidade (1 a ${eu.habilidades.length}).`);
   }
 
   async encerrarTurno() {
@@ -1544,7 +1545,6 @@ class CenaCombate extends Phaser.Scene {
       this.registrarLog('mon', `${this.estado.atores[ev.ator]?.nome || 'Chefe'} prepara <b>${ev.nome}</b>: saia das casas marcadas.`);
       this.cameras.main.shake(120, 0.002);
       this.desenharAvisos();
-      this.mensagem('⚠ O chão vai estourar! Saia das casas marcadas antes de passar a vez.');
       await this.tween({ targets: {}, duration: 420 });
     } else if (ev.tipo === 'estouro') {
       const de = this.sprites[ev.ator];
@@ -1695,39 +1695,54 @@ class CenaCombate extends Phaser.Scene {
     }
   }
 
+  // cada chefe tem um efeito: o que foi escolhido para ele ou o da sua cor
+  efeitoGolpe(tipo) {
+    const m = REGRAS.MONSTROS[tipo] || {};
+    const nome = m.especial?.avisado?.efeito || { rubro: 'fogo', anil: 'gelo', aureo: 'luz', violeta: 'peste' }[m.cor] || 'cinza';
+    return { nome, cores: { fogo: [0xff7a1e, 0xffd060], gelo: [0x8fd4ff, 0xffffff], luz: [0xffd050, 0xfffbe0], peste: [0xa458dc, 0xa8f060], cinza: [0x9a9eac, 0xf0f2f8], eclipse: [0x8a30d8, 0xffd0ff], prisma: [0xffb8e8, 0xffffff] }[nome] };
+  }
+  limparAvisos() {
+    for (const o of this.avisosVis || []) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
+    this.avisosVis = [];
+  }
   // casas que o chefe marcou: estouram na próxima vez dele
   desenharAvisos() {
-    for (const o of this.avisosVis || []) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
-    this.avisosVis = [];
+    this.limparAvisos();
     if (this.estado.fim) return;
     for (const m of REGRAS.monstrosVivos(this.estado)) for (const c of m.golpeAvisado?.casas || []) {
-      const p = this.tela(c.x, c.y), o = this.add.image(p.x, p.y, 'realce_aviso').setDepth(-8940).setAlpha(0.62);
-      this.tweens.add({ targets: o, alpha: 1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const p = this.tela(c.x, c.y), o = this.add.image(p.x, p.y, 'marca_' + this.efeitoGolpe(m.tipo).nome).setDepth(-8940).setAlpha(0.62);
       this.avisosVis.push(o);
     }
+    if (this.avisosVis.length) this.tweens.add({ targets: this.avisosVis.slice(), alpha: 1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
   async animarEstouro(ev) {
-    for (const o of this.avisosVis || []) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
-    this.avisosVis = [];
-    const meio = ev.casas[Math.floor(ev.casas.length / 2)] || ev.casas[0], esperas = [];
-    if (!meio) return;
+    this.limparAvisos();
+    const casas = ev.casas, chefe = this.estado.atores[ev.ator], tipo = ev.tipoChefe || chefe?.tipo;
+    if (!casas.length) return;
+    const { nome, cores } = this.efeitoGolpe(tipo), forma = REGRAS.MONSTROS[tipo]?.especial?.avisado?.forma, muitas = casas.length > 24;
+    // onda, leque e rachaduras correm a partir do chefe; os outros abrem do meio para fora
+    const origem = chefe && ['onda', 'leque', 'perto', 'vortice', 'estrela'].includes(forma) ? chefe : casas[Math.floor(casas.length / 2)];
+    const esperas = [], subindo = [];
     this.cameras.main.shake(260, 0.007);
-    for (const c of ev.casas) {
-      const p = this.tela(c.x, c.y), d = hexDist(c, meio) * 70, prf = prof(c.x, c.y) + 0.7;
-      const brilho = this.add.image(p.x, p.y, 'realce_aviso').setDepth(-8940);
+    for (const c of casas) {
+      const p = this.tela(c.x, c.y), d = Math.min(8, hexDist(c, origem)) * 55, prf = prof(c.x, c.y) + 0.7, n0 = (c.x + c.y * 2) % 3;
+      const brilho = this.add.image(p.x, p.y, 'marca_' + nome).setDepth(-8940);
       this.tweens.add({ targets: brilho, alpha: 0, delay: d + 120, duration: 420, onComplete: () => brilho.destroy() });
-      // labareda que sobe, tremula e some; cada casa começa num desenho e lado diferentes
-      const n0 = (c.x + c.y * 2) % 3, fogo = this.add.image(p.x, p.y + 9, 'labareda' + n0).setOrigin(0.5, 1).setScale(0.9, 0).setFlipX((c.x + c.y) % 2 === 1).setDepth(prf);
-      let q = n0;
-      const troca = this.time.addEvent({ delay: 70, loop: true, callback: () => { if (fogo.scene) fogo.setTexture('labareda' + (++q % 3)); } });
-      esperas.push(this.tween({ targets: fogo, scaleY: 1.05 + n0 * 0.12, delay: d, duration: 150, ease: 'Quad.easeOut', hold: 210 })
-        .then(() => this.tween({ targets: fogo, scaleY: 0.25, alpha: 0, duration: 260 })).then(() => { troca.remove(); fogo.destroy(); }));
-      for (let i = 0; i < 3; i++) {
-        const f = this.add.rectangle(p.x + (i - 1) * 9, p.y - 6, 3, 3, i % 2 ? 0xffd060 : 0xff7a1e).setDepth(prf + 0.1).setAlpha(0);
+      // cada casa começa num quadro, lado e altura diferentes
+      const base = 'estouro_' + nome + (nome === 'prisma' ? (c.x + c.y * 3) % 4 : '');
+      const o = this.add.image(p.x, p.y + 9, base + n0).setOrigin(0.5, 1).setScale(0.9, 0).setFlipX((c.x + c.y) % 2 === 1).setDepth(prf);
+      subindo.push([o, base, n0]);
+      esperas.push(this.tween({ targets: o, scaleY: 1 + n0 * 0.1, delay: d, duration: 150, ease: 'Quad.easeOut', hold: 230 })
+        .then(() => this.tween({ targets: o, scaleY: 0.25, alpha: 0, duration: 260 })).then(() => o.destroy()));
+      for (let i = 0; i < (muitas ? 1 : 3); i++) {
+        const f = this.add.rectangle(p.x + (i - 1) * 9, p.y - 6, 3, 3, cores[i % 2]).setDepth(prf + 0.1).setAlpha(0);
         this.tweens.add({ targets: f, y: p.y - 34 - i * 6, x: f.x + (i - 1) * 8, alpha: { from: 1, to: 0 }, delay: d + 60, duration: 420, onComplete: () => f.destroy() });
       }
     }
+    let q = 0;
+    const troca = this.time.addEvent({ delay: 80, loop: true, callback: () => { q++; for (const [o, base, n] of subindo) if (o.scene) o.setTexture(base + ((n + q) % 3)); } });
     await Promise.all(esperas);
+    troca.remove();
   }
 
   // fogo, gelo, espinhos, mato, água, armadilhas e estandarte

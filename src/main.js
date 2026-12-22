@@ -69,6 +69,149 @@ function pontosHex(cx, cy, m = 0) {
     .map(([x, y]) => new Phaser.Geom.Point(x, y));
 }
 
+// ---------- Golpes avisados dos chefes: marca no chão e estouro, um desenho por elemento ----------
+// marca_<efeito> cobre a casa; estouro_<efeito>0 a 2 são os quadros do que sobe dela (44 x 64, pixel de 2)
+function texturasGolpes(g) {
+  const cx = TILE_W / 2, cy = TILE_H / 2;
+  const marca = (_, fundo, borda, fio, tracos, cores) => {
+    g.clear();
+    g.fillStyle(fundo, 0.72); g.fillPoints(pontosHex(cx, cy, 2), true);
+    g.lineStyle(3, borda, 1); g.strokePoints(pontosHex(cx, cy, 4), true, true);
+    g.lineStyle(1, fio, 1); g.strokePoints(pontosHex(cx, cy, 6), true, true);
+    cores.forEach(([cor, larg]) => {
+      g.lineStyle(larg, cor, 1);
+      for (const l of tracos) { g.beginPath(); l.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](cx + x, cy + y)); g.strokePath(); }
+    });
+  };
+  const fecha = (nome) => g.generateTexture('marca_' + nome, TILE_W, TILE_H);
+  const rachado = [[[0, 0], [-7, -3], [-11, 1], [-17, 0]], [[0, 0], [5, -4], [12, -3], [16, -6]], [[0, 0], [3, 4], [10, 5], [13, 8]], [[-7, -3], [-6, -8]], [[3, 4], [-3, 8]]];
+  marca('fogo', 0x3a0d08, 0xff7a1e, 0xffe08a, rachado, [[0xff5a14, 3], [0xffd060, 1]]); fecha('fogo');
+  // gelo: floco
+  const floco = [];
+  for (let i = 0; i < 6; i++) {
+    const an = i * Math.PI / 3, X = (r, d = 0) => [Math.cos(an + d) * r, Math.sin(an + d) * r * 0.55];
+    floco.push([[0, 0], X(16)], [X(9), X(14, 0.32)], [X(9), X(14, -0.32)]);
+  }
+  marca('gelo', 0x0c2440, 0x5cc0ff, 0xe8f8ff, floco, [[0x3d8fdc, 3], [0xe0f6ff, 1]]); fecha('gelo');
+  // luz: sol com raios
+  const raios = [];
+  for (let i = 0; i < 10; i++) { const an = i * Math.PI / 5; raios.push([[Math.cos(an) * 8, Math.sin(an) * 4.4], [Math.cos(an) * (i % 2 ? 13 : 18), Math.sin(an) * (i % 2 ? 7 : 9.6)]]); }
+  marca('luz', 0x3c2a08, 0xffc83c, 0xfff6c8, raios, [[0xe09a20, 3], [0xfff0a0, 1]]);
+  g.fillStyle(0xffd860, 1); g.fillEllipse(cx, cy, 12, 7); g.fillStyle(0xfffbe0, 1); g.fillEllipse(cx - 1, cy - 1, 6, 3); fecha('luz');
+  // peste: poça borbulhando
+  marca('peste', 0x1e0c30, 0x9a4ce0, 0xdcb0ff, [], []);
+  for (const [x, y, r] of [[-8, 1, 5], [5, -3, 4], [9, 4, 3], [-1, 6, 3], [-3, -5, 2.4]]) {
+    g.fillStyle(0x6a2aa0, 1); g.fillEllipse(cx + x, cy + y, r * 2.2, r * 1.4);
+    g.lineStyle(1, 0xc88af4, 1); g.strokeEllipse(cx + x, cy + y, r * 2.2, r * 1.4);
+    g.fillStyle(0xa8f060, 1); g.fillRect(cx + x - 1, cy + y - 1, 2, 2);
+  }
+  fecha('peste');
+  // cinza: lajes quebradas saindo do lugar
+  marca('cinza', 0x1a1a20, 0xc8ccd8, 0xffffff, [], []);
+  for (const [cor, dy] of [[0x08080c, 2], [0x6e7280, 0], [0xa8acb8, -1]]) {
+    g.fillStyle(cor, 1);
+    for (const p of [[-16, 0, -8, -5, -3, 0, -9, 4], [-1, -7, 8, -7, 10, -2, 1, -1], [2, 2, 14, 0, 11, 6, 3, 7]]) {
+      const k = cor === 0xa8acb8 ? 0.72 : 1, mx = (p[0] + p[2] + p[4] + p[6]) / 4, my = (p[1] + p[3] + p[5] + p[7]) / 4, pts = [];
+      for (let i = 0; i < 8; i += 2) pts.push(new Phaser.Geom.Point(cx + mx + (p[i] - mx) * k, cy + my + (p[i + 1] - my) * k + dy));
+      g.fillPoints(pts, true);
+    }
+  }
+  fecha('cinza');
+  // eclipse: disco negro com coroa de luz
+  marca('eclipse', 0x0c0616, 0xc060ff, 0xffd8ff, [], []);
+  for (const [cor, l, a] of [[0x7a2ac0, 28, 15], [0xf0b0ff, 23, 12], [0x05020a, 20, 10]]) { g.fillStyle(cor, 1); g.fillEllipse(cx, cy, l, a); }
+  g.fillStyle(0xffffff, 1); g.fillRect(cx + 7, cy - 5, 3, 2); fecha('eclipse');
+  // prisma: losango lapidado em quatro cores
+  marca('prisma', 0x1c1a2c, 0xf0f0ff, 0xffb8e8, [], []);
+  [[-1, -1, 0xff6a5c], [1, -1, 0xffd45c], [1, 1, 0x5cc0ff], [-1, 1, 0xb878ff]].forEach(([x, y, cor]) => { g.fillStyle(cor, 1); g.fillTriangle(cx, cy, cx + x * 15, cy, cx, cy + y * 9); });
+  g.lineStyle(1, 0xffffff, 1); g.lineBetween(cx - 15, cy, cx + 15, cy); g.lineBetween(cx, cy - 9, cx, cy + 9); fecha('prisma');
+
+  // ---- o que sobe do chão. P desenha um pixel da grade de 22 x 32, com y contado de baixo para cima
+  const P = (x, y, l, a, cor, alfa = 1) => { g.fillStyle(cor, alfa); g.fillRect(Math.round(x) * 2, 62 - Math.round(y) * 2, l * 2, a * 2); };
+  const quadros = (nome, desenha) => { for (let q = 0; q < 3; q++) { g.clear(); desenha(q); g.generateTexture('estouro_' + nome + q, 44, 64); } };
+  // labareda com pontas soltas e miolo claro
+  quadros('fogo', (q) => {
+    [[0x7a1c0c, 1, 0], [0xc83a10, 0.8, 2], [0xff7a1e, 0.6, 5], [0xffc040, 0.38, 9], [0xfff0b0, 0.18, 14]].forEach(([cor, larg, baixa]) => {
+      for (const [mx, alto, base] of [[9, 27, 8], [4, 16, 4.5], [14, 19, 5]]) {
+        const h = alto - baixa * alto / 27 + [0, -3, 2][(q + mx) % 3];
+        for (let y = 0; y < h; y++) {
+          const t = y / h, meia = base * larg * Math.pow(1 - t, 0.75) * (0.8 + 0.35 * Math.sin(t * 5 + 0.6));
+          const x0 = Math.round(mx + Math.sin(t * 6 + q * 2.1 + mx) * 2.2 * t - meia), l = Math.round(meia * 2);
+          if (l > 0) P(x0 + 2, y, l, 1, cor);
+        }
+      }
+      if (larg > 0.7) for (const [x, y] of [[6 + q, 28], [13 - q, 24 + q], [2 + q, 19]]) P(x + 2, y, 1, larg === 1 ? 2 : 1, cor);
+    });
+  });
+  // cristais lapidados: face clara, face média e face escura, com brilho que passeia
+  const cristais = (nome, [borda, escura, media, clara, luz]) => quadros(nome, (q) => {
+    for (const [mx, base, alto, inc] of [[5, 3, 17, -0.18], [16, 3, 20, 0.16], [10, 4.4, 29, 0.03], [13, 2.4, 11, 0.3], [7, 2.2, 9, -0.3]]) {
+      for (let y = 0; y < alto; y++) {
+        const t = y / alto, meia = t < 0.6 ? base * (0.8 + t * 0.33) : base * (1 - t) * 2.5, x0 = Math.round(mx + inc * y - meia), l = Math.max(1, Math.round(meia * 2));
+        P(x0, y, l, 1, borda);
+        if (l > 2) { P(x0 + 1, y, l - 2, 1, escura); P(x0 + 1, y, Math.max(1, Math.round((l - 2) * 0.66)), 1, media); P(x0 + 1, y, Math.max(1, Math.round((l - 2) * 0.3)), 1, clara); }
+      }
+      const yb = Math.round(alto * (0.25 + q * 0.24)); P(mx + inc * yb - base * 0.4, yb, 1, 2, luz);
+    }
+    for (const [x, y] of [[2 + q, 23 - q * 2], [19 - q, 26 + q], [6, 27 + q]]) P(x, y, 1, 1, luz);
+  });
+  cristais('gelo', [0x163a6c, 0x2f76c0, 0x6cbcf0, 0xc4ecff, 0xffffff]);
+  cristais('prisma0', [0x5a1420, 0xc03a40, 0xff7a6a, 0xffc8b8, 0xffffff]);
+  cristais('prisma1', [0x5a3a08, 0xc88a1c, 0xffd050, 0xfff0b0, 0xffffff]);
+  cristais('prisma2', [0x163a6c, 0x2f76c0, 0x6cbcf0, 0xc4ecff, 0xffffff]);
+  cristais('prisma3', [0x32105a, 0x7a34c0, 0xb878ff, 0xe8ccff, 0xffffff]);
+  // feixe: tiras de altura desigual que se desfazem em pontos no alto
+  const feixe = (nome, cores, chao) => quadros(nome, (q) => {
+    for (let x = -9; x <= 9; x++) {
+      const d = Math.abs(x), alto = Math.round(30 - d * 1.5 - ((x * 7 + q * 5 + 70) % 6)), cor = cores[Math.min(cores.length - 1, Math.floor(d / 9.5 * cores.length))];
+      for (let y = 0; y < alto; y++) if (y < alto * 0.6 || (x + y + q) % 2 === 0) P(11 + x, y, 1, 1, cor, d > 7 ? 0.75 : 1);
+    }
+    for (const [x, y] of [[3, 20 + q * 3], [18, 14 + q * 4], [7, 28 - q], [15, 27 + q]]) { P(x, y, 1, 1, cores[0]); P(x - 1, y - 1, 3, 1, cores[1], 0.7); P(x, y - 2, 1, 1, cores[1]); }
+    chao(q);
+  });
+  feixe('luz', [0xffffff, 0xfff6c0, 0xffe070, 0xf4b030, 0xb87414], (q) => { for (let x = -10; x <= 10; x += 2) P(11 + x, Math.abs(x) % 4 === q ? 1 : 0, 1, 2 + (10 - Math.abs(x)) / 4, 0xfff0a0); });
+  // eclipse: sombras finas sobem torcidas e sustentam o disco negro com a coroa de luz
+  quadros('eclipse', (q) => {
+    for (const [mx, alto, base, inc] of [[11, 20, 4.6, 0], [4, 15, 2.6, 0.22], [18, 16, 2.8, -0.2], [8, 11, 2, -0.12], [15, 10, 2, 0.14]]) for (let y = 0; y < alto; y++) {
+      const t = y / alto, meia = base * Math.pow(1 - t, 0.8), x0 = mx + inc * y + Math.sin(t * 7 + q * 2.1 + mx) * 1.5 * t, l = Math.max(1, Math.round(meia * 2));
+      P(x0 - meia - 1, y, l + 2, 1, t > 0.7 ? 0xc060ff : 0x5a1c94); P(x0 - meia, y, l, 1, 0x1a0830);
+      if (l > 3) { P(x0 - meia * 0.6, y, Math.round(l * 0.6), 1, 0x06020c); if ((y + q) % 5 === 0) P(x0 + meia * 0.3, y, 1, 1, 0xa048e8); }
+    }
+    const oy = 20;
+    for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6 + q * 0.17, r1 = (i + q) % 3 ? 8 : 10.5; for (let r = 6; r <= r1; r++) P(11 + Math.cos(an) * r, oy + Math.sin(an) * r, 1, 1, r > 8 ? 0x8a30d8 : 0xe0a0ff); }
+    for (const [r, cor] of [[6.8, 0x8a30d8], [6, 0xffe6ff], [5.1, 0x2a0c48], [4.5, 0x030106]]) for (let y = -7; y <= 7; y++) { const m = Math.sqrt(Math.max(0, r * r - y * y)); if (m > 0.6) P(11 - m, oy + y, Math.round(m * 2), 1, cor); }
+    P(14, oy + 4, 2, 1, 0xffffff); P(15, oy + 3, 1, 1, 0xffffff);
+  });
+  // peste: coluna de bolhas que incham e estouram em gotas verdes
+  quadros('peste', (q) => {
+    const bolha = (x, y, r) => {
+      for (const [k, cor, dx, dy] of [[1, 0x2a0e44, 0, 0], [0.84, 0x6a2aa0, 0, 0], [0.6, 0xa458dc, -0.18, 0.18], [0.26, 0xf0d0ff, -0.36, 0.38]]) {
+        const R = r * k; for (let j = -Math.ceil(R); j <= R; j++) { const m = Math.sqrt(Math.max(0, R * R - j * j)); if (m >= 0.5) P(x + dx * r - m, y + dy * r + j, Math.max(1, Math.round(m * 2)), 1, cor); }
+      }
+    };
+    [[4, 3, 3.6], [17, 3, 4], [11, 4, 5.4], [7, 10, 4.2], [15, 11, 3.8], [10, 17, 3.6], [14, 21, 2.4], [8, 24, 1.8]].forEach(([x, y, r], i) => bolha(x + ((i + q) % 3 - 1) * 0.8, y + (i > 2 ? q * 1.4 : 0), r + ((i + q) % 2) * 0.5));
+    for (const [x, y] of [[3, 15 + q * 2], [18, 19 + q * 2], [12, 27 + q], [5, 22 - q], [19, 9 + q]]) { P(x, y, 2, 2, 0x4c9a28); P(x, y, 1, 1, 0xc0ff70); }
+  });
+  // cinza: lajes tortas rompem o chão, com lascas voando e poeira na base
+  quadros('cinza', (q) => {
+    const laje = (mx, base, alto, inc, corte) => {
+      for (let y = 0; y < alto; y++) {
+        // topo cortado na diagonal: some primeiro de um lado
+        const sobra = Math.max(0, y - (alto - corte)), l = Math.round(base - sobra * base / corte), dente = (y * 7 + mx * 3) % 5 === 0 ? 1 : 0;
+        const x0 = Math.round(mx + inc * y + (inc < 0 ? 0 : sobra * base / corte)) + dente;
+        if (l < 1) continue;
+        P(x0 - 1, y, l + 2, 1, 0x101016); P(x0, y, l, 1, 0x5a5d6b);
+        P(x0, y, Math.ceil(l * 0.55), 1, (y * 3 + mx) % 7 === 0 ? 0x74788a : 0x8f93a3); P(x0, y, 1, 1, 0xd4d8e2);
+        if (y > alto - corte - 2) P(inc < 0 ? x0 + l - 1 : x0, y, 1, 1, 0xffffff);
+        if (l > 4 && y > 3 && y < alto - corte && (y + mx) % 6 < 3) P(x0 + Math.floor(l / 2) + (y % 2), y, 1, 1, 0x24252e);
+      }
+    };
+    laje(3, 5, 13 + q % 2, -0.22, 6); laje(14, 5, 16 - q % 2, 0.2, 7); laje(8, 7, 23, 0.05, 9); laje(12, 4, 8, 0.1, 4); laje(5, 4, 7, -0.05, 4);
+    for (const [x, y, l] of [[3, 19 + q, 3], [17, 23 - q, 3], [6, 26 - q, 2], [15, 28 + q, 2], [20, 17 + q, 2]]) { P(x - 1, y, l + 2, l, 0x101016); P(x, y + 1, l, l, 0x7c8090); P(x, y + l, 1, 1, 0xf0f2f8); }
+    for (let x = 0; x < 22; x++) { const h = 1 + ((x * 5 + q * 3) % 3); P(x, h - 1, 1, h, x % 3 ? 0x8a8e9c : 0xc4c8d4, 0.8); }
+  });
+}
+
 // ---------- Caminho na exploração (A*, 6 vizinhos do hexágono) ----------
 
 function acharCaminho(mapa, inicio, fim) {
@@ -338,35 +481,7 @@ class CenaMundo extends Phaser.Scene {
     realce('realce_alcance', 0xffb070, 0.3, 0xc0601a);
     realce('realce_alvo', 0xff4040, 0.5, 0x9a1010);
     realce('realce_perigo', 0xe04030, 0.3, 0xc0281a);
-    // golpe avisado do chefe: chão rachando, com brasa por baixo
-    g.clear();
-    g.fillStyle(0x3a0d08, 0.72); g.fillPoints(pontosHex(TILE_W / 2, TILE_H / 2, 2), true);
-    g.lineStyle(3, 0xff7a1e, 1); g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 4), true, true);
-    g.lineStyle(1, 0xffe08a, 1); g.strokePoints(pontosHex(TILE_W / 2, TILE_H / 2, 6), true, true);
-    for (const [cor, larg] of [[0xff5a14, 3], [0xffd060, 1]]) {
-      g.lineStyle(larg, cor, 1);
-      for (const l of [[[0, 0], [-7, -3], [-11, 1], [-17, 0]], [[0, 0], [5, -4], [12, -3], [16, -6]], [[0, 0], [3, 4], [10, 5], [13, 8]], [[-7, -3], [-6, -8]], [[3, 4], [-3, 8]]]) {
-        g.beginPath(); l.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](TILE_W / 2 + x, TILE_H / 2 + y)); g.strokePath();
-      }
-    }
-    g.generateTexture('realce_aviso', TILE_W, TILE_H);
-    // labaredas em pixel (pixel de 2): três desenhos que se alternam, com pontas soltas e miolo claro
-    for (let q = 0; q < 3; q++) {
-      g.clear();
-      [[0x7a1c0c, 1, 0], [0xc83a10, 0.8, 2], [0xff7a1e, 0.6, 5], [0xffc040, 0.38, 9], [0xfff0b0, 0.18, 14]].forEach(([cor, larg, baixa]) => {
-        g.fillStyle(cor, 1);
-        for (const [cx, alto, base] of [[9, 27, 8], [4, 16, 4.5], [14, 19, 5]]) {
-          const h = alto - baixa * alto / 27 + [0, -3, 2][(q + cx) % 3];
-          for (let y = 0; y < h; y++) {
-            const t = y / h, meia = base * larg * Math.pow(1 - t, 0.75) * (0.8 + 0.35 * Math.sin(t * 5 + 0.6));
-            const onda = Math.sin(t * 6 + q * 2.1 + cx) * 2.2 * t, x0 = Math.round(cx + onda - meia), l = Math.round(meia * 2);
-            if (l > 0) g.fillRect(x0 * 2 + 4, 62 - y * 2, l * 2, 2);
-          }
-        }
-        if (larg > 0.7) for (const [x, y] of [[6 + q, 28], [13 - q, 24 + q], [2 + q, 19]]) g.fillRect(x * 2 + 4, 62 - y * 2, 2, larg === 1 ? 4 : 2); // fagulhas soltas
-      });
-      g.generateTexture('labareda' + q, 44, 64);
-    }
+    texturasGolpes(g);
 
     // espadinha de alvo (em pixel): fica sobre o monstro que você escolheu atacar
     {

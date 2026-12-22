@@ -242,7 +242,25 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
   const gelo=monta();gelo.m.congelado=true;const ev3=fim(gelo);
   assert.ok(!ev3.some(v=>v.tipo==='estouro')&&!gelo.m.golpeAvisado,'congelar interrompe');
   assert.equal(JSON.stringify(JSON.parse(JSON.stringify(saiu.e)).atores.monstro.golpeAvisado),JSON.stringify(saiu.m.golpeAvisado));
-  console.log('Golpe avisado OK');
+  // todo chefe com golpe avisado: marca, não fere ao marcar e sempre deixa saída a poucos passos, calmo ou em fúria
+  let sd=77;const sorte=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296);
+  const chefes=Object.entries(R.MONSTROS).filter(([,m])=>m.chefe||m.raid);
+  for(const [tipo,cf] of chefes){
+    assert.ok(cf.especial.avisado,tipo+' sem golpe avisado');let vezes=0,maior=0;
+    for(let n=0;n<120;n++){
+      const e=R.criarCombate(ctx.z[zona].mapa,{x:8+n%40,y:8+n%31},R.normalizar(rows.get(ids[n%4])),[tipo],n+1,null,1),j=e.atores.jogador,m=e.atores.monstro;
+      m.vida=m.vidaMax=1e6;j.vida=j.vidaMax=1e6;if(n%2)m.vida=4e5;
+      R.passarTurno(e);const ev=R.turnoMonstro(e,sorte).eventos,ia=ev.findIndex(v=>v.tipo==='aviso');
+      if(ia<0)continue;vezes++;
+      assert.ok(ev[ia].casas.length&&!ev.slice(0,ia).some(v=>v.tipo==='dano'),tipo+' feriu ao marcar');
+      const marca=new Set(m.golpeAvisado.casas.map(c=>c.x+','+c.y));maior=Math.max(maior,marca.size);
+      R.passarTurno(e);if(e.fim||!marca.has(j.x+','+j.y))continue;
+      const livres=[...R.alcancaveis(e,{...j,preso:false,energia:Math.max(4,j.energia)}).keys()].filter(k=>!marca.has(k));
+      assert.ok(livres.length,tipo+' sem saída na semente '+(n+1));
+    }
+    assert.ok(vezes>8,tipo+' quase nunca avisa: '+vezes);assert.ok(maior<=75,tipo+' marca casas demais: '+maior);
+  }
+  console.log('Golpe avisado OK',chefes.length,'chefes');
 }
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -34,6 +34,7 @@ const valor=e=>{const j=e.atores.jogador,hs=her(e),ms=vivo(e),grupo=hs.length>1;
 const marcada=(m,c)=>!!m.golpeAvisado&&m.golpeAvisado.casas.some(q=>q.x===c.x&&q.y===c.y);
 const uso={};
 function agir(e,nome,conta){let mv=0,df=0;
+ const M0=c=>vivo(e).some(m=>marcada(m,c)),j0=e.atores.jogador;if(!process.env.IGNORA&&j0.vida>0&&M0(j0)){const a0=vivo(e).sort((a,b)=>DH(a,j0)-DH(b,j0))[0],id=longe(j0)?3:1,cu=c=>DH(c,j0)+Math.abs(DH(c,a0)-id)*1.2;const l=[...R.alcancaveis(e,j0).keys()].map(k=>{const [x,y]=k.split(',').map(Number);return{x,y}}).filter(c=>!M0(c)).sort((a,b)=>cu(a)-cu(b));if(l[0])R.mover(e,'jogador',l[0])}
  for(let k=0;k<14&&!e.fim;k++){const j=e.atores.jogador;if(j.vida<=0)break;const g=sd;let best=valor(e)+.002,ac=null;const testa=(f,a)=>{const c=cl(e);sd=g;const r=f(c);if(!r||r.erro)return;const v=valor(c)+(c.fim==='vitoria'?5:0);if(v>best){best=v;ac=a}};
   const alv=vivo(e).sort((a,b)=>DH(a,j)-DH(b,j))[0];if(!alv)break;const lg=longe(j);
   for(const h of j.habilidades){const D=H[h];if(j.energia<D.custo||j.recargas[h]>0)continue;let al=R.areaHabilidade(e,j,h).alvos;if(D.alvo==='casa')al=D.fonte||D.estandarte?al.sort((a,b)=>her(e).reduce((s,p)=>s+DH(a,p)-DH(b,p),0)).slice(0,3):al.sort((a,b)=>DH(a,alv)-DH(b,alv)).filter((_,i,a)=>i<2||i===a.length-1);if(D.alvo==='zona'){const ms=vivo(e);al=al.filter(a=>ms.some(m=>DH(a,m)<=1)).slice(0,6)}for(const a of al)testa(c=>R.usarHabilidade(c,'jogador',h,a,rnd),['h',h,a])}
