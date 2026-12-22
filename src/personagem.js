@@ -128,6 +128,7 @@ function alternarPainelSkills(cena) {
   marcarBotaoMenuHud('btn-habilidades');
 
   let filtroCor = 'todas';
+  let ramoAba = p.estado_servidor?.ramo || 'A';
   let ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
 
   const desenhar = () => {
@@ -163,7 +164,7 @@ function alternarPainelSkills(cena) {
       const cor = COR_HAB[h.cor] || COR_HAB.neutra;
       return `<div class="ordem-item" style="--c:${cor}">
         <kbd>${idx + 1}</kbd>
-        <img src="arte/habilidades/${h.icone}.png" alt="">
+        <img src="arte/habilidades/${h.icone}.png?v=b70" alt="">
         <b>${h.nome}</b>
         <div class="ordem-btns">
           <button type="button" data-subir="${idx}" ${idx === 0 ? 'disabled' : ''} title="Mover para cima">▲</button>
@@ -183,7 +184,7 @@ function alternarPainelSkills(cena) {
       const scObj = rObj ? (sub === 2 ? rObj.sub2 : rObj.sub1) : null;
       const tem = aprendidasSet.has(id);
       const marcada = selecionadas.has(id);
-      const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
+      const icone = `<img src="arte/habilidades/${h.icone}.png?v=b70" alt="">`;
       const fc = a.forcaCor[cor] || a.forcaCor.neutra || 1;
       const mArq = (pasAtivas.arquimago && p.classe === 'tecelao') ? 1.15 : 1;
       const prevs = [];
@@ -215,7 +216,16 @@ function alternarPainelSkills(cena) {
       ${!prova1Feita && m1 && st1 ? `<div class="sub-missao"><small>📜 <b>${m1.nome} (Nv 20):</b> ${m1.desc} (${st1.atual}/${st1.meta}${!st1.okNivel ? ' · falta Nv 20' : ''})</small>${st1.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub1">★ Concluir Prova Nv 20</button>' : ''}</div>` : ''}
       ${prova1Feita && !prova2Feita && m2 && st2 ? `<div class="sub-missao"><small>📜 <b>${m2.nome} (Nv 50 · libera 2ª Cor):</b> ${m2.desc} (${st2.atual}/${st2.meta}${!st2.okNivel ? ' · falta Nv 50' : ''})</small>${st2.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub2_nv50">★ Concluir Prova Nv 50 (+2ª Cor)</button>' : ''}</div>` : ''}`;
 
-    const cardsRamos = ['A', 'B'].map((cod) => {
+    const abasRamos = ['A', 'B'].map((cod) => {
+      const r = ramosClasse[cod];
+      if (!r) return '';
+      const ativo = ramoAba === cod;
+      const esc = ramoAtual === cod;
+      const ico1 = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(r.sub1.id, 15) : '';
+      return `<button type="button" data-aba-ramo="${cod}" class="${ativo ? 'ativa' : ''}">${ico1}<span>Ramo ${cod}: ${r.sub1.nome}${esc ? ' ✓' : ''}</span></button>`;
+    }).join('');
+    const cardRamoAtivo = (() => {
+      const cod = ramosClasse[ramoAba] ? ramoAba : 'A';
       const r = ramosClasse[cod];
       if (!r) return '';
       const escolhido = ramoAtual === cod;
@@ -225,30 +235,30 @@ function alternarPainelSkills(cena) {
       const podeEscolher = prova1Feita && !ramoAtual;
       const nosTrilha = (ordem) => kit
         .filter(([, , , sub, ramo]) => sub === ordem && ramo === cod)
+        .sort((a, b) => a[0] - b[0])
         .map(([nv, id]) => {
           const h = REGRAS.HABILIDADES[id];
           const liberada = aprendidasSet.has(id);
           const marco = nv === 20 || nv === 50;
           const estadoNo = ramoAtual && ramoAtual !== cod ? 'fora' : liberada ? 'liberada' : 'trancada';
           return `<div class="no-trilha ${estadoNo} ${marco ? 'marco' : ''}" title="${h.nome} · ${h.desc}">
-            <img src="arte/habilidades/${h.icone}.png" alt="">
-            <span><b>${h.nome}</b><small>Nv ${nv}${liberada ? ' · Aprendida' : ''}</small></span>
+            <img src="arte/habilidades/${h.icone}.png?v=b70" alt="">
+            <span><b>${h.nome}</b><small>Nv ${nv}${liberada ? ' · ✓' : ''}</small></span>
           </div>`;
-        }).join('<i class="conector-trilha" aria-hidden="true"></i>');
-      const arvore = `<div class="trilhas-subclasse">
-        <section><h4>${ico1} ${r.sub1.nome} · Nv 20–49</h4><div class="nos-trilha">${nosTrilha(1)}</div></section>
-        <section><h4>${ico2} ${r.sub2.nome} · Nv 50–60</h4><div class="nos-trilha">${nosTrilha(2)}</div></section>
-      </div>`;
+        }).join('');
       return `<div class="ramo-card ${escolhido ? 'ativo' : ''} ${outroEscolhido ? 'fechado' : ''}">
         <div class="sub-linha-ico">${ico1}<b>Ramo ${cod}: ${r.sub1.nome}</b> <small>${escolhido ? '✓ Ativo' : outroEscolhido ? 'Fechado' : 'Nv 20'}</small></div>
         <small class="ramo-resumo">${r.resumo}</small>
         <div class="ramo-etapa"><b>Nv 20 · ${r.sub1.nome}:</b> ${r.sub1.passiva} — ${r.sub1.desc}</div>
         <div class="ramo-etapa">${ico2} <b>Nv 50 · ${r.sub2.nome}:</b> ${r.sub2.passiva} — ${r.sub2.desc}</div>
-        ${arvore}
+        <div class="trilhas-subclasse">
+          <section><h4>${ico1} ${r.sub1.nome} · Nv 20–49</h4><div class="nos-trilha">${nosTrilha(1)}</div></section>
+          <section><h4>${ico2} ${r.sub2.nome} · Nv 50–60</h4><div class="nos-trilha">${nosTrilha(2)}</div></section>
+        </div>
         ${podeEscolher ? `<button type="button" class="btn-escolher-ramo" data-escolher-ramo="${cod}">★ Escolher ${r.sub1.nome}</button>` : ''}
       </div>`;
-    }).join('');
-    const subclasses = `${bannerProvas}<div class="ramos-grid">${cardsRamos}</div>`;
+    })();
+    const subclasses = `${bannerProvas}<div class="abas-ramo">${abasRamos}</div>${cardRamoAtivo}`;
 
     const mudou = ordemAtivas.length > 0 && ordemAtivas.join() !== ativasSalvas.join();
 
@@ -261,17 +271,18 @@ function alternarPainelSkills(cena) {
         <span class="livres">${ordemAtivas.length}/${REGRAS.MAX_ATIVAS} equipadas</span>
         <button class="salvar-ativas" ${mudou ? '' : 'disabled'}>Salvar ordem e skills</button>
       </div>
+      <h3>Ramificação de Subclasses · Nv 20–60</h3>
+      <div class="habs-ramos">${subclasses}</div>
       <h3>Ordem na Barra (teclas 1 a 6)</h3>
       <div class="ordem-skills">${barraOrdem || '<p class="nota">Selecione ao menos 1 habilidade abaixo.</p>'}</div>
       <div class="filtros-skills">
         ${filtros.map(([id, nome]) => `<button type="button" data-fcor="${id}" class="${filtroCor === id ? 'ativa' : ''}">${nome}</button>`).join('')}
       </div>
       <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} habilidades e use ▲/▼ para definir a ordem na barra de combate.</p>
-      <div class="kit">${habilidades}</div>
-      <h3>Árvore de habilidades · Nv 20–60</h3>
-      <div class="habs-ramos">${subclasses}</div>`;
+      <div class="kit">${habilidades}</div>`;
 
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
+    painel.querySelectorAll('[data-aba-ramo]').forEach((b) => b.onclick = () => { ramoAba = b.dataset.abaRamo; desenhar(); });
     painel.querySelectorAll('[data-fcor]').forEach((b) => b.onclick = () => { filtroCor = b.dataset.fcor; desenhar(); });
     painel.querySelectorAll('[data-subir]').forEach((b) => b.onclick = () => {
       const i = Number(b.dataset.subir);

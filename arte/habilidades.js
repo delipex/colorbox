@@ -231,9 +231,16 @@ const GLIFOS = {
     a('x', M.brilho, anel(G(0, -2.4, 0), 5.6, 0.7, true));
     for (let i = 0; i < 6; i++) { const r = i * Math.PI / 3; a('x', M.brilho, (p) => sdRoundCone(p, G(Math.cos(r) * 2, -2, Math.sin(r) * 2), G(Math.cos(r) * 5.4, 1.2, Math.sin(r) * 5.4), 0.6, 0.15)); }
   },
+  invocar: (a, M) => {
+    // Obelisco/totem rúnico flutuante com anel arcano na base
+    a('x', M.metal, (p) => sdRoundCone(p, G(0, -4.4, 0), G(0, 4.8, 0), 2.3, 0.25));
+    a('x', M.brilho, anel(G(0, -3.4, 0), 4.6, 0.65, true));
+    a('x', material('#fff6d8'), (p) => sdEllipsoid(p, G(0, 1.4, 1.6), v(1.15, 1.65, 0.9)));
+  },
 };
 // efeito principal de cada habilidade (a primeira regra que bater)
 function glifoDe(h) {
+  if (h.invocar) return 'invocar';
   if (h.teleporte || h.teleAdj || h.trocar) return 'teleporte';
   if (h.congelar) return 'gelo';
   if (h.brasas || h.queimadura || h.detonar || h.chamasAlvo || h.chamasZona || h.chamasRastro || h.chamasPartida || h.chamasVolta || h.mina) return 'chamas';
@@ -255,13 +262,21 @@ if (require.main === module) {
   fs.mkdirSync(PASTA, { recursive: true });
   for (const f of fs.readdirSync(PASTA)) if (f.endsWith('.png')) fs.unlinkSync(path.join(PASTA, f));
   let n = 0;
+  const COR_GLIFO = {
+    cura: 'aureo', escudo: 'aureo', invocar: 'rubro', chamas: 'rubro', sangue: 'rubro', area: 'rubro',
+    gelo: 'anil', lento: 'anil', puxar: 'anil', empurrar: 'anil',
+    teleporte: 'violeta', veneno: 'violeta', marca: 'violeta', ilusao: 'violeta', armadilha: 'violeta', golpe: 'aureo',
+  };
   for (const [classe, lista] of Object.entries(R.KITS)) for (const [, id, cor] of lista) {
-    const h = R.HABILIDADES[id], corMat = cor === 'neutra' ? 'neutro' : cor;
+    const h = R.HABILIDADES[id];
     const i = R.CLASSES[classe].habilidades.indexOf(h.base);
-    const classeFn = h.assinatura || i < 0 ? ARMA_CLASSE[classe] : SIMBOLOS[classe][i];
-    const fn = cor === 'neutra' && !h.assinatura ? classeFn : (a, M) => {
+    const ehSub = i < 0;
+    const glifo = glifoDe(h);
+    const corMat = cor === 'neutra' ? (ehSub ? (COR_GLIFO[glifo] || 'aureo') : 'neutro') : cor;
+    const classeFn = h.assinatura || ehSub ? ARMA_CLASSE[classe] : SIMBOLOS[classe][i];
+    const fn = cor === 'neutra' && !h.assinatura && !ehSub ? classeFn : (a, M) => {
       classeFn(menor(a, 0.45, v(-4.8, -4.6, -3)), M);
-      GLIFOS[glifoDe(h)](menor(a, h.assinatura ? 1.12 : 1, v(1, 1, 2)), M);
+      GLIFOS[glifo](menor(a, h.assinatura || ehSub ? 1.12 : 1, v(1, 1, 2)), M);
     };
     salvar(desenharIcone(fn, corMat), 1, id, PASTA); n++;
   }
