@@ -878,7 +878,7 @@ const REGRAS = (() => {
       : m.chefe ? fVidaBase * (m.nivel >= 40 ? 2.20 : 1.45)
       : m.minichefe ? (m.nivel >= 35 ? fVidaBase * 0.90 : fVidaBase)
       : (m.nivel >= 35 ? fVidaBase * 0.68 : fVidaBase);
-    const fDanoBase = idM === 'desbotado' ? 1.08 : m.raid ? 1.14 : chefeOuMini ? 1.14 : 1.10;
+    const fDanoBase = idM === 'desbotado' ? 1.15 : m.raid ? 1.32 : chefeOuMini ? 1.32 : 1.28;
     const fDano = (m.chefe || m.raid) && m.nivel >= 40 ? fDanoBase * 1.25 : m.nivel >= 45 ? fDanoBase * 1.15 : fDanoBase;
     m.vida = Math.round(m.vida * fVida);
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
@@ -967,9 +967,10 @@ const REGRAS = (() => {
     forcaCor.neutra = 1 + Math.min(ptsPrim, 60) * 0.0035 + Math.max(0, ptsPrim - 60) * 0.0018;
     const multNivel = 1 + 0.02 * (p.nivel - 1);
     const multVidaSub = (pas.colosso ? 1.2 : 1) * (pas.cacador ? 1.1 : 1);
-    const hpPorNv = p.classe === 'guardiao' ? 12 : p.classe === 'lamina' ? 10 : 9;
-    const hpPos30 = p.classe === 'guardiao' ? 6 : p.classe === 'lamina' ? 4 : 3;
-    const vidaBase = (CLASSES[p.classe].vida + hpPorNv * (p.nivel - 1) + Math.max(0, p.nivel - 30) * hpPos30) * multVidaSub;
+    const hpBaseExtra = p.classe === 'guardiao' ? 40 : p.classe === 'lamina' ? 30 : 25;
+    const hpPorNv = p.classe === 'guardiao' ? 16 : p.classe === 'lamina' ? 13 : 12;
+    const hpPos30 = p.classe === 'guardiao' ? 8 : p.classe === 'lamina' ? 6 : 5;
+    const vidaBase = (CLASSES[p.classe].vida + hpBaseExtra + hpPorNv * (p.nivel - 1) + Math.max(0, p.nivel - 30) * hpPos30) * multVidaSub;
     const vidaEquip = eq.vida * multVidaSub;
     const vida = vidaBase + vidaEquip;
     const critBase = p.classe === 'lamina' ? 0.08 : p.classe === 'atirador' ? 0.07 : 0.05;
