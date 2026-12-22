@@ -880,21 +880,35 @@ const BONECO = (() => {
         break;
       case 'batedor':
       case 'olhoFalcao':
-        rod(dark,P(2,36.65,5.4),P(5.3,37,.15),.49);
+        // Visor tático de precisão com faixa aerodinâmica e plumas metálicas
+        rod(dark,P(2,36.65,5.4),P(5.5,37.1,0.1),.55);
+        rod(g,P(2.2,37.2,5.3),P(5.2,37.5,0.6),.22,.16);
         disk(dark,s*2.04,36.6,5.18,1.94);
         disk(material('#14869f'),s*2.04,36.6,5.56,1.59);
-        halo(g,s*2.04,36.6,5.67,1.63,.23);
-        rod(ice,P(1.5,37.52,5.86),P(2.46,37.03,5.95),.19);
-        if (k==='olhoFalcao') {for (let j=0;j<3;j++)rod(j===1?g:steel,P(4.9,36.6,1),P(7.2+j,43-j*2,-3),.83,.08)}
+        halo(g,s*2.04,36.6,5.67,1.63,.24);
+        rod(ice,P(1.5,37.52,5.86),P(2.46,37.03,5.95),.22);
+        if (k==='batedor') {
+          rod(g,P(5.0,37.2,0.4),P(7.2,40.4,-2.2),.52,.1);
+        }
+        if (k==='olhoFalcao') {
+          for (let j=0;j<3;j++) rod(j===1?g:steel,P(4.9,36.8,0.8),P(8.2+j*1.1,44.4-j*2.1,-3.8),.92,.1);
+          rod(ice,P(5.2,37.6,0.6),P(8.6,43.2,-3.2),.34,.06);
+        }
         break;
       case 'cacador':
       case 'guardiaoCaca':
-        rod(jade,P(1.3,35.3,4.7),P(3.7,35.1,3.6),.32);
-        rod(jade,P(1.6,34.44,4.5),P(3.2,34,3.45),.23);
-        rod(bone,P(4,39.8,0),P(7.4,44,-1),1.12,.16);
-        if (k==='guardiaoCaca') {rod(bone,P(6.7,43,-1),P(11,45,-2),.78,.5);
-          rod(bone,P(11,45,-2),P(12,49,-2),.56,.05);
-          rod(bone,P(9,44,-1.6),P(8,48,-1),.58,.06)}
+        // Marcas tribais jade + galhada de cervo/osso imponente com brilho natural
+        rod(jade,P(1.2,35.4,4.8),P(3.8,35.1,3.5),.36);
+        rod(jade,P(1.5,34.4,4.6),P(3.3,34.0,3.4),.26);
+        rod(bone,P(3.8,39.6,0.2),P(7.8,44.6,-1.2),1.22,.22);
+        rod(jade,P(5.2,41.4,-0.2),P(7.4,43.8,-1.0),.32,.08);
+        if (k==='guardiaoCaca') {
+          rod(bone,P(6.8,43.4,-1.0),P(11.6,45.8,-2.2),.88,.48);
+          rod(bone,P(11.6,45.8,-2.2),P(12.8,50.4,-2.4),.62,.06);
+          rod(bone,P(9.2,44.4,-1.6),P(8.2,49.2,-1.0),.62,.06);
+          gem(jade,s*7.4,44.2,-1.1,.52);
+          gem(jade,s*11.6,46.0,-2.1,.45);
+        }
         break;
       }
     }
@@ -941,7 +955,60 @@ const BONECO = (() => {
         rod(steel,P(7.2+j,30.5-j*3.2,-4.4),P(10.8+j*3,41.5-j*6.2,-5.4),1.08,.06);
         rod(ice,P(7.5+j,31.2-j*3.2,-4.1),P(10.5+j*2.8,40.4-j*6,-5.1),.34,.04);
       }
-      if (k==='guardiaoCaca'||k==='cacador')for (let i=0;i<3;i++)rod(jade,P(4,31,-1),P(6+i,24+i,-3),1.25,.05);
+      // Atirador de Elite & Olho de Falcão: ombreira tática, poncho assimétrico, bandoleira de energia e asas de falcão (Nv 50)
+      if (k==='batedor'||k==='olhoFalcao') {
+        const falc = k==='olhoFalcao';
+        if (s===-1) {
+          const x=F?4.6:5.3, w=F?2.35:2.75, z=F?2.45:2.85;
+          const calota=(m,y,h,raio,base)=>add_('x',m,p=>Math.max(base-p[1],sdEllipsoid(p,P(x,y,0),v(w*raio,h,z*raio))));
+          calota(dark,29.7,1.65,1.02,28.8);
+          calota(steel,30.15,1.72,1.04,29.35);
+          calota(g,30.45,1.82,0.92,30.0);
+          gem(ice,x*s,30.25,z+.14,.52);
+          // Poncho / capa tática assimétrica de franco-atirador
+          add_('x',dark,caixa(v(-4.0,30.4,-2.1),v(-5.8,14.8,-5.6),2.65,0.34,0.22,[0,0,1]));
+          add_('x',g,caixa(v(-4.2,30.0,-2.35),v(-6.0,15.0,-5.85),0.42,0.36,0.12,[0,0,1]));
+          add_('x',ice,caixa(v(-3.1,29.6,-2.35),v(-4.4,17.2,-5.2),0.26,0.32,0.08,[0,0,1]));
+          // Bandoleira diagonal com cartuchos luminosos no peito
+          const zf = F ? 3.05 : 3.35;
+          add_('x',dark,caixa(v(-3.4,30.0,zf),v(2.9,22.5,zf),0.62,0.28,0.12,[0,0,1]));
+          for (let j=0;j<3;j++) {
+            const t = 0.22 + j * 0.28;
+            gem(ice, -3.4 + 6.3 * t, 30.0 - 7.5 * t, zf + 0.25, .42);
+          }
+        }
+        // Asas/penas prismáticas de falcão nas costas (Nv 50)
+        if (falc) {
+          for (let j=0;j<3;j++) {
+            rod(j===1?g:steel,P(2.8,31.2-j*2.4,-3.2),P(9.6+j*1.6,37.8-j*4.8,-7.4),1.28-j*0.14,.08);
+            rod(ice,P(3.2,31.4-j*2.4,-3.0),P(9.2+j*1.5,37.2-j*4.6,-7.0),.36,.04);
+          }
+        }
+      }
+      // Caçador & Guardião da Caça: manto de pele/folhas, ombreiras de osso + jade, cinto de presas e folhagem luminosa
+      if (k==='guardiaoCaca'||k==='cacador') {
+        const gc = k==='guardiaoCaca';
+        const ox = F ? 4.5 : 5.2;
+        // Ombreiras de pele/osso com crista jade
+        add_('x',dark,p=>sdEllipsoid(p,P(ox,30.0,0),v(2.25,1.55,2.35)));
+        rod(bone,P(ox-0.3,30.6,0.4),P(ox+2.3,32.6,-1.2),1.05,.18);
+        rod(jade,P(ox+0.2,30.8,0.6),P(ox+2.6,32.9,-1.4),.38,.08);
+        // Manto de folhagem / folhas de rastreador nas costas (mais longo e volumoso)
+        for (let i=0;i<3;i++) {
+          rod(dark,P(2.2+i*0.6,31.0-i*1.0,-2.8),P((gc?8.6:6.2)+i*1.2,17.5+i*2.6,-6.2-i*0.6),gc?1.55:1.3,.12);
+          rod(jade,P(2.5+i*0.6,31.2-i*1.0,-3.1),P((gc?9.0:6.5)+i*1.2,17.8+i*2.6,-6.5-i*0.6),gc?0.72:0.54,.06);
+        }
+        // Cinto de rastreador com presas de osso e gema jade
+        rod(dark,P(0.2,22.4,F?2.95:3.25),P(F?3.6:4.1,22.1,0.2),.72,.68);
+        rod(bone,P(1.9,22.2,F?2.85:3.15),P(2.3,19.4,F?3.1:3.4),.42,.08);
+        if (s===1) gem(jade,0,22.4,F?3.45:3.75,.56);
+        // Ramos espirituais luminosos no Guardião da Caça (Nv 50)
+        if (gc) {
+          rod(bone,P(3.2,31.5,-3.2),P(9.2,40.2,-6.8),1.05,.16);
+          rod(jade,P(6.4,36.2,-5.0),P(11.4,42.5,-7.8),.68,.06);
+          gem(jade,s*9.4,40.4,-6.8,.52);
+        }
+      }
       // Sombra & Ceifadora: ombreiras pontiagudas sombrias + véus/fitas de sombra em camadas
       if (k==='sombra'||k==='ceifadora') {
         const ceif = k==='ceifadora';
