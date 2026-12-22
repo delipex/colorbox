@@ -212,7 +212,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
         <div class="criacao">
           <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem</small></div>
           <div class="escolhas">
-            <label>Nome<input id="nome" maxlength="16" required></label>
+            <label>Nome<input id="nome" maxlength="16" placeholder="Só letras e números" required></label>
             <div class="grupo"><span>Corpo</span><div class="linha"><button type="button" class="opcao" data-sexo="m">Masculino</button><button type="button" class="opcao" data-sexo="f">Feminino</button></div></div>
             <div class="grupo"><span>Pele</span><div class="linha">${amostras('pele', BONECO.PELES)}</div></div>
             <div class="grupo"><span>Cabelo</span><div class="linha quebra">${estilos}</div><div class="linha">${amostras('corcabelo', BONECO.CORES_CABELO)}</div></div>
@@ -256,11 +256,15 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     tela.querySelectorAll('input[name=classe]').forEach((r) => r.onchange = atualizar);
     atualizar();
 
+    document.getElementById('nome')?.addEventListener('input', (ev) => {
+      const limpo = ev.target.value.replace(/[^A-Za-zÀ-ÿ0-9]/g, '');
+      if (ev.target.value !== limpo) ev.target.value = limpo;
+    });
     document.getElementById('form-criacao').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const nome = document.getElementById('nome').value.trim();
       const classe = classeAtual();
-      if (!/^[A-Za-zÀ-ÿ0-9_ ]{3,16}$/.test(nome)) return erro('Nome com 3 a 16 letras, números, espaço ou _.');
+      if (!/^[A-Za-zÀ-ÿ0-9]{3,16}$/.test(nome)) return erro('Nome com 3 a 16 letras e números (sem espaços ou símbolos).');
       erro('Criando...');
       const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: cabeloAtual() };
       let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga, aparencia }).select().single();
