@@ -402,6 +402,91 @@ function rochaPontuda() {
   add_('x', M.pedra, p => (cone(p, v(-1, 0, 0), v(-2.4, 15, -0.4), 5.4, 1.3) + facetas(p, -1.6, 0, 5)) * 0.82); add_('x', M.pedraEsc, p => (cone(p, v(5, 0, 1.6), v(5.8, 7.4, 1), 3.6, 1) + facetas(p, 5.3, 1.4, 4)) * 0.82);
   S.raio = 12; S.alto = 18; return S;
 }
+// ---------- cidade em tamanho de gente ----------
+// Casas com a porta na altura do personagem (3 casas de largura). O mesmo molde serve a todas as cidades: muda só a paleta.
+const PALETA_CIDADE = {
+  sol: { parede: mat('#eadfc6'), paredeB: mat('#dcc9a2'), base: mat('#b09a72'), viga: mat('#8a6a3e'), telha: mat('#d0a040'), cume: mat('#a87a28'), porta: mat('#5a4a30'), vidro: mat('#4a6a9a', { brilho: '#cfe6ff' }), folha: mat('#3f6ea8'), toldo: [mat('#c8503a'), mat('#f0e4c8')], metal: M.cupula, flor: [emissivo('#e0503c'), emissivo('#ffd870'), emissivo('#f4f0ff')] },
+};
+// telhado de duas águas com fileiras de telha marcadas
+const telhas = (base, topo, l, pr, z0 = 0) => { const f = telhado(base, topo, l, pr), n = Math.hypot(topo - base, l); return (p) => { const q = [p[0], p[1], p[2] - z0], desce = (Math.abs(q[0]) * l - (q[1] - topo) * (topo - base)) / n, fila = desce / 4.6, k = fila - Math.floor(fila), col = (q[2] / 4.2 + (Math.floor(fila) & 1) * 0.5), m = Math.abs(col - Math.floor(col) - 0.5) * 2; return f(q) + 0.9 * (1 - k) * 0.55 + (m > 0.86 ? 0.35 : 0); }; };
+function casaGrande(tema, tipo) {
+  const { S, add_ } = cena(), C = PALETA_CIDADE[tema], a = (m, f) => add_('x', m, f), cx = (m, x, y, z, w, h, d, r = 0.3) => a(m, (p) => caixaR(p, v(x, y, z), v(w, h, d), r));
+  const l = tipo === 1 ? 27 : 33, pr = tipo === 1 ? 24 : 23, h = tipo === 1 ? 76 : 48, alto = h + (tipo === 1 ? 22 : 26);
+  cx(C.parede, 0, h / 2, 0, l, h / 2, pr, 0.6);
+  // empena
+  a(C.parede, (p) => Math.max(telhado(h - 1, alto - 1.5, l - 0.5, pr)(p), Math.abs(p[2]) - pr));
+  cx(C.base, 0, 3.4, 0, l + 1.1, 3.4, pr + 1.1, 0.4);
+  // pedras soltas na base e cantos
+  for (const [x, z] of [[-l, pr], [l, pr], [l, -pr]]) for (let y = 9; y < h - 4; y += 9) cx(C.base, x, y, z, (y / 9) & 1 ? 3.2 : 2.2, 2.6, (y / 9) & 1 ? 2.2 : 3.2, 0.4);
+  // vigas
+  cx(C.viga, 0, h - 1, 0, l + 0.8, 1.5, pr + 0.8, 0.2); if (tipo === 1) cx(C.viga, 0, 42, 0, l + 0.8, 1.5, pr + 0.8, 0.2);
+  a(C.telha, telhas(h - 2.4, alto, l + 5, pr + 4.4)); cx(C.cume, 0, alto - 0.6, 0, 1.6, 1.4, pr + 5, 0.6);
+  for (const s of [-1, 1]) a(C.viga, (p) => { const q = [s * p[0], p[1], p[2]]; const hh = alto - h + 1.8, ll = l + 4.6, plano = (Math.abs(q[0]) * hh + (q[1] - alto + 1.2) * ll) / Math.hypot(hh, ll); return Math.max(Math.abs(plano) - 1.1, Math.abs(p[2] - pr - 4.2) - 0.7, h - 3 - p[1], -q[0]); });
+  // porta em arco, com degrau, batente e maçaneta (frente: z positivo)
+  const px = tipo === 0 ? -14 : 0, F = pr + 0.5, arco = (m, w, hh, d, z) => a(m, (p) => Math.max(Math.min(caixaR(p, v(px, hh / 2, z), v(w, hh / 2, d), 0.2), elip(p, v(px, hh, z), v(w, w * 0.75, d * 1.6))), Math.abs(p[2] - z) - d));
+  arco(C.base, 10.4, 31, 1.1, F); arco(C.porta, 8, 30.5, 1.6, F); for (const x of [-4, 0, 4]) cx(C.viga, px + x, 16, F + 1.6, 0.35, 15, 0.3, 0.1);
+  a(C.metal, (p) => elip(p, v(px + 5.4, 16, F + 2.2), v(1.1, 1.1, 0.8))); cx(C.base, px, 1.4, F + 5, 11.5, 1.4, 5, 0.4);
+  const janela = (x, y, z, lado, flores) => { // lado 0: frente; 1: lateral que a câmera vê
+    const c = (m, u, w, t, A, B, D, r) => (lado ? cx(m, -z - t, y + w, x + u, D, B, A, r) : cx(m, x + u, y + w, z + t, A, B, D, r));
+    c(C.viga, 0, 0, 0.4, 6.2, 7.6, 0.8, 0.2); c(C.vidro, 0, 0, 0.9, 5, 6.4, 0.7, 0.1); c(C.viga, 0, 0, 1.5, 0.45, 6.4, 0.3, 0.1); c(C.viga, 0, 0, 1.5, 5, 0.45, 0.3, 0.1);
+    for (const s of [-1, 1]) { c(C.folha, s * 9, 0, 0.6, 2.7, 7.4, 0.7, 0.2); for (const q of [-4, 0, 4]) c(C.vidro, s * 9, q, 1.3, 1.9, 0.4, 0.2, 0.1); }
+    if (flores) { c(C.viga, 0, -9.4, 2.6, 7.4, 1.7, 2.2, 0.3); for (let i = 0; i < 7; i++) { const u = -6 + i * 2, m = i % 2 ? C.flor[i % 3] : M.folhaClara, q = lado ? v(-z - 3, y - 6.6 + (i % 3) * 0.8, x + u) : v(x + u, y - 6.6 + (i % 3) * 0.8, z + 3); a(m, (p) => elip(p, q, v(1.6, 1.6, 1.6))); } }
+  };
+  if (tipo === 0) { janela(13, 26, pr, 0, true); janela(-9, 26, l, 1, false); janela(11, 26, l, 1, true); }
+  if (tipo === 1) { janela(-14, 60, pr, 0, true); janela(14, 60, pr, 0, true); janela(0, 60, l, 1, true); janela(0, 24, l, 1, false); }
+  if (tipo === 2) { janela(-19, 25, pr, 0, true); janela(19, 25, pr, 0, true); janela(0, 26, l, 1, true); }
+  // óculo na empena e placa com o sol
+  a(C.viga, (p) => elip(p, v(0, h + 7, pr + 0.6), v(4.6, 4.6, 1))); a(C.vidro, (p) => elip(p, v(0, h + 7, pr + 1.2), v(3.4, 3.4, 0.9)));
+  if (tipo === 0) { // toldo listrado sobre a vitrine e caixotes
+    for (let i = 0; i < 7; i++) a(C.toldo[i % 2], (p) => { const u = p[0] - (1 + i * 4), t = (p[2] - pr) / 13; return Math.max(Math.abs(u) - 2.05, Math.abs(p[1] - (41 - t * 9)) - 0.8, -t * 13, (t - 1) * 13) * 0.8; });
+    for (const [x, z, k] of [[9, pr + 8, 5], [19, pr + 7, 4.4]]) { cx(C.viga, x, k * 0.8, z, k, k * 0.8, k * 0.8, 0.3); for (let i = 0; i < 6; i++) a(C.flor[i % 2], (p) => elip(p, v(x - 2.6 + (i % 3) * 2.6, k * 1.65, z - 1.4 + (i > 2 ? 2.6 : 0)), v(1.7, 1.5, 1.7))); }
+  }
+  if (tipo === 1) { // sacada
+    cx(C.viga, 0, 43.6, pr + 5, 13, 1, 5.4, 0.2); for (let i = 0; i < 9; i++) cx(C.viga, -12 + i * 3, 48.4, pr + 9.6, 0.5, 4.4, 0.5, 0.1); cx(C.viga, 0, 53, pr + 9.6, 13, 0.8, 0.8, 0.2); cx(C.porta, 0, 57, pr + 0.6, 5.6, 12, 0.7, 0.2); cx(C.vidro, 0, 59, pr + 1.2, 4.2, 8, 0.5, 0.1);
+  }
+  if (tipo === 2) { cx(C.base, 17, h + 18, -9, 4.4, 17, 4.4, 0.5); cx(C.viga, 17, h + 35, -9, 5.4, 1.4, 5.4, 0.3); for (const s of [-1, 1]) cx(C.viga, s * 13, 20, pr + 9, 1.1, 20, 1.1, 0.2); a(C.telha, (p) => Math.max(Math.abs(p[0]) - 16, Math.abs(p[1] - (46 - (p[2] - pr) * 0.5)) - 1.2, pr - p[2], p[2] - pr - 12.5) * 0.85); }
+  S.raio = 50; S.alto = alto + 14; return S;
+}
+// muralha: um pano de muro entre duas casas vizinhas do mapa (direções leste, sudeste e sudoeste) e a torre do portão
+const DIR_MURO = { e: [20.6, 20.6], se: [-7.1, 27.7], so: [-27.7, 7.1] };
+function panoMuro(tema, dir) {
+  const { S, add_ } = cena(), C = PALETA_CIDADE[tema], [X, Z] = DIR_MURO[dir], L = Math.hypot(X, Z), ux = X / L, uz = Z / L, h = 25;
+  // coordenadas do muro: u ao longo, w na espessura
+  const cx = (m, u, y, w, a, b, d, r = 0.3) => add_('x', m, (p) => { const q = [p[0] * ux + p[2] * uz, p[1], -p[0] * uz + p[2] * ux]; return caixaR(q, v(u, y, w), v(a, b, d), r); });
+  cx(C.paredeB, L / 2, h / 2, 0, L / 2 + 3, h / 2, 4.6); cx(C.base, L / 2, 2.4, 0, L / 2 + 3.4, 2.4, 5.4);
+  for (const w of [-1, 1]) for (let l = 0; l < 3; l++) for (let k = 0; k < 4; k++) cx(C.base, (k + (l & 1 ? 0.55 : 0.1)) * L / 4 + 2, 8.4 + l * 5.6, w * 4.7, L / 9.5, 0.28, 0.25, 0.1);
+  cx(C.base, L / 2, h, 0, L / 2 + 3.2, 1.1, 5.5); for (let k = 0; k < 3; k++) cx(C.parede, (k + 0.5) * L / 3, h + 3.4, 0, L / 11, 2.6, 4.4);
+  S.raio = L + 9; S.alto = h + 10; return S;
+}
+function torrePortao(tema) {
+  const { S, add_ } = cena(), C = PALETA_CIDADE[tema], cx = (m, x, y, z, w, h, d) => add_('x', m, (p) => caixaR(p, v(x, y, z), v(w, h, d), 0.4)), r = 13, h = 54;
+  cx(C.base, 0, 2.6, 0, r + 1.2, 2.6, r + 1.2); cx(C.paredeB, 0, h / 2, 0, r, h / 2, r); cx(C.base, 0, 30, 0, r + 0.5, 0.9, r + 0.5);
+  for (const [x, z] of [[-r, r], [r, r], [-r, -r]]) for (let y = 9; y < h - 2; y += 9) cx(C.base, x, y, z, (y / 9) & 1 ? 2.6 : 1.8, 2.4, (y / 9) & 1 ? 1.8 : 2.6);
+  cx(C.base, 0, h, 0, r + 2, 1.6, r + 2); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (a || b) cx(C.parede, a * (r - 0.4), h + 4.2, b * (r - 0.4), 2.8, 2.8, 2.8);
+  add_('x', C.telha, (p) => { const q = Math.max(Math.abs(p[0]), Math.abs(p[2])), t = (p[1] - h - 3) / 24; return Math.max((q - 10.6 * (1 - t)) * 0.85, h + 3 - p[1]); });
+  add_('x', M.sol, (p) => elip(p, v(0, h + 28, 0), v(1.8, 1.8, 1.8)));
+  cx(C.folha, 0, h - 17, r + 0.5, 5, 12, 0.4); add_('x', M.sol, (p) => elip(p, v(0, h - 14, r + 1), v(3, 3, 0.5)));
+  cx(C.vidro, -r - 0.3, h - 14, 0, 0.4, 5, 1.6);
+  S.raio = 22; S.alto = h + 32; return S;
+}
+function poste() {
+  const { S, add_ } = cena(), F = M.bigorna;
+  add_('x', M.arenitoEsc, p => cone(p, v(0, 0, 0), v(0, 3, 0), 3.6, 2.4)); add_('x', F, p => cone(p, v(0, 2, 0), v(0, 46, 0), 1.2, 0.8)); add_('x', F, p => caixaR(p, v(0, 47, 0), v(3.4, 0.8, 3.4), 0.3));
+  add_('x', M.sol, p => caixaR(p, v(0, 51.6, 0), v(2.5, 3.8, 2.5), 0.6)); add_('x', F, p => cone(p, v(0, 56, 0), v(0, 60, 0), 3.4, 0.5));
+  S.raio = 7; S.alto = 64; return S;
+}
+function canteiro() {
+  const { S, add_ } = cena(), C = PALETA_CIDADE.sol;
+  add_('x', C.base, p => Math.max(Math.hypot(p[0], p[2]) - 13, p[1] - 5, -p[1])); add_('x', C.parede, p => Math.max(Math.hypot(p[0], p[2]) - 13.8, Math.abs(p[1] - 5) - 0.9));
+  for (let i = 0; i < 9; i++) { const t = i * 2.4, r = 2 + i * 1.05; add_('x', i % 2 ? M.folhaClara : M.folha, p => elip(p, v(Math.cos(t) * r, 7.4 + (i % 3), Math.sin(t) * r), v(4.2, 3.6, 4.2))); }
+  for (let i = 0; i < 14; i++) { const t = i * 2.4 + 0.8, r = 2.6 * Math.sqrt(i + 0.6); add_('x', C.flor[(i * 7 + (i >> 1)) % 3], p => elip(p, v(Math.cos(t) * r, 12.6 - r * 0.22, Math.sin(t) * r), v(1.15, 1.15, 1.15))); }
+  S.raio = 15; S.alto = 15; return S;
+}
+function barris() {
+  const { S, add_ } = cena();
+  for (const [x, z, h] of [[-6, 0, 17], [6, -3, 17], [1, 8, 13]]) { add_('x', M.madeira, p => { const t = p[1] / h - 0.5; return Math.max(Math.hypot(p[0] - x, p[2] - z) - (6.2 - t * t * 5), p[1] - h, -p[1]) * 0.8; }); for (const y of [0.22, 0.78]) add_('x', M.bigorna, p => Math.max(Math.abs(Math.hypot(p[0] - x, p[2] - z) - 6) - 0.45, Math.abs(p[1] - h * y) - 0.8)); }
+  S.raio = 15; S.alto = 19; return S;
+}
 // montanhas e cristais grandes: os mesmos do mapa do mundo
 function montanha(neve, cores = ['#7d7a78', '#5c5a5c']) {
   const { S, add_ } = cena(), P = mat(cores[0]), E = mat(cores[1]), N = mat('#eef2f6', { luz: '#ffffff' });
@@ -436,6 +521,13 @@ function rochaBrasa() {
 }
 
 const PECAS = {
+  casa_g_sol_0: { f: () => casaGrande('sol', 0), W: 300, H: 330, CY: 270, sombra: [44, 21] },
+  casa_g_sol_1: { f: () => casaGrande('sol', 1), W: 300, H: 380, CY: 310, sombra: [38, 19] },
+  casa_g_sol_2: { f: () => casaGrande('sol', 2), W: 300, H: 340, CY: 280, sombra: [44, 21] },
+  templo_g: { f: templo, amp: 2.5, W: 380, H: 400, CY: 300, sombra: [24, 11] },
+  muro_sol_e: { f: () => panoMuro('sol', 'e'), W: 220, sombra: [1, 1] }, muro_sol_se: { f: () => panoMuro('sol', 'se'), W: 220, sombra: [1, 1] }, muro_sol_so: { f: () => panoMuro('sol', 'so'), W: 220, sombra: [1, 1] },
+  torre_sol: { f: () => torrePortao('sol'), W: 180, H: 260, CY: 220, sombra: [19, 9] },
+  poste: { f: poste, sombra: [5, 2] }, canteiro: { f: canteiro, sombra: [15, 6] }, barris: { f: barris, sombra: [14, 5.4] },
   arvore_alta: { f: arvoreAlta, sombra: [13, 5] },
   arvore_jovem: { f: arvoreJovem, sombra: [9, 3.4] },
   arvore_seca: { f: arvoreSeca, sombra: [12, 4.4] },
@@ -494,7 +586,7 @@ const PECAS = {
 
 function desenharPeca(nome, yaw = Math.PI / 4) {
   const cfg = PECAS[nome];
-  const dim = { W: 160, H: 200, ESC: B.DIM.ESC, CY: 180, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
+  const dim = { W: cfg.W || 160, H: cfg.H || 200, ESC: B.DIM.ESC / (cfg.amp || 1), CY: cfg.CY || 180, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
   const img = B.render(cfg.f(), yaw, dim);
   let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
   img.px.forEach((p, i) => { if (!p) return; const x = i % img.w, y = Math.floor(i / img.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });

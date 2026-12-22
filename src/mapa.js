@@ -113,7 +113,7 @@ const ZONAS = {
     monstros: { semente: 6363, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SO' ? (r < 0.58 ? 'serpente_gelo' : 'espirito') : q === 'NL' ? (r < 0.48 ? 'serpente_gelo' : 'caranguejo') : q === 'SL' ? (r < 0.60 ? 'caranguejo' : 'espirito') : (r < 0.55 ? 'espirito' : 'caranguejo') },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }], entrada: { x: 64, y: 18, para: 'santuario' } },
-  solaria: { nome: 'Solária', faixa: [15, 21], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true,
+  solaria: { nome: 'Solária', faixa: [15, 21], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true, cidadeNova: true,
     subzonas: { NO: 'Dunas Douradas', NL: 'Acesso à Cidadela', SO: 'Oásis Solar', SL: 'Mirante dos Falcões' },
     monstros: { semente: 5353, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'NL' ? (r < 0.42 ? 'cavaleiro_solar' : r < 0.75 ? 'sentinela' : 'falcao_solar') : q === 'SL' ? (r < 0.58 ? 'falcao_solar' : 'cavaleiro_solar') : q === 'SO' ? (r < 0.55 ? 'mariposa' : 'sentinela') : (r < 0.48 ? 'mariposa' : 'falcao_solar') },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
@@ -293,6 +293,15 @@ function ruaDaCidade(x, y, c) {
   const d = Math.hypot(x - c, y - c);
   return d < 3.5 || (d < 12.4 && ((y - c) % 4 === 0 || Math.abs(x - c) <= 1));
 }
+// ---------- cidade em tamanho de gente (cfg.cidadeNova) ----------
+// Lotes: [dx, dy, desenho, virada] a partir do centro; dy é a casa da frente (a quina de baixo da construção).
+const LOTES_CIDADE = [[0, -6, 'templo_g', 0], [-4, -6, 1, 0], [4, -6, 0, 1], [-8, -6, 2, 0], [8, -6, 1, 1], [-9, 0, 0, 0], [9, 0, 2, 1], [-7, 8, 1, 0], [7, 8, 0, 1], [-4, 10, 2, 0], [4, 10, 1, 1]];
+const ENFEITES_CIDADE = [[-3, -4, 'poste'], [3, -4, 'poste'], [-3, 5, 'poste'], [3, 5, 'poste'], [-6, -3, 'canteiro'], [6, -3, 'canteiro'], [-6, 4, 'canteiro'], [6, 4, 'canteiro'], [-10, 4, 'barris'], [10, -4, 'barris'], [-2, -9, 'canteiro'], [2, -9, 'canteiro']];
+// chão ocupado por uma construção: losango de 1, 2, 3 e 2 casas (8 no total)
+const baseDaConstrucao = (x, y) => [[x, y], [x - 1, y - 1], [x, y - 1], [x - 1, y - 2], [x, y - 2], [x + 1, y - 2], [x - 1, y - 3], [x, y - 3]];
+// muralha: toda casa de dentro que tem vizinha do lado de fora (anel sem falhas), menos nos quatro portões
+const dentroDoMuro = (dx, dy) => Math.hypot(dx + (dy & 1) * 0.5, dy) < 13.3;
+const muroDaCidade = (dx, dy) => Math.abs(dx) > 1 && Math.abs(dy) > 2 && dentroDoMuro(dx, dy) && hexVizinhos({ x: dx, y: dy }).some((v) => !dentroDoMuro(v.x, v.y));
 function gerarCidade(cfg) {
   const rnd = mulberry32(cfg.semente);
   const c = Math.floor(MAP_SIZE / 2);
@@ -316,6 +325,7 @@ function gerarCidade(cfg) {
   // rochas e árvores
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
     if (mapa[y][x] !== T.CHAO || dist(x, y) < 14.5) continue;
+    if (cfg.cidadeNova && (Math.abs(x - c) <= 2 || Math.abs(y - c) <= 1 || dist(x, y + 2) < 14.5 || dist(x, y - 2) < 14.5)) continue; // estradas e entorno da muralha livres
     const r = rnd();
     const cr = cfg.chanceRocha ?? 0.06, ca = cfg.chanceArvore ?? 0.04;
     if (r < cr) mapa[y][x] = T.PEDRA; else if (r < cr + ca) mapa[y][x] = T.ARVORE;
@@ -324,14 +334,14 @@ function gerarCidade(cfg) {
   for (let y = c - 11; y <= c + 11; y++) for (let x = c - 11; x <= c + 11; x++) {
     const d = dist(x, y);
     if (d > 11.2 || d < 4) continue;
-    if (ruaDaCidade(x, y, c)) continue;
+    if (cfg.cidadeNova || ruaDaCidade(x, y, c)) continue;
     // Menos casas amontoadas e mais espaçadas para destacar construções maiores e mais proporcionais
     if (((y - c) & 1) === 1 && Math.abs(x - c) % 3 === 1 && rnd() < 0.46) mapa[y][x] = T.CASA;
   }
   // muro de rocha em volta, com portões nos quatro lados
   for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
     const d = dist(x, y);
-    if (d > 12.6 && d < 13.6 && Math.abs(x - c) > 1 && Math.abs(y - c) > 1) mapa[y][x] = T.PEDRA;
+    if (cfg.cidadeNova ? muroDaCidade(x - c, y - c) : d > 12.6 && d < 13.6 && Math.abs(x - c) > 1 && Math.abs(y - c) > 1) mapa[y][x] = T.PEDRA;
   }
   // veios nas rochas de fora
   let veios = 0;
@@ -349,7 +359,13 @@ function gerarCidade(cfg) {
     mapa[c + 3][c] = T.JOALHEIRO;
   }
   // templo no fim da avenida, ao norte da praça (com margem livre para casas vizinhas não sobreporem o templo)
-  if (cfg.templo) {
+  if (cfg.cidadeNova) {
+    for (const [dx, dy] of LOTES_CIDADE) for (const [x, y] of baseDaConstrucao(c + dx, c + dy)) mapa[y][x] = T.CASA;
+    for (const [dx, dy] of ENFEITES_CIDADE) mapa[c + dy][c + dx] = T.PEDRA;
+    // mestres espalhados na borda da praça, sem um nome em cima do outro
+    for (const [dx, dy, de] of [[4, -2, 2], [-4, -2, -2], [4, 2, 2], [-4, 2, -2]]) { mapa[c + dy][c + dx] = mapa[c + dy][c + de]; mapa[c + dy][c + de] = T.CHAO; }
+    mapa[c + 3][c] = T.CHAO; mapa[c + 5][c + 1] = T.JOALHEIRO;
+  } else if (cfg.templo) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
       if (dentroDoMapa(c + dx, c - 6 + dy) && mapa[c - 6 + dy][c + dx] === T.CASA) mapa[c - 6 + dy][c + dx] = T.CHAO;
     }
