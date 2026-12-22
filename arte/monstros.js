@@ -730,6 +730,7 @@ const MONSTROS = {
   inquisidor_cinza: { f: inquisidorCinza, sombra: [17, 5.8] },
   cinzento_devorador: { f: cinzentoDevorador, sombra: [22, 7.2] },
   ...require('./monstros-finais'),
+  ...require('./monstros-refeitos'), ...require('./monstros-refeitos-gente'), ...require('./monstros-refeitos-bichos'),
 };
 
 module.exports = { MONSTROS };
