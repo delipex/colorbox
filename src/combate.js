@@ -117,9 +117,9 @@ class CenaCombate extends Phaser.Scene {
     for (const a of this.arvoresApagadas) {
       a.setAlpha(0);
       const c = this.casa(a.x, a.y - 4);
-      // metade das árvores vira toco, arbusto ou pedra; a outra metade fica só com o chão escuro, para não encher a arena
-      const s1 = sorteCasa(c.x + e.origem.x, c.y + e.origem.y, 9), n = temaA ? temaA.pedra[0] : s1 < 0.24 ? 'toco' : s1 < 0.4 ? 'arbusto' : 'pedra_b', oA = ARTE_CENARIO[n], texA = 'c_' + n + (this.mundo.sufixo || '');
-      if (s1 > 0.5 || !this.textures.exists(texA) || !e.casas[c.y] || !BLOQUEIA.has(e.casas[c.y][c.x])) continue;
+      // um terço das árvores vira toco, arbusto ou pedra; o resto fica só com o chão escuro, para não encher a arena
+      const s1 = sorteCasa(c.x + e.origem.x, c.y + e.origem.y, 9), n = temaA ? temaA.pedra[0] : s1 < 0.13 ? 'toco' : s1 < 0.27 ? 'arbusto' : 'pedra_b', oA = ARTE_CENARIO[n], texA = 'c_' + n + (this.mundo.sufixo || '');
+      if (s1 > 0.36 || !this.textures.exists(texA) || !e.casas[c.y] || !BLOQUEIA.has(e.casas[c.y][c.x])) continue;
       const q = this.tela(c.x, c.y);
       this.add.image(q.x, q.y + 4, texA).setOrigin(oA.ox, oA.oy).setDepth(prof(c.x, c.y)).setFlipX(s1 * 100 % 2 < 1).setScale(1 + (s1 * 37 % 1) * 0.3);
     }
