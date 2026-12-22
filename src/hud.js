@@ -216,7 +216,7 @@ const HUD = (() => {
     $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
     const apHud = VISUAL.aparenciaDe(p);
-    const rosto = apHud ? `url(${VISUAL.imagemURL(p.classe, cor, apHud, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b16)`;
+    const rosto = apHud ? `url(${VISUAL.imagemURL(p.classe, cor, apHud, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b17)`;
     if (rosto !== ultimoRosto) { ultimoRosto = rosto; $('hud-rosto').style.backgroundImage = rosto; }
     const subs = REGRAS.subclassesDe(p.classe, p.nivel, p);
     const subAt = subs.length ? subs[subs.length - 1] : null;

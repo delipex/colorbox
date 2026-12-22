@@ -42,9 +42,22 @@ function piso(nome, P) {
   }
   salvarPaleta(img, path.join(PASTA, 'piso_' + nome + '.png'), 64);
 }
-// folha de 6 blocos: 0 a 3 na beira das salas; 4 e 5 no miolo da rocha (escuros, para a sala se destacar)
+// folha de 10 blocos: 0 a 3 na beira das salas; 4 e 5 no miolo da rocha (escuros, para a sala se destacar);
+// 6 a 37 são muretas baixas para a parede da frente, que não pode esconder o chão nem quem está atrás.
+// O número diz de que lado há chão: +1 noroeste, +2 nordeste, +4 oeste, +8 leste, +16 embaixo
+const BAIXA = 7;
 function parede(nome, P) {
-  const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, Array.isArray(v) ? v.map(hx) : v && hx(v)])), ALT = TH + H + 1, img = new Img(64 * 6, ALT);
+  const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, Array.isArray(v) ? v.map(hx) : v && hx(v)])), ALT = TH + H + 1, img = new Img(64 * 38, ALT);
+  for (let b = 6; b < 38; b++) for (let y = 0; y < ALT; y++) for (let x = 0; x < 64; x++) {
+    const q = b - 6, ex = x < 32 ? x : 63 - x, k = Math.abs(x + 0.5 - 32) / 32, ini = H - BAIXA + k * 9, fim = H - BAIXA + 36 - k * 9, n = r2(x >> 1, y >> 1, 60 + b); let c = null;
+    if (y >= ini && y < fim) {
+      c = mix(C.fundo, C.topo, 0.05 + (n > 0.93 ? 0.08 : 0));
+      // fiada de pedra em toda beira que dá para o chão; d = distância até a beira mais próxima
+      const cima = q & (x < 32 ? 1 : 2) ? y - ini : 99, lado = q & (x < 32 ? 4 : 8) ? ex : 99, baixo = q & 16 ? fim - y : 99, d = Math.min(cima, lado * 1.15, baixo);
+      if (d < 1.5) c = C.luz; else if (d < 6) { const p = lado * 1.15 < Math.min(cima, baixo) ? y : x; c = p % 11 < 1 ? C.junta : mix(C.topo, C.fundo, 0.22 + r2(Math.floor(p / 11), b & 3, 61) * 0.2); } else if (d < 7.2) c = C.junta; else if (d < 12) c = mix(c, C.junta, 0.3);
+    } else if (y >= fim && y < fim + BAIXA) c = q & 16 ? mix(x < 32 ? C.face[0] : C.face[1], C.fundo, 0.2 + (y - fim) / BAIXA * 0.4) : mix(C.fundo, C.topo, 0.05);
+    img.p[y * img.w + b * 64 + x] = c ? [...c.map(Math.round), 255] : [0, 0, 0, 0];
+  }
   for (let b = 0; b < 6; b++) for (let y = 0; y < ALT; y++) for (let x = 0; x < 64; x++) {
     const k = Math.abs(x + 0.5 - 32) / 32, topoC = k * 9, topoB = 36 - k * 9; let c = null;
     if (y >= topoC && y < topoB) {

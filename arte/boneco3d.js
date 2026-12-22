@@ -1,5 +1,5 @@
 // PRIZMAK: gera as imagens das classes e subclasses (arte/boneco3d/) a partir do módulo do jogo (src/boneco.js).
-// Uso: node arte/boneco3d.js
+// Uso: node arte/boneco3d.js [classe]  (as imagens praca-* são dos mestres e ficam como estão)
 const fs = require('fs');
 const path = require('path');
 const B = require('../src/boneco');
@@ -12,8 +12,7 @@ const SUBCLASSES = Object.fromEntries(Object.entries(NOMES).map(([k, nome]) => [
 const paraImg = q => { const i = new Img(q.w, q.h); i.p = q.px.map(p => p && p.slice()); return i; };
 
 if (require.main === module) {
-  for (const f of fs.readdirSync(PASTA)) if (f.endsWith('.png')) fs.unlinkSync(path.join(PASTA, f));
-  for (const classe of Object.keys(SUBCLASSES)) {
+  for (const classe of process.argv[2] ? [process.argv[2]] : Object.keys(SUBCLASSES)) {
     for (const cor of Object.keys(B.CORES)) {
       const q = B.quadros(B.visualDaClasse(classe, cor));
       for (const [dir, img] of Object.entries(q)) salvar(paraImg(img), 1, `${classe}-${cor}-${dir}`, PASTA);

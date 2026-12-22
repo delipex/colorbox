@@ -40,7 +40,7 @@ Object.assign(CenaMundo.prototype, {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
       if (t === T.BIGORNA) {
-        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'praca_ferreiro').setOrigin(0.6, 0.8381).setDepth(prof(x, y) + 0.5) };
+        this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'praca_ferreiro').setOrigin(0.5821, 0.8365).setDepth(prof(x, y) + 0.5) };
         this.add.text(p.x, p.y - 88, 'Ferreiro', {
           fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);

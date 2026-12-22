@@ -1,6 +1,6 @@
 /* Prizmak · Reino de Prisma */
 #tela{
-  background:url('../arte/ui/fundo-entrada.png?v=b103') center / cover no-repeat #1b1a22;image-rendering:pixelated;
+  background:url('../arte/ui/fundo-entrada.png?v=b107') center / cover no-repeat #1b1a22;image-rendering:pixelated;
   color:#fff0c8;overflow:auto;scrollbar-color:#987044 #100e20;
 }
 #tela .caixa-entrada{

@@ -197,7 +197,7 @@ function criar(r,n) {
      molde.f(a,{...B.materiais(ctx.corRuna||cor),pele:_.pele,cabelo:_.cabelo},ctx);
      const cristal=(x,y,z,w,h)=>a('x',luz2(ctx.corRuna),p=>(Math.abs(p[0]-x)/w+Math.abs(p[1]-y)/h+Math.abs(p[2]-z)/w-1)*w*.55);
      if(slot==='peitoral')for(const d of [-1,1]){
-       const k=d*(ctx.F?.88:1);
+       const k=d*(ctx.F?.84:n===1?.78:.9); // cabe no quadro com o ombro largo
        cristal(k*10.8,38.4,-.8,1.7,3.8);cristal(k*13.4,32.6,.2,1.3,2.8);cristal(k*11.8,27.4,.6,.95,2);
      }
      if(slot==='elmo'){
@@ -304,7 +304,7 @@ function criar(r,n) {
    if(n===12||n===23)selo(-6.2,n===12?43:35,2.4,1.48);
    if(n===9||n===20)selo(-6,30,4.6,1.27);
  }
- const def={...molde,nome:r.name,f,baseVisual:id,colecao:s.i};
+ const def={...molde,nome:r.name,f,baseVisual:id,colecao:s.i,corFixa:cor};
  if(n===3&&!soberano)delete def.esconde;
  if(id)B.ITENS[slot][r.code]=def;else joias[r.code]=def;
 }

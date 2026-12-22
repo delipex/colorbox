@@ -57,8 +57,8 @@ const BONECO = (() => {
   // ---------- materiais ----------
   function material(base, o = {}) {
     return {
-      luz: o.luz || mix(base, '#fff4e0', 0.26), base, sombra: o.sombra || mix(mix(base, '#262040', 0.34), '#000000', 0.1),
-      linha: o.linha || mix(base, '#100a12', 0.7), brilho: o.brilho || null, emissivo: false,
+      luz: o.luz || mix(base, '#fff4e0', o.tipo && o.tipo !== 'metal' ? 0.26 + 0.12 * Math.max(0, 1 - (hex(base)[0] + hex(base)[1] + hex(base)[2]) / 300) : 0.26), base, sombra: o.sombra || mix(mix(base, '#262040', 0.34), '#000000', 0.1),
+      linha: o.linha || mix(base, '#100a12', 0.7), brilho: o.brilho || null, emissivo: false, tipo: o.tipo || null,
     };
   }
   const emissivo = c => ({ luz: c, base: c, sombra: c, linha: mix(c, '#ffffff', 0.25), brilho: null, emissivo: true });
@@ -81,13 +81,14 @@ const BONECO = (() => {
       olho: material('#1c1622', { luz: '#1c1622', sombra: '#1c1622' }),
       brilhoOlho: emissivo('#f4f0ea'),
       sobrancelha: material(mix(cabelo, '#140e0a', 0.45), { luz: mix(cabelo, '#140e0a', 0.35) }),
-      cabelo: material(cabelo),
-      pano: material(C.pano),
-      panoEsc: material(mix(C.pano, '#1a1820', 0.45)),
-      calca: material(mix(C.pano, '#26242e', 0.7)),
-      metal: material(C.metal, { brilho: mix(C.metal, '#ffffff', 0.7) }),
-      metalEsc: material(mix(C.metal, '#1a1820', 0.35), { brilho: mix(C.metal, '#ffffff', 0.5) }),
-      couro: material(C.couro),
+      cabelo: material(cabelo, { tipo: 'cabelo' }),
+      boca: material(mix(pele, '#8c2436', 0.5)),
+      pano: material(C.pano, { tipo: 'pano' }),
+      panoEsc: material(mix(C.pano, '#1a1820', 0.45), { tipo: 'pano' }),
+      calca: material(mix(C.pano, '#26242e', 0.7), { tipo: 'calca' }),
+      metal: material(C.metal, { tipo: 'metal', brilho: mix(C.metal, '#ffffff', 0.7) }),
+      metalEsc: material(mix(C.metal, '#1a1820', 0.35), { tipo: 'metal', brilho: mix(C.metal, '#ffffff', 0.5) }),
+      couro: material(C.couro, { tipo: 'couro' }),
       madeira: material('#7a573a'),
       arco: material('#8e6640', { linha: '#a27a4c' }),
       lamina: material('#b8bfc8', { brilho: '#f4f6fa', linha: '#4e5664' }),
@@ -99,8 +100,8 @@ const BONECO = (() => {
   // roupa de baixo neutra da base (a mesma para todos)
   function materiaisBase(cabelo, pele) {
     const M = materiais('neutro', cabelo, pele);
-    M.pano = material('#7d7568'); M.panoEsc = material('#5e584f'); M.calca = material('#4a4640');
-    M.couro = material('#4a3a2e'); M.metalEsc = material('#5e5a54');
+    M.pano = material('#7d7568', { tipo: 'pano' }); M.panoEsc = material('#5e584f', { tipo: 'pano' }); M.calca = material('#4a4640', { tipo: 'calca' });
+    M.couro = material('#4a3a2e', { tipo: 'couro' }); M.metalEsc = material('#5e5a54');
     return M;
   }
 
@@ -159,7 +160,9 @@ const BONECO = (() => {
     if (o.rosto) for (const s of [-1, 1]) {
       add_('olho', M.brilhoOlho, p => sdEllipsoid(p, v(s * (F ? 1.66 : 1.72), 36.98, F ? 4.92 : 5.08), v(0.24, 0.27, 0.2)));
       add_('x', M.sobrancelha, caixa(v(s * 1.12, 38.12 + (F ? 0.22 : 0), F ? 4.62 : 4.78), v(s * 2.72, 38.4 + (F ? 0.34 : 0), F ? 4.22 : 4.38), F ? 0.17 : 0.22, 0.22, 0.08, [0, 1, 0]));
+      if (F) add_('x', M.olho, p => sdRoundCone(p, v(s * 1.5, 37.72, 4.72), v(s * 3.1, 37.62, 4.12), 0.2, 0.26));
     }
+    if (o.rosto) add_('x', M.boca, p => sdEllipsoid(p, v(0, 33.45, 4.2), F ? v(0.85, 0.36, 0.5) : v(1.0, 0.26, 0.5)));
     CABECA = false;
     // tronco: quando há peitoral equipado, ele molda o torso e busto no próprio material da armadura (sem vazamento cinza)
     if (!o.temPeitoral) {
@@ -195,6 +198,10 @@ const BONECO = (() => {
       add_('x', M.pele, p => sdEllipsoid(p, B.mao, F ? v(1.12, 1.22, 1.12) : v(1.32, 1.4, 1.32)));
     }
   }
+  // franja repartida de lado: deixa a testa aparecer e emoldura o rosto
+  const repartido = (a, M) => {
+    for (const [x, y, z, r] of [[-4.7, 37.2, 3.4, 1.35], [-3.6, 39, 4.2, 1.2], [4.9, 37.4, 3, 1.3], [3.9, 39.4, 3.9, 1.05]]) a('x', M.cabelo, p => sdRoundCone(p, v(1.1, 42.4, 2), v(x, y, z), 1.3, r * 0.42));
+  };
   const CABELOS = {
     raspado:(a,M)=>{
       a('x',M.cabelo,p=>sdEllipsoid(p,v(0,39.1,-.85),v(5.14,4.12,4.86)));
@@ -223,7 +230,7 @@ const BONECO = (() => {
     curto: (a, M) => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.45, 4.95, 5.15)));
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 36.3, -1.9), v(5.1, 4.3, 3.65)));
-      for (const [x, y0] of [[-2.4, 41.4], [0.2, 41.9], [2.6, 41.2]]) a('x', M.cabelo, p => sdRoundCone(p, v(x, y0, 2.6), v(x * 1.2, y0 - 1.9, 4.4), 1.0, 0.3));
+      for (const [x, y0, q] of [[-3.4, 41, 3.2], [-1.6, 42, 2.4], [0.4, 42.3, 3], [2.2, 42, 2], [3.7, 41, 3]]) a('x', M.cabelo, p => sdRoundCone(p, v(x + 0.8, y0, 2.4), v(x * 1.12 - 0.5, y0 - q, 4.5), 1.0, 0.22));
     },
     espetado: (a, M) => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.5, 5.0, 5.2)));
@@ -234,20 +241,26 @@ const BONECO = (() => {
     rabo: (a, M) => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.45, 4.9, 5.15)));
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 36.4, -1.9), v(5.1, 4.2, 3.6)));
-      for (const [x, y0] of [[-2.8, 41.2], [-0.4, 41.9], [2.2, 41.4]]) a('x', M.cabelo, p => sdRoundCone(p, v(x, y0, 2.5), v(x * 1.3 - 0.8, y0 - 2.2, 4.4), 1.05, 0.3));
-      a('x', M.cabelo, p => sdRoundCone(p, v(0, 38.5, -4.8), v(0.4, 31.5, -6.6), 1.35, 0.4));
+      repartido(a, M);
+      a('x', M.brilho, p => sdEllipsoid(p, v(0, 40.6, -5.6), v(1.2, 1.2, 0.8)));
+      a('x', M.cabelo, p => sdRoundCone(p, v(0, 40.6, -6), v(0.9, 35, -8), 1.5, 1.7));
+      a('x', M.cabelo, p => sdRoundCone(p, v(0.9, 35, -8), v(2.2, 26, -6.4), 1.7, 0.35));
     },
     longo: (a, M) => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.45, 4.95, 5.15)));
-      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 32.6, -2.4), v(4.7, 7.8, 2.7)));
-      for (const [x, y0] of [[-2.4, 41.4], [0.2, 41.9], [2.6, 41.2]]) a('x', M.cabelo, p => sdRoundCone(p, v(x, y0, 2.6), v(x * 1.2, y0 - 2.0, 4.4), 1.0, 0.3));
-      for (const s of [-1, 1]) a('x', M.cabelo, p => sdRoundCone(p, v(s * 4.4, 37.5, 1.2), v(s * 4.0, 30.5, 1.6), 1.0, 0.45));
+      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 32, -2.9), v(5, 9, 2.9)));
+      repartido(a, M);
+      for (const s of [-1, 1]) {
+        a('x', M.cabelo, p => sdRoundCone(p, v(s * 4.7, 38, 1.4), v(s * 4.9, 32, 2.6), 1.15, 1.2));
+        a('x', M.cabelo, p => sdRoundCone(p, v(s * 4.9, 32, 2.6), v(s * 3.9, 25.6, 4.6), 1.2, 0.35));
+      }
     },
     coque: (a, M) => {
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 38.9, -0.8), v(5.4, 4.9, 5.1)));
       a('x', M.cabelo, p => sdEllipsoid(p, v(0, 36.6, -1.9), v(5.05, 4.0, 3.55)));
-      for (const [x, y0] of [[-2.2, 41.3], [0.4, 41.8], [2.6, 41.1]]) a('x', M.cabelo, p => sdRoundCone(p, v(x, y0, 2.6), v(x * 1.25, y0 - 1.6, 4.3), 0.95, 0.3));
-      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 41.6, -4.6), v(2.4, 2.3, 2.2)));
+      repartido(a, M);
+      a('x', M.cabelo, p => sdEllipsoid(p, v(0, 43.2, -4), v(2.7, 2.5, 2.5)));
+      a('x', M.brilho, p => sdRoundCone(p, v(-3.4, 44.4, -4.2), v(3.4, 42.4, -4.2), 0.32, 0.32));
     },
   };
 
@@ -544,8 +557,11 @@ const BONECO = (() => {
         a('x', M.pano, p => sdEllipsoid(p, v(0, 27.0, 0.2), F ? v(4.05, 4.1, 2.9) : v(4.8, 4.25, 3.3)));
         if (F) a('x', M.pano, p => sdEllipsoid(p, v(0, 27.05, 1.3), v(3.3, 1.88, 2.05)));
         a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 22.6, 0), F ? v(3.0, 1.45, 2.38) : v(3.7, 1.45, 2.78)));
-        a('x', M.pano, p => sdRoundCone(p, v(0, 22.5, 0), v(0, 2.8, 0.2), F ? 3.25 : 3.75, F ? 6.35 : 6.65));
-        a('x', M.metal, p => sdRoundCone(p, v(0, 4.4, 0.2), v(0, 2.3, 0.2), F ? 6.25 : 6.55, F ? 6.65 : 6.95));
+        // saia com pregas que abrem até a barra (a ponta do pé aparece embaixo)
+        const saia = (p, folga) => { const t = Math.max(0, Math.min(1, (22.6 - p[1]) / 20.6)), z = p[2] - 0.2; return (Math.hypot(p[0], z * 1.08) - (F ? 3.15 : 3.65) - Math.pow(t, 1.25) * 2.75 - folga - 0.42 * t * Math.cos(Math.atan2(p[0], z) * 11)) * 0.8; };
+        a('x', M.pano, p => Math.max(saia(p, 0), 2 - p[1], p[1] - 22.8));
+        a('x', M.metal, p => Math.max(saia(p, 0.22), 1.8 - p[1], p[1] - 3.3));
+        a('x', M.panoEsc, p => Math.max(saia(p, 0.12), 4 - p[1], p[1] - 4.7));
         // Gola alta erguida + ombreiras rúnicas + cristal no peito
         a('x', M.metal, casca(v(0, 32.8, -0.8), F ? v(4.6, 3.6, 4.1) : v(5.05, 3.85, 4.4), 0.72));
         for (const s of [-1, 1]) {
@@ -694,27 +710,51 @@ const BONECO = (() => {
   function perfil(perna, tronco, peito, cintura, base, braco, alcance, inclinacao, cranio) {
     return { perna, tronco, peito, cintura, base, braco, alcance, inclinacao, cranio };
   }
+  // Corpo heroico: cabeça menor, ombro e braço fortes. O desenho de cada subclasse sai da classe dela.
   const ANATOMIA = {
-    guardiao:     perfil(1,    1.02, 1.19, 1.09, 1.14, 1.20, 1,     .4, 1.02),
-    baluarte:     perfil(.97,  1.03, 1.32, 1.21, 1.26, 1.34, 1.01,  .2, 1.04),
-    colosso:      perfil(1.11, 1.13, 1.51, 1.33, 1.40, 1.55, 1.05,  .6, 1.07),
-    vanguarda:    perfil(1.07, 1,    1.25,  .98, 1.12, 1.25,  .98, 1.9,  .99),
-    destruidor:   perfil(1.02, 1.06, 1.46, 1.09, 1.25, 1.56, 1.14, 3.1, 1.01),
-    lamina:       perfil(.98,   .95,  .96,  .86,  .98,  .96, 1.03, 1.9,  .98),
-    duelista:     perfil(1.07,  .98, 1.02,  .84,  .97, 1.04, 1.03,  .6,  .97),
-    mestreLaminas:perfil(1.12, 1.02, 1.12,  .85, 1.03, 1.23, 1.10,  .9,  .98),
-    sombra:       perfil(.92,   .92,  .89,  .81, 1.06,  .91, 1.09, 3.3,  .96),
-    ceifadora:    perfil(1.15, 1.03,  .91,  .78,  .91,  .94, 1.24, 3.6,  .94),
-    atirador:     perfil(1.09,  .98, 1.04,  .95, 1.06, 1.04, 1.06,  .8,  .99),
-    cacador:      perfil(1.04, 1.01, 1.14, 1.04, 1.18, 1.13, 1.02, 1.6, 1),
-    guardiaoCaca: perfil(1.08, 1.07, 1.30, 1.12, 1.29, 1.34, 1.09, 2.1, 1.03),
-    batedor:      perfil(1.15,  .99,  .97,  .89,  .97, 1.02, 1.12,  .2,  .98),
-    olhoFalcao:   perfil(1.22, 1.04, 1.08,  .88,  .96, 1.09, 1.17, -.3,  .95),
-    tecelao:      perfil(1.04, 1.05, 1.06, 1.01, 1.08, 1.02, 1.07,  .1, 1),
-    clerigo:      perfil(1,    1.04, 1.06, 1.03, 1.04, 1.01,  .99, -.3, 1.02),
-    sumoArcanista:perfil(1.13, 1.12, 1.17, 1,    1.08, 1.02, 1.02, -.7, 1.02),
-    invocador:    perfil(1.02, 1.09,  .88,  .82,  .88,  .89, 1.15, 1.9,  .97),
-    arquimago:    perfil(1.16, 1.12,  .87,  .79,  .86,  .88, 1.25, 2.3,  .94),
+    guardiao:      perfil(.93, 1.04, 1.46, 1.18, 1.2, 1.62, 1, .4, .86),
+    baluarte:      perfil(.91, 1.05, 1.57, 1.27, 1.29, 1.75, 1.01, .24, .87),
+    colosso:       perfil(1, 1.12, 1.72, 1.36, 1.39, 1.94, 1.03, .56, .89),
+    vanguarda:     perfil(.98, 1.03, 1.51, 1.1, 1.19, 1.67, .99, 1.6, .84),
+    destruidor:    perfil(.94, 1.07, 1.68, 1.18, 1.28, 1.95, 1.1, 2.56, .85),
+    lamina:        perfil(.98, 1, 1.24, .98, 1.05, 1.28, 1.02, 1.4, .86),
+    duelista:      perfil(1.04, 1.02, 1.29, .96, 1.04, 1.35, 1.02, .36, .85),
+    mestreLaminas: perfil(1.08, 1.05, 1.38, .97, 1.09, 1.52, 1.07, .6, .86),
+    sombra:        perfil(.94, .98, 1.18, .94, 1.11, 1.23, 1.06, 2.52, .85),
+    ceifadora:     perfil(1.1, 1.06, 1.19, .92, 1, 1.26, 1.16, 2.76, .84),
+    atirador:      perfil(1, 1, 1.26, 1.04, 1.09, 1.28, 1.03, .6, .87),
+    cacador:       perfil(.97, 1.02, 1.34, 1.11, 1.17, 1.36, 1, 1.24, .88),
+    guardiaoCaca:  perfil(.99, 1.06, 1.47, 1.17, 1.25, 1.53, 1.05, 1.64, .89),
+    batedor:       perfil(1.04, 1.01, 1.2, .99, 1.02, 1.26, 1.07, .12, .86),
+    olhoFalcao:    perfil(1.08, 1.04, 1.29, .99, 1.02, 1.32, 1.1, -.28, .85),
+    tecelao:       perfil(.99, 1.04, 1.22, 1.06, 1.09, 1.16, 1.04, .1, .89),
+    clerigo:       perfil(.96, 1.03, 1.22, 1.07, 1.06, 1.15, .98, -.22, .9),
+    sumoArcanista: perfil(1.05, 1.09, 1.31, 1.05, 1.09, 1.16, 1.01, -.54, .9),
+    invocador:     perfil(.98, 1.07, 1.07, .92, .94, 1.05, 1.09, 1.54, .87),
+    arquimago:     perfil(1.07, 1.09, 1.06, .89, .93, 1.05, 1.16, 1.86, .85),
+  };
+  // Mulher: ombro mais estreito, cintura marcada, quadril e pernas longas; atlética, sem virar o corpo do homem encolhido.
+  const ANATOMIA_F = {
+    guardiao:      perfil(.99, 1, 1.27, .98, 1.17, 1.26, .99, .4, .86),
+    baluarte:      perfil(.97, 1.01, 1.37, 1.05, 1.25, 1.36, 1, .24, .87),
+    colosso:       perfil(1.07, 1.07, 1.5, 1.13, 1.35, 1.51, 1.02, .56, .89),
+    vanguarda:     perfil(1.04, .99, 1.31, .91, 1.16, 1.3, .98, 1.6, .84),
+    destruidor:    perfil(1, 1.03, 1.47, .98, 1.25, 1.51, 1.09, 2.56, .85),
+    lamina:        perfil(1.04, .97, 1.11, .86, 1.1, 1.06, 1, 1.2, .86),
+    duelista:      perfil(1.11, .99, 1.16, .85, 1.09, 1.12, 1, .16, .85),
+    mestreLaminas: perfil(1.14, 1.02, 1.24, .85, 1.14, 1.26, 1.05, .4, .86),
+    sombra:        perfil(1, .95, 1.05, .82, 1.16, 1.02, 1.04, 2.32, .85),
+    ceifadora:     perfil(1.16, 1.03, 1.07, .8, 1.04, 1.04, 1.14, 2.56, .84),
+    atirador:      perfil(1.05, .98, 1.13, .9, 1.12, 1.08, 1.02, .6, .87),
+    cacador:       perfil(1.02, 1, 1.21, .96, 1.21, 1.14, .99, 1.24, .88),
+    guardiaoCaca:  perfil(1.04, 1.04, 1.32, 1.01, 1.29, 1.29, 1.04, 1.64, .89),
+    batedor:       perfil(1.09, .99, 1.08, .86, 1.05, 1.07, 1.06, .12, .86),
+    olhoFalcao:    perfil(1.14, 1.02, 1.16, .85, 1.04, 1.12, 1.09, -.28, .85),
+    tecelao:       perfil(1.05, 1, 1.09, .9, 1.12, 1.02, 1.02, .1, .89),
+    clerigo:       perfil(1.02, .99, 1.09, .91, 1.09, 1.01, .97, -.22, .9),
+    sumoArcanista: perfil(1.11, 1.05, 1.17, .89, 1.12, 1.02, .99, -.54, .9),
+    invocador:     perfil(1.04, 1.03, .96, .78, .97, .93, 1.07, 1.54, .87),
+    arquimago:     perfil(1.13, 1.05, .95, .76, .95, .92, 1.14, 1.86, .85),
   };
 
   // Os volumes 3D são campos de distância. Convertemos a amostra para o
@@ -752,7 +792,7 @@ const BONECO = (() => {
     const tronco = p => {
       const y0 = p[1]/sy;
       const y = y0 < quadril ? y0/a.perna : 19+(y0-quadril)/a.tronco;
-      const largura = y < 22 ? interp(a.base,a.cintura,(y-17)/5) : interp(a.cintura,a.peito,(y-22)/7);
+      const yc = F ? 23.2 : 22, largura = y < yc ? interp(a.base,a.cintura,(y-17)/(yc-17)) : interp(a.cintura,a.peito,(y-yc)/(29-yc));
       return [p[0]/largura, y, (p[2]-avancar(y))/(1+(largura-1)*.69)];
     };
     const flexao = Math.max(0,a.inclinacao-.8)*.94;
@@ -768,7 +808,9 @@ const BONECO = (() => {
         : s.slot === 'secundaria' && s.modelo !== 'aljava' ? secundaria
         : s.fixo || s.slot === 'botas' ? inferior : tronco;
       const escala = s.cabeca ? kh : seguro;
-      s.f = p => f(mapa(p))*escala;
+      // coxa e panturrilha com volume; o tornozelo continua fino
+      const perna_ = mapa === inferior && s.slot !== 'arma' ? (F ? .34 : .42) * a.base : 0;
+      s.f = perna_ ? p => { const y = p[1]/(sy*a.perna); return f(mapa(p))*escala - perna_*Math.max(0, 1-Math.abs(y-16)/6, .75-Math.abs(y-8.6)/4); } : p => f(mapa(p))*escala;
     }
     // Ombros e cotovelos são articulações, sem distorcer a arma ao inclinar o corpo.
     for (const B of membros) {
@@ -778,13 +820,22 @@ const BONECO = (() => {
       const o = ponto(B.ombro,ombro), e = ponto(B.cotovelo,(ombro+abertura)/2), u = ponto(B.pulso,abertura);
       m[1]*=sy;
       const raio = mul(F ? v(1.12,1.22,1.12) : v(1.32,1.4,1.32),palma);
-      const b = a.braco;
-      S.push({ grupo:'x', mat:B.manga, f:p=>sdRoundCone(p,o,e,(F?1.04:1.28)*b,(F ? .86:1.04)*b) },
-        { grupo:'x', mat:B.pele, f:p=>sdRoundCone(p,e,u,(F ? .86:1.02)*b,(F ? .76:.92)*palma) },
-        { grupo:'x', mat:B.pele, f:p=>sdEllipsoid(p,m,raio) });
+      const b = a.braco, no = (i,j,t) => add(i, mul(sub(j,i),t)), lado = Math.sign(B.ombro[0]) || 1;
+      // braço: deltoide, bíceps e antebraço que afina até o pulso, numa superfície só
+      const delt = add(o,[lado*.18*b,-.35,0]), bic = add(no(o,e,.52),[0,0,.22*b]), ante = add(no(e,u,.3),[lado*.12*b,0,0]);
+      const rD = (F?1.2:1.52)*b, rB = (F?.94:1.2)*b, rA = (F?.9:1.14)*b;
+      S.push({ grupo:'x', mat:B.manga, f:p=>smin(smin(sdRoundCone(p,o,e,(F?.98:1.16)*b,(F?.8:.94)*b), sdEllipsoid(p,delt,[rD,rD*1.12,rD*1.02]),.9), sdEllipsoid(p,bic,[rB,rB*1.45,rB*1.06]),.8) },
+        { grupo:'x', mat:B.pele, f:p=>smin(sdRoundCone(p,e,u,(F?.8:.94)*b,(F?.7:.84)*palma), sdEllipsoid(p,ante,[rA,rA*1.5,rA]),.8) },
+        { grupo:'x', mat:B.pele, f:p=>smin(sdEllipsoid(p,m,mul(raio,.94)), sdRoundCone(p,add(m,[-lado*.5*palma,.5,.7*palma]),add(m,[-lado*.7*palma,-.7*palma,1.25*palma]),.46*palma,.36*palma),.5) });
+      // braçadeira no tom da roupa: quebra o antebraço nu
+      if (B.bracal) { const i = no(e,u,.34), j = no(e,u,.92), k = (F?.98:1.2)*b, l = (F?.86:1.02)*palma;
+        S.push({ grupo:'x', mat:B.bracal, f:p=>sdRoundCone(p,i,j,k,l) }, { grupo:'x', mat:B.bracalBorda, f:p=>sdRoundCone(p,i,no(i,j,.12),k*1.1,k*1.1) }, { grupo:'x', mat:B.bracalBorda, f:p=>sdRoundCone(p,no(i,j,.9),j,l*1.12,l*1.12) }); }
     }
-    S.raio = arma?.pose === 'ombro' || arma?.pose === 'adagas' ? 19.5 : 16.5;
-    S.alto = 61;
+    // corpo um pouco maior no todo, para a cabeça menor não encolher o personagem
+    const G = 1 + (1 - a.cranio) * .42;
+    for (const s of S) { const g = s.f; s.f = p => g([p[0]/G,p[1]/G,p[2]/G])*G; }
+    S.raio = 21;
+    S.alto = 64;
   }
 
   // visual de um personagem: classe + cor principal (pode ser 'neutro')
@@ -1069,9 +1120,10 @@ const BONECO = (() => {
     const temCapa = itens.some(i => i.espaco === 'capa');
     const bracoD = bracoParaSexo(POSES_D[arma?.pose || 'baixo'], F);
     const bracoE = bracoParaSexo(POSES_E[arma?.poseE || sec?.pose || 'livre'], F);
-    const matManga = peit ? materiais(peit.cor, cabelo.cor, pele)[peit.manga || 'pano'] : null;
-    const anatomia = Object.hasOwn(ANATOMIA,subclasse) ? ANATOMIA[subclasse]
-      : Object.hasOwn(ANATOMIA,classe) ? ANATOMIA[classe] : null;
+    const MP = peit ? materiais(CORES[peit.runa] ? peit.runa : peit.corFixa || peit.cor, cabelo.cor, pele) : null, matManga = peit ? MP[peit.manga || 'pano'] : null;
+    const perfis = F ? ANATOMIA_F : ANATOMIA;
+    const anatomia = Object.hasOwn(perfis,subclasse) ? perfis[subclasse]
+      : Object.hasOwn(perfis,classe) ? perfis[classe] : null;
     const ctx = { F, passo: perna, bracoD, bracoE, temCapa, temPeitoral: !!peit };
     corpo(M, { anatomia, rosto: REFINO.ligado, feminino: F, bracoD, bracoE, matManga, temPeitoral: !!peit, semPernas: itens.some(i => i.semPernas), semOrelhas: escondidos.has('orelhas') }, c);
     CABECA = true;
@@ -1097,6 +1149,7 @@ const BONECO = (() => {
         c.S[j].modelo = it.baseVisual || it.id;
       }
     }
+    c.S.pessoa = true; // sombreado com dobras, fios e reflexo (cenário e monstros ficam como estão)
     CABECA = false;
     if (subclasse) marcasDaSubclasse(subclasse, add_, F);
     // Coroa de cristal sutil no topo apenas para Mítico (a borda luminosa principal agora envolve cada peça no render!)
@@ -1106,7 +1159,7 @@ const BONECO = (() => {
     }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
     if (anatomia) {
-      const membros = [bracoD, bracoE].map(B => ({ ...B, manga: matManga || M.pano, pele: M.pele }));
+      const membros = [bracoD, bracoE].map(B => ({ ...B, manga: matManga || M.pano, pele: M.pele, bracal: peit && peit.manga !== 'pele' ? MP.couro : null, bracalBorda: peit ? MP.metalEsc : null }));
       ajustarAnatomia(c.S, anatomia, F, arma, membros);
     } else if (REFINO.ligado) {
       const kh = F ? 0.82 : 0.84, sy = F ? 1.04 : 1.08, pc = [0, 32.4, 0.3];
@@ -1125,8 +1178,12 @@ const BONECO = (() => {
     for (const s of S) {
       let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
       const R = S.raio || 15, Y1 = S.alto || 57;
-      for (let x = -R; x <= R; x += 2) for (let y = -1; y <= Y1; y += 2) for (let z = -R; z <= R; z += 2) {
-        if (s.f([x, y, z]) < 1.8) { mn = [Math.min(mn[0], x), Math.min(mn[1], y), Math.min(mn[2], z)]; mx = [Math.max(mx[0], x), Math.max(mx[1], y), Math.max(mx[2], z)]; }
+      // primeiro em cubos grandes; só nos que estão perto da peça olha ponto a ponto
+      for (let gx = -R; gx <= R; gx += 6) for (let gy = -1; gy <= Y1; gy += 6) for (let gz = -R; gz <= R; gz += 6) {
+        if (s.f([gx + 2, gy + 2, gz + 2]) > 11) continue;
+        for (let x = gx; x < gx + 6 && x <= R; x += 2) for (let y = gy; y < gy + 6 && y <= Y1; y += 2) for (let z = gz; z < gz + 6 && z <= R; z += 2) {
+          if (s.f([x, y, z]) < 1.8) { mn = [Math.min(mn[0], x), Math.min(mn[1], y), Math.min(mn[2], z)]; mx = [Math.max(mx[0], x), Math.max(mx[1], y), Math.max(mx[2], z)]; }
+        }
       }
       if (mn[0] > mx[0]) { s.c = [0, 0, 0]; s.r = 1e9; continue; }
       s.c = mul(add(mn, mx), 0.5); s.r = len(sub(mx, s.c)) + 1.9;
@@ -1138,6 +1195,8 @@ const BONECO = (() => {
     const b = S.bob || 0, pc = b ? [p[0], p[1] - b, p[2]] : p;
     for (let i = 0; i < lista.length; i++) {
       const s = lista[i], q = s.fixo ? p : pc;
+      // peça cuja esfera inteira está mais longe que a melhor já achada não precisa ser medida
+      if (s.r < 1e8) { const lim = (s.grupo === 'pele' ? dPele + 1.2 : bd) + s.r; if (lim < 1e8) { const x = q[0] - s.c[0], y = q[1] - s.c[1], z = q[2] - s.c[2]; if (x * x + y * y + z * z > lim * lim) continue; } }
       const d = s.f(q);
       if (s.grupo === 'pele') { dPele = smin(dPele, d, 1.2); matPele = s.mat; }
       else if (d < bd) { bd = d; bm = s.mat; ba = s.aura || null; }
@@ -1149,6 +1208,17 @@ const BONECO = (() => {
     let n = [0, 0, 0];
     for (const kk of k) n = add(n, mul(kk, avaliar(S, add(p, mul(kk, e)), lista).d));
     return norm(n);
+  }
+  // Tons de cada material, do reflexo à sombra funda (guardados no próprio material).
+  const tons = (m) => m.tons || (m.tons = [mix(m.luz, '#fff8e8', 0.3), m.luz, mix(m.base, m.luz, 0.48), m.base, mix(m.base, m.sombra, 0.55), m.sombra, mix(m.sombra, '#0e0a1c', 0.3)]);
+  // Relevo fino por tipo de material: dobras no pano, vincos na calça, fios no cabelo, grão no couro.
+  function relevo(tipo, n, p) {
+    const a = Math.atan2(p[0], p[2]);
+    if (tipo === 'pano') { const k = 0.56 * Math.cos(a * 8 + Math.sin(p[1] * 0.42 + a) * 1.7); return norm([n[0] + k * Math.cos(a), n[1] + 0.12 + 0.14 * Math.sin(p[1] * 1.3 + a * 3), n[2] - k * Math.sin(a)]); }
+    if (tipo === 'calca') { const k = 0.2 * Math.sin(p[1] * 1.25 + Math.abs(p[0]) * 1.1 + Math.sin(p[1] * 0.5) * 2); return norm([n[0] + 0.14 * Math.sin(p[1] * 0.7 + p[2] * 2), n[1] + k, n[2]]); }
+    if (tipo === 'cabelo') { const k = 0.36 * Math.sin(a * 15 + p[1] * 0.35); return norm([n[0] + k * Math.cos(a), n[1], n[2] - k * Math.sin(a)]); }
+    if (tipo === 'couro') { const g = Math.sin(p[0] * 2.3 + Math.sin(p[1] * 1.7) * 2) * Math.sin(p[1] * 2.1 + p[2] * 1.9); return norm([n[0] + g * 0.16, n[1] + g * 0.16, n[2]]); }
+    return n;
   }
   // câmera ortográfica isométrica (inclinação de 30°, losango 2:1)
   const INCL = 30 * Math.PI / 180, SI = Math.sin(INCL), CO = Math.cos(INCL);
@@ -1201,12 +1271,23 @@ const BONECO = (() => {
       }
       if (!hit) continue;
       let cor;
-      if (hit.mat.emissivo) cor = hit.mat.base;
+      if (hit.mat.emissivo && S.pessoa) {
+        // luz própria também tem volume: miolo claro e borda na cor cheia
+        const q = local(hit.p), dn = dot(mundo(normal(S, q, lista)), PARA_CAM) + 0.16 * Math.sin(q[1] * 1.5 + q[0]);
+        cor = dn > 0.9 ? mix(hit.mat.base, '#ffffff', 0.42) : dn > 0.68 ? mix(hit.mat.base, '#ffffff', 0.14) : dn > 0.4 ? hit.mat.base : mix(hit.mat.base, '#1a1020', 0.24);
+      } else if (hit.mat.emissivo) cor = hit.mat.base;
       else {
-        const n = mundo(normal(S, local(hit.p), lista));
+        const pl = local(hit.p), n0 = normal(S, pl, lista), n = mundo(S.pessoa && hit.mat.tipo ? relevo(hit.mat.tipo, n0, pl) : n0);
         const dif = dot(n, LUZ);
         const d2 = dim.refino ? dif + (((px + py) & 1) ? 0.035 : -0.035) : dif;
-        cor = d2 > 0.62 ? hit.mat.luz : d2 > 0.22 ? hit.mat.base : d2 > -0.18 ? mix(hit.mat.base, hit.mat.sombra, 0.55) : hit.mat.sombra;
+        if (S.pessoa) {
+          // sombra de contato: escurece embaixo do queixo, do cinto, do braço
+          const oc = Math.max(0, Math.min(1, avaliar(S, add(pl, mul(n0, 1.5)), lista).d / 1.5)), T = tons(hit.mat);
+          let l = d2 - (1 - oc) * 0.55; const ny = n[1];
+          if (hit.mat.tipo === 'metal') { if (ny > -0.12 && ny < 0.1) l += 0.34; else if (ny <= -0.12) l -= 0.12; } // linha do horizonte refletida
+          if (((px & 1) + (py & 1) * 2) === 0) l += 0.03;
+          cor = l > 0.86 ? T[0] : l > 0.62 ? T[1] : l > 0.4 ? T[2] : l > 0.14 ? T[3] : l > -0.12 ? T[4] : l > -0.42 ? T[5] : T[6];
+        } else cor = d2 > 0.62 ? hit.mat.luz : d2 > 0.22 ? hit.mat.base : d2 > -0.18 ? mix(hit.mat.base, hit.mat.sombra, 0.55) : hit.mat.sombra;
         const spec = dot(n, norm(add(LUZ, PARA_CAM)));
         if (hit.mat.brilho && spec > 0.95) cor = hit.mat.brilho;
         // Brilho metálico estilo MU Online na superfície da peça (raridade + aprimoramento +5)

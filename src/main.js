@@ -150,9 +150,9 @@ class CenaMundo extends Phaser.Scene {
     // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
     const p = this.registry.get('personagem') || {};
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
-    const V = '?v=b28';
+    const V = '?v=b29';
     const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
-    if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b63');
+    if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b64');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, ...(T.relevo || []), ...(cfg.dungeon ? [] : MATA[cfg.tema] || []).map((l) => l[0]), T.tufo] : ['arvore_a', 'arvore_b', 'arvore_alta', 'arvore_jovem', 'arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_a', 'pedra_b', 'rocha_ponta', 'grama'];
     carregar('c_bau', 'arte/cenario/bau.png' + V); carregar('c_bau_aberto', 'arte/cenario/bau_aberto.png' + V);
@@ -448,6 +448,8 @@ class CenaMundo extends Phaser.Scene {
         const se = em(x + imp, y + 1) !== T.PEDRA, so = em(x + imp - 1, y + 1) !== T.PEDRA;
         if (se || so) { sombra.fillStyle(0x05040a, 0.34); sombra.fillPoints([[-32, 8], [0, 17], [32, 8], [32, 18], [0, 29], [-32, 18]].map(([a, b]) => new Phaser.Geom.Point(p.x + a, p.y + b)), true); }
         if (!(se && so)) continue;
+        // bloco solto no meio da sala é baixo: leva entulho ou coluna quebrada em cima, para não parecer buraco
+        if (hexVizinhos({ x, y }).every((v) => em(v.x, v.y) !== T.PEDRA)) { const c = por(s < 0.35 ? 'coluna_quebrada' : 'entulho', x, y, s < 0.35 ? 2 : -4, prof(x, y) + 0.3, s < 0.35 ? 0.9 : 1.5); this.arvores.push(c); c.alta = c.displayHeight; c.meia = 26; continue; }
         const fundo = em(x, y - 1) === T.PEDRA && em(x, y - 2) === T.PEDRA; // pilar solto no meio da sala fica sem enfeite
         if (fundo && x % 5 === 2) { const c = por(s < 0.28 ? 'coluna_quebrada' : 'coluna', x, y, 14, prof(x, y) + 0.3); this.arvores.push(c); c.alta = c.displayHeight - 16; c.meia = 14; }
         else if (fundo && x % 5 === 0 && !usados.some(([a, b]) => Math.abs(a - x) < 4 && Math.abs(b - y) < 4)) { usados.push([x, y]); por('tocha', x, y, 4, prof(x, y) + 0.35, 1.3).setTint(0xffffff); luzes.push([p.x + 18, p.y - 35, prof(x, y) + 0.4]); }
@@ -539,7 +541,7 @@ class CenaMundo extends Phaser.Scene {
     const dg = PISO_DUNGEON[this.tema] || 'cripta', texPiso = 'dg_piso_' + dg, texDg = 'dg_parede_' + dg;
     if (cfgZona.dungeon) {
       const tp = this.textures.get(texPiso), td = this.textures.get(texDg);
-      if (!td.has('5')) for (let i = 0; i < 6; i++) td.add(i, 0, i * 64, 0, 64, 71);
+      if (!td.has('37')) for (let i = 0; i < 38; i++) td.add(i, 0, i * 64, 0, 64, 71);
       if (!tp.has('0_0')) for (let fx = 0; fx < 512; fx += 32) for (let fy = 0; fy < 432; fy += 27) tp.add(fx + '_' + fy, 0, fx, fy, TILE_W, TILE_H);
     }
     // franja: o mesmo chão de terra desmanchando em pontinhos, para a beira não mostrar o hexágono
@@ -589,7 +591,9 @@ class CenaMundo extends Phaser.Scene {
           if (paredeVisivel && !paredeVisivel[y][x]) continue;
           // na beira das salas, blocos de pedra; no miolo da rocha, só o topo escuro
           const beira = hexVizinhos({ x, y }).some((q) => dentroDoMapa(q.x, q.y) && this.mapa[q.y][q.x] !== T.PEDRA), hVar = sorteCasa(x, y, 30);
-          const quadro = beira ? (hVar < 0.58 ? 0 : hVar < 0.74 ? 1 : hVar < 0.9 ? 2 : 3) : hVar < 0.7 ? 4 : 5;
+          // parede na frente de um chão vira mureta baixa: nunca esconde o piso, o personagem, monstro ou baú
+          const im = y & 1, ch = (a, b) => dentroDoMapa(a, b) && this.mapa[b][a] !== T.PEDRA, no = ch(x + im - 1, y - 1), ne = ch(x + im, y - 1), baixa = no || ne || ch(x - 1, y - 2) || ch(x, y - 2) || ch(x + 1, y - 2);
+          const quadro = baixa ? 6 + (no ? 1 : 0) + (ne ? 2 : 0) + (ch(x - 1, y) ? 4 : 0) + (ch(x + 1, y) ? 8 : 0) + (ch(x + im - 1, y + 1) || ch(x + im, y + 1) ? 16 : 0) : beira ? (hVar < 0.58 ? 0 : hVar < 0.74 ? 1 : hVar < 0.9 ? 2 : 3) : hVar < 0.7 ? 4 : 5;
           // base do bloco 3D encaixada exatamente na ponta inferior do hexágono
           const imgP = this.add.image(p.x, p.y + TILE_H / 2, texDg, quadro).setOrigin(0.5, 1).setDepth(prof(x, y));
           const tintaFx = this.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && FAIXAS_DUNGEON[this.faixaDungeon]?.tinta;

@@ -90,8 +90,9 @@ const volume = m => m.emissivo ? { ...mat(m.base, { brilho: '#ffffff', sombra: m
 function peca(espaco, id, cor, base = id) {
   const S0 = B.montar({ equip: { [espaco]: { id, cor } } });
   // armaduras levam junto as mangas e o forro que o personagem mostra ao vesti-las
-  const manga = espaco === 'peitoral' && B.materiais(cor)[B.ITENS.peitoral[id].manga || 'pano'].base;
+  const manga = espaco === 'peitoral' && B.materiais(B.ITENS.peitoral[id].corFixa || cor)[B.ITENS.peitoral[id].manga || 'pano'].base;
   const S = S0.filter(s => s.slot === espaco || (manga && !s.slot && s.mat.base === manga));
+  S.pessoa = true; // mesmo sombreado do personagem
   if (base === 'adagas' || base === 'adagasPrismas' || base === 'kukri') for (const s of S) { const f = s.f; s.f = p => Math.max(f(p), p[0] - 0.1); }
   if (base === 'orbe') for (const s of S) s.mat = volume(s.mat);
   if (base === 'coroaAlada') {
