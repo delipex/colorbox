@@ -269,18 +269,22 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       if (!confirm(`Confirmar alterações em "${nome}"? Esta edição é única e permanente — não será possível editar novamente depois.`)) return;
       erro('Salvando alterações...');
       const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo }, editado_uma_vez: true };
-      const { data, error } = await sb
-        .from('personagens')
-        .update({ nome, aparencia })
-        .eq('id', p.id)
-        .eq('user_id', user.id)
-        .select()
-        .single();
-      if (error) {
-        return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro ao salvar: ' + error.message);
+      try {
+        const { data: ses } = await sb.auth.getSession();
+        const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/jogo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, Authorization: `Bearer ${ses?.session?.access_token || ''}` },
+          body: JSON.stringify({ acao: 'editarPersonagem', personagem: p.id, dados: { nome, aparencia } }),
+        });
+        const j = await resp.json();
+        if (!resp.ok || j.erro || !j.resposta?.personagem) {
+          return erro(j.erro || 'Erro ao salvar alterações.');
+        }
+        const novaLista = lista.map((item) => (item.id === p.id ? j.resposta.personagem : item));
+        mostrarLobby(user, novaLista);
+      } catch (e) {
+        erro('Falha de conexão ao salvar alterações.');
       }
-      const novaLista = lista.map((item) => (item.id === p.id ? data : item));
-      mostrarLobby(user, novaLista);
     };
   }
 

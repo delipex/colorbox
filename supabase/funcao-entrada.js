@@ -257,6 +257,29 @@ Deno.serve(async (req) => {
       if (erroDel) return responder({ erro: 'Não consegui excluir: ' + erroDel.message }, 500);
       return responder({ resposta: { excluido: pid } });
     }
+    // Edição única permanente de nick e aparência no lobby
+    if (acao === 'editarPersonagem') {
+      if (!pid) return responder({ erro: 'Personagem inválido.' }, 400);
+      const { data: alvo, error: erroAlvo } = await admin.from('personagens').select('id, nome, aparencia').eq('id', pid).eq('user_id', user.id).maybeSingle();
+      if (erroAlvo || !alvo) return responder({ erro: 'Personagem não encontrado.' }, 404);
+      if (alvo.aparencia?.editado_uma_vez) return responder({ erro: 'Este personagem já utilizou a edição única.' }, 400);
+      const nome = String(dados?.nome || '').trim();
+      if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return responder({ erro: 'Nome com 5 a 12 letras e números (sem espaços ou símbolos).' }, 400);
+      const apIn = dados?.aparencia || {};
+      const sexo = apIn.sexo === 'f' ? 'f' : 'm';
+      const pele = typeof apIn.pele === 'string' && /^#[0-9a-fA-F]{6}$/.test(apIn.pele) ? apIn.pele : (alvo.aparencia?.pele || '#e5b896');
+      const cabIn = apIn.cabelo || {};
+      const cabelo = {
+        estilo: typeof cabIn.estilo === 'string' && cabIn.estilo.length <= 24 ? cabIn.estilo : (alvo.aparencia?.cabelo?.estilo || 'curto'),
+        cor: typeof cabIn.cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(cabIn.cor) ? cabIn.cor : (alvo.aparencia?.cabelo?.cor || '#4a3426'),
+      };
+      const aparencia = { sexo, pele, cabelo, editado_uma_vez: true };
+      const { data: atualizado, error: erroUpd } = await admin.from('personagens').update({ nome, aparencia }).eq('id', pid).eq('user_id', user.id).select().single();
+      if (erroUpd) {
+        return responder({ erro: erroUpd.code === '23505' ? 'Esse nome já está em uso.' : 'Erro ao salvar: ' + erroUpd.message }, erroUpd.code === '23505' ? 409 : 500);
+      }
+      return responder({ resposta: { personagem: atualizado } });
+    }
     // a conta pode ter até 2 personagens: usa o escolhido no lobby (sempre da própria conta)
     let consulta = admin.from('personagens').select('*').eq('user_id', user.id);
     if (pid) consulta = consulta.eq('id', pid);
