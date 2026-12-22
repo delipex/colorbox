@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRIZMAX — Prévia para Aprovação (Classes, Subclasses e Elmo de Pato)</title>
+<style>
+  :root { --bg:#111018; --card:#1b1824; --borda:#3c334a; --txt:#f1eadc; --sub:#b8ae9c; --ouro:#ffd166; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; background:var(--bg); color:var(--txt); font:14px/1.45 system-ui,sans-serif; }
+  h1 { margin:0 0 6px; color:var(--ouro); font-size:22px; }
+  h2 { margin:24px 0 10px; color:#ffe6a8; font-size:17px; border-bottom:1px solid #3c334a; padding-bottom:5px; }
+  .sub { color:var(--sub); margin:0 0 14px; font-size:13px; }
+  .controles { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  button { background:#252032; color:var(--txt); border:1px solid var(--borda); border-radius:7px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button.ativa { background:#4c391e; border-color:var(--ouro); color:#fff1c4; font-weight:600; }
+  .grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--borda); border-radius:11px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .card.destaque { border-color:#ffd166; background:linear-gradient(155deg,#282018,#181522); }
+  .comparar { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .quadro { background:#100e16; border:1px solid #2e283a; border-radius:8px; padding:8px; text-align:center; cursor:pointer; }
+  .quadro img { width:104px; height:156px; image-rendering:pixelated; display:block; margin:0 auto; }
+  .quadro small { display:block; color:var(--sub); font-size:11px; margin-top:4px; }
+  .quadro b { display:block; color:#ffe6a8; font-size:12px; }
+  .pato-wrap { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .tag { padding:2px 8px; border-radius:5px; background:#2a2236; border:1px solid #4e4066; font-size:12px; color:#e9dff6; }
+  .tag.len { background:#3a2b12; border-color:#ffd166; color:#ffe699; font-weight:600; }
+  .nota { color:var(--sub); font-size:12px; margin:0; }
+</style>
+</head>
+<body>
+  <h1>PRIZMAX — Prévia de Aprovação Visual</h1>
+  <p class="sub">Clique em qualquer boneco para girar (8 ângulos). Nada aqui altera o jogo ainda — só entra em produção o que você aprovar!</p>
+  <div class="controles">
+    <button id="btn-m" class="ativa">Corpo: Masculino</button>
+    <button id="btn-f">Corpo: Feminino</button>
+    <button id="btn-girar">↻ Girar todos</button>
+    <button id="btn-cor">🎨 Trocar cor: <span id="lbl-cor">Áureo</span></button>
+  </div>
+
+  <h2>1. Elmo Lendário de Pato Amarelo (Nv 40 · Compensação &gt; Nv 30)</h2>
+  <div class="card destaque">
+    <div class="pato-wrap">
+      <div class="quadro" id="q-pato-frente" title="Clique para girar"><img alt="Elmo de Pato"><b>Elmo de Pato Amarelo</b><small>Clique para girar</small></div>
+      <div style="flex:1;min-width:220px">
+        <b style="color:#ffd166;font-size:16px">Elmo do Pato Dourado</b>
+        <div class="tags">
+          <span class="tag len">★ Lendário · Nv 40</span>
+          <span class="tag">Todas as classes (Livre)</span>
+          <span class="tag">Sem conjunto</span>
+          <span class="tag">Engaste de Runa livre</span>
+        </div>
+        <p style="margin:10px 0 6px;font-size:13.5px;color:#fff2cf">
+          <b>Atributos refeitos (compatíveis com a matemática atual):</b><br>
+          • <b>+65 Vida</b> <i>(~10% da vida base no Nv 40)</i><br>
+          • <b>+5% Dano</b> · <b>+4% Crítico</b> · <b>+3% Redução</b><br>
+          • <b>Neutro</b> (você pode engastar qualquer Runa na bigorna para dar matiz!)
+        </p>
+        <p class="nota">Acompanha também o <b>Elixir de Experiência (+10% XP por 3h)</b> na bolsa dos personagens reduzidos em 10 níveis.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>2. Classes Base — Atual vs Proposta de Melhoria</h2>
+  <div class="grade" id="grade-classes"></div>
+
+  <h2>3. Subclasses (Silhuetas & Identidade Visual Nv 20 / Nv 50)</h2>
+  <div class="grade" id="grade-subs"></div>
+
+<script src="../src/boneco.js"></script>
+<script>
+const { v, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, casca, material, emissivo } = BONECO.FORMAS;
+
+// Peças experimentais APENAS nesta página de prévia (não alteram src/boneco.js ainda)
+const matPato = material('#ffd836'), matPatoEsc = material('#d49e16'), matBico = material('#ff7e1a'), matOlho = material('#16141a'), matBrilhoP = emissivo('#fff08a');
+BONECO.ITENS.elmo.elmoPato = {
+  nome: 'Elmo do Pato Dourado', nivel: 'lendário',
+  f: (a, M, ctx = {}) => {
+    // Capacete fofinho de pato amarelo envolvendo o topo da cabeça
+    a('x', matPato, p => sdEllipsoid(p, v(0, 39.2, -0.2), v(5.45, 4.9, 5.45)));
+    // Topetinho de penas no topo
+    a('x', matPatoEsc, p => sdRoundCone(p, v(0, 43.4, -0.3), v(0.4, 46.2, -1.6), 1.35, 0.25));
+    a('x', matPato, p => sdRoundCone(p, v(-1.1, 43.0, -0.4), v(-2.0, 45.2, -1.4), 0.95, 0.2));
+    // Bico laranja largo projetado para frente
+    a('x', matBico, p => sdEllipsoid(p, v(0, 38.6, 5.4), v(2.9, 1.15, 2.35)));
+    a('x', matBico, p => sdEllipsoid(p, v(0, 37.9, 4.9), v(2.3, 0.75, 1.85)));
+    // Olhinhos pretos com brilho
+    for (const s of [-1, 1]) {
+      a('x', matOlho, p => sdEllipsoid(p, v(s * 2.55, 40.3, 4.35), v(0.72, 0.78, 0.55)));
+      a('x', matBrilhoP, p => sdEllipsoid(p, v(s * 2.35, 40.6, 4.75), v(0.24, 0.24, 0.2)));
+      // Asinhas laterais pequenas no elmo
+      a('x', matPatoEsc, p => sdEllipsoid(p, v(s * 5.3, 39.0, -0.8), v(0.95, 1.9, 2.4)));
+    }
+  }
+};
+
+// Proposta Guardião: peitoral com crista dourada + ombreiras maiores em camadas
+BONECO.ITENS.peitoral.couracaGuardiaoPro = {
+  nome: 'Couraça do Guardião (Proposta)', manga: 'metal',
+  f: (a, M, ctx = {}) => {
+    BONECO.ITENS.peitoral.couracaFerro.f(a, M, ctx);
+    const F = !!ctx.F;
+    a('x', M.metal, casca(v(0, 31.6, -0.4), F ? v(4.5, 2.3, 4.0) : v(5.1, 2.5, 4.4), 0.65));
+    for (const s of [-1, 1]) {
+      a('x', M.metal, p => sdEllipsoid(p, v(s * (F ? 4.9 : 5.7), 30.6, 0), F ? v(2.2, 1.7, 2.3) : v(2.8, 2.0, 2.75)));
+      a('x', M.brilho, p => sdEllipsoid(p, v(s * (F ? 5.1 : 6.0), 31.2, 0.9), v(0.55, 0.55, 0.45)));
+    }
+    a('x', M.brilho, p => sdRoundBox(p, v(0, 27.6, F ? 3.25 : 3.55), v(1.1, 1.5, 0.35), 0.16));
+  }
+};
+
+// Proposta Lâmina: gibão com cachecol sombrio esvoaçante + ombreira assimétrica
+BONECO.ITENS.peitoral.gibaoLaminaPro = {
+  nome: 'Gibão do Lâmina (Proposta)', manga: 'couro',
+  f: (a, M, ctx = {}) => {
+    BONECO.ITENS.peitoral.gibao.f(a, M, ctx);
+    const F = !!ctx.F;
+    a('x', M.panoEsc, p => sdEllipsoid(p, v(0, 31.5, 0.2), F ? v(4.2, 1.7, 3.8) : v(4.6, 1.85, 4.1)));
+    a('x', M.pano, caixa(v(1.6, 30.8, -2.8), v(3.0, 17.5, -5.8), 1.65, 0.32, 0.22, [0, 0, 1]));
+    a('x', M.brilho, caixa(v(-3.0, 30.0, F ? 2.8 : 3.1), v(2.6, 22.8, F ? 2.8 : 3.1), 0.34, 0.22, 0.1, [0, 0, 1]));
+    a('x', M.metal, p => sdEllipsoid(p, v(-(F ? 4.5 : 5.2), 30.4, 0), v(1.9, 1.35, 2.0)));
+  }
+};
+
+// Proposta Atirador: manto de ombro de caçador + aljava/cinto detalhado
+BONECO.ITENS.peitoral.gibaoAtiradorPro = {
+  nome: 'Gibão do Atirador (Proposta)', manga: 'couro',
+  f: (a, M, ctx = {}) => {
+    BONECO.ITENS.peitoral.gibao.f(a, M, ctx);
+    const F = !!ctx.F;
+    a('x', M.pano, p => sdEllipsoid(p, v(0, 30.9, -0.4), F ? v(4.6, 1.8, 3.9) : v(5.2, 1.95, 4.2)));
+    a('x', M.panoEsc, caixa(v(-1.8, 30.5, -2.5), v(-3.2, 15.5, -4.8), 2.4, 0.34, 0.22, [0, 0, 1]));
+    a('x', M.brilho, p => sdEllipsoid(p, v(F ? 3.8 : 4.4, 30.5, 1.2), v(0.65, 0.65, 0.45)));
+    a('x', M.metal, p => sdRoundBox(p, v(0, 22.6, F ? 2.7 : 3.0), v(1.1, 0.72, 0.26), 0.14));
+  }
+};
+
+// Proposta Tecelão: casaco arcano + estola rúnica luminosa nos ombros
+BONECO.ITENS.peitoral.mantoTecelaoPro = {
+  nome: 'Casaco do Tecelão (Proposta)', manga: 'pano',
+  f: (a, M, ctx = {}) => {
+    BONECO.ITENS.peitoral.mantoMago.f(a, M, ctx);
+    const F = !!ctx.F;
+    a('x', M.metal, casca(v(0, 32.2, -0.7), F ? v(4.7, 2.8, 4.1) : v(4.9, 3.0, 4.3), 0.62));
+    for (const s of [-1, 1]) {
+      a('x', M.brilho, caixa(v(s * (F ? 2.1 : 2.3), 30.4, F ? 2.9 : 3.1), v(s * (F ? 2.2 : 2.4), 17.0, F ? 2.9 : 3.1), 0.48, 0.22, 0.08, [0, 0, 1]));
+    }
+  }
+};
+
+const CORES_TESTE = [
+  ['aureo', 'Áureo'], ['rubro', 'Rubro'], ['anil', 'Anil'], ['violeta', 'Violeta'], ['neutro', 'Neutro']
+];
+let sexo = 'm', corIdx = 0, angGlobal = 1;
+const VISTAS = [0, Math.PI/4, Math.PI/2, Math.PI*0.75, Math.PI, -Math.PI*0.75, -Math.PI/2, -Math.PI/4];
+const angs = new Map();
+
+function imgDataURL(visual, ang) {
+  const r = BONECO.render(visual, { ang, fase: null });
+  const cv = document.createElement('canvas');
+  cv.width = r.w; cv.height = r.h;
+  const ctx = cv.getContext('2d');
+  const im = ctx.createImageData(r.w, r.h);
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+    const p = r.px[y * r.w + x]; if (!p) continue;
+    const i = (y * r.w + x) * 4;
+    im.data[i]=p[0]; im.data[i+1]=p[1]; im.data[i+2]=p[2]; im.data[i+3]=p[3];
+  }
+  ctx.putImageData(im, 0, 0);
+  return cv.toDataURL();
+}
+
+const CLASSES_INFO = [
+  { id:'guardiao', nome:'Guardião', pro:'couracaGuardiaoPro', desc:'Ombreiras duplas + colarinho metálico + brasão luminoso no peito.' },
+  { id:'lamina', nome:'Lâmina', pro:'gibaoLaminaPro', desc:'Cachecol sombrio esvoaçante + ombreira assimétrica + faixa brilhante.' },
+  { id:'atirador', nome:'Atirador', pro:'gibaoAtiradorPro', desc:'Manto assimétrico de caçador + broche rúnico + fivela metálica.' },
+  { id:'tecelao', nome:'Tecelão', pro:'mantoTecelaoPro', desc:'Gola alta rúnica + estola luminosa dupla sobre o casaco aberto.' },
+];
+
+const SUBS_INFO = [
+  { classe:'guardiao', sub:'baluarte', nome:'Baluarte (Nv 20)', desc:'Escudo pesado, postura mais larga e sólida.' },
+  { classe:'guardiao', sub:'colosso', nome:'Colosso (Nv 50)', desc:'Silhueta titânica, ombros massivos.' },
+  { classe:'guardiao', sub:'vanguarda', nome:'Vanguarda (Nv 20)', desc:'Inclinação agressiva de linha de frente.' },
+  { classe:'guardiao', sub:'destruidor', nome:'Destruidor (Nv 50)', desc:'Braços e tronco largos para golpe pesado.' },
+  { classe:'lamina', sub:'duelista', nome:'Duelista (Nv 20)', desc:'Postura esguia e ereta de esgrima.' },
+  { classe:'lamina', sub:'sombra', nome:'Sombra (Nv 20)', desc:'Corpo inclinado e furtivo.' },
+  { classe:'atirador', sub:'cacador', nome:'Caçador (Nv 20)', desc:'Postura firme de rastreador.' },
+  { classe:'atirador', sub:'olhoFalcao', nome:'Olho de Falcão (Nv 50)', desc:'Silhueta alta com alcance alongado.' },
+  { classe:'tecelao', sub:'clerigo', nome:'Clérigo (Nv 20)', desc:'Postura serena e equilibrada.' },
+  { classe:'tecelao', sub:'sumoArcanista', nome:'Sumo Arcanista (Nv 50)', desc:'Estola rúnica + silhueta elevada.' },
+  { classe:'tecelao', sub:'invocador', nome:'Invocador (Nv 20)', desc:'Alcance alongado para conjuração.' },
+];
+
+function montarVisual(classe, equipExtra, sub = null) {
+  const cor = CORES_TESTE[corIdx][0];
+  const kit = BONECO.KITS[classe];
+  const eq = { ...kit.equip, ...equipExtra };
+  const cab = { ...kit.cabelo, ...(sexo === 'f' ? { estilo: 'longo' } : {}) };
+  return { classe, cor, sexo, pele: '#e5b896', cabelo: cab, equip: eq, subclasse: sub };
+}
+
+function desenharTudo() {
+  const corNome = CORES_TESTE[corIdx][1];
+  document.getElementById('lbl-cor').textContent = corNome;
+
+  // 1. Elmo de Pato
+  const aPato = angs.get('pato') ?? angGlobal;
+  const qPato = document.getElementById('q-pato-frente');
+  qPato.querySelector('img').src = imgDataURL(montarVisual('guardiao', { elmo: 'elmoPato', peitoral: 'couracaGuardiaoPro' }), VISTAS[aPato]);
+  qPato.onclick = () => { angs.set('pato', ((angs.get('pato') ?? angGlobal) + 1) % 8); desenharTudo(); };
+
+  // 2. Classes Base
+  const gc = document.getElementById('grade-classes');
+  gc.innerHTML = '';
+  for (const cl of CLASSES_INFO) {
+    const k1 = cl.id + '_atual', k2 = cl.id + '_pro';
+    const a1 = angs.get(k1) ?? angGlobal, a2 = angs.get(k2) ?? angGlobal;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<b>${cl.nome}</b><p class="nota">${cl.desc}</p>
+      <div class="comparar">
+        <div class="quadro" data-k="${k1}"><img src="${imgDataURL(montarVisual(cl.id, {}), VISTAS[a1])}"><b>Atual</b><small>Clique para girar</small></div>
+        <div class="quadro" data-k="${k2}"><img src="${imgDataURL(montarVisual(cl.id, { peitoral: cl.pro }), VISTAS[a2])}"><b>Proposta ★</b><small>Clique para girar</small></div>
+      </div>`;
+    card.querySelectorAll('.quadro').forEach(q => q.onclick = () => {
+      const k = q.dataset.k;
+      angs.set(k, ((angs.get(k) ?? angGlobal) + 1) % 8);
+      desenharTudo();
+    });
+    gc.appendChild(card);
+  }
+
+  // 3. Subclasses
+  const gs = document.getElementById('grade-subs');
+  gs.innerHTML = '';
+  for (const sb of SUBS_INFO) {
+    const k = 'sub_' + sb.sub, a = angs.get(k) ?? angGlobal;
+    const proCl = CLASSES_INFO.find(c => c.id === sb.classe)?.pro;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<b>${sb.nome}</b><p class="nota">${sb.desc}</p>
+      <div class="quadro" data-k="${k}"><img src="${imgDataURL(montarVisual(sb.classe, { peitoral: proCl }, sb.sub), VISTAS[a])}"><small>Clique para girar</small></div>`;
+    card.querySelector('.quadro').onclick = () => {
+      angs.set(k, ((angs.get(k) ?? angGlobal) + 1) % 8);
+      desenharTudo();
+    };
+    gs.appendChild(card);
+  }
+}
+
+document.getElementById('btn-m').onclick = () => { sexo = 'm'; document.getElementById('btn-m').classList.add('ativa'); document.getElementById('btn-f').classList.remove('ativa'); desenharTudo(); };
+document.getElementById('btn-f').onclick = () => { sexo = 'f'; document.getElementById('btn-f').classList.add('ativa'); document.getElementById('btn-m').classList.remove('ativa'); desenharTudo(); };
+document.getElementById('btn-girar').onclick = () => { angGlobal = (angGlobal + 1) % 8; angs.clear(); desenharTudo(); };
+document.getElementById('btn-cor').onclick = () => { corIdx = (corIdx + 1) % CORES_TESTE.length; desenharTudo(); };
+desenharTudo();
+</script>
+</body>
+</html>
