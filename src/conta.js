@@ -160,12 +160,13 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
       const a = REGRAS.atributos(p);
       const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
+      const jaEditou = !!p.aparencia?.editado_uma_vez;
       return `<div class="vaga-wrap"><button type="button" class="vaga" data-jogar="${p.id}">
         <img src="${VISUAL.imagemURL(p.classe, a.primaria || 'neutro', VISUAL.aparenciaDe(p), Math.PI / 4)}" alt="">
         <strong>${p.nome}</strong><small>${subs.length ? subs[subs.length - 1].nome : k.nome} · nível ${p.nivel || 1}</small>
         <span class="jogar">Jogar</span></button>
-        <div class="vaga-acoes">
-          <button type="button" class="btn-editar-char" data-editar="${p.id}" title="Mudar nick e aparência">✎ Editar</button>
+        <div class="vaga-acoes${jaEditou ? ' so-excluir' : ''}">
+          ${jaEditou ? '' : `<button type="button" class="btn-editar-char" data-editar="${p.id}" title="Mudar nick e aparência (uso único)">✎ Editar (1x)</button>`}
           <button type="button" class="btn-excluir-char" data-excluir="${p.id}" data-nome="${p.nome}" title="Excluir personagem">🗑 Excluir</button>
         </div></div>`;
     };
@@ -206,7 +207,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
 
   function mostrarEdicao(user, personagem, lista = []) {
     const p = REGRAS.normalizar(personagem);
-    const a = REGRAS.atributos(p);
+    if (p.aparencia?.editado_uma_vez) return mostrarLobby(user, lista);
     const apBase = VISUAL.aparenciaDe(p);
     const k = CLASSES.find((x) => x.id === p.classe) || CLASSES[0];
     const amostras = (nome, cores) => cores.map((c, i) => `<button type="button" class="amostra" data-${nome}="${c}" style="background:${c}" aria-label="cor ${i + 1}"></button>`).join('');
@@ -214,8 +215,9 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     el(`
       <form class="caixa caixa-entrada caixa-criacao" id="form-edicao">
         ${logo(`Editar ${p.nome} · ${k.nome} Nv ${p.nivel || 1}`)}
+        <p class="aviso-edicao">⚠️ Atenção: você só pode alterar o nick e a aparência deste personagem <strong>uma única vez</strong>. Depois de salvar, a escolha é permanente e esta opção será removida.</p>
         <div class="criacao">
-          <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem</small></div>
+          <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem (visual base sem equipamentos)</small></div>
           <div class="escolhas">
             <label>Nick<input id="nome" value="${p.nome}" minlength="5" maxlength="12" placeholder="5 a 12 letras/números" required></label>
             <div class="grupo"><span>Corpo</span><div class="linha"><button type="button" class="opcao" data-sexo="m">Masculino</button><button type="button" class="opcao" data-sexo="f">Feminino</button></div></div>
@@ -226,7 +228,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
         <p id="erro" class="erro" role="alert"></p>
         <div class="acoes">
           <button type="button" class="secundario" id="voltar-lobby">Voltar</button>
-          <button type="submit" class="principal">Salvar alterações</button>
+          <button type="submit" class="principal">Salvar (permanente)</button>
         </div>
       </form>`);
     const ap = {
@@ -245,8 +247,8 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
     const img = document.getElementById('previa');
     const atualizar = () => {
       marcar();
-      const apPreview = { ...apBase, sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo } };
-      img.src = VISUAL.imagemURL(p.classe, a.primaria || 'neutro', apPreview, VISTAS[vista]);
+      // Prévia limpa sem equipamentos (apenas corpo base da classe, pele e cabelo)
+      img.src = VISUAL.imagemURL(p.classe, 'neutro', { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo } }, VISTAS[vista]);
     };
     img.onclick = () => { vista = (vista + 1) % VISTAS.length; atualizar(); };
     tela.querySelectorAll('[data-sexo]').forEach((b) => b.onclick = () => { ap.sexo = b.dataset.sexo; atualizar(); });
@@ -264,8 +266,9 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       ev.preventDefault();
       const nome = document.getElementById('nome').value.trim();
       if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return erro('Nome com 5 a 12 letras e números (sem espaços ou símbolos).');
+      if (!confirm(`Confirmar alterações em "${nome}"? Esta edição é única e permanente — não será possível editar novamente depois.`)) return;
       erro('Salvando alterações...');
-      const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo } };
+      const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo }, editado_uma_vez: true };
       const { data, error } = await sb
         .from('personagens')
         .update({ nome, aparencia })
@@ -350,7 +353,7 @@ const vitrine = () => `<div class="vitrine">${CLASSES.map((k) => `<img src="${re
       const classe = classeAtual();
       if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return erro('Nome com 5 a 12 letras e números (sem espaços ou símbolos).');
       erro('Criando...');
-      const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: cabeloAtual() };
+      const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: cabeloAtual(), editado_uma_vez: true };
       let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga, aparencia }).select().single();
       if (error && /aparencia/.test(error.message || '')) ({ data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga }).select().single());
       if (error) {

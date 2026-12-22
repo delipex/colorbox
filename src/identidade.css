@@ -93,6 +93,8 @@
 #tela .vaga.vazia{background:#16172d!important}
 #tela .vaga.vazia:hover{background:#28203e!important}
 #tela .vaga-wrap .vaga-acoes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#tela .vaga-wrap .vaga-acoes.so-excluir{grid-template-columns:1fr}
+#tela .aviso-edicao{margin:0 0 10px;padding:8px 10px;border-radius:4px;background:#2f2114;border:1px solid #b8843b;color:#ffe6b3;font-size:12.5px;line-height:1.35}
 #tela .vaga-wrap .btn-editar-char{border-radius:2px;background:#1f2838;color:#c9e4ff;border:1px solid #4d6c91;font-size:12px;padding:7px;cursor:pointer}
 #tela .vaga-wrap .btn-editar-char:hover{background:#2d3d56;color:#fff}
 #tela .vaga-wrap .btn-excluir-char{border-radius:2px;background:#281926;color:#efafad;border:1px solid #693b4b;font-size:12px;padding:7px}
