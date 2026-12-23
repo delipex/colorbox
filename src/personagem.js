@@ -131,6 +131,7 @@ function alternarPainelSkills(cena) {
 
   let filtroCor = 'todas';
   let ramoAba = cena.personagem?.estado_servidor?.ramo || 'A';
+  let skillAberta = null, abrirTodas = false; // consulta das skills na árvore
   let ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
 
   const desenhar = () => {
@@ -181,13 +182,8 @@ function alternarPainelSkills(cena) {
     const tagsCor = (h) => [h.cor, h.cor2].filter(Boolean).map((c) => `<small class="tagcor" style="color:${COR_HAB[c]}">${NOME_COR[c]}</small>`).join(' ');
     const ramoAtual = p.estado_servidor?.ramo || null;
     const ramosClasse = REGRAS.RAMOS_SUBCLASSE?.[p.classe] || {};
-    const habilidades = listaKit.map(([nv, id, cor, sub, ramo]) => {
-      const h = REGRAS.HABILIDADES[id];
-      const rObj = ramo && ramosClasse[ramo];
-      const scObj = rObj ? (sub === 2 ? rObj.sub2 : rObj.sub1) : null;
-      const tem = aprendidasSet.has(id);
-      const marcada = selecionadas.has(id);
-      const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
+    // Números da skill com os atributos de agora
+    const numerosDe = (h, cor) => {
       const f1 = a.forcaCor[cor] || a.forcaCor.neutra || 1, f2 = h.cor2 ? a.forcaCor[h.cor2] || 1 : 0;
       const fc = h.cor2 ? Math.max(f1, f2) + (Math.min(f1, f2) - 1) * REGRAS.K.MISTA : f1; // skill mista: a maior inteira e 60% da outra
       const mArq = (pasAtivas.arquimago && p.classe === 'tecelao') ? 1.15 : 1;
@@ -198,6 +194,32 @@ function alternarPainelSkills(cena) {
       if (arm) prevs.push(`Dano: ${Math.round(arm.dano * a.multDano * fc)}`);
       if (h.escudo) prevs.push(`Escudo: ${Math.round(h.escudo[0] * fc * (a.multEscudo || 1))}–${Math.round(h.escudo[1] * fc * (a.multEscudo || 1))}`);
       if (h.cura) prevs.push(`Cura: ${Math.round(h.cura[0] * fc * (a.multCura || 1) * mArq)}–${Math.round(h.cura[1] * fc * (a.multCura || 1) * mArq)}`);
+      return prevs;
+    };
+    // Explica só os efeitos que a skill cita
+    const EFEITOS = [
+      [/brasa/i, 'rubro', 'Brasa', 'queima a cada turno. Com 5, explode e fere quem está em volta.'],
+      [/\bsel(o|a|ado|ados)\b/i, 'aureo', 'Selo', 'o alvo selado sofre 15% mais dano.'],
+      [/\bfrio\b|congela|esfria/i, 'anil', 'Frio', 'cada um tira 1 de energia e 10% da força. Com 3, congela e o alvo perde o turno. Chefe só bate pela metade.'],
+      [/\bdoses?\b|veneno|envenena/i, 'violeta', 'Dose de veneno', 'fere a cada turno e acumula até 10.'],
+    ];
+    const ALVO_TXT = { inimigo: 'em um inimigo', area: 'em volta de você', si: 'em você', casa: 'em uma casa do chão', zona: 'em área' };
+    const detalheSkill = (h, cor) => {
+      const nums = numerosDe(h, cor);
+      const alc = h.alcance ? (h.alcance[0] === h.alcance[1] ? `${h.alcance[1]}` : `${h.alcance[0]} a ${h.alcance[1]}`) : '';
+      return `<p>${h.desc}</p>
+        <div class="dados"><span>${h.custo} de energia</span><span>${ALVO_TXT[h.alvo] || ''}</span>${alc ? `<span>alcance ${alc}</span>` : ''}${h.recarga ? `<span>recarga de ${h.recarga} turno${h.recarga > 1 ? 's' : ''}</span>` : ''}</div>
+        ${nums.length ? `<div class="agora">${nums.join(' · ')} <small>com seus atributos de hoje</small></div>` : ''}
+        ${EFEITOS.filter(([re]) => re.test(h.desc)).map(([, c, n, t]) => `<div class="efeito"><b style="color:${COR_HAB[c]}">${n}:</b> ${t}</div>`).join('')}`;
+    };
+    const habilidades = listaKit.map(([nv, id, cor, sub, ramo]) => {
+      const h = REGRAS.HABILIDADES[id];
+      const rObj = ramo && ramosClasse[ramo];
+      const scObj = rObj ? (sub === 2 ? rObj.sub2 : rObj.sub1) : null;
+      const tem = aprendidasSet.has(id);
+      const marcada = selecionadas.has(id);
+      const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
+      const prevs = numerosDe(h, cor);
       const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
       const desabilitada = !tem || (!marcada && ordemAtivas.length >= REGRAS.MAX_ATIVAS);
       const tagSub = scObj ? ` <small class="tag-sub">★ ${scObj.nome}</small>` : '';
@@ -243,21 +265,23 @@ function alternarPainelSkills(cena) {
       const nosTrilha = (ordem) => kit
         .filter(([, , , sub, ramo]) => sub === ordem && ramo === cod)
         .sort((a, b) => a[0] - b[0])
-        .map(([nv, id]) => {
+        .map(([nv, id, cor]) => {
           const h = REGRAS.HABILIDADES[id];
+          const aberta = abrirTodas || skillAberta === id;
           const liberada = aprendidasSet.has(id);
           const marco = nv === 20 || nv === 50;
           const estadoNo = ramoAtual && ramoAtual !== cod ? 'fora' : liberada ? 'liberada' : 'trancada';
-          return `<div class="no-trilha ${estadoNo} ${marco ? 'marco' : ''}" title="${h.nome} · ${h.desc}">
+          return `<button type="button" class="no-trilha ${estadoNo} ${marco ? 'marco' : ''}" data-ver-skill="${id}" aria-expanded="${aberta}" aria-controls="ver-${id}">
             <img src="arte/habilidades/${h.icone}.png" alt="">
             <span><b>${h.nome}</b><small>Nv ${nv}${liberada ? ' · ✓' : ''} ${h.cor === 'neutra' ? '' : tagsCor(h)}</small></span>
-          </div>`;
+          </button><div class="ver-skill" id="ver-${id}" style="--c:${COR_HAB[cor]}" ${aberta ? '' : 'hidden'}>${detalheSkill(h, cor)}</div>`;
         }).join('');
       return `<div class="ramo-card ${escolhido ? 'ativo' : ''} ${outroEscolhido ? 'fechado' : ''}">
         <div class="sub-linha-ico">${ico1}<b>${r.sub1.nome}</b> ${REGRAS.PARES[p.classe][cod].map((c) => `<small class="tagcor" style="color:${COR_HAB[c]}">${NOME_COR[c]}</small>`).join(' + ')} <small>${escolhido ? '✓ Ativo' : outroEscolhido ? 'Fechado' : 'Nv 20'}</small></div>
         <small class="ramo-resumo">${r.resumo}</small>
         <div class="ramo-etapa"><b>Nv 20 · ${r.sub1.nome}:</b> ${r.sub1.passiva} — ${r.sub1.desc}</div>
         <div class="ramo-etapa">${ico2} <b>Nv 50 · ${r.sub2.nome}:</b> ${r.sub2.passiva} — ${r.sub2.desc}</div>
+        <div class="dica-trilha"><span>Toque numa skill para ver o que ela faz.</span><button type="button" data-abrir-todas>${abrirTodas ? 'Fechar todas' : 'Abrir todas'}</button></div>
         <div class="trilhas-subclasse">
           <section><h4>${ico1} ${r.sub1.nome} · Nv 20–49</h4><div class="nos-trilha">${nosTrilha(1)}</div></section>
           <section><h4>${ico2} ${r.sub2.nome} · Nv 50–60</h4><div class="nos-trilha">${nosTrilha(2)}</div></section>
@@ -290,6 +314,21 @@ function alternarPainelSkills(cena) {
 
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelectorAll('[data-aba-ramo]').forEach((b) => b.onclick = () => { ramoAba = b.dataset.abaRamo; desenhar(); });
+    // Consulta: abre a explicação no lugar, sem redesenhar o painel (a rolagem não pula)
+    const mostrarSkills = () => {
+      painel.querySelectorAll('[data-ver-skill]').forEach((b) => {
+        const sim = abrirTodas || skillAberta === b.dataset.verSkill;
+        b.setAttribute('aria-expanded', sim); b.nextElementSibling.hidden = !sim;
+      });
+      const t = painel.querySelector('[data-abrir-todas]'); if (t) t.textContent = abrirTodas ? 'Fechar todas' : 'Abrir todas';
+    };
+    painel.querySelectorAll('[data-ver-skill]').forEach((b) => b.onclick = () => {
+      const id = b.dataset.verSkill;
+      skillAberta = !abrirTodas && skillAberta === id ? null : id; abrirTodas = false;
+      mostrarSkills();
+      if (skillAberta) b.nextElementSibling.scrollIntoView({ block: 'nearest' });
+    });
+    painel.querySelector('[data-abrir-todas]')?.addEventListener('click', () => { abrirTodas = !abrirTodas; skillAberta = null; mostrarSkills(); });
     painel.querySelectorAll('[data-fcor]').forEach((b) => b.onclick = () => { filtroCor = b.dataset.fcor; desenhar(); });
     painel.querySelectorAll('[data-subir]').forEach((b) => b.onclick = () => {
       const i = Number(b.dataset.subir);

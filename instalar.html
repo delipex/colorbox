@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- © 2026 KROMATIKE. Todos os direitos reservados. Proibida a cópia e o uso para treinar modelos de IA sem autorização escrita do titular. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Como instalar o Kromatike</title>
+  <meta name="description" content="Coloque o Kromatike na tela inicial do seu celular ou computador em menos de um minuto.">
+  <link rel="manifest" href="manifest.webmanifest?v=b114">
+  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b114">
+  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b114">
+  <meta name="theme-color" content="#1c1c1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kromatike">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" rel="stylesheet">
+  <style>
+    :root { --ouro: #f2d27a; --texto: #efe6d2; --suave: #c2b69c; }
+    * { box-sizing: border-box; }
+    html { background: #1c1c1f; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; font: 17px/1.45 system-ui, sans-serif; color: var(--texto);
+      display: flex; justify-content: center; align-items: flex-start;
+      padding: max(20px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom)); }
+    body::before { content: ''; position: fixed; inset: 0; z-index: -1; image-rendering: pixelated;
+      background: linear-gradient(#1c1c1f99, #1c1c1fe6), url(arte/ui/fundo-entrada.png?v=b114) center / cover; }
+    main { width: 100%; max-width: 460px; border: 12px solid transparent; image-rendering: pixelated;
+      border-image: url(arte/ui/moldura.png?v=b16) 6 fill / 12px / 0 stretch; padding: 12px 10px 14px; }
+    header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    header img { width: 76px; height: 76px; border-radius: 16px; image-rendering: pixelated; flex: none; }
+    h1, h2, .aba, .botao, .n { font-family: 'Jersey 15', monospace; font-weight: 400; }
+    h1 { margin: 0; font-size: 34px; line-height: 1; color: var(--ouro); text-shadow: 0 2px 0 #000; text-wrap: balance; }
+    header p { margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: var(--suave); }
+    .abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .aba, .botao { border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
+      color: var(--suave); font-size: 21px; line-height: 1; min-height: 46px; padding: 4px 2px; cursor: pointer; text-decoration: none; }
+    .aba[aria-selected=true] { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #ffe7a8; }
+    .botao { display: flex; align-items: center; justify-content: center; width: 100%; border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #ffe7a8; font-size: 24px; min-height: 52px; }
+    .botao.fraco { border-image-source: url(arte/ui/botao.png?v=b16); color: var(--texto); font-size: 20px; min-height: 46px; }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .onde { margin: 16px 2px 4px; color: var(--ouro); font-size: 15px; }
+    ol { list-style: none; margin: 0; padding: 0; }
+    li { display: grid; grid-template-columns: 30px 1fr 48px; gap: 10px; align-items: center; padding: 13px 2px; border-bottom: 1px solid #6b553066; }
+    li:last-child { border-bottom: 0; }
+    .n { font-size: 32px; line-height: 1; color: var(--ouro); text-align: center; text-shadow: 0 2px 0 #000; }
+    li small { display: block; margin-top: 2px; font-size: 14px; color: var(--suave); }
+    li svg, li img { width: 48px; height: 48px; padding: 10px; background: #f3f3f5; border-radius: 10px; }
+    li img { padding: 0; image-rendering: pixelated; }
+    svg { fill: none; stroke: #26262b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .rapido { margin: 16px 0 4px; }
+    .rapido p { margin: 8px 2px 0; font-size: 15px; color: var(--suave); text-align: center; }
+    .ajuda { margin-top: 8px; padding-top: 14px; border-top: 2px solid #6b5530; }
+    h2 { margin: 0 2px 6px; font-size: 23px; line-height: 1.1; color: var(--ouro); }
+    .ajuda p { margin: 0 2px 10px; font-size: 15px; color: var(--texto); }
+    .fim { display: grid; gap: 8px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="arte/logo/app-192.png?v=b114" alt="Ícone do Kromatike">
+    <div>
+      <h1>Como instalar o Kromatike</h1>
+      <p>É grátis e leva menos de um minuto. Não precisa de loja de aplicativos.</p>
+    </div>
+  </header>
+
+  <div class="abas" role="tablist" aria-label="Seu aparelho">
+    <button class="aba" role="tab" id="aba-android" aria-controls="android">Android</button>
+    <button class="aba" role="tab" id="aba-iphone" aria-controls="iphone">iPhone</button>
+    <button class="aba" role="tab" id="aba-pc" aria-controls="pc">Computador</button>
+  </div>
+
+  <div class="rapido" id="rapido" hidden>
+    <button class="botao" id="instalar">Instalar agora</button>
+    <p>Se preferir, siga os passos abaixo.</p>
+  </div>
+
+  <section id="android" role="tabpanel" aria-labelledby="aba-android">
+    <p class="onde">Abra esta página no Chrome</p>
+    <ol>
+      <li><span class="n">1</span><div>Toque nos <b>três pontinhos</b><small>No canto de cima, à direita</small></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="4"/></svg></li>
+      <li><span class="n">2</span><div>Toque em <b>Adicionar à tela inicial</b><small>Em alguns celulares aparece “Instalar app”</small></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M12 7v8M8.500 11.500 12 15l3.500-3.500"/></svg></li>
+      <li><span class="n">3</span><div>Confirme em <b>Instalar</b></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></li>
+      <li><span class="n">4</span><div>Abra pelo <b>ícone do K</b><small>Fica junto dos seus outros aplicativos</small></div>
+        <img src="arte/logo/app-192.png?v=b114" alt=""></li>
+    </ol>
+  </section>
+
+  <section id="iphone" role="tabpanel" aria-labelledby="aba-iphone">
+    <p class="onde">Abra esta página no Safari</p>
+    <ol>
+      <li><span class="n">1</span><div>Toque em <b>Compartilhar</b><small>Se não achar, toque antes nos três pontinhos (•••)</small></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.500 12 3l4 3.500M8 10H6v11h12V10h-2"/></svg></li>
+      <li><span class="n">2</span><div>Escolha <b>Adicionar à Tela de Início</b><small>Role a lista para baixo até encontrar</small></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
+      <li><span class="n">3</span><div>Toque em <b>Adicionar</b><small>Se houver a opção de abrir como app, deixe ligada</small></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></li>
+      <li><span class="n">4</span><div>Abra pelo <b>ícone do K</b><small>Fica na sua Tela de Início</small></div>
+        <img src="arte/logo/app-192.png?v=b114" alt=""></li>
+    </ol>
+  </section>
+
+  <section id="pc" role="tabpanel" aria-labelledby="aba-pc">
+    <p class="onde">Abra esta página no Chrome</p>
+    <ol>
+      <li><span class="n">1</span><div>Clique nos <b>três pontinhos</b><small>No canto de cima, à direita</small></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="4"/></svg></li>
+      <li><span class="n">2</span><div>Vá em <b>Salvar e compartilhar</b> e escolha <b>Instalar</b></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7M9 21h6M17 3v7M14 7.500l3 3 3-3"/></svg></li>
+      <li><span class="n">3</span><div>Abra pelo <b>ícone do K</b><small>Fica junto dos seus programas</small></div>
+        <img src="arte/logo/app-192.png?v=b114" alt=""></li>
+    </ol>
+  </section>
+
+  <div class="ajuda">
+    <h2>Não achou a opção?</h2>
+    <p>Se você abriu este link dentro do Instagram ou de outro aplicativo, copie o endereço e cole no Chrome ou no Safari.</p>
+    <div class="fim">
+      <button class="botao fraco" id="copiar" aria-live="polite">Copiar endereço</button>
+      <a class="botao fraco" href="./">Jogar sem instalar</a>
+    </div>
+  </div>
+</main>
+<script>
+  const ids = ['android', 'iphone', 'pc'];
+  const mostrar = (id, foco) => ids.forEach((i) => {
+    const aba = document.getElementById('aba-' + i), sim = i === id;
+    aba.setAttribute('aria-selected', sim); aba.tabIndex = sim ? 0 : -1;
+    document.getElementById(i).hidden = !sim;
+    if (sim && foco) aba.focus();
+  });
+  ids.forEach((i, n) => {
+    const aba = document.getElementById('aba-' + i);
+    aba.onclick = () => mostrar(i);
+    aba.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (d) mostrar(ids[(n + d) % 3], true); };
+  });
+  const ua = navigator.userAgent;
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  mostrar(apple ? 'iphone' : /Android/.test(ua) ? 'android' : 'pc');
+
+  // O botão direto só aparece quando o navegador deixa instalar.
+  let convite = null;
+  const rapido = document.getElementById('rapido');
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); convite = e; rapido.hidden = false; });
+  addEventListener('appinstalled', () => { rapido.hidden = true; });
+  document.getElementById('instalar').onclick = async () => { const c = convite; convite = null; rapido.hidden = true; if (c) await c.prompt(); };
+
+  document.getElementById('copiar').onclick = async (e) => {
+    const b = e.currentTarget, link = location.origin + location.pathname;
+    try { await navigator.clipboard.writeText(link); b.textContent = 'Endereço copiado'; }
+    catch (_) { prompt('Copie o endereço:', link); return; }
+    setTimeout(() => { b.textContent = 'Copiar endereço'; }, 2500);
+  };
+</script>
+</body>
+</html>
