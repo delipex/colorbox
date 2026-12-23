@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),read=f=>fs.readFileSync(f,'utf8');
 for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js'))) new vm.Script(read('src/'+f),{filename:f});
 const ctx=vm.createContext({console,structuredClone,crypto,Response,URL,Date, Deno:{serve(){}}});
-vm.runInContext(['src/mapa.js','src/regras.js','src/acoes.js','supabase/funcao-entrada.js'].map(read).join('\n')+'\nglobalThis.reg=REGRAS;globalThis.z=ZONAS_DADOS;globalThis.ac=ACOES;',ctx);
+vm.runInContext(['src/mapa.js','src/regras.js','src/acoes.js','supabase/funcao-entrada.js'].map(read).join('\n')+'\nglobalThis.reg=REGRAS;globalThis.mb=mulberry32;globalThis.z=ZONAS_DADOS;globalThis.ac=ACOES;',ctx);
 const R=ctx.reg;
 console.log('Catálogo',R.ARSENAL.length,'Zonas',Object.keys(ctx.z).length);
 for(const [id,z] of Object.entries(ctx.z))for(const m of z.monstros)assert.ok(R.MONSTROS[m.tipo],id+' '+m.tipo);
@@ -302,6 +302,49 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
     assert.ok(vezes>10,tipo+' quase nunca marca: '+vezes);assert.ok(bateu>0,tipo+' marca mas não ataca junto');
   }
   console.log('Chão marcado OK',n16,'monstros do Nv 16 em diante');
+}
+// golpe neutro não acerta fraqueza nem resistência, qualquer que seja a cor do personagem; golpe com cor continua acertando
+{
+  const monta=(cor,classe='lamina',nivel=19)=>{
+    const p=R.normalizar({nome:'x',classe,nivel,matizes:cor?{[cor]:30}:{},inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{}});
+    const e=R.criarCombate(ctx.z[zona].mapa,{x:8,y:8},p,['desbotado'],3,null,1),j=e.atores.jogador,m=e.atores.monstro;for(const l of e.casas)l.fill(0);
+    Object.assign(j,{x:5,y:5});Object.assign(m,{x:6,y:5,vida:1e6,vidaMax:1e6});e.vez='jogador';return {e,j,m,p};
+  };
+  for(const cor of R.MATIZES)for(const res of [-0.45,0.45]){
+    const {e,j,m}=monta(cor);m.res={[cor]:res};
+    assert.equal(R.estimarHabilidade(e,'jogador','n_corte').vantagem,null,'golpe neutro com cor principal '+cor);
+    const ev=R.usarHabilidade(e,'jogador','n_corte',{x:m.x,y:m.y},()=>.5).eventos.find(v=>v.tipo==='dano');assert.ok(ev&&!ev.elem,'neutro marcou '+(ev&&ev.elem));
+    const id={rubro:'n_corte_em_brasa',aureo:'n_ferida_marcada',anil:'n_corte_gelado',violeta:'n_mordida_sombria'}[cor];
+    assert.equal(R.estimarHabilidade(e,'jogador',id).vantagem,res<0?'forte':'fraco',id);
+  }
+  // a prévia do golpe mostra a chance de crítico e o dano que saem de verdade, de frente e pelas costas
+  for(const [classe,hab] of [['lamina','n_corte'],['guardiao','n_golpe_de_escudo'],['atirador','n_flecha']])for(const lado of [5,7]){
+    let c=0,mn=1e9,mx=0,pre;for(let s=1;s<=3000;s++){const {e,j,m}=monta('rubro',classe);j.x=lado;pre=R.estimarHabilidade(e,'jogador',hab);const d=R.usarHabilidade(e,'jogador',hab,{x:m.x,y:m.y},ctx.mb(s*7919)).eventos.find(v=>v.tipo==='dano');if(d.critico)c++;else{mn=Math.min(mn,d.dano);mx=Math.max(mx,d.dano)}}
+    assert.ok(Math.abs(c/30-pre.critPct)<3,classe+' '+lado+' crítico '+c/30+' x tela '+pre.critPct);assert.ok(Math.abs(mn-pre.dano[0])<=1&&Math.abs(mx-pre.dano[1])<=1,classe+' '+lado+' dano '+mn+'-'+mx+' x tela '+pre.dano);
+  }
+  // base: 4 neutras e 2 de cada cor em cada classe até o Nv 18; as 16 novas funcionam; a subclasse fecha as outras duas cores
+  let novas=0;
+  for(const [classe,kit] of Object.entries(R.KITS)){
+    const base=kit.filter(k=>k[3]===0);assert.equal(base.length,12,classe);assert.ok(base.every(k=>k[0]<=18));
+    for(const c of R.MATIZES)assert.equal(base.filter(k=>k[2]===c).length,2,classe+' '+c);
+    for(const [nv,id,c] of base.filter(k=>k[0]>1&&k[2]!=='neutra')){
+      assert.ok(fs.existsSync('arte/habilidades/'+R.HABILIDADES[id].icone+'.png'),'sem ícone '+id);
+      const h=R.HABILIDADES[id],{e,j,m}=monta(c,classe);j.habilidades=[id];j.vida=Math.round(j.vidaMax*.5);const a=h.alcance?h.alcance[1]:1;
+      if(h.alvo==='inimigo'||h.alvo==='zona')m.x=5+Math.min(a,h.alvo==='zona'?a:2);
+      const alvos=R.areaHabilidade(e,j,id).alvos,onde=h.alvo==='si'||h.alvo==='area'?j:h.alvo==='casa'?alvos[0]:m,v0=m.vida,r=R.usarHabilidade(e,'jogador',id,{x:onde.x,y:onde.y},()=>.5);
+      assert.ok(!r.erro,id+': '+r.erro);if(h.dano)assert.ok(m.vida<v0,id+' não feriu');if(h.escudo)assert.ok(j.escudo>0,id);if(h.enraizar)assert.ok(m.enraizado>0,id);if(h.frio&&h.alvo!=='si')assert.ok(m.frio>0,id);if(h.veneno)assert.ok(m.veneno>0,id);if(h.brasas)assert.ok(m.brasas>0,id);if(h.marcar)assert.ok(m.marca,id);novas++;
+    }
+    for(const ramo of ['A','B']){
+      const p=R.normalizar({nome:'x',classe,nivel:20,matizes:{rubro:5,aureo:5,anil:5,violeta:5},pontos_livres:0,inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{missoes:{feitas:{despertar_sub1:true}}}});
+      const livres=p.pontos_livres||0;assert.equal(R.escolherRamo(p,ramo).ramo,ramo);const par=R.PARES[classe][ramo],tem=R.aprendidas(classe,20,p),fora=base.filter(k=>k[2]!=='neutra'&&!par.includes(k[2])).map(k=>k[1]);
+      assert.equal(fora.length,4);assert.ok(fora.every(id=>!tem.includes(id)&&!R.definirAtivas(p,[id])),classe+ramo+' deixou usar cor fechada');
+      assert.deepEqual(Object.keys(p.matizes).filter(c=>p.matizes[c]).sort(),[...par].sort());assert.equal(p.pontos_livres,livres+10,'os pontos das cores fechadas voltam');
+      assert.ok(R.ativasDe(p).every(id=>tem.includes(id)));
+    }
+  }
+  const s=R.normalizar({nome:'x',classe:'tecelao',nivel:16,matizes:{rubro:40},inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{}});
+  assert.ok(R.ativasDe(s).every(id=>['neutra','rubro'].includes(R.HABILIDADES[id].cor)),'barra automática usa as cores com pontos: '+R.ativasDe(s));
+  console.log('Dano neutro e skills da base OK',novas,'novas');
 }
 // A página tem <div id="jogo">, então window.jogo existe antes de o jogo abrir: perguntar só por ele dá sempre "sim".
 for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))

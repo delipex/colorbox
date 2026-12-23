@@ -1112,8 +1112,12 @@ const REGRAS = (() => {
     n_ferida_marcada: { nome: 'Ferida marcada', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [10, 14], recarga: 1, marcar: true, desc: 'Corte leve que sela o alvo.' },
     n_corte_gelado: { nome: 'Corte gelado', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, frio: 2, desc: 'Corte leve que deixa 2 de frio.' },
     n_passo_sombrio: { nome: 'Passo sombrio', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, teleporte: true, proximoVeneno: 2, desc: 'Teleporta até 4 casas, e o próximo golpe leva 2 doses.' },
+    n_faca_em_brasa: { nome: 'Faca em brasa', custo: 2, alvo: 'inimigo', alcance: [1, 3], dano: [5, 8], recarga: 1, visao: true, brasas: 1, desc: 'Arremessa uma faca que deixa 1 brasa.' },
     n_redemoinho: { nome: 'Redemoinho', custo: 4, alvo: 'area', dano: [9, 13], desc: 'Acerta todos em volta.' },
+    n_rasteira_gelada: { nome: 'Rasteira gelada', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [8, 11], recarga: 2, enraizar: 1, frio: 1, desc: 'O alvo não anda no próximo turno e fica com 1 de frio.' },
+    n_postura_de_luz: { nome: 'Postura de luz', custo: 2, alvo: 'si', recarga: 2, escudo: [8, 11], proximoBonus: 0.25, desc: 'Ganha escudo e o próximo golpe sai 25% mais forte.' },
     n_aparar: { nome: 'Aparar', custo: 2, alvo: 'si', recarga: 2, buff: { aparar: 1 }, desc: 'O próximo golpe vem 40% mais fraco e parte dele volta.' },
+    n_mordida_sombria: { nome: 'Mordida sombria', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, veneno: 1, curaPct: 0.25, desc: 'Deixa 1 dose e cura você por parte do dano.' },
     // Lâmina: Duelista, depois Mestre das Lâminas
     n_estocada: { nome: 'Estocada', custo: 4, alvo: 'inimigo', alcance: [1, 4], dano: [13, 17], recarga: 1, linha: true, avancar: true, seSelado: { critico: true }, desc: 'Avança em linha. No selado, o crítico é certo.' },
     n_roda_de_fogo: { nome: 'Roda de fogo', custo: 4, alvo: 'area', dano: [11, 15], recarga: 1, brasas: 1, desc: 'Gira e deixa 1 brasa em cada um em volta.' },
@@ -1151,8 +1155,12 @@ const REGRAS = (() => {
     n_egide: { nome: 'Égide', custo: 3, alvo: 'si', recarga: 1, escudo: [12, 16], buff: { egide: 1 }, desc: 'Ganha escudo e sela o primeiro que te bater.' },
     n_ressaca: { nome: 'Ressaca', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [9, 12], recarga: 1, visao: true, puxar: 2, frio: 1, desc: 'Puxa 2 casas e deixa 1 de frio.' },
     n_passo_do_vazio: { nome: 'Passo do vazio', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, teleAdj: true, veneno: 2, desc: 'Surge ao lado do alvo, até 5 casas, com 2 doses.' },
+    n_martelo_de_luz: { nome: 'Martelo de luz', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, marcar: true, curaPct: 0.2, desc: 'Golpe que sela o alvo e cura você um pouco.' },
     n_investida: { nome: 'Investida', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [10, 14], recarga: 1, linha: true, avancar: true, desc: 'Corre em linha reta e bate.' },
+    n_pisao_em_brasa: { nome: 'Pisão em brasa', custo: 4, alvo: 'area', dano: [9, 12], recarga: 1, brasas: 1, desc: 'Acerta todos em volta e deixa 1 brasa em cada um.' },
+    n_casco_de_gelo: { nome: 'Casco de gelo', custo: 3, alvo: 'si', recarga: 2, escudo: [12, 16], chaoVoltaSi: { gelo: 2 }, desc: 'Ganha escudo e congela o chão em volta.' },
     n_desafio: { nome: 'Desafio', custo: 2, alvo: 'inimigo', alcance: [1, 3], dano: [5, 7], recarga: 1, visao: true, provocar: true, desc: 'O alvo bate 20% mais fraco no próximo turno e vem em você.' },
+    n_grilhao_sombrio: { nome: 'Grilhão sombrio', custo: 3, alvo: 'inimigo', alcance: [1, 3], dano: [8, 11], recarga: 2, visao: true, enraizar: 1, veneno: 1, desc: 'O alvo não anda no próximo turno e leva 1 dose.' },
     // Guardião: Baluarte, depois Colosso Prismático
     n_onda: { nome: 'Onda', custo: 3, alvo: 'inimigo', alcance: [1, 2], dano: [12, 16], recarga: 1, empurrar: 2, frio: 1, chaoAlvo: { poca: 2 }, desc: 'Empurra 2 casas, deixa 1 de frio e molha o chão.' },
     n_represalia: { nome: 'Represália', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [16, 21], recarga: 1, quebra: { porEscudo: 0.6 }, desc: 'Quebra o selo e bate também com 60% do seu escudo.' },
@@ -1190,8 +1198,12 @@ const REGRAS = (() => {
     n_flecha_de_luz: { nome: 'Flecha de luz', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, visao: true, marcar: true, curaSi: 5, desc: 'Sela o alvo e cura você um pouco.' },
     n_flecha_gelada: { nome: 'Flecha gelada', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, visao: true, frio: 2, desc: 'Deixa 2 de frio.' },
     n_flecha_de_espinho: { nome: 'Flecha de espinho', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [9, 12], recarga: 1, visao: true, veneno: 2, desc: 'Aplica 2 doses.' },
+    n_salto_em_chamas: { nome: 'Salto em chamas', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 2, caminhoMax: 3, chamasPartida: 2, desc: 'Anda até 3 casas e deixa chamas onde estava.' },
     n_tiro_de_impacto: { nome: 'Tiro de impacto', custo: 4, alvo: 'inimigo', alcance: [2, 5], dano: [11, 14], recarga: 1, visao: true, empurrar: 2, desc: 'Empurra o alvo 2 casas.' },
+    n_flecha_de_sombra: { nome: 'Flecha de sombra', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, visao: true, veneno: 1, cegar: 2, desc: 'Deixa 1 dose e diminui o alcance do alvo.' },
+    n_chuva_de_granizo: { nome: 'Chuva de granizo', custo: 4, alvo: 'zona', alcance: [2, 5], dano: [9, 12], recarga: 2, visao: true, frio: 1, desc: 'Acerta 7 casas e deixa 1 de frio em cada alvo.' },
     n_tiro_preciso: { nome: 'Tiro preciso', custo: 5, alvo: 'inimigo', alcance: [3, 6], dano: [17, 22], recarga: 1, visao: true, desc: 'Tiro forte, só de longe.' },
+    n_luz_da_cacada: { nome: 'Luz da caçada', custo: 2, alvo: 'si', recarga: 2, cura: [6, 9], proximoBonus: 0.3, desc: 'Cura você um pouco e o próximo tiro sai 30% mais forte.' },
     // Atirador: Caçador, depois Guardião da Caça
     n_armadilha_de_gelo: { nome: 'Armadilha de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 23, frio: 2, enraizar: 1 }, desc: 'Prende quem pisar e deixa 2 de frio.' },
     n_mina: { nome: 'Mina', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 19, brasas: 2, mina: true }, desc: 'Explode quando pisam, com 2 brasas.' },
@@ -1229,8 +1241,12 @@ const REGRAS = (() => {
     n_bencao: { nome: 'Bênção', custo: 3, alvo: 'si', recarga: 1, cura: [9, 13], sobraEscudo: 1, curaAliado: 5, desc: 'Cura o mais ferido, você ou aliado, e o que sobrar vira escudo.' },
     n_fio_d_agua: { nome: 'Fio d’água', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [9, 12], recarga: 1, visao: true, empurrar: 1, frio: 1, desc: 'Empurra 1 casa e deixa 1 de frio.' },
     n_fio_de_musgo: { nome: 'Fio de musgo', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [7, 10], recarga: 1, visao: true, veneno: 2, desc: 'Aplica 2 doses.' },
+    n_raio_de_luz: { nome: 'Raio de luz', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [8, 11], recarga: 1, visao: true, marcar: true, desc: 'Ataque à distância que sela o alvo.' },
     n_drenar: { nome: 'Drenar', custo: 4, alvo: 'inimigo', alcance: [1, 3], dano: [11, 14], recarga: 1, visao: true, curaPct: 0.25, desc: 'Causa dano e cura um quarto dele.' },
+    n_salto_do_vazio: { nome: 'Salto do vazio', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 2, teleporte: true, proximoVeneno: 1, desc: 'Teleporta até 3 casas, e o próximo golpe leva 1 dose.' },
+    n_casulo_de_gelo: { nome: 'Casulo de gelo', custo: 3, alvo: 'si', recarga: 2, escudo: [10, 14], buff: { muralhaViva: 1 }, desc: 'Escudo. Quem te bater leva 1 de frio.' },
     n_enredar: { nome: 'Enredar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 2, visao: true, enraizar: 1, desc: 'O alvo não anda no próximo turno.' },
+    n_estalo_de_fogo: { nome: 'Estalo de fogo', custo: 4, alvo: 'zona', alcance: [1, 4], dano: [9, 12], recarga: 2, visao: true, brasas: 1, desc: 'Explode em 7 casas e deixa 1 brasa em cada alvo.' },
     // Tecelão: Clérigo, depois Sumo Arcanista
     n_bruma: { nome: 'Bruma', custo: 3, alvo: 'zona', alcance: [0, 4], dano: [9, 12], recarga: 1, frio: 1, invisivel: true, desc: 'Acerta com 1 de frio e esconde você: quem está a mais de 2 casas não te acha.' },
     n_julgar: { nome: 'Julgar', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [11, 14], recarga: 1, visao: true, marcar: true, julgar: 2, desc: 'Sela o alvo. Por 2 turnos, o primeiro golpe nele em cada turno cura você.' },
@@ -1271,8 +1287,12 @@ const REGRAS = (() => {
       [1, 'n_ferida_marcada', 'aureo', 0, null],
       [1, 'n_corte_gelado', 'anil', 0, null],
       [1, 'n_passo_sombrio', 'violeta', 0, null],
+      [4, 'n_faca_em_brasa', 'rubro', 0, null],
       [8, 'n_redemoinho', 'neutra', 0, null],
+      [10, 'n_rasteira_gelada', 'anil', 0, null],
+      [12, 'n_postura_de_luz', 'aureo', 0, null],
       [14, 'n_aparar', 'neutra', 0, null],
+      [16, 'n_mordida_sombria', 'violeta', 0, null],
       // Duelista, depois Mestre das Lâminas
       [20, 'n_estocada', 'aureo', 1, 'A'],
       [20, 'n_roda_de_fogo', 'rubro', 1, 'A'],
@@ -1311,8 +1331,12 @@ const REGRAS = (() => {
       [1, 'n_egide', 'aureo', 0, null],
       [1, 'n_ressaca', 'anil', 0, null],
       [1, 'n_passo_do_vazio', 'violeta', 0, null],
+      [4, 'n_martelo_de_luz', 'aureo', 0, null],
       [8, 'n_investida', 'neutra', 0, null],
+      [10, 'n_pisao_em_brasa', 'rubro', 0, null],
+      [12, 'n_casco_de_gelo', 'anil', 0, null],
       [14, 'n_desafio', 'neutra', 0, null],
+      [16, 'n_grilhao_sombrio', 'violeta', 0, null],
       // Baluarte, depois Colosso Prismático
       [20, 'n_onda', 'anil', 1, 'A'],
       [20, 'n_represalia', 'aureo', 1, 'A'],
@@ -1351,8 +1375,12 @@ const REGRAS = (() => {
       [1, 'n_flecha_de_luz', 'aureo', 0, null],
       [1, 'n_flecha_gelada', 'anil', 0, null],
       [1, 'n_flecha_de_espinho', 'violeta', 0, null],
+      [4, 'n_salto_em_chamas', 'rubro', 0, null],
       [8, 'n_tiro_de_impacto', 'neutra', 0, null],
+      [10, 'n_flecha_de_sombra', 'violeta', 0, null],
+      [12, 'n_chuva_de_granizo', 'anil', 0, null],
       [14, 'n_tiro_preciso', 'neutra', 0, null],
+      [16, 'n_luz_da_cacada', 'aureo', 0, null],
       // Caçador, depois Guardião da Caça
       [20, 'n_armadilha_de_gelo', 'anil', 1, 'A'],
       [20, 'n_mina', 'rubro', 1, 'A'],
@@ -1391,8 +1419,12 @@ const REGRAS = (() => {
       [1, 'n_bencao', 'aureo', 0, null],
       [1, 'n_fio_d_agua', 'anil', 0, null],
       [1, 'n_fio_de_musgo', 'violeta', 0, null],
+      [4, 'n_raio_de_luz', 'aureo', 0, null],
       [8, 'n_drenar', 'neutra', 0, null],
+      [10, 'n_salto_do_vazio', 'violeta', 0, null],
+      [12, 'n_casulo_de_gelo', 'anil', 0, null],
       [14, 'n_enredar', 'neutra', 0, null],
+      [16, 'n_estalo_de_fogo', 'rubro', 0, null],
       // Clérigo, depois Sumo Arcanista
       [20, 'n_bruma', 'anil', 1, 'A'],
       [20, 'n_julgar', 'aureo', 1, 'A'],
@@ -1482,7 +1514,11 @@ const REGRAS = (() => {
   function ativasDe(p) {
     const ok = aprendidas(p.classe, p.nivel, p);
     const escolha = ((p.estado_servidor && p.estado_servidor.ativas) || []).filter((id, i, a) => ok.includes(id) && a.indexOf(id) === i).slice(0, MAX_ATIVAS);
-    return escolha.length ? escolha : ok.length <= MAX_ATIVAS ? ok : [ok[0], ...ok.slice(1 - MAX_ATIVAS)];
+    if (escolha.length || ok.length <= MAX_ATIVAS) return escolha.length ? escolha : ok;
+    // sem escolha e sem subclasse: neutras e as cores em que ele pôs pontos vêm antes das outras
+    const resto = ok.slice(1), usa = (id) => { const h = HABILIDADES[id]; return h.cor === 'neutra' || !!(p.matizes || {})[h.cor]; };
+    const boas = p.estado_servidor?.ramo ? resto : [...resto.filter((id) => !usa(id)), ...resto.filter(usa)], barra = new Set(boas.slice(1 - MAX_ATIVAS));
+    return [ok[0], ...resto.filter((id) => barra.has(id))];
   }
   function definirAtivas(p, lista) {
     const ok = aprendidas(p.classe, p.nivel, p);
@@ -3473,10 +3509,10 @@ const REGRAS = (() => {
   };
   const ATRIB_MONSTRO = { multNivel: 1, multDano: 1, roubo: 0, critico: 0.05, multCura: 1, multEscudo: 1, reducao: 0, alcanceExtra: 0, multEfeito: 1, primaria: null };
 
-  // Fraquezas e resistências elementais (usa a cor da habilidade; para neutras, usa a cor primária do jogador)
+  // Fraquezas e resistências elementais: só golpe com cor. O neutro não acerta fraqueza nem esbarra em resistência.
   function fatorElemental(atacante, alvo, h) {
     if (h && h.cor2) { const a = fatorElemental(atacante, alvo, { cor: h.cor }), b = fatorElemental(atacante, alvo, { cor: h.cor2 }); return a.mult >= b.mult ? a : b; }
-    const cor = (h && h.cor && h.cor !== 'neutra') ? h.cor : (atacante && atacante.atrib && atacante.atrib.primaria);
+    const cor = h && h.cor && h.cor !== 'neutra' ? h.cor : null;
     if (!cor || !alvo) return { mult: 1, delta: 0, cor: null };
     let r = 0;
     if (alvo.res && typeof alvo.res[cor] === 'number') r = alvo.res[cor];
@@ -4879,14 +4915,19 @@ const REGRAS = (() => {
       const m = multDano(estado, ator, alvo, h, false);
       let red = alvo.atrib.reducao || 0;
       if (alvo.guardaAtiva) red = Math.min(0.65, red + DEFESA.reducaoProx);
-      res.dano = [Math.round(h.dano[0] * m * (1 - red)), Math.round(h.dano[1] * m * (1 - red))];
-      res.danoCrit = [Math.round(h.dano[0] * m * 1.5 * (1 - red)), Math.round(h.dano[1] * m * 1.5 * (1 - red))];
+      // mesma conta do golpe de verdade: costas e resistência a crítico do monstro entram na prévia
+      const costas = !!(ator.lado === 'jogador' && alvo.lado === 'monstro' && perto && (ator.x > alvo.x || ator.teleportou || h.teleAdj));
+      const resCrit = (alvo.lado === 'monstro' && MONSTROS[alvo.tipo] && MONSTROS[alvo.tipo].resCrit) || 0;
+      const base = m * (1 - red) * (costas && ator.classe === 'lamina' ? 1.18 : 1), multCrit = 1.5 - Math.min(0.25, resCrit * 0.8);
+      res.dano = [Math.round(h.dano[0] * base), Math.round(h.dano[1] * base)];
+      res.danoCrit = [Math.round(h.dano[0] * base * multCrit), Math.round(h.dano[1] * base * multCrit)];
       let chance = ator.atrib.critico || 0;
       if (pas(ator, 'lamina_violeta') && ator.primeiroGolpe) chance += 0.25 * pas(ator, 'lamina_violeta');
       if (!perto && pas(ator, 'olhoFalcao')) chance += 0.15;
       if (ator.focoCrit) chance += ator.focoCrit;
-      const flanco = !!(ator.lado === 'jogador' && perto && (ator.passosTurno >= 2 || ator.teleportou));
-      if (flanco) chance += 0.12;
+      const flanco = !!(costas || (ator.lado === 'jogador' && perto && ator.passosTurno >= 2));
+      if (flanco) chance += costas && ator.classe === 'lamina' ? 0.15 : 0.12;
+      chance = Math.max(0.05, chance - resCrit);
       if (h.critico || (h.critSeTeleportou && ator.teleportou)) chance = 1;
       res.critPct = Math.min(100, Math.round(chance * 100));
       res.flanco = flanco;

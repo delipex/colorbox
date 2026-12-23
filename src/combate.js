@@ -1579,7 +1579,7 @@ class CenaCombate extends Phaser.Scene {
         }
       }
       const distancia = ev.distancia || (h && (h.visao || (h.alvo === 'inimigo' && h.alcance && h.alcance[1] > 1 && !h.teleAdj && !h.avancar)));
-      const corUso = (h && h.cor && h.cor !== 'neutra' && REGRAS.INFO_MATIZ[h.cor]) ? REGRAS.INFO_MATIZ[h.cor].cor : this.corDoAtor(ev.ator);
+      const corUso = (h && h.cor && h.cor !== 'neutra' && REGRAS.INFO_MATIZ[h.cor]) ? REGRAS.INFO_MATIZ[h.cor].cor : h && h.cor === 'neutra' ? 0xd8d4cc : this.corDoAtor(ev.ator);
       if (alvoAtor && distancia) {
         const para = this.sprites[alvoAtor.id];
         const corTiro = ev.especial ? 0xffb84d : corUso, dx = para.x - de.x, dy = para.y - de.y, L = Math.hypot(dx, dy) || 1, ox = de.x, oy = de.y;

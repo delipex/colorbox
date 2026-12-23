@@ -1,4 +1,4 @@
-// KROMATIKE: as 144 imagens de skill (arte/habilidades/n_*.png), montadas com pecas.js.
+// KROMATIKE: as 160 imagens de skill (arte/habilidades/n_*.png), montadas com pecas.js.
 // Uso: node arte/skills/todas.js [pasta] [filtro]   Com --folha, grava também a folha para conferir em arte/aprovacao/skills-todas.png
 const path = require('path'), { CLASSES } = require('../../docs/arvores-dados.js');
 const { M, abre, PAL, METAL, OURO, PANO } = require('./pecas'), { cena, salvar, Img, N } = require('./base'), L = require('./lamina').ICONES;
@@ -11,6 +11,10 @@ const D = {
   // ---------- Lâmina ----------
   'Corte': pronta('corte'), 'Avanço': pronta('avanco'), 'Corte em brasa': pronta('corte_rubro'), 'Corte gelado': pronta('corte_anil'), 'Passo sombrio': pronta('avanco_violeta'), 'Redemoinho': pronta('redemoinho'),
   'Ferida marcada': (k, P) => { k.selo(P, 24, 24, 11); k.golpe(P, 34, 40, 34, Q4 * 2.1, Q4 * 3.9, 7); k.gota(R, 33, 33, 3); k.gota(R, 38, 26, 2); },
+  'Faca em brasa': (k, P) => { k.vento(P, [[14, 4, 17, 1.4], [23, 3, 13, 1.2], [38, 6, 18, 1.3]]); k.chama(P, 17, 38, 17, -0.45); k.chama(P, 13, 42, 11, -0.4); k.espada(P, 16, 32, Q4, 0.74, { luva: false }); k.brasa(P, [[8, 28, 1.3], [26, 41, 1.6], [39, 25, 1.2]]); },
+  'Rasteira gelada': (k, P) => { k.golpe(GELO, 23, 21, 20, -Q4 * 3.7, -Q4 * 0.2, 9); k.alvo(P, 25, 18, 0.72); for (const [x, h, i] of [[12, 13, 0.1], [36, 14, -0.1], [24, 11, 0]]) k.gelo(GELO, x, 43, h, 3, i); },
+  'Postura de luz': (k, P) => { k.aneis(P, 24, 25, [19], 1); k.sol(P, 24, 21, 10); k.espada(P, 24, 40, Q4 * 2, 0.92); k.brilhos(P, [[10, 14, 1], [38, 14, 1], [11, 36, 1], [37, 36, 1]]); },
+  'Mordida sombria': (k, P) => { k.golpe(P, 24, 33, 21, Q4 * 0.5, Q4 * 3.5, 8); k.golpe(P, 24, 15, 21, -Q4 * 3.5, -Q4 * 0.5, 8); k.coracao(R, 24, 24, 7); k.gota(P, 38, 36, 2.6); k.gota(P, 10, 36, 2.2); },
   'Aparar': (k, P) => { k.espada(P, 12, 40, Q4 * 1.02, 0.98); k.estouro(P, 28, 20, 11); k.brilhos(P, [[38, 11, 2], [40, 27, 1], [18, 9, 1]]); },
   'Estocada': pronta('sub_estocada_duelista'), 'Roda de fogo': pronta('redemoinho_rubro'), 'Dança carmesim': pronta('sub_danca_carmesim'), 'Cumprir a sentença': pronta('assin_lamina_aureo'), 'Guarda do duelo': pronta('sub_guarda_duelista'),
   'Lâmina acesa': (k, P) => { for (const [x, y, h] of [[17, 36, 15], [23, 31, 18], [29, 25, 18], [34, 19, 13]]) k.chama(P, x, y, h, -0.15); k.espada(P, 10, 41, Q4, 0.98); k.brasa(P, [[12, 20], [18, 11, 1.2], [38, 32], [33, 39, 1.2]]); },
@@ -41,6 +45,10 @@ const D = {
   'Ressaca': (k, P) => { k.onda(P, 42, 41, 36, 32, -1); k.gota(P, 9, 12, 2.2); k.seta(W, 40, 8, 25, 8, 1.6); },
   'Passo do vazio': (k, P) => { k.aneis(P, 24, 24, [18, 13], 1); k.escudo(SOMBRA, 24, 25, 11); k.brilhos(P, [[9, 11, 1], [39, 12, 2], [10, 37, 2], [38, 37, 1]]); k.gota(P, 38, 25, 2.4); k.gota(P, 10, 25, 2.4); },
   'Investida': (k, P) => { k.vento(P, [[12, 4, 26, 1.6], [20, 3, 24, 2], [29, 3, 24, 2], [37, 6, 26, 1.6]]); k.escudo(P, 31, 24, 13); },
+  'Martelo de luz': (k, P) => { k.selo(P, 31, 17, 11); k.fio(OURO, [[9, 41], [25, 25]], 2.4); k.punho(P, 27, 22, 0.8); k.cruz(P, 38, 36, 4.5); },
+  'Pisão em brasa': (k, P) => { k.chao(P, 24, 36, 20, 0.3); for (const [x, h] of [[9, 15], [39, 15], [16, 11], [32, 11]]) k.chama(P, x, 37, h); k.estouro(P, 24, 34, 9, 9); k.escudo(P, 24, 19, 11); k.brasa(P, [[10, 15, 1.4], [38, 14, 1.4]]); },
+  'Casco de gelo': (k, P) => { k.chao(GELO, 24, 39, 20, 0.24); k.escudo(P, 24, 22, 14); k.floco(GELO, 24, 21, 8); for (const [x, h, i] of [[8, 16, -0.12], [40, 16, 0.12], [16, 9, 0], [32, 9, 0]]) k.gelo(GELO, x, 42, h, 3, i); },
+  'Grilhão sombrio': (k, P) => { k.alvo(PANO, 24, 23, 0.95); k.corrente(P, 6, 14, 42, 34); k.corrente(P, 42, 14, 6, 34); k.gota(P, 24, 38, 3); },
   'Desafio': (k, P) => { k.alvo(R, 31, 27, 1); k.aneis(P, 8, 24, [9, 14, 19], 1); k.punho(P, 15, 27, 0.72); },
   'Onda': (k, P) => { k.onda(P, 5, 42, 38, 34, 1); k.gota(P, 11, 15, 2.6); k.gota(P, 17, 9, 1.8); },
   'Represália': (k, P) => { k.escudo(P, 20, 26, 14, OURO); k.raio(R, 20, 26, 20); k.seta(P, 24, 14, 41, 14, 2.4); k.estouro(P, 38, 32, 6, 7); },
@@ -76,6 +84,10 @@ const D = {
   'Flecha incendiária': (k, P) => { k.fogo(P, 34, 26, 24); k.flecha(P, 9, 39, 38, 10); k.brasa(P, [[18, 13], [40, 32], [30, 38, 1.2]]); },
   'Flecha de luz': (k, P) => { k.selo(P, 32, 16, 8); k.flecha(P, 9, 39, 34, 14); k.cruz(PAL.aureo, 36, 35, 5); },
   'Flecha gelada': (k, P) => { k.floco(GELO, 31, 17, 12); k.flecha(GELO, 9, 39, 35, 13); k.gelo(GELO, 37, 41, 12); },
+  'Salto em chamas': (k, P) => { k.vento(P, [[14, 30, 44, 1.6], [22, 32, 45, 1.3]]); k.fogo(P, 35, 42, 19); k.vulto(P, 16, 23, 1); k.brasa(P, [[24, 40, 1.5], [41, 16, 1.3], [33, 11, 1.5]]); },
+  'Flecha de sombra': (k, P) => { k.nuvem(SOMBRA, 30, 17, 1); k.olho(P, 31, 17, 7); k.flecha(P, 8, 41, 30, 20, 1.05); k.gota(P, 36, 34, 3); },
+  'Chuva de granizo': (k, P) => { k.nuvem(P, 24, 13, 1); k.chao(GELO, 24, 40, 18, 0.2); for (const [x, y, r] of [[12, 28, 3], [22, 32, 3.6], [33, 27, 3.2], [38, 36, 2.6], [15, 38, 2.4]]) k.brasa(GELO, [[x, y, r]]); k.gelo(GELO, 28, 42, 9, 2.6); },
+  'Luz da caçada': (k, P) => { k.sol(P, 24, 24, 11); k.mira(P, 24, 24, 17); k.cruz(P, 24, 24, 5.5); },
   'Flecha de espinho': (k, P) => { k.flecha(P, 9, 39, 38, 10, 1.1); k.gota(P, 35, 27, 3.6); k.gota(P, 27, 36, 2.6); k.vinha(P, 13, 26, 18); },
   'Tiro de impacto': (k, P) => { k.estouro(P, 33, 24, 12); k.flecha(P, 5, 24, 33, 24, 1.1); k.vento(P, [[14, 6, 22], [34, 6, 22]]); },
   'Tiro preciso': (k, P) => { k.mira(P, 29, 19, 12); k.flecha(P, 8, 40, 29, 19); },
@@ -114,6 +126,10 @@ const D = {
   'Bênção': (k, P) => { k.sol(P, 24, 15, 7); k.mao(P, 26, 35, 1); k.cruz(P, 24, 15, 5); k.brilhos(P, [[9, 24, 1], [40, 25, 1]]); },
   'Fio d’água': (k, P) => { k.fio(P, [[5, 38], [11, 27], [18, 33]], 1.9); k.onda(P, 16, 40, 27, 28, 1); k.gota(P, 13, 14, 2.6); },
   'Fio de musgo': (k, P) => { k.vinha(P, 11, 42, 34, 1); k.vinha(P, 24, 42, 36, -1); k.vinha(P, 36, 42, 30, 1); k.gota(P, 18, 36, 3); k.gota(P, 31, 14, 2.4); },
+  'Raio de luz': (k, P) => { k.fio(P, [[6, 42], [31, 17]], 3.4); k.fio(W, [[8, 40], [31, 17]], 1.1); k.selo(P, 33, 15, 9); k.brilhos(P, [[12, 23, 1], [27, 36, 1], [41, 32, 1]]); },
+  'Salto do vazio': (k, P) => { k.eclipse(P, 30, 24, 13); k.vento(P, [[14, 4, 15, 1.4], [24, 3, 13, 1.7], [34, 4, 15, 1.4]]); k.vulto(P, 28, 25, 0.85); k.gota(P, 41, 39, 2.4); },
+  'Casulo de gelo': (k, P) => { k.gelo(GELO, 10, 42, 24, 5, 0.1); k.gelo(GELO, 38, 42, 24, 5, -0.1); k.vulto(P, 24, 25, 0.9); k.gelo(GELO, 17, 43, 16, 4.4, -0.08); k.gelo(GELO, 31, 43, 16, 4.4, 0.08); k.floco(GELO, 24, 9, 5.5); },
+  'Estalo de fogo': (k, P) => { k.mao(P, 20, 37, 0.95); k.estouro(P, 28, 18, 13, 11); k.chama(P, 28, 24, 13); k.brasa(P, [[9, 14, 1.6], [42, 32, 1.6], [12, 25, 1.2]]); },
   'Drenar': (k, P) => { k.alvo(R, 34, 15, 0.7); k.fio(R, [[31, 20], [25, 24], [22, 31], [15, 34]], 2); k.coracao(R, 14, 34, 7); k.seta(R, 40, 34, 27, 38, 1.4); },
   'Enredar': (k, P) => { k.alvo(P, 24, 25, 1.05); k.fio(P, [[6, 30], [16, 34], [25, 29], [34, 34], [42, 29]], 1.6); k.fio(P, [[6, 20], [15, 24], [24, 18], [33, 24], [42, 19]], 1.6); k.vinha(P, 12, 42, 14); k.vinha(P, 36, 42, 14, -1); },
   'Bruma': (k, P) => { k.nuvem(GELO, 17, 15, 0.9); k.vulto(P, 25, 26, 0.95); k.nuvem(GELO, 30, 36, 1); k.floco(GELO, 11, 31, 5); },

@@ -355,7 +355,7 @@ function alternarPainelSkills(cena) {
     painel.querySelectorAll('[data-escolher-ramo]').forEach((b) => {
       b.onclick = async () => {
         const cod = b.dataset.escolherRamo;
-        if (!confirm('Escolher esta subclasse? Você fica com os 2 elementos dela, e os pontos dos outros 2 voltam para você. Dá para trocar depois resetando os pontos no NPC da cidade.')) return;
+        if (!confirm('Escolher esta subclasse? Você fica com os 2 elementos dela. As skills dos outros 2 travam, e os pontos deles voltam para você. Dá para trocar depois resetando os pontos no NPC da cidade.')) return;
         b.disabled = true;
         const r = await SERVIDOR.acao(cena, 'escolherRamo', { ramo: cod });
         if (r.erro) cena.mostrarAviso(r.erro);

@@ -13,7 +13,7 @@ Gerado por `node docs/arvores-dados.js`. Não editar aqui: mudar os dados e gera
 ## Como ficou
 - Base com 4 skills neutras e 1 de cada elemento. Ao escolher a subclasse ficam as neutras e as dos 2 elementos dela, e as outras 2 fecham.
 - Cada subclasse tem 14 skills: 5 de um elemento, 5 do outro e 4 mistas (níveis 30, 41, 57 e 60).
-- Com um elemento só já dá para encher a barra: 5 da subclasse e 1 da base.
+- Com um elemento só já dá para encher a barra: 5 da subclasse e 2 da base.
 - Skill mista soma a cor mais forte inteira e 60% da outra. Por isso dividir pontos não prejudica.
 - Os 2 elementos da subclasse sempre têm sinergia (+6%), em qualquer par.
 - Toda skill com cor sai no máximo 1 vez por turno. Só os golpes neutros básicos repetem.
@@ -33,7 +33,7 @@ Gerado por `node docs/arvores-dados.js`. Não editar aqui: mudar os dados e gera
 
 ## Ferramentas
 docs/prototipo/numeros.js é a tabela. montar.js grava as skills em src/regras.js (depois, rodar `node supabase/montar-funcao.js`). arte/skills/todas.js desenha as imagens. medir.js (comuns, minis e chefes), chefes.js (chefe a chefe), grupo.js (raids em grupo) e valeskill.js (valor de cada skill) medem.
-- Depois do nível 60 são 20 skills para escolher 6. No total, 144 skills e 144 imagens.
+- Depois do nível 60 são 20 skills para escolher 6. No total, 160 skills e 160 imagens.
 - Pontos de cor: livres nos 4 elementos até o 20. Na escolha, os pontos dos elementos que fecharam voltam. Depois, a divisão é entre os 2 elementos.
 
 ## Elementos
@@ -62,8 +62,12 @@ Rápida, ataca pelas costas.
 | 1 | Ferida marcada | Áureo | Corte leve que sela o alvo | 3 energia · 1 vez por turno · alcance 1 · dano 10 a 14 |
 | 1 | Corte gelado | Anil | Corte leve que deixa 2 de frio | 3 energia · 1 vez por turno · alcance 1 · dano 9 a 12 |
 | 1 | Passo sombrio | Violeta | Teleporta até 4 casas, e o próximo golpe leva 2 doses | 2 energia · 1 vez por turno · alcance 1 a 4 |
+| 4 | Faca em brasa | Rubro | Arremessa uma faca que deixa 1 brasa | 2 energia · 1 vez por turno · alcance 1 a 3 · dano 6 a 9 |
 | 8 | Redemoinho | Neutra | Acerta todos em volta | 4 energia · pode repetir · em volta · dano 10 a 15 |
+| 10 | Rasteira gelada | Anil | O alvo não anda no próximo turno e fica com 1 de frio | 3 energia · espera 2 turnos · alcance 1 · dano 11 a 14 |
+| 12 | Postura de luz | Áureo | Ganha escudo e o próximo golpe sai 25% mais forte | 2 energia · espera 2 turnos · escudo 11 a 16 |
 | 14 | Aparar | Neutra | O próximo golpe vem 40% mais fraco e parte dele volta | 2 energia · espera 2 turnos |
+| 16 | Mordida sombria | Violeta | Deixa 1 dose e cura você por parte do dano | 3 energia · 1 vez por turno · alcance 1 · dano 15 a 20 |
 
 ### Duelista, depois Mestre das Lâminas (Rubro + Áureo)
 Escolhe um inimigo, incendeia e finaliza de frente.
@@ -117,8 +121,12 @@ Aguenta e abre caminho.
 | 1 | Égide | Áureo | Ganha escudo e sela o primeiro que te bater | 3 energia · 1 vez por turno · escudo 12 a 16 |
 | 1 | Ressaca | Anil | Puxa 2 casas e deixa 1 de frio | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 9 a 12 |
 | 1 | Passo do vazio | Violeta | Surge ao lado do alvo, até 5 casas, com 2 doses | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 8 a 11 |
+| 4 | Martelo de luz | Áureo | Golpe que sela o alvo e cura você um pouco | 3 energia · 1 vez por turno · alcance 1 · dano 10 a 14 |
 | 8 | Investida | Neutra | Corre em linha reta e bate | 3 energia · 1 vez por turno · alcance 2 a 4 · dano 12 a 16 |
+| 10 | Pisão em brasa | Rubro | Acerta todos em volta e deixa 1 brasa em cada um | 4 energia · 1 vez por turno · em volta · dano 13 a 17 |
+| 12 | Casco de gelo | Anil | Ganha escudo e congela o chão em volta | 3 energia · espera 2 turnos · escudo 16 a 22 |
 | 14 | Desafio | Neutra | O alvo bate 20% mais fraco no próximo turno e vem em você | 2 energia · 1 vez por turno · alcance 1 a 3 · dano 7 a 10 |
+| 16 | Grilhão sombrio | Violeta | O alvo não anda no próximo turno e leva 1 dose | 3 energia · espera 2 turnos · alcance 1 a 3 · dano 13 a 18 |
 
 ### Baluarte, depois Colosso Prismático (Áureo + Anil)
 Segura a linha: ninguém passa e ninguém se mexe.
@@ -172,8 +180,12 @@ Longe e com o terreno a favor.
 | 1 | Flecha de luz | Áureo | Sela o alvo e cura você um pouco | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 8 a 11 · cura 5 |
 | 1 | Flecha gelada | Anil | Deixa 2 de frio | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 8 a 11 |
 | 1 | Flecha de espinho | Violeta | Aplica 2 doses | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 9 a 12 |
+| 4 | Salto em chamas | Rubro | Anda até 3 casas e deixa chamas onde estava | 2 energia · espera 2 turnos · alcance 1 a 3 |
 | 8 | Tiro de impacto | Neutra | Empurra o alvo 2 casas | 4 energia · 1 vez por turno · alcance 2 a 5 · dano 13 a 16 |
+| 10 | Flecha de sombra | Violeta | Deixa 1 dose e diminui o alcance do alvo | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 11 a 15 |
+| 12 | Chuva de granizo | Anil | Acerta 7 casas e deixa 1 de frio em cada alvo | 4 energia · espera 2 turnos · alcance 2 a 5 · dano 13 a 17 |
 | 14 | Tiro preciso | Neutra | Tiro forte, só de longe | 5 energia · 1 vez por turno · alcance 3 a 6 · dano 24 a 31 |
+| 16 | Luz da caçada | Áureo | Cura você um pouco e o próximo tiro sai 30% mais forte | 2 energia · espera 2 turnos · cura 10 a 15 |
 
 ### Caçador, depois Guardião da Caça (Rubro + Anil)
 Prepara o terreno e empurra a presa para dentro.
@@ -227,8 +239,12 @@ Cura, controla e invoca.
 | 1 | Bênção | Áureo | Cura o mais ferido, você ou aliado, e o que sobrar vira escudo | 3 energia · 1 vez por turno · cura 9 a 13 |
 | 1 | Fio d’água | Anil | Empurra 1 casa e deixa 1 de frio | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 9 a 12 |
 | 1 | Fio de musgo | Violeta | Aplica 2 doses | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 7 a 10 |
+| 4 | Raio de luz | Áureo | Ataque à distância que sela o alvo | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 9 a 13 |
 | 8 | Drenar | Neutra | Causa dano e cura um quarto dele | 4 energia · 1 vez por turno · alcance 1 a 3 · dano 13 a 16 |
+| 10 | Salto do vazio | Violeta | Teleporta até 3 casas, e o próximo golpe leva 1 dose | 2 energia · espera 2 turnos · alcance 1 a 3 |
+| 12 | Casulo de gelo | Anil | Escudo. Quem te bater leva 1 de frio | 3 energia · espera 2 turnos · escudo 14 a 19 |
 | 14 | Enredar | Neutra | O alvo não anda no próximo turno | 3 energia · espera 2 turnos · alcance 1 a 5 · dano 11 a 15 |
+| 16 | Estalo de fogo | Rubro | Explode em 7 casas e deixa 1 brasa em cada alvo | 4 energia · espera 2 turnos · alcance 1 a 4 · dano 16 a 22 |
 
 ### Clérigo, depois Sumo Arcanista (Áureo + Anil)
 Mantém o grupo de pé e acalma a luta.
