@@ -542,9 +542,33 @@
       background: none; color: #c8b896; font: 400 14px/1 'Jersey 15', monospace; padding: 1px 8px; cursor: pointer; }
     #ui-combate .btn-fugir.confirmar { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #ff9a8a; }
     #ui-combate .btn-fugir:disabled { opacity: .35; cursor: default; }
-    #ui-combate .meta-monstro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 2px; }
-    #ui-combate .tag-elem, #ui-combate .tag-intent, #ui-combate .tag-alc { font: 400 13px/1 'Jersey 15', monospace; padding: 2px 6px; background: #1a1410e6; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628; color: #dfd4be; letter-spacing: .02em; }
-    #ui-combate .tag-alc { color: #e8d8b8; }
+    #ui-combate .lado.direita { position: relative; min-width: 0; }
+    #ui-combate .lado.direita > .nome { display: flex; max-width: 100%; }
+    #ui-combate .lado.direita > .nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #ui-combate .nv-monstro { font: 400 16px/1 'Jersey 15', monospace; color: #c8b48a; margin-right: 3px; }
+    #ui-combate .meta-monstro { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
+    #ui-combate .meta-monstro .energia.mini { margin: 0; flex-wrap: nowrap; max-width: none; }
+    #ui-combate .meta-monstro .energia.mini em { width: auto; color: #f2c14e; }
+    #ui-combate .res-monstro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+    #ui-combate .res-monstro .tag-elem { padding: 2px 4px; }
+    #ui-combate .botoes-monstro { display: flex; justify-content: flex-end; gap: 3px; }
+    #ui-combate .botoes-monstro .ver-perigo { margin-top: 0; padding: 3px 5px; }
+    #ui-combate .ficha-monstro { pointer-events: auto; cursor: pointer; position: absolute; right: 0; top: calc(100% + 4px); z-index: 3; width: min(250px, 68vw); box-sizing: border-box; padding: 4px 6px; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+    #ui-combate .ficha-monstro[hidden] { display: none; }
+    #ui-combate .ficha-monstro b { font: 400 18px/1 'Jersey 15', monospace; color: var(--ouro-claro); }
+    #ui-combate .ficha-monstro div { display: grid; grid-template-columns: 70px 1fr; column-gap: 6px; font-size: 12px; line-height: 1.3; border-top: 1px solid #4a3a24; padding-top: 4px; }
+    #ui-combate .ficha-monstro small { font-size: 11px; line-height: 1.45; color: #a89a80; }
+    #ui-combate .ficha-monstro span { color: #f2e6cc; }
+    #ui-combate .ficha-monstro i { font-style: normal; }
+    #ui-combate .ficha-monstro em { grid-column: 2; font-style: normal; color: #bfb192; }
+    #ui-combate .ficha-monstro .bom, #ui-combate .ficha-monstro .ruim { grid-template-columns: 70px 1fr auto; white-space: nowrap; }
+    #ui-combate .ficha-monstro .bom em, #ui-combate .ficha-monstro .ruim em { grid-column: 3; }
+    #ui-combate .ficha-monstro .bom em { color: #8fe89a; }
+    #ui-combate .ficha-monstro .ruim em { color: #ff9a8a; }
+    @media (max-width: 600px) { #ui-combate .meta-monstro .energia.mini span { display: none; } #ui-combate .meta-monstro .energia.mini em { margin: 0; }
+      .grupo-monstros { flex-wrap: nowrap; width: 100%; gap: 2px; margin: 0; } .mini-mon { flex: 1 1 0; min-width: 0; padding: 3px; } }
+    @media (max-height: 500px) and (orientation: landscape) { #ui-combate .ficha-monstro { top: 0; right: calc(100% + 6px); } }
+    #ui-combate .tag-elem, #ui-combate .tag-intent { font: 400 13px/1 'Jersey 15', monospace; padding: 2px 6px; background: #1a1410e6; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #5a4628; color: #dfd4be; letter-spacing: .02em; }
     #ui-combate .tag-elem i { font-style: normal; margin-right: 2px; }
     #ui-combate .tag-elem.forte { color: #8fe89a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #4f9e5a; }
     #ui-combate .tag-elem.fraco { color: #ff9a8a; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #9a3a30; }
@@ -553,7 +577,7 @@
     /* Novas dinâmicas e telemetria de combate */
     #ui-combate .barra { height: 15px !important; }
     #ui-combate .barra .hp-txt { position: absolute; inset: 0; z-index: 2; font: 400 13px/15px 'Jersey 15', monospace; color: #fff; text-align: center; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; pointer-events: none; }
-    #ui-combate .ficha-combate { font-size: 11px; color: #d8c8a4; background: #16110de0; padding: 2px 6px; box-shadow: inset 0 0 0 1px #443522; margin-top: 2px; align-self: flex-start; }
+    #ui-combate .ficha-combate { font: 400 13px/1.1 'Jersey 15', monospace; color: #d8c8a4; background: #16110de0; padding: 2px 6px; box-shadow: inset 0 0 0 1px #443522; margin-top: 2px; align-self: flex-start; }
     #ui-combate .pills-status { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
     #ui-combate .pills-status.dir { justify-content: flex-end; }
     #ui-combate .st-pill { font-size: var(--miudo); line-height: 1.2; padding: 1px 5px; background: #191410eb; border: 1px solid #52422b; color: #eadcc0; }
