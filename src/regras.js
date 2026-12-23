@@ -1284,6 +1284,9 @@ const REGRAS = (() => {
     return 15 + nv * 3;
   }
 
+  // +1 de energia a cada 5 níveis até o Nv 36; depois só no 46 e no 56, porque no fim do jogo sobrava energia por turno
+  const energiaPorNivel = (nv) => Math.floor((Math.min(nv, 40) - 1) / 5) + Math.max(0, Math.floor((nv - 36) / 10));
+
   // Números do personagem, a partir de classe, nível, subclasses, equipamento e cores
   function atributos(p) {
     p = normalizar(p);
@@ -1327,7 +1330,7 @@ const REGRAS = (() => {
     const redMax = p.classe === 'guardiao' ? 0.55 : 0.48;
     return {
       vidaMax: Math.round(vida),
-      energiaMax: enBaseMelee + Math.floor((p.nivel - 1) / 5) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
+      energiaMax: enBaseMelee + energiaPorNivel(p.nivel) + ((pas.arcanista || pas.sumoArcanista) ? 1 : 0) + (eq.energia || 0),
       multNivel,
       multDano: multNivel + eq.dano + bonusDanoSub,
       danoEquip: eq.dano,
