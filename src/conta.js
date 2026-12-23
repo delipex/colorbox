@@ -32,7 +32,7 @@ const REGRAS_CONTA = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b115" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b116" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -234,17 +234,23 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
     }
   }
 
-  // Botão de instalar: só aparece quando o navegador permite e o jogo ainda não está instalado.
+  // Botão de instalar: sempre visível, menos quando o jogo já abriu como aplicativo.
+  // Instala na hora se o navegador oferecer (Chrome, Edge); senão (iPhone, Firefox) abre o guia.
+  const jaInstalado = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
+  const CELULAR = '<svg viewBox="0 0 10 14" width="15" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h8v1h1v12H9v1H1v-1H0V1h1zM2 2v8h6V2zM4 11v1h2v-1z"/><path fill="currentColor" d="M4 3h2v3h1v1H6v1H4V7H3V6h1z"/></svg>';
   let convite = null;
-  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); convite = ev; mostrarInstalar(); });
+  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); convite = ev; });
   window.addEventListener('appinstalled', () => { convite = null; document.getElementById('instalar-app')?.remove(); });
   function mostrarInstalar() {
     const caixa = tela.querySelector('.caixa-lobby, #form-login');
-    if (!convite || !caixa || document.getElementById('instalar-app')) return;
+    if (jaInstalado() || !caixa || document.getElementById('instalar-app')) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'secundario'; b.id = 'instalar-app'; b.textContent = 'Instalar como aplicativo';
-    b.onclick = async () => { const c = convite; convite = null; b.remove(); await c.prompt(); };
-    caixa.append(b);
+    b.type = 'button'; b.className = 'secundario'; b.id = 'instalar-app'; b.innerHTML = `${CELULAR}<span>${matchMedia('(pointer: coarse)').matches ? 'Instalar no celular' : 'Instalar o jogo'}</span>`;
+    b.onclick = async () => {
+      if (!convite) { location.href = 'instalar.html'; return; }
+      const c = convite; convite = null; await c.prompt(); // se a pessoa recusar, o próximo toque abre o guia
+    };
+    caixa.insertBefore(b, document.getElementById('sair-conta'));
   }
 
   function mostrarEdicao(user, personagem, lista = []) {
