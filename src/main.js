@@ -1183,27 +1183,39 @@ class CenaMundo extends Phaser.Scene {
       if (gm.barraRespFill && gm.barraRespFill.scene) gm.barraRespFill.width = Math.round(38 * frac);
       if (gm.rotulo && gm.rotulo.scene) gm.rotulo.setText(`⏳ ${faltam}s`);
       if (agora >= gm.respawnFim) {
-        // Nunca renasce em cima do jogador na dungeon (evita prender/travar o player): adia +4s se estiver a <= 2 casas
-        if (this.pos && hexDist(this.pos, gm.casa) <= 2) {
-          gm.respawnFim = agora + 4000;
-          continue;
-        }
+        // Nunca renasce em cima do jogador: com ele por perto, volta em outra casa da mesma área
+        const volta = this.casaDeVolta(gm);
+        if (!volta) { gm.respawnInicio = agora; gm.respawnFim = agora + 5000; continue; }
         gm.respawnFim = 0;
         gm.respawnInicio = 0;
         if (gm.barraRespBg && gm.barraRespBg.scene) { gm.barraRespBg.destroy(); gm.barraRespBg = null; }
         if (gm.barraRespFill && gm.barraRespFill.scene) { gm.barraRespFill.destroy(); gm.barraRespFill = null; }
         if (!gm.sprite || !gm.sprite.scene) continue;
-        const p = isoParaTela(gm.casa.x, gm.casa.y);
-        gm.pos = { ...gm.casa };
+        const p = isoParaTela(volta.x, volta.y);
+        gm.pos = volta;
         gm.alertado = false;
         const infoResp = REGRAS.MONSTROS[gm.tipo];
-        gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) + 0.3).setAlpha(1).setVisible(true);
+        gm.sprite.setPosition(p.x, p.y + 4).setDepth(prof(volta.x, volta.y) + 0.3).setAlpha(1).setVisible(true);
         if (tintaMonstro(gm.tipo)) gm.sprite.setTint(tintaMonstro(gm.tipo)); else gm.sprite.clearTint();
         gm.rotulo.setPosition(p.x, p.y - alturaMonstro(gm.tipo) - 4).setText(gm.rotuloOriginal || gm.rotulo.text).setAlpha(1).setVisible(true);
-        if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(gm.casa.x, gm.casa.y) - 0.1).setAlpha(0.22).setVisible(true);
+        if (gm.aura && gm.aura.scene) gm.aura.setPosition(p.x, p.y + 4).setDepth(prof(volta.x, volta.y) - 0.1).setAlpha(0.22).setVisible(true);
         gm.vivo = true;
       }
     }
+  }
+
+  // Onde o monstro volta: na casa dele ou, se houver jogador a 2 casas ou menos dela, na casa livre mais perto dali
+  casaDeVolta(gm) {
+    const serve = (c) => dentroDoMapa(c.x, c.y) && !BLOQUEIA.has(this.mapa[c.y][c.x]) && this.mapa[c.y][c.x] !== T.SAIDA
+      && (!this.alcancaveis || this.alcancaveis.has(`${c.x},${c.y}`)) && hexDist(c, this.pos) > 2
+      && !this.monstros.some((o) => o !== gm && o.vivo && o.pos.x === c.x && o.pos.y === c.y);
+    if (hexDist(gm.casa, this.pos) > 2) return { ...gm.casa };
+    const perto = [];
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const c = { x: gm.casa.x + dx, y: gm.casa.y + dy };
+      if (hexDist(c, gm.casa) <= 4 && serve(c)) perto.push(c);
+    }
+    return perto.sort((a, b) => hexDist(a, gm.casa) - hexDist(b, gm.casa))[0] || null;
   }
 
   novoMonstro(x, y, tipo) {
@@ -1249,7 +1261,7 @@ class CenaMundo extends Phaser.Scene {
     for (const m of this.monstros) {
       if (!m.vivo) continue;
       // Nas dungeons, monstros são agressivos (exceto durante a graça de 6s pós-combate!)
-      if (podeAggro) {
+      if (podeAggro && !(m.recusadoAte > this.time.now)) {
         const dJog = hexDist(m.pos, this.pos);
         if (dJog <= 1) {
           this.iniciarCombate(m);
@@ -1404,7 +1416,7 @@ class CenaMundo extends Phaser.Scene {
       .slice(0, 2);
     let grupo = [m, ...extras.filter(o=>!REGRAS.MONSTROS[o.tipo]?.raid)];
     const partyTam = this.rede?.partyTamanho ? this.rede.partyTamanho(this.zona) : 1;
-    if(!conviteParty&&REGRAS.MONSTROS[m.tipo]?.raid&&partyTam<3){this.iniciandoCombate=false;this.marcarAlvo(null);this.mostrarAviso('Raid de campo · reúna 3 ou 4 jogadores nesta região.');return;}
+    if(!conviteParty&&REGRAS.MONSTROS[m.tipo]?.raid&&partyTam<3){this.iniciandoCombate=false;this.marcarAlvo(null);this.lutaRecusada(m);this.mostrarAviso('Raid de campo · reúna 3 ou 4 jogadores nesta região.');return;}
     let salaId = null;
     this.mostrarAviso((partyTam > 1 ? `🤝 Party (${partyTam}) · ` : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
     const centro = conviteParty?.centro || { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
@@ -1436,12 +1448,13 @@ class CenaMundo extends Phaser.Scene {
         const pCasa = isoParaTela(m.casa.x, m.casa.y);
         m.pos = { ...m.casa };
         m.respawnInicio = this.time.now;
-        m.respawnFim = this.time.now + 12000;
+        m.respawnFim = this.time.now + 30000;
         if (m.sprite && m.sprite.scene) m.sprite.setPosition(pCasa.x, pCasa.y + 4).setAlpha(0.28).setTint(0x7c8496).setVisible(true);
-        if (m.rotulo && m.rotulo.scene) m.rotulo.setPosition(pCasa.x, pCasa.y - alturaMonstro(m.tipo) - 10).setText('⏳ 12s').setAlpha(0.75).setVisible(true);
+        if (m.rotulo && m.rotulo.scene) m.rotulo.setPosition(pCasa.x, pCasa.y - alturaMonstro(m.tipo) - 10).setText('⏳ 30s').setAlpha(0.75).setVisible(true);
         if (m.aura && m.aura.scene) m.aura.setVisible(false);
         return;
       }
+      this.lutaRecusada(m);
       this.mostrarAviso((r && r.erro) || 'Não foi possível iniciar o combate.');
       return;
     }
@@ -1484,6 +1497,13 @@ class CenaMundo extends Phaser.Scene {
     });
   }
 
+  // A luta não começou: o monstro para de puxar por um tempo e o jogador consegue sair andando
+  lutaRecusada(m) {
+    m.recusadoAte = this.time.now + 30000;
+    m.alertado = false;
+    this.aplicarImunidadeAggro(6000);
+  }
+
   // O navegador manda as jogadas; o servidor refaz a luta e decide XP e itens.
   async terminarCombate(grupo, resultado) {
     if (!this.emCombate) return;
@@ -1499,6 +1519,8 @@ class CenaMundo extends Phaser.Scene {
     this.minerando = false;
     this.teclas?.clear(); // tecla solta durante a luta não chega ao mapa
     const monstrosDaRegiao = this.monstros;
+    // o relógio do mapa parou durante a luta: sem acertar, o monstro renasce na hora e a proteção já nasce vencida
+    this.time.now = Math.max(this.time.now, this.scene.get('combate')?.time?.now || 0);
     this.scene.stop('combate');
     for(const txt of this.rotulosDaPraca||[])if(txt.scene)txt.setVisible(true);
     this.rotulosDaPraca=[];
@@ -2065,7 +2087,10 @@ class CenaMundo extends Phaser.Scene {
       if (outro && typeof abrirInspecaoJogador === 'function') { abrirInspecaoJogador({ ...outro.dados, id: outro.dados?.id }, this); return; }
       // Primeiro testa clique direto no corpo de monstros ou objetos/NPCs (mais preciso para sprites altos)
       const monstroHit = this.monstroNoPonto(ptr.worldX, ptr.worldY);
-      if (monstroHit) { this.alvoInteracao = null; this.atacarMonstro(monstroHit); return; }
+      // Colado nele, o corpo do monstro cobre as casas em volta. Se estão na mesma casa ou a luta foi recusada, tocar em outra casa é andar.
+      const noChao = monstroHit && (alvo.x !== monstroHit.pos.x || alvo.y !== monstroHit.pos.y)
+        && (hexDist(monstroHit.pos, this.pos) === 0 || (hexDist(monstroHit.pos, this.pos) <= 3 && monstroHit.recusadoAte > this.time.now));
+      if (monstroHit && !noChao) { this.alvoInteracao = null; this.atacarMonstro(monstroHit); return; }
       const objetoHit = this.objetoNoPonto(ptr.worldX, ptr.worldY) || this.objetoEm(alvo.x, alvo.y);
       if (objetoHit) { this.alvoCombate = null; this.marcarAlvo(null); this.interagir(objetoHit); return; }
       this.alvoInteracao = null;
