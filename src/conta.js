@@ -41,7 +41,7 @@ const PERGUNTAS = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b120" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b121" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -119,7 +119,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
         ${criar ? '' : '<button type="button" class="link-conta" id="esqueci">Esqueci a senha</button>'}
         <p id="erro" class="erro" role="alert"></p>
         <button type="submit" class="principal">${criar ? 'Criar conta' : 'Entrar'}</button>
-        <p class="dica">${criar ? 'Ninguém no jogo vê seu e-mail.' : 'Conta antiga, só com usuário? Digite o usuário no lugar do e-mail.'}</p>
+        <p class="dica">${criar ? 'Ninguém no jogo vê seu e-mail.' : 'Ainda não vinculou um e-mail? Entre com seu usuário. Se já vinculou, use o e-mail.'}</p>
       </form>`);
 
     const form = document.getElementById('form-login');
@@ -154,7 +154,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       }
       const { data, error } = await sb.auth.signInWithPassword({ email: emailDe(email), password: senha });
       botao.disabled = false;
-      if (error) return erro(email.includes('@') ? 'E-mail ou senha incorretos.' : 'Usuário ou senha incorretos. Se você já vinculou um e-mail, entre com ele.');
+      if (error) return erro(email.includes('@') ? 'E-mail ou senha incorretos.' : 'Usuário ou senha incorretos. Se já vinculou um e-mail, o usuário não vale mais: entre com o e-mail e a mesma senha.');
       carregarPersonagem(data.user);
     });
   }
