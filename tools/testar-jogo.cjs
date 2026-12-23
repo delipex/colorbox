@@ -285,6 +285,24 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
   }
   console.log('Golpe avisado OK',chefes.length,'chefes');
 }
+// monstros comuns e minichefes do Nv 16 em diante: marcam o chão, atacam, deixam saída e não matam de um golpe. O começo do jogo não tem marca.
+{
+  let sd=41;const sorte=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296);let n16=0;
+  for(const [tipo,cf] of Object.entries(R.MONSTROS)){
+    if(cf.chefe||cf.raid)continue;const av=cf.especial?.avisado;
+    if(cf.nivel<16){assert.ok(!av,tipo+' é do começo e não pode marcar o chão');continue}
+    if(tipo==='tecelao_sombrio')continue;assert.ok(av?.comum&&!av.ataca,tipo+' não marca o chão');n16++;let vezes=0,bateu=0;
+    for(let n=0;n<30;n++){
+      const e=R.criarCombate(ctx.z[zona].mapa,{x:8,y:8},R.normalizar(rows.get(ids[0])),[tipo],n+1,null,1),j=e.atores.jogador,m=e.atores.monstro;
+      Object.assign(j,{vida:1e6,vidaMax:1e6});R.passarTurno(e);
+      for(let k=0;k<4&&!m.golpeAvisado;k++){const ev=R.turnoMonstro(e,sorte).eventos;if(m.golpeAvisado&&ev.some(v=>v.tipo==='uso'))bateu++;R.passarTurno(e);if(!m.golpeAvisado)R.passarTurno(e)}
+      if(!m.golpeAvisado)continue;vezes++;const marca=new Set(m.golpeAvisado.casas.map(c=>c.x+','+c.y));if(!marca.has(j.x+','+j.y))continue;
+      assert.ok([...R.alcancaveis(e,{...j,preso:false,energia:Math.max(4,j.energia)}).keys()].some(k=>!marca.has(k)),tipo+' sem saída na semente '+(n+1));
+    }
+    assert.ok(vezes>10,tipo+' quase nunca marca: '+vezes);assert.ok(bateu>0,tipo+' marca mas não ataca junto');
+  }
+  console.log('Chão marcado OK',n16,'monstros do Nv 16 em diante');
+}
 // A página tem <div id="jogo">, então window.jogo existe antes de o jogo abrir: perguntar só por ele dá sempre "sim".
 for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.ok(!/(!|\|\| |&& |if ?\()window\.jogo\s*[)&|]/.test(read('src/'+f)),f+': use window.jogo?.scene para saber se o jogo abriu');

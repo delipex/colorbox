@@ -1115,6 +1115,27 @@ const REGRAS = (() => {
     if (corpo !== 1) MONSTROS[tipo].vida = Math.round(MONSTROS[tipo].vida * corpo); // luta mais curta e mais intensa
     if (golpe !== 1) { const a = MONSTROS[tipo].ataque; MONSTROS[tipo].ataque = { ...a, dano: a.dano.map((v) => Math.round(v * golpe)) }; }
   }
+  // Monstros comuns e minichefes, do Nv 16 em diante, também marcam o chão e continuam atacando: quem lê o chão sai ileso, quem só bate paga caro.
+  // O Tecelão Sombrio fica de fora: ele já troca de lugar com o alvo. Abaixo do Nv 16 nada muda.
+  const AVISOS_COMUNS = {
+    falcao_solar: ['estrela', 2], sentinela: ['leque', 0.5], cavaleiro_solar: ['onda', 0.9], guardiao_sol: ['coroa', 2], grifo_dourado: ['circulo', 1],
+    sombra: ['estrela', 2], cogumelo_esporo: ['circulo', 1], aranha: ['estrela', 2], viuva_eclipse: ['perto', 2], hidra_esporos: ['leque', 0.6],
+    coruja_penumbra: ['chuva', 0.25], sapo_devorador: ['onda', 0.8], gargula_prisma: ['circulo', 1], carneiro_cristal: ['onda', 0.8], tita_cristal: ['perto', 2],
+    escorpiao_quartzo: ['onda', 0.6], quimera_cores: ['leque', 0.6], cacador_cinzento: ['estrela', 2], andarilho_vidro: ['estrela', 3], monge_vazio: ['coroa', 2],
+    gargula_prisma_elite: ['circulo', 2], lince_neve: ['onda', 0.8], tita_cristal_elite: ['perto', 2], gigante_nevasca: ['perto', 2], carpideira_gelo: ['chuva', 0.3],
+    mamute_ancestral: ['onda', 1], cavaleiro_congelado: ['leque', 0.5], arauto_astral: ['estrela', 3], colosso_prisma: ['perto', 2], serpente_astral: ['onda', 0.9],
+    errante_astral: ['coroa', 2], quimera_astral: ['leque', 0.6], espectro_eclipse: ['chuva', 0.3], sentinela_astral_elite: ['leque', 0.7], executor_cinza: ['onda', 0.9],
+    ceifador_vazio: ['leque', 0.7], quimera_abissal_elite: ['circulo', 2], draco_crepusculo: ['leque', 0.6], espreita_eclipse: ['chuva', 0.4], serafim_caido: ['coroa', 2],
+  };
+  const FORCA_AVISO = { ate29: 1.8, ate44: 2, depois: 2.2, mini: 1.15 }, FORCA_GOLPE = { ate19: 1, ate29: 1.12, depois: 1.2 };
+  for (const [tipo, [forma, raio]] of Object.entries(AVISOS_COMUNS)) {
+    const m = MONSTROS[tipo], esp = m.especial;
+    const mult = (m.nivel < 30 ? FORCA_AVISO.ate29 : m.nivel < 45 ? FORCA_AVISO.ate44 : FORCA_AVISO.depois) * (m.minichefe ? FORCA_AVISO.mini : 1);
+    m.especial = { ...esp, alcance: [1, esp.alcance[1]], avisado: { forma, raio, comum: true }, dano: esp.dano.map((v) => Math.round(v * mult)) };
+    if (m.minichefe) continue;
+    const golpe = m.nivel < 20 ? FORCA_GOLPE.ate19 : m.nivel < 30 ? FORCA_GOLPE.ate29 : FORCA_GOLPE.depois;
+    m.ataque = { ...m.ataque, dano: m.ataque.dano.map((v) => Math.round(v * golpe)) };
+  }
   const xpComum = (nivel) => Math.max(1, ...Object.values(MONSTROS).filter((m) => !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= nivel).map((m) => m.xp));
   function xpMonstroGrupo(p, monstro, niveis) {
     if (!Array.isArray(niveis) || niveis.length < 2 || !monstro) return xpMonstro(p, monstro);
@@ -2622,7 +2643,7 @@ const REGRAS = (() => {
       dica: 'Habilidades Rubras causam +45% de dano contra monstros Anil.' },
     { faixa: 'Nv 15–22', titulo: '3ª Cidade: Solária & Subclasse I', zonas: 'Solária (Áureo) · Cidadela do Zênite',
       foco: 'Cace nas fronteiras solares, desbloqueie sua 1ª Subclasse no Nv 20 e vença o Arconte Solar (Nv 22).',
-      dica: 'Habilidades Violetas brilham aqui (+45% contra Áureo). Cuidado com a Coroa Incandescente.' },
+      dica: 'Do Nv 16 em diante, os monstros marcam o chão e estouram na vez seguinte: saia antes de passar a vez. Habilidades Violetas brilham aqui (+45% contra Áureo). Cuidado com a Coroa Incandescente.' },
     { faixa: 'Nv 21–28', titulo: '4ª Cidade: Vespéria & Fenda', zonas: 'Vespéria (Violeta) · Fenda de Vespéria',
       foco: 'Supere o pântano crepuscular, Tecelões Sombrios, Hidra de Esporos e o Lorde do Crepúsculo (Nv 28).',
       dica: 'Habilidades Áureas causam +45% de dano. Leve poções contra veneno e corrosão.' },
@@ -4385,13 +4406,14 @@ const REGRAS = (() => {
         if (!m.atacou && espPronto() && podeUsar(esp)) {
           m.energia -= esp.custo;
           m.recargas.especial = esp.recarga || 3;
-          m.atacou = !(esp.avisado && (esp.avisado.ataca || m.enfurecido)); // chefes fortes, e todos na fúria, marcam o chão e ainda atacam
+          m.atacou = !(esp.avisado && (esp.avisado.ataca || esp.avisado.comum || m.enfurecido)); // do Nv 16 em diante, e todos na fúria, marcam o chão e ainda atacam
           if (esp.avisado) {
             const casas = casasAvisadas(estado, m, j, esp.avisado, rnd);
             // enquanto prepara, o chefe se protege como já fazia
             if (esp.curaSi && !emenda) curar(m, esp.curaSi, eventos);
             if (esp.escudoSi && !emenda) { m.escudo += esp.escudoSi; eventos.push({ tipo: 'escudo', alvo: mid, valor: m.escudo }); }
             if (esp.regen && !emenda) m.regen.push({ ...esp.regen });
+            if (esp.reflexo) { m.reflexo = esp.reflexo; eventos.push({ tipo: 'status', alvo: mid, texto: `Espinhos ${Math.round(esp.reflexo * 100)}%` }); }
             m.golpeAvisado = { nome: esp.nome, casas, vez: estado.turno, segundo: emenda };
             eventos.push({ tipo: 'aviso', ator: mid, nome: esp.nome, casas });
             continue;
