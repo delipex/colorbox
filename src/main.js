@@ -293,15 +293,12 @@ const CORES_CLASSE = {
   tecelao:  { corpo: 0x8a4fb0, cinto: 0x52296b },
 };
 
-class CenaMundo extends Phaser.Scene {
-  constructor() { super('mundo'); }
-
-  preload() {
-    // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
-    const p = this.registry.get('personagem') || {};
+// Imagens que uma região usa: [chave, endereço]. O jogo carrega por aqui, e o lobby adianta a mesma lista.
+function imagensDaRegiao(zona) {
+    const lista = new Map(), p = { zona };
     const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
     const V = '?v=b31';
-    const carregar = (k, url) => { if (!this.textures.exists(k)) this.load.image(k, url); };
+    const carregar = (k, url) => { if (!lista.has(k)) lista.set(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b64');
     for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, ...(T.relevo || []), ...(cfg.dungeon ? [] : MATA[cfg.tema] || []).map((l) => l[0]), T.tufo] : ['arvore_a', 'arvore_b', 'arvore_alta', 'arvore_jovem', 'arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_a', 'pedra_b', 'rocha_ponta', 'grama'];
@@ -315,6 +312,37 @@ class CenaMundo extends Phaser.Scene {
     // chão das regiões vizinhas, para a borda do mapa continuar na terra ao lado
     if (!cfg.dungeon) for (const s of cfg.saidas || []) { const z = ZONAS[s.para] || {}, t = ARTE_TEMAS[z.tema]?.chao || z.tema, sv = (z.cidade || z.colorida) ? '' : '_cinza'; for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${sv}`, `arte/cenario/chao_${t}_${i}${sv}.png${V}`); }
     for (const t of chaos) for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${suf}`, `arte/cenario/chao_${t}_${i}${suf}.png${V}`);
+    return [...lista];
+}
+// Antes de jogar (login, lobby e criação), deixa as imagens guardadas no navegador, poucas por vez.
+const imagensAdiantadas = new Set();
+async function adiantarImagens(zona, soComuns = false) {
+  const fila = imagensDaRegiao(zona).filter(([k]) => !soComuns || /^(mon_|praca_|c_portal_|c_bau)/.test(k)).map(([, u]) => u).filter((u) => !imagensAdiantadas.has(u));
+  fila.forEach((u) => imagensAdiantadas.add(u));
+  const puxar = async () => { while (fila.length && !window.jogo?.scene) await fetch(fila.shift(), { priority: 'low' }).then((r) => r.blob()).catch(() => {}); };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(puxar));
+}
+
+class CenaMundo extends Phaser.Scene {
+  constructor() { super('mundo'); }
+
+  preload() {
+    // só as imagens que esta região usa; ao trocar de região, o que já está na memória não é baixado de novo
+    const p = this.registry.get('personagem') || {};
+    const faltam = imagensDaRegiao(p.zona).filter(([k]) => !this.textures.exists(k));
+    for (const [k, url] of faltam) this.load.image(k, url);
+    if (faltam.length) this.avisarCarga((ZONAS[p.zona] || ZONAS[ZONA_INICIAL]).nome);
+  }
+
+  // no lugar da tela escura: o nome da região e quanto falta
+  avisarCarga(nome) {
+    document.getElementById('carga')?.remove();
+    const c = document.createElement('div');
+    c.id = 'carga'; c.setAttribute('role', 'status');
+    c.innerHTML = '<b></b><div class="trilho"><i></i></div>';
+    c.firstChild.textContent = 'Entrando em ' + nome;
+    document.getElementById('jogo').after(c);
+    this.load.on('progress', (v) => { c.querySelector('i').style.width = Math.round(v * 100) + '%'; });
   }
 
   create() {
@@ -373,6 +401,7 @@ class CenaMundo extends Phaser.Scene {
     this.configurarRede();
     this.criarMonstros();
     this.criarObjetos();
+    document.getElementById('carga')?.remove();
 
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
     this.cameras.main.setZoom(zoomDoMundo());

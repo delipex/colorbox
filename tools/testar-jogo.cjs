@@ -285,5 +285,8 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
   }
   console.log('Golpe avisado OK',chefes.length,'chefes');
 }
+// A página tem <div id="jogo">, então window.jogo existe antes de o jogo abrir: perguntar só por ele dá sempre "sim".
+for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
+  assert.ok(!/(!|\|\| |&& |if ?\()window\.jogo\s*[)&|]/.test(read('src/'+f)),f+': use window.jogo?.scene para saber se o jogo abriu');
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})
