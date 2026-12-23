@@ -14,7 +14,8 @@
 const ACOES = (() => {
   const RECARGA_MONSTRO_MS = 40000;
   const RECARGA_VEIO_MS = 90000;
-  const MAX_JOGADAS = 400;
+  const LUTA_VELHA_MS = 1800000;
+  const MAX_JOGADAS = 1500;
 
   // Colunas que o servidor grava no banco
   const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor', 'zona', 'x', 'y'];
@@ -55,11 +56,22 @@ const ACOES = (() => {
     return { id, tag: id, dungeon: false, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
   }
 
+  // Luta solo que ficou aberta (página fechada no meio): conta como fuga. Fechar o jogo não pode ser melhor que recuar.
+  function encerrarAbandonada(p, agora) {
+    const est = p.estado_servidor, c = est?.combate;
+    if (!c || c.sala) return;
+    delete est.combate;
+    const vMax = REGRAS.atributos(p).vidaMax, velha = !(agora - c.inicio < LUTA_VELHA_MS);
+    est.vida = Math.max(1, Math.round(Math.min(Number(c.vidaInicio) || vMax, vMax * 0.4)));
+    est.vida_em = velha ? Number(c.inicio) || 0 : agora;
+  }
+
   // ctx: { zonas: { id: { mapa, monstros, veios } }, agora, rnd, novaSemente }
   function executar(p, acao, dados, ctx) {
     const est = p.estado_servidor = p.estado_servidor || {};
     est.monstros = est.monstros || {};
     est.veios = est.veios || {};
+    if (est.combate && acao !== 'finalizarCombate' && ctx.agora - est.combate.inicio > LUTA_VELHA_MS) encerrarAbandonada(p, ctx.agora);
 
     switch (acao) {
       // lista de amigos: fica no próprio personagem e vale em qualquer aparelho
@@ -212,6 +224,8 @@ const ACOES = (() => {
       }
 
       case 'minerar': {
+        // cada mineração leva 3,2 s na tela; a folga é para o caminho até o servidor
+        if (ctx.agora - (est.minerou_em || 0) < 2000) return { erro: 'Termine de minerar o veio anterior.' };
         const sementeRun = Number(dados.sementeDungeon) || 0;
         const Z = daZona(ctx, dados.zona, sementeRun), k = Z.chave(dados.veio);
         const v = Z.veios[dados.veio];
@@ -224,7 +238,7 @@ const ACOES = (() => {
         }
         const r = REGRAS.minerar(p, v.tipo, ctx.rnd);
         if (r.erro) return { erro: r.erro };
-        est.veios[k] = ctx.agora;
+        est.veios[k] = est.minerou_em = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'minerar');
         REGRAS.contratos(p,ctx.agora,'minerar');
         return { resposta: r };
@@ -301,8 +315,11 @@ const ACOES = (() => {
       }
 
       case 'finalizarCombate': {
-        const c = est.combate;
-        if (!c) return { erro: 'Nenhuma luta em andamento.' };
+        const c = est.combate, feita = est.ultima_luta;
+        // a resposta se perdeu no caminho e o jogo mandou de novo: devolve o mesmo resultado, sem premiar duas vezes
+        if (dados.semente != null && feita?.semente === dados.semente) return { resposta: feita.resposta };
+        if (!c || (dados.semente != null && c.semente !== dados.semente)) return { erro: 'Nenhuma luta em andamento.' };
+        const fechar = (resposta) => { if (!ctx.resultadoParty) est.ultima_luta = { semente: c.semente, resposta }; return { resposta }; };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
         const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
@@ -311,9 +328,11 @@ const ACOES = (() => {
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
         if (estado.fim !== 'vitoria') {
           const vMax = REGRAS.atributos(p).vidaMax;
-          est.vida = Math.max(1, Math.round(vMax * 0.4));
+          // fugir não cura: fica com o que restava, até 40%
+          const resto = estado.fim !== 'derrota' && estado.atores.jogador.vida > 0 ? estado.atores.jogador.vida : vMax;
+          est.vida = Math.max(1, Math.round(Math.min(resto, vMax * 0.4)));
           est.vida_em = ctx.agora;
-          return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida } };
+          return fechar({ fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida });
         }
         const vidaRestante = Math.max(1, estado.atores.jogador.vida);
         const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
@@ -321,7 +340,7 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
+        const {xpBase, moedas, reliquias, drops, perdidos}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
@@ -342,7 +361,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, vida: est.vida, grupo: tipos.length } };
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length });
       }
 
       case 'comprar': {
@@ -361,5 +380,5 @@ const ACOES = (() => {
     }
   }
 
-  return { CAMPOS, RECARGA_MONSTRO_MS, RECARGA_VEIO_MS, executar, refazerLuta };
+  return { encerrarAbandonada, CAMPOS, RECARGA_MONSTRO_MS, RECARGA_VEIO_MS, executar, refazerLuta };
 })();

@@ -384,5 +384,45 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.ok(R.missaoEmFoco(R.normalizar({nome:'x',classe:'lamina',nivel:50,matizes:{}})).nv>=44,'Nv 50 vê missão de iniciante');
   console.log('Missões OK',M.length,'XP do Nv 31 ao 60:',(100*dado/preciso).toFixed(1)+'%');
 }
+// Revisão geral: o que já falhou uma vez não volta.
+{
+  const novo=(x={})=>R.normalizar({nome:'Teste',classe:'guardiao',nivel:20,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{},...x}),A=ctx.ac,op={agora:1e12,rnd:()=>.5};
+  const aberta=(p,x={})=>{p.estado_servidor.combate={tipo:'borrao',tipos:['borrao'],monstro:'0',monstros:['0'],zona:'clareira',semente:7,vidaInicio:900,inicio:1e12-1000,...x};return p};
+  const fim=(f,vida)=>({...op,resultadoParty:{estado:{fim:f,atores:{jogador:{vida}}},rnd:()=>.99}});
+  // resposta perdida: repetir devolve o mesmo resultado e não premia de novo
+  const z={...op,zonas:ctx.z,novaSemente:()=>7},p=novo(),i=A.executar(p,'iniciarCombate',{zona:'clareira',monstro:0},z);assert.ok(!i.erro,i.erro);
+  const um=A.executar(p,'finalizarCombate',{jogadas:[],semente:7},z),foto=JSON.stringify([p.xp,p.nivel,p.inventario]),q=R.normalizar(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(JSON.stringify(A.executar(q,'finalizarCombate',{jogadas:[],semente:7},z)),JSON.stringify(um));assert.equal(JSON.stringify([q.xp,q.nivel,q.inventario]),foto);
+  assert.ok(A.executar(q,'finalizarCombate',{jogadas:[],semente:8},z).erro);
+  // fugir não cura; derrota continua em 40%
+  const v=novo(),max=R.atributos(v).vidaMax;
+  assert.equal(A.executar(aberta(v),'finalizarCombate',{},fim('abandono',5)).resposta.vida,5);
+  assert.equal(A.executar(aberta(v),'finalizarCombate',{},fim('abandono',max)).resposta.vida,Math.round(max*.4));
+  assert.equal(A.executar(aberta(v),'finalizarCombate',{},fim('derrota',0)).resposta.vida,Math.round(max*.4));
+  // luta esquecida: some sozinha e nunca fica melhor que fugir; a da Party não é mexida
+  const e=aberta(novo(),{vidaInicio:9});A.encerrarAbandonada(e,1e12);assert.ok(!e.estado_servidor.combate&&e.estado_servidor.vida===9);
+  const pt=aberta(novo(),{sala:'x'});A.encerrarAbandonada(pt,1e12);assert.ok(pt.estado_servidor.combate);
+  const velha=aberta(novo(),{inicio:1e12-36e5});assert.ok(!/combate/.test(A.executar(velha,'contrato',{id:'x',dia:'y'},op).erro));
+  // mochila cheia avisa
+  const chefe=Object.keys(R.MONSTROS).find(k=>R.MONSTROS[k].raid),c=novo({nivel:60}),v0=novo({nivel:60});for(let n=0;n<R.MAX_MOCHILA;n++)c.inventario.itens.push({id:'a'+n,nome:'x',slot:'anel',nivelReq:1,atributos:{}});
+  assert.equal(R.premios(c,[chefe],()=>.5,1,'clareira').perdidos,1);assert.equal(R.premios(v0,[chefe],()=>.5,1,'clareira').perdidos,0);
+  // minerar tem intervalo; nomes internos não viram mercadoria
+  const mi=novo({profissoes:{minerador:{nivel:60,xp:0}}}),idx=ctx.z.clareira.veios.map((_,n)=>n);
+  const ok=idx.find(n=>!A.executar(mi,'minerar',{zona:'clareira',veio:n},z).erro);assert.notEqual(ok,undefined);
+  assert.match(A.executar(mi,'minerar',{zona:'clareira',veio:idx.find(n=>n!==ok)},z).erro,/Termine de minerar/);
+  for(const ruim of ['constructor','__proto__','toString']){assert.ok(R.comprar(mi,ruim,1).erro);assert.ok(R.vender(mi,ruim,1).erro)}
+  // combate
+  const mapa=Array.from({length:40},()=>Array(40).fill(0)),H=(cl,ramo,nv,at)=>{const cs=ramo?R.PARES[cl][ramo]:R.MATIZES;return R.normalizar({nome:'x',classe:cl,nivel:nv,matizes:{[cs[0]]:60,[cs[1]]:40},inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{ramo,ativas:at}})};
+  const L=(h,t,pos)=>{const e=R.criarCombate(structuredClone(mapa),{x:20,y:20},h,t,0,null,1);e.chao={};for(const k in pos)Object.assign(e.atores[k],{x:pos[k][0],y:pos[k][1]});e.atores.jogador.energia=50;return e},meio=()=>.5;
+  const usar=(e,id,x,y)=>{if(!e.atores.jogador.habilidades.includes(id))e.atores.jogador.habilidades.push(id);const r=R.usarHabilidade(e,'jogador',id,{x,y},meio);assert.ok(!r.erro,id+': '+r.erro);return r};
+  let l=L(H('atirador','B',60,[]),['mamute_ancestral','mamute_ancestral'],{jogador:[3,5],monstro:[6,5],monstro_2:[6,7]});usar(l,'n_dois_destinos',6,5);assert.ok(l.atores.monstro.marca&&l.atores.monstro_2.marca,'sela dois');
+  l=L(H('tecelao','A',60,[]),['mamute_ancestral'],{jogador:[3,5],monstro:[6,5]});const al=structuredClone(l.atores.jogador);Object.assign(al,{id:'B',uid:'B',x:3,y:6,vida:50});l.atores.B=al;usar(l,'n_agua_benta',6,5);assert.ok(al.vida>50||l.atores.B.vida>50,'água benta cura o aliado');
+  l=L(H('lamina',null,18,[]),['sentinela'],{jogador:[4,5],monstro:[5,5]});const antes=R.zonaPerigo(l).size;usar(l,'n_rasteira_gelada',5,5);assert.ok(R.zonaPerigo(l).size<antes,'preso encolhe a zona de perigo');
+  l.atores.monstro.enraizado=0;l.atores.monstro.preso=true;l.atores.monstro.frio=0;l.atores.monstro.lentidao=0;assert.equal(R.zonaPerigo(l).size,antes,'quem se solta volta a ameaçar');
+  l=L(H('atirador',null,18,[]),['sentinela'],{jogador:[3,5],monstro:[8,5]});const j=l.atores.jogador,fl=R.HABILIDADES.n_flecha||Object.values(R.HABILIDADES).find(h=>h.visao&&h.dano&&h.alcance?.[1]>=5),livre=R.alcanceReal(j,fl)[1];j.cegoAgora=2;assert.equal(R.alcanceReal(j,fl)[1],livre-2,'cego encurta o tiro');
+  l=L(H('tecelao','B',60,[]),['mamute_ancestral'],{jogador:[1,5],monstro:[9,9]});usar(l,'n_totem_de_fogo',2,5);const inv=()=>Object.values(l.chao).find(c=>c.invocacao)?.invocacao;assert.ok(inv(),'totem');usar(l,'n_fenix',1,5);
+  let voltou=0,ant=inv().turnos;for(let n=0;n<6&&!l.fim;n++){l.atores.jogador.vida=l.atores.jogador.vidaMax;R.passarTurno(l);R.passarTurno(l);const t=inv()?.turnos||0;if(t>ant)voltou++;ant=t}assert.equal(voltou,1,'Fênix devolve a invocação uma vez');
+  console.log('Revisão geral OK');
+}
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1018,6 +1018,9 @@ class CenaMundo extends Phaser.Scene {
   // passa para a região vizinha (ou entra/sai da dungeon)
   atravessar(portal) {
     if (this.atravessando) return;
+    // um monstro pegou você antes da resposta do teleporte ou do convite: a viagem sai quando a luta acabar
+    if (this.emCombate || this.iniciandoCombate) { this.viagemPendente = portal; return; }
+    this.viagemPendente = null;
     this.atravessando = true;
     this.fila = [];
     this.proximoAlvo = null;
@@ -1444,7 +1447,8 @@ class CenaMundo extends Phaser.Scene {
     }
     this.emCombate = true;
     document.getElementById('convite-combate')?.remove();
-    document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+    document.getElementById('convite-dungeon')?.remove();
+    document.querySelectorAll('.painel-lateral, .modal-detalhe-item:not(.outro-lugar)').forEach((p) => p.remove());
     document.getElementById('modal-prologo')?.remove();
     document.getElementById('ui-combate')?.remove();
     this.scene.sleep('hud');
@@ -1463,6 +1467,7 @@ class CenaMundo extends Phaser.Scene {
     if(this.baloes)for(const b of this.baloes.values())if(b.cont?.visible)this.rotulosDaPraca.push(b.cont);
     for(const txt of this.rotulosDaPraca)txt.setVisible(false);
     this.scene.pause();
+    this.sementeLuta = r.resposta.semente;
     this.scene.launch('combate', {
       mapa: this.mapa,
       centro: r.resposta.centro,
@@ -1492,6 +1497,8 @@ class CenaMundo extends Phaser.Scene {
     this.alvoCombate = null;
     this.alvoInteracao = null;
     this.minerando = false;
+    this.teclas?.clear(); // tecla solta durante a luta não chega ao mapa
+    const monstrosDaRegiao = this.monstros;
     this.scene.stop('combate');
     for(const txt of this.rotulosDaPraca||[])if(txt.scene)txt.setVisible(true);
     this.rotulosDaPraca=[];
@@ -1511,12 +1518,14 @@ class CenaMundo extends Phaser.Scene {
     this.aplicarImunidadeAggro(6000);
     let r;
     try {
-      r = resultado.gravacao || (resultado.oficial ? {resposta:resultado.oficial} : await SERVIDOR.acao(this, 'finalizarCombate', { jogadas: resultado.jogadas }));
+      r = resultado.gravacao || (resultado.oficial ? {resposta:resultado.oficial} : await SERVIDOR.finalizarLuta(this, resultado.jogadas, 3));
     } finally {
       this.finalizandoCombate = false;
     }
     // O mapa só acorda no próximo quadro, então isActive() ainda diz que não. Só desiste se a cena foi encerrada.
     if (!this.sys || this.sys.settings.status >= Phaser.Scenes.SHUTDOWN) return;
+    // mudou de região enquanto o servidor respondia: a ficha já veio atualizada, o mapa da luta não existe mais
+    if (this.monstros !== monstrosDaRegiao) { this.atualizarHud(); if (r?.resposta?.xp) this.mostrarAviso(`Vitória! +${r.resposta.xp} XP`); return; }
     if (!r || r.erro) {
       for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
       this.atualizarHud();
@@ -1573,6 +1582,7 @@ class CenaMundo extends Phaser.Scene {
         HUD.sistema(`★ Drop [${rar}]: ${it.nome}${it.nivel ? ` (Nv ${it.nivel})` : ''}`);
       }
       if (itens) HUD.sistema(`📦 Materiais: ${itens}`);
+      if (res.perdidos) HUD.sistema(`🎒 Mochila cheia: ${res.perdidos === 1 ? 'uma peça ficou' : res.perdidos + ' peças ficaram'} para trás. Venda ou desmonte itens antes do próximo chefe.`);
       const miticos=todosDrops.filter(i=>i.raridade==='mitico');
       if(miticos.length) this.rede?.enviarChat?.('★ '+this.personagem.nome+' obteve '+miticos.map(i=>i.nome).join(', '));
       this.mostrarAviso((res.subiu
@@ -1583,6 +1593,10 @@ class CenaMundo extends Phaser.Scene {
       if (resultado.fim === 'vitoria') this.mostrarAviso('O servidor não confirmou a vitória.');
       // Derrota: volta ao começo da região, sem perder nada
       const c = this.inicioZona;
+      this.tweens.killTweensOf(this.jogador); // já estava andando: o passo antigo não pode puxar de volta
+      VISUAL.parar(this.jogador);
+      this.fila = []; this.proximoAlvo = null; this.andando = false; this.alvoCombate = null; this.alvoInteracao = null; this.marcarAlvo(null);
+      this.marcasCaminho?.clear(true, true);
       this.pos = { x: c.x, y: c.y };
       const p = isoParaTela(c.x, c.y);
       this.jogador.setPosition(p.x, p.y + 6).setDepth(prof(c.x, c.y) + 0.5);
@@ -2077,7 +2091,8 @@ class CenaMundo extends Phaser.Scene {
     };
     this.input.keyboard.on('keydown', (e) => {
       if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-      if (e.key === 'Enter') { document.getElementById('hud-chat')?.classList.add('aberto'); document.getElementById('hud-chat-texto')?.focus(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // copiar, imprimir etc. são do navegador
+      if (e.key === 'Enter') { HUD.abrirChat(); return; }
       const k = e.key.toLowerCase();
       if (DIRECOES[k]) {
         this.teclas.add(k);
@@ -2094,7 +2109,7 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 'b') alternarBolsa(this);
       else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
       else if (k === 'c') CORREIO.abrir(this);
-      else if (k === 'escape') { HUD.fecharMapa(); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
+      else if (k === 'escape') { HUD.fecharMapa(); document.querySelectorAll('.modal-detalhe-item:not(.outro-lugar)').forEach((m) => m.remove()); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
     const aoBlur = () => this.teclas.clear();
@@ -2109,6 +2124,7 @@ class CenaMundo extends Phaser.Scene {
 
   // Chamado a cada quadro: se há tecla segurada e o boneco está parado, dá mais um passo.
   andarPeloTeclado() {
+    if (this.viagemPendente && !this.emCombate && !this.iniciandoCombate && !this.atravessando) { this.atravessar(this.viagemPendente); return; }
     if (this.pararPendente && !this.andando && !this.teclas?.size) {
       this.pararPendente = false;
       VISUAL.parar(this.jogador);
@@ -2136,9 +2152,15 @@ class CenaMundo extends Phaser.Scene {
     this.darPasso();
   }
 
+  abrirPortaDungeon(portal) {
+    if (!document.getElementById('painel-dungeon')) alternarSeletorDungeon(this, portal.para);
+  }
+
   irPara(alvo) {
     if (!dentroDoMapa(alvo.x, alvo.y)) return;
     if (alvo.x === this.pos.x && alvo.y === this.pos.y) {
+      const porta = !this.andando && this.portais?.find((o) => o.x === alvo.x && o.y === alvo.y && ZONAS[o.para]?.dungeon);
+      if (porta) this.abrirPortaDungeon(porta); // tocar na porta em que está parado abre de novo
       this.fila = []; this.proximoAlvo = null; this.marcasCaminho?.clear(true, true);
       return;
     }
@@ -2167,22 +2189,23 @@ class CenaMundo extends Phaser.Scene {
     });
   }
 
-  darPasso() {
+  // chegou: true só quando o passo terminou na casa atual (quem está parado na porta precisa poder sair dela)
+  darPasso(chegou = false) {
     const portal = this.portais && this.portais.find((o) => o.x === this.pos.x && o.y === this.pos.y);
     if (portal) {
       // Na porta de uma Dungeon, abre o seletor de Faixas ali mesmo (não entra direto sem escolher)
-      if (ZONAS[portal.para]?.dungeon && typeof alternarSeletorDungeon === 'function') {
+      if (!ZONAS[portal.para]?.dungeon) { this.atravessar(portal); return; }
+      if (chegou) {
         this.andando = false;
         this.fila = [];
         this.proximoAlvo = null;
+        this.teclas?.clear();
         this.marcasCaminho.clear(true, true);
         VISUAL.parar(this.jogador);
         this.rede?.parou(this.pos.x, this.pos.y);
-        alternarSeletorDungeon(this, portal.para);
+        this.abrirPortaDungeon(portal);
         return;
       }
-      this.atravessar(portal);
-      return;
     }
     if (this.proximoAlvo) {
       const novo = this.proximoAlvo;
@@ -2226,7 +2249,7 @@ class CenaMundo extends Phaser.Scene {
       x: telaProx.x,
       y: telaProx.y + 6,
       duration: STEP_MS,
-      onComplete: () => this.darPasso(),
+      onComplete: () => this.darPasso(true),
     });
   }
 }

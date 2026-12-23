@@ -24,7 +24,7 @@ const HUD = (() => {
     try { return JSON.parse(sessionStorage.getItem('px_loot_sessao') || 'null') || { xp: 0, moedas: 0, itens: 0, lutas: 0, hist: [] }; }
     catch (_) { return { xp: 0, moedas: 0, itens: 0, lutas: 0, hist: [] }; }
   })();
-  let ultimoRosto = '', ultimasAtivas = '';
+  let ultimoRosto = '', ultimasAtivas = '', abrirChat = () => {};
   const COR_MATIZ = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#be96e6', neutro: '#c4b89e' };
 
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,6 +152,7 @@ const HUD = (() => {
     $('btn-habilidades').onclick = () => { const c = cena(); if (c) alternarPainelSkills(c); };
     $('hud-pontos').onclick = () => { const c = cena(); if (c) alternarPainelPontos(c); };
     $('btn-chat').onclick = () => {
+      trocarAbaChat('chat');
       $('btn-chat').classList.remove('novo');
       const boxChat = $('hud-chat');
       boxChat.classList.remove('minimizado');
@@ -207,6 +208,7 @@ const HUD = (() => {
       if (btn) { btn.textContent = canalChatAtivo === 'party' ? 'Party' : 'Global'; btn.classList.toggle('party', canalChatAtivo === 'party'); }
       if (inp) { inp.placeholder = canalChatAtivo === 'party' ? 'Falar na Party... (Enter)' : 'Falar com todos... (Enter)'; inp.focus(); }
     });
+    abrirChat = () => { trocarAbaChat('chat'); $('hud-chat').classList.add('aberto'); $('hud-chat-texto').focus(); };
     const trocarAbaChat = (aba) => {
       abaChatAtiva = aba;
       $('btn-aba-chat')?.classList.toggle('ativa', aba === 'chat');
@@ -651,5 +653,5 @@ const HUD = (() => {
     if (abaChatAtiva !== 'loot') $('btn-aba-loot')?.classList.add('novo');
   }
 
-  return { ligar, aviso, chat, sistema, registrarCombateLoot, alternarMapa, fecharMapa };
+  return { ligar, abrirChat: () => abrirChat(), aviso, chat, sistema, registrarCombateLoot, alternarMapa, fecharMapa };
 })();

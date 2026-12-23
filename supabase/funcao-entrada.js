@@ -9,6 +9,23 @@ for (const id of Object.keys(ZONAS)) {
   ZONAS_DADOS[id] = { mapa, monstros: listaMonstros(mapa, id), veios: listaVeios(mapa, id) };
 }
 
+// Cada conta joga em um lugar só: quem entra por último recebe a posse, gravada em todos os personagens da conta.
+// O lugar antigo continua aberto, mas o servidor passa a recusar o que ele pedir.
+async function entrarMundo(admin, user, pid, dados) {
+  const sessao = dados?.sessao;
+  if (typeof sessao !== 'string' || !/^[\w-]{16,64}$/.test(sessao)) return responder({ erro: 'Entrada inválida. Recarregue a página.' }, 400);
+  for (let i = 0; i < 4; i++) {
+    const { data, error } = await admin.from('personagens').select('*').eq('user_id', user.id);
+    const fichas = (error ? [] : data || []).map((l) => REGRAS.normalizar(l)), p = fichas.find((f) => f.id === pid);
+    if (error) return responder({ erro: 'Falha de conexão. Tente de novo.' }, 500);
+    if (!p) return responder({ erro: 'Personagem não encontrado.' }, 404);
+    for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); }
+    try { await salvarPX(admin, null, 0, null, fichas); } catch (_) { continue; } // o outro lugar gravou no meio: lê de novo
+    return responder({ resposta: { ids: fichas.map((f) => f.id) }, personagem: dadosPX(p, true) });
+  }
+  return responder({ erro: 'Não consegui entrar agora. Tente de novo.' }, 409);
+}
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -118,7 +135,9 @@ async function sessaoPX(admin,p,d,ctx) {
         if(ids.every(x=>s.ok[x])) {
           fichas=await carregar();
           for(const q of fichas) {
-            exigirPX(!q.estado_servidor.combate,'Termine a batalha antes da troca.');
+            const aberta=q.estado_servidor.combate;
+            if(aberta && agora-aberta.inicio>1800000) {delete q.estado_servidor.combate;} // luta esquecida não trava a troca
+            exigirPX(!q.estado_servidor.combate,(q.nome||'Um dos jogadores')+' ainda está em batalha.');
             const sair=s.ofertas[q.id], entrar=s.ofertas[ids.find(x=>x!==q.id)];
             for(const it of sair) {
               const real=q.inventario.itens.find(a=>a.id===it.id);
@@ -175,14 +194,14 @@ async function sessaoPX(admin,p,d,ctx) {
       s.sequencia=v+1;
       if(agora>s.limite || (op==='cancelar' && ids.length===1)) {e.fim='abandono';gravar=true;}
       else if(op==='cancelar') {
-        exigirPX(p.estado_servidor.combate?.sala===id,'Combate encerrado.');
-        const j=heroiPX(e,u);
-        const saida=ACOES.executar(p,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:{fim:'abandono',atores:{jogador:j}},rnd:ctx.rnd}});
+        const j=heroiPX(e,u), minha=p.estado_servidor.combate?.sala===id;
+        const saida=!minha?{resposta:{fim:'abandono',xp:0,drops:{},subiu:0,moedas:0}}:ACOES.executar(p,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:{fim:'abandono',atores:{jogador:j}},rnd:ctx.rnd}});
         exigirPX(!saida.erro,saida.erro);
         (s.saidas ||= {})[u]=saida.resposta;
         j.vida=0; j.saiu=true;
         ids.splice(ids.indexOf(u),1);
-        fichas.push(p); gravar=true;
+        if(minha) fichas.push(p);
+        gravar=true;
         if(s.ativo===u) turnoPX(s,ctx);
         else heroiPX(e,s.ativo);
         s.ordem=s.ordem.filter(x=>x!==u);
@@ -213,10 +232,11 @@ async function sessaoPX(admin,p,d,ctx) {
       }
       if(e.fim) {
         s.fim=e.fim; s.resultados={};
-        const restantes=await carregar();
+        // quem perdeu o registro desta luta não pode travar o prêmio dos outros
+        const todos=await carregar(), restantes=todos.filter(q=>q.estado_servidor.combate?.sala===id);
+        for(const q of todos) if(!restantes.includes(q)) s.resultados[q.id]={fim:'abandono',xp:0,drops:{},subiu:0,moedas:0};
         fichas.push(...restantes);
         for(const q of restantes) {
-          exigirPX(q.estado_servidor.combate?.sala===id,'Combate encerrado.');
           heroiPX(e,q.id);
           const r=ACOES.executar(q,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:e,rnd:ctx.rnd}});
           exigirPX(!r.erro,r.erro); s.resultados[q.id]=r.resposta;
@@ -324,7 +344,7 @@ Deno.serve(async (req) => {
     if (!chave) return responder({ erro: 'Servidor sem chave secreta configurada.' }, 500);
     const admin = createClient(url, chave, { auth: { persistSession: false } });
 
-    const { acao, dados, personagem: pid } = await req.json();
+    const { acao, dados, personagem: pid, sessao } = await req.json();
     // quem esqueceu a senha ainda não tem sessão: estas duas valem sem login
     if (acao === 'perguntaSecreta') return await perguntaSecreta(admin, dados || {});
     if (acao === 'trocarSenha') return await trocarSenha(admin, dados || {});
@@ -368,12 +388,16 @@ Deno.serve(async (req) => {
       }
       return responder({ resposta: { personagem: atualizado } });
     }
+    if (acao === 'entrarMundo') return await entrarMundo(admin, user, pid, dados);
     // a conta pode ter até 2 personagens: usa o escolhido no lobby (sempre da própria conta)
     let consulta = admin.from('personagens').select('*').eq('user_id', user.id);
     if (pid) consulta = consulta.eq('id', pid);
     const { data: linhas, error: erroLer } = await consulta.order('criado_em').limit(1);
     const linha = linhas && linhas[0];
     if (erroLer || !linha) return responder({ erro: 'Personagem não encontrado.' }, 404);
+
+    const posse = linha.estado_servidor?.sessao;
+    if (posse && posse !== sessao) return responder({ erro: 'Sua conta entrou em outro lugar. Recarregue a página para jogar por aqui.', outroLugar: true }, 409);
 
     const p = REGRAS.normalizar(linha);
     const ctx = {
@@ -392,7 +416,7 @@ Deno.serve(async (req) => {
 
     const atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
-    await salvarPX(admin,null,0,null,[p],true);
+    await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
     return responder({ erro: 'Erro no servidor: ' + (e?.message || String(e)) }, 500);

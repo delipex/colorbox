@@ -414,7 +414,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b122';
+      s.src = 'src/icones-colecoes.js?v=b123';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -1001,7 +1001,9 @@ function alternarTeleporte(cena) {
       b.onclick = async () => {
         const dest = b.dataset.tp;
         painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
-        const r = await SERVIDOR.acao(cena, 'teleporte', { zona: dest });
+        let r = await SERVIDOR.acao(cena, 'teleporte', { zona: dest });
+        // a primeira resposta se perdeu, mas a viagem já foi paga: segue para a cidade
+        if (r.erro === 'Você já está nessa cidade.' && cena.zona !== dest) { const ini = gerarZona(dest).inicio; r = { resposta: { zona: dest, nome: ZONAS[dest].nome, x: ini.x, y: ini.y, custo: 0 } }; }
         if (r.erro) { msg = r.erro; desenhar(); return; }
         painel.remove();
         cena.mostrarAviso(`Teleportado para ${r.resposta.nome} (-${r.resposta.custo} moedas)!`, 2600);

@@ -25,6 +25,30 @@ const FUNCAO_JOGO = {
 };
 
 const SERVIDOR = {
+  // Chave deste lugar (muda a cada abertura da página). O servidor só atende a última que entrou.
+  sessao: crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => n.toString(16).padStart(8, '0')).join('-'),
+  perdeuPosse: false,
+
+  // A conta foi aberta em outro lugar: para o jogo aqui, sem gravar nada por cima, e avisa.
+  outroLugar(rede) {
+    if (this.perdeuPosse) return;
+    this.perdeuPosse = true;
+    let mesmoAparelho = false;
+    try { mesmoAparelho = localStorage.getItem('kromatike_sessao') !== this.sessao; } catch (_) { /* sem armazenamento */ }
+    rede?.largar?.(mesmoAparelho);
+    window.jogo?.loop?.sleep?.();
+    const modal = document.createElement('div');
+    modal.className = 'modal-detalhe-item outro-lugar';
+    modal.setAttribute('role', 'alertdialog');
+    modal.innerHTML = `<div class="detalhe-caixa pronta"><h2>Conta aberta em outro lugar</h2>
+      <p>Você entrou no jogo em outro aparelho ou em outra aba, então este lugar foi fechado. Seu progresso está salvo.</p>
+      <small>Não foi você? Entre por aqui e troque a senha em “Esqueci a senha”.</small>
+      <div class="detalhe-acoes"><button type="button" class="destaque">Jogar por aqui</button></div></div>`;
+    modal.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(modal);
+    modal.querySelector('button').focus({ preventScroll: true });
+  },
+
   contextoLocal(cena) {
     const chaveLocal = `${cena.zona}:${cena.sementeDungeon || 0}:${cena.faixaDungeon || 0}`;
     if (!cena._listasLocais || cena._listasLocais.chave !== chaveLocal) {
@@ -39,7 +63,9 @@ const SERVIDOR = {
 
   sincronizarPersonagem(cena, nivelAntes) {
     if (!cena || !cena.personagem) return;
-    cena.registry?.set('personagem', cena.personagem);
+    // no meio de uma viagem, a região nova é a que a viagem guardou, não a da ficha antiga
+    const g = cena.atravessando && cena.registry?.get('personagem');
+    cena.registry?.set('personagem', g ? { ...cena.personagem, zona: g.zona, x: g.x, y: g.y } : cena.personagem);
     if (cena.meuNome && cena.meuNome.scene) {
       cena.meuNome.setText(`${cena.personagem.nome} · Nv ${cena.personagem.nivel}`);
     }
@@ -50,9 +76,22 @@ const SERVIDOR = {
     cena.atualizarHud?.();
   },
 
-  // Devolve { resposta } ou { erro }. Em caso de sucesso, cena.personagem já vem atualizado.
+  // Fim da luta: se a conexão falhar, manda de novo. O servidor reconhece a mesma luta e não premia duas vezes.
+  async finalizarLuta(cena, jogadas, tentativas = 4) {
+    const semente = cena.sementeLuta;
+    let r;
+    for (let i = 0; i < tentativas; i++) {
+      if (i) await new Promise((ok) => setTimeout(ok, 800 * 2 ** (i - 1)));
+      r = await this.acao(cena, 'finalizarCombate', { jogadas, semente });
+      if (!r.erro || !r.tentar || this.perdeuPosse) return r;
+    }
+    return r;
+  },
+
+  // Devolve { resposta } ou { erro, tentar }; tentar = a falha foi no caminho, não uma recusa. Em caso de sucesso, cena.personagem já vem atualizado.
   async acao(cena, acao, dados = {}) {
     const nivelAntes = cena?.personagem?.nivel;
+    if (this.perdeuPosse) return { erro: 'Sua conta entrou em outro lugar.' };
     if (!cena.rede) {
       if(acao==='engastar')Object.assign(cena.personagem,{zona:cena.zona,x:cena.pos.x,y:cena.pos.y});
       const r = ACOES.executar(cena.personagem, acao, dados, this.contextoLocal(cena));
@@ -60,21 +99,23 @@ const SERVIDOR = {
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };
     }
     try {
-      const chamada = cena.rede.sb.functions.invoke(FUNCAO_JOGO.nome, { body: { acao, dados, personagem: cena.personagem.id } });
+      const chamada = cena.rede.sb.functions.invoke(FUNCAO_JOGO.nome, { body: { acao, dados, personagem: cena.personagem.id, sessao: this.sessao } });
       const limite = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000));
       const { data, error } = await Promise.race([chamada, limite]);
       if (error) {
         FUNCAO_JOGO.conferir(error);
         let msg = 'O servidor não respondeu. Tente de novo.';
-        try { const corpo = await error.context.json(); if (corpo?.erro) msg = corpo.erro; } catch (_) { /* sem corpo */ }
-        return { erro: msg };
+        try { const corpo = await error.context.json(); if (corpo?.erro) msg = corpo.erro; if (corpo?.outroLugar) this.outroLugar(cena.rede); } catch (_) { /* sem corpo */ }
+        const st = error.context?.status;
+        return { erro: msg, tentar: !st || st >= 500 || st === 429 };
       }
       if (data?.erro) return { erro: data.erro };
-      Object.assign(cena.personagem, REGRAS.normalizar({ ...cena.personagem, ...data.personagem }));
+      const { zona, x, y, ...ficha } = data.personagem; // quem sabe onde o boneco está é o mapa
+      Object.assign(cena.personagem, REGRAS.normalizar({ ...cena.personagem, ...ficha }));
       this.sincronizarPersonagem(cena, nivelAntes);
       return { resposta: data.resposta };
     } catch (e) {
-      return { erro: e && e.message === 'timeout' ? 'Tempo esgotado ao falar com o servidor. Tente de novo.' : 'Sem conexão com o servidor.' };
+      return { tentar: true, erro: e && e.message === 'timeout' ? 'Tempo esgotado ao falar com o servidor. Tente de novo.' : 'Sem conexão com o servidor.' };
     }
   },
 };

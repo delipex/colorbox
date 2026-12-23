@@ -751,7 +751,7 @@ const REGRAS = (() => {
   const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
-    if (!PRECOS[item] || !(qtd >= 1 && qtd <= 20)) return { erro: 'Compra inválida.' };
+    if (!Object.hasOwn(PRECOS, item) || !(qtd >= 1 && qtd <= 20)) return { erro: 'Compra inválida.' };
     const custo = PRECOS[item] * qtd, inv = p.inventario;
     if ((inv.moedas || 0) < custo) return { erro: 'Moedas insuficientes.' };
     inv.moedas = (inv.moedas || 0) - custo;
@@ -761,7 +761,7 @@ const REGRAS = (() => {
   function vender(p, material, qtd) {
     qtd = Math.floor(qtd);
     const tem = (p.inventario.materiais || {})[material] || 0;
-    if (!VENDA[material] || !(qtd >= 1) || qtd > tem) return { erro: 'Venda inválida.' };
+    if (!Object.hasOwn(VENDA, material) || !(qtd >= 1) || qtd > tem) return { erro: 'Venda inválida.' };
     p.inventario.materiais[material] = tem - qtd;
     if (!p.inventario.materiais[material]) delete p.inventario.materiais[material];
     const ganho = VENDA[material] * qtd;
@@ -1274,7 +1274,7 @@ const REGRAS = (() => {
     n_olho_do_abismo: { nome: 'Olho do abismo', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 3, invocar: { nome: 'Olho do abismo', dano: [9, 12], alcance: 3, turnos: 3, veneno: 1, todos: true, cor: 'violeta' }, desc: 'Por 3 turnos, fere e dá 1 dose a todos até 3 casas dele.' },
     n_sentinela: { nome: 'Sentinela', custo: 5, alvo: 'casa', alcance: [1, 4], recarga: 3, invocar: { nome: 'Sentinela', dano: [15, 19], alcance: 5, turnos: 3, respingo: true, brasas: 1, cor: 'rubro' }, desc: 'Por 3 turnos, atira em área com 1 brasa.' },
     n_enxame: { nome: 'Enxame', custo: 4, alvo: 'inimigo', alcance: [1, 5], dano: [16, 20], recarga: 1, visao: true, veneno: 2, enxame: true, desc: 'Aplica 2 doses e copia o veneno para os vizinhos.' },
-    n_fenix: { nome: 'Fênix', custo: 1, alvo: 'si', recarga: 4, buff: { fenix: 3 }, precisaInv: 1, desc: 'A próxima invocação que acabar explode e volta uma vez.' },
+    n_fenix: { nome: 'Fênix', custo: 1, alvo: 'si', recarga: 4, buff: { fenix: 5 }, precisaInv: 1, desc: 'A próxima invocação que acabar explode e volta uma vez.' },
     n_quimera: { nome: 'Quimera', custo: 2, alvo: 'si', recarga: 3, quimera: 1.5, precisaInv: 2, cor2: 'violeta', desc: 'Funde duas invocações numa só, 50% mais forte, com brasa e dose.' },
     n_cataclismo: { nome: 'Cataclismo', custo: 6, alvo: 'zona', alcance: [1, 5], dano: [22, 29], recarga: 3, visao: true, brasas: 2, veneno: 2, cataclismo: 0.4, cor2: 'violeta', desc: 'Acerta 7 casas com 2 brasas e 2 doses. Cada invocação gasta soma 40%.' },
   });
@@ -2844,7 +2844,7 @@ const REGRAS = (() => {
 
   function premios(p,tipos,rnd,sorte,zona,niveis) {
     const drops={}, reliquias=[];
-    let moedas=0, xpBase=0;
+    let moedas=0, xpBase=0, perdidos=0; // perdidos: peça que caiu e não coube na mochila
     const escolher=lista=>lista[Math.floor(rnd()*lista.length)];
     const adicionar=(k,n=1)=>{drops[k]=(drops[k]||0)+n;};
     const vagas=MAX_MOCHILA-itensNaMochila(p);
@@ -2910,24 +2910,25 @@ const REGRAS = (() => {
       }
       if(mon.raid) {
         // Boss Raid: 100% de drop garantido, mas pode vir QUALQUER item, para QUALQUER classe e em QUALQUER raridade (Nv 55+ sempre Épico+)!
-        if(reliquias.length<vagas) peca(null,true,true);
+        if(reliquias.length<vagas) peca(null,true,true); else perdidos++;
         if(rnd()<0.35) {
           const corR=MATIZES[Math.floor(rnd()*MATIZES.length)];
           adicionar('runa_'+corR+(nv>=40?'_grande':nv>=20?'':'_pequena'));
         }
       } else {
         const chanceEquip=(mon.chefe?0.28:(mon.variante||mon.minichefe||mon.campo)?0.14:0.035)*sorte;
-        if(reliquias.length<vagas && rnd()<Math.min(0.45,chanceEquip)) {
-          if(nv>=NIVEL_VARIACAO) peca(foco,false,null);
+        if(rnd()<Math.min(0.45,chanceEquip)) {
+          if(reliquias.length>=vagas) perdidos++;
+          else if(nv>=NIVEL_VARIACAO) peca(foco,false,null);
           else {
             const leg=sortearEquipamentoMonstro(p,tp,rnd,Infinity,zona);
             if(leg) reliquias.push(leg);
           }
         }
         // Relíquia fixa de chefe/elite (apenas se cair na tabela própria, sem duplicar sorteio aleatório)
-        if(DROP_RELIQUIAS[tp] && reliquias.length<vagas) {
+        if(DROP_RELIQUIAS[tp]) {
           const relFixa=sortearReliquia(p,tp,rnd,true,sorte,zona,true);
-          if(relFixa && relFixa.reliquia) reliquias.push(relFixa);
+          if(relFixa && relFixa.reliquia) { if(reliquias.length<vagas) reliquias.push(relFixa); else perdidos++; }
         }
         const zonaRuna=typeof ZONAS!=='undefined'&&ZONAS[zona];
         const corRuna=(zonaRuna?.dungeon&&zonaRuna.corDungeon)||(mon.campo&&mon.cor&&MATIZES.includes(mon.cor)?mon.cor:null);
@@ -2938,7 +2939,7 @@ const REGRAS = (() => {
         }
       }
     }
-    return {drops,reliquias,moedas,xpBase};
+    return {drops,reliquias,moedas,xpBase,perdidos};
   }
 
   // nivel = nível da profissão (oficina) necessário. Atributos: faixa sorteada na hora de produzir.
@@ -3573,6 +3574,7 @@ const REGRAS = (() => {
   const RAIO_EST = 2;
   const fixo = (estado, ator, alvo, base, h, ev, extra) => aplicarDano(estado, alvo, Math.max(1, Math.round(base * escalaDoT(ator, h) * fatorElemental(ator, alvo, h).mult)), ev, extra || {});
   const invocs = (estado) => Object.entries(estado.chao).filter(([, c]) => c.invocacao && c.invocacao.lado === 'jogador').sort((a, b) => a[1].invocacao.ord - b[1].invocacao.ord);
+  const donoDa = (estado, inv) => Object.values(estado.atores).find((a) => ehJog(a) && quem(a) === inv.dono) || estado.atores.jogador;
   const casaDe = (k) => { const [x, y] = k.split(',').map(Number); return { x, y }; };
   function selar(estado, ator, alvo, ev, manter) {
     if (!manter) for (const o of vivos(estado)) if (o !== alvo && o.marca && o.marca.por === quem(ator)) o.marca = null;
@@ -3872,6 +3874,7 @@ const REGRAS = (() => {
     if (h.alcance[1] > 1 && pas(ator, 'batedor')) extra += 1;
     if (h.dano && h.alcance[1] > 1 && buff(ator, 'mira')) extra += 2;
     if (h.dano && h.alcance[1] > 1 && buff(ator, 'corvo')) extra += 1;
+    if (h.alcance[1] > 1 && ator.cegoAgora) return [h.alcance[0], Math.max(h.alcance[0], h.alcance[1] + extra - ator.cegoAgora)]; // cego vale para os dois lados
     return [h.alcance[0], h.alcance[1] + extra];
   }
   const cheb = (a, b) => hexDist(a, b);
@@ -4082,8 +4085,7 @@ const REGRAS = (() => {
     }
     // Proteção de diferença de nível: impede que personagens de nível muito baixo derrotem monstros 10+ níveis acima via kiting
     if (atacante.lado === 'jogador' && alvo.lado === 'monstro' && alvo.nivel - atacante.nivel >= 6) {
-      const diff = alvo.nivel - atacante.nivel;
-      dano *= 1 - Math.min(0.55, (diff - 5) * 0.06);
+      dano *= fatorNivel(atacante, alvo);
     } else if (atacante.lado === 'monstro' && alvo.lado === 'jogador' && atacante.nivel - alvo.nivel >= 6) {
       const diff = atacante.nivel - alvo.nivel;
       dano *= 1 + Math.min(0.60, (diff - 5) * 0.05);
@@ -4145,8 +4147,8 @@ const REGRAS = (() => {
     if (h && h.rouboPct) roubo += h.rouboPct;
     if (atacante.rouboTemp) roubo += atacante.rouboTemp.pct;
     const r = Math.round(dano * roubo);
-    if (r > 0 && atacante.vida > 0) curar(atacante, r, eventos);
-    if (atacante.pactoCura > 0 && atacante.vida > 0) { curar(atacante, atacante.pactoCura, eventos); atacante.pactoCura = 0; }
+    if (r > 0 && atacante.vida > 0) curar(atacante, r, eventos, estado);
+    if (atacante.pactoCura > 0 && atacante.vida > 0) { curar(atacante, atacante.pactoCura, eventos, estado); atacante.pactoCura = 0; }
     // reações de quem apanhou de perto
     if (opc.perto && alvo.vida > 0 && atacante.vida > 0) {
       const refl = (alvo.reflexo || 0) + 0.2 * pas(alvo, 'guardiao_verdete');
@@ -4169,7 +4171,10 @@ const REGRAS = (() => {
     return dano;
   }
 
+  const fatorNivel = (a, m) => (a.lado === 'jogador' && m.lado === 'monstro' && m.nivel - a.nivel >= 6 ? 1 - Math.min(0.55, (m.nivel - a.nivel - 5) * 0.06) : 1);
+
   function curar(ator, valor, eventos, estado) {
+    if (ator.vida <= 0) return 0; // caiu no próprio golpe (espinhos, reflexo): cura não levanta ninguém
     // Sangramento aplica Ferida Grave (-30% cura recebida enquanto sangra)
     const valorEf = ator.sangramento ? Math.max(1, Math.round(valor * 0.70)) : valor;
     const antes = ator.vida;
@@ -4556,7 +4561,7 @@ const REGRAS = (() => {
         porNoChao(estado, alvoPos.x, alvoPos.y, 'invocacao', {
           nome: h.invocar.nome, dano: [d0, d1], alcance: h.invocar.alcance || 4,
           turnos: (h.invocar.turnos || 3) + durExtra, cor: h.invocar.cor || 'anil',
-          queimadura: qInv, brasas: h.invocar.brasas, veneno: h.invocar.veneno, unica: h.invocar.unica, todos: h.invocar.todos, respingo: h.invocar.respingo, hc: { cor: h.cor, cor2: h.cor2 }, lado: ator.lado, ord: estado._ordInv,
+          queimadura: qInv, brasas: h.invocar.brasas, veneno: h.invocar.veneno, unica: h.invocar.unica, todos: h.invocar.todos, respingo: h.invocar.respingo, hc: { cor: h.cor, cor2: h.cor2 }, lado: ator.lado, ord: estado._ordInv, dono: quem(ator),
         });
         eventos.push({ tipo: 'chao' });
         eventos.push({ tipo: 'status', alvo: atorId, texto: `✦ ${h.invocar.nome}` });
@@ -4597,7 +4602,7 @@ const REGRAS = (() => {
       if (h.proximoBonus) ator.proximoBonus = h.proximoBonus;
       if (h.proximoVeneno) ator.proximoVeneno = h.proximoVeneno;
       if (h.escudoSi) { ator.escudo += Math.round(h.escudoSi * (ator.lado === 'jogador' ? ef * forca(ator, h) * (ator.atrib.multEscudo || 1) : 1)); eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
-      if (h.curaSi) curar(ator, Math.round(h.curaSi * escalaCura(ator, h)), eventos);
+      if (h.curaSi) curar(ator, Math.round(h.curaSi * escalaCura(ator, h)), eventos, estado);
     } else if (h.alvo === 'area') {
       const r = h.raioArea || 1;
       let atingidos = 0;
@@ -4611,7 +4616,7 @@ const REGRAS = (() => {
       }
       if (h.chao) chaoEm(hexRaio(ator, r).filter((c) => c.x !== ator.x || c.y !== ator.y), h.chao);
       if (h.curaSi) curaHabilidade(estado, ator, h.curaSi * forca(ator, h), eventos, h);
-      if (h.curaPorAlvo && atingidos) curar(ator, Math.round(h.curaPorAlvo * atingidos * escalaCura(ator, h)), eventos);
+      if (h.curaPorAlvo && atingidos) curar(ator, Math.round(h.curaPorAlvo * atingidos * escalaCura(ator, h)), eventos, estado);
       if (h.invisivel) { ator.invisivel = true; eventos.push({ tipo: 'status', alvo: atorId, texto: 'Nas sombras' }); }
       if (h.bosque) { for (const c of [{ x: ator.x, y: ator.y }, ...vizinhas8(ator)]) porNoChao(estado, c.x, c.y, 'bosque', { turnos: h.bosque, lado: ator.lado, cura: Math.max(5, Math.round(5 * escalaCura(ator, h))), fonte: atorId }); eventos.push({ tipo: 'chao' }); }
       if (h.alagar) { for (const c of vizinhas8(ator)) if (livre(estado, c.x, c.y)) porNoChao(estado, c.x, c.y, 'agua', { turnos: h.alagar }); eventos.push({ tipo: 'chao' }); }
@@ -4674,8 +4679,9 @@ const REGRAS = (() => {
       if (h.quebra && h.quebra.porEscudo && antes0.selado) fixo0(Math.round(ator.escudo * h.quebra.porEscudo));
       function fixo0(v) { if (v > 0) aplicarDano(estado, alvo, v, eventos, {}); }
       const fila = [alvo];
+      let segundo = null;
       if (h.linhaToda) { const dr = dirDe(ator, alvo); for (const m of monstrosVivos(estado)) if (m !== alvo && dist(m, ator) <= h.alcance[1] && hexEmLinha(ator, m) === hexEmLinha(ator, alvo)) fila.push(m); }
-      if (h.dois) { const o = monstrosVivos(estado).filter((m) => m !== alvo && dist(m, ator) <= h.alcance[1] + 1)[0]; if (o) { causarDano(estado, ator, o, h.dano, rnd, eventos, opcGolpe); efeitosNoAlvo(estado, ator, o, { ...h, marcar: false }, eventos, ef); if (o.vida > 0) selar(estado, ator, o, eventos, true); } else mx *= 1 + h.dois * 0.5; }
+      if (h.dois) { const o = monstrosVivos(estado).filter((m) => m !== alvo && dist(m, ator) <= h.alcance[1] + 1)[0]; if (o) { causarDano(estado, ator, o, h.dano, rnd, eventos, opcGolpe); efeitosNoAlvo(estado, ator, o, { ...h, marcar: false }, eventos, ef); segundo = o; } else mx *= 1 + h.dois * 0.5; }
       for (const m of fila.slice(1)) { causarDano(estado, ator, m, h.dano, rnd, eventos, opcGolpe); efeitosNoAlvo(estado, ator, m, h, eventos, ef); if (h.puxar && m.vida > 0) puxar(estado, ator, m, h.puxar, eventos); }
       for (let g = 0; temDano && g < (h.golpes || 1) && alvo.vida > 0; g++) { dano += causarDano(estado, ator, alvo, h.dano, rnd, eventos, { ...opcGolpe, h: hx, mult: mx }); if (h.golpes && g && h.brasas && alvo.vida > 0) addBrasas(estado, alvo, h.brasas, eventos, ator, h); }
       // tiros extras: cópia que atira junto e Legião
@@ -4684,8 +4690,9 @@ const REGRAS = (() => {
         causarDano(estado, ator, alvo, h.dano, rnd, eventos, { ...opcGolpe, mult: 0.5 });
       }
       if (h.respingo) for (const outro of vivos(estado)) if (outro.lado !== ator.lado && outro.id !== alvo.id && cheb(outro, alvo) === 1) causarDano(estado, ator, outro, h.respingo, rnd, eventos, opcGolpe);
-      if (h.curaPct && dano > 0) curar(ator, Math.round(dano * h.curaPct * (h.sangria && antes0.brasas ? h.sangria : 1)), eventos);
+      if (h.curaPct && dano > 0) curar(ator, Math.round(dano * h.curaPct * (h.sangria && antes0.brasas ? h.sangria : 1)), eventos, estado);
       efeitosNoAlvo(estado, ator, alvo, hx, eventos, ef);
+      if (segundo?.vida > 0) selar(estado, ator, segundo, eventos, true); // depois do primeiro, que apaga os selos antigos
       if (alvo.vida > 0) {
         if (h.quebra && antes0.selado) { alvo.marca = null; if (h.quebra.escudo) ator.escudo += Math.round(h.quebra.escudo * forca(ator, h) * (ator.atrib.multEscudo || 1)); }
         if (h.termica) { if (antes0.frio || antes0.congelado) addBrasas(estado, alvo, 2, eventos, ator, h); else if (antes0.brasas) esfriar(estado, ator, alvo, 2, eventos, h); else addBrasas(estado, alvo, 1, eventos, ator, h); }
@@ -4715,14 +4722,14 @@ const REGRAS = (() => {
         const s = alvo.sangramento, resto = Math.round(s.dano * s.pilhas * s.turnos * 1.5);
         alvo.sangramento = null;
         aplicarDano(estado, alvo, resto, eventos, { sangue: true });
-        curar(ator, Math.round(resto / 2), eventos);
+        curar(ator, Math.round(resto / 2), eventos, estado);
       }
       if (h.executar && alvo.vida > 0 && alvo.vida < alvo.vidaMax * h.executar) {
         eventos.push({ tipo: 'status', alvo: alvo.id, texto: 'Sentença cumprida' });
         aplicarDano(estado, alvo, alvo.vida, eventos, {});
       }
-      if (h.curaSeSangra && sangravaAntes) curar(ator, Math.round(h.curaSeSangra * escalaCura(ator, h)), eventos);
-      if (h.curaSeMatar && alvo.vida <= 0) curar(ator, Math.round(ator.vidaMax * h.curaSeMatar), eventos);
+      if (h.curaSeSangra && sangravaAntes) curar(ator, Math.round(h.curaSeSangra * escalaCura(ator, h)), eventos, estado);
+      if (h.curaSeMatar && alvo.vida <= 0) curar(ator, Math.round(ator.vidaMax * h.curaSeMatar), eventos, estado);
       if (h.chamasAlvo) {
         const r = h.chamasAlvo.raio || 0;
         const dChamaA = Math.max(4, Math.round(4 * escalaDoT(ator, h)));
@@ -4753,7 +4760,8 @@ const REGRAS = (() => {
         }
       }
       if (h.escudoSi) { ator.escudo += Math.round(h.escudoSi * (ator.lado === 'jogador' ? ef * forca(ator, h) * (ator.atrib.multEscudo || 1) : 1)); eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
-      if (h.curaSi) curar(ator, Math.round(h.curaSi * escalaCura(ator, h)), eventos);
+      if (h.curaSi) curar(ator, Math.round(h.curaSi * escalaCura(ator, h)), eventos, estado);
+      if (h.curaSi && h.curaFerido) { const f = maisFerido(colegas(estado, ator, h.curaFerido)); if (f) curar(f, Math.round(h.curaSi * escalaCura(ator, h)), eventos, estado); }
       if (h.purificar) limparEfeitosRuins(ator, eventos);
       if (h.proximoBonus) ator.proximoBonus = h.proximoBonus;
     }
@@ -4782,7 +4790,7 @@ const REGRAS = (() => {
   }
 
   function limparEfeitosRuins(ator, eventos) {
-    Object.assign(ator, { lentidao: 0, sangramento: null, queimadura: null, veneno: 0, venenoDano: 0, corrosao: null, enraizado: 0, preso: false, selado: 0, confuso: 0, cego: 0 });
+    Object.assign(ator, { lentidao: 0, sangramento: null, queimadura: null, veneno: 0, venenoDano: 0, corrosao: null, enraizado: 0, preso: false, selado: 0, confuso: 0, cego: 0, cegoAgora: 0, brasas: 0, brasaDano: 0, frio: 0, marca: null });
     eventos.push({ tipo: 'status', alvo: ator.id, texto: 'Purificado' });
   }
 
@@ -4824,7 +4832,7 @@ const REGRAS = (() => {
           if (alvoM) {
             const danoInv = Math.round((c.invocacao.dano[0] + c.invocacao.dano[1]) / 2);
             eventos.push({ tipo: 'tiroInvocacao', de: { x: ix, y: iy }, alvo: alvoM.id, cor: c.invocacao.cor });
-            const inv = c.invocacao, jg = estado.atores.jogador, ali = buff(jg, 'alimentar') ? 1.8 : 1;
+            const inv = c.invocacao, jg = donoDa(estado, inv), ali = buff(jg, 'alimentar') ? 1.8 : 1;
             const lst = inv.todos ? vivos.filter((m) => m.vida > 0 && dist({ x: ix, y: iy }, m) <= inv.alcance) : [alvoM, ...(inv.respingo ? vivos.filter((m) => m.vida > 0 && m !== alvoM && dist(m, alvoM) === 1) : [])];
             for (const m of lst) { aplicarDano(estado, m, Math.round(danoInv * ali * (1 + (m.marca ? SELO : 0)) * fatorElemental(jg, m, inv.hc).mult * (m === alvoM || inv.todos ? 1 : 0.6)), eventos, {}); if (m.vida > 0) { if (inv.brasas) addBrasas(estado, m, inv.brasas, eventos, jg, inv.hc); if (inv.veneno) addVeneno(m, inv.veneno, eventos, jg, inv.hc); } }
             if (inv.unica) inv.turnos = 0;
@@ -4834,7 +4842,7 @@ const REGRAS = (() => {
           }
         }
         if (estado.fim) return { eventos };
-        if (estado.atores.jogador.buffs) delete estado.atores.jogador.buffs.alimentar;
+        for (const a of Object.values(estado.atores)) if (ehJog(a) && a.buffs) delete a.buffs.alimentar;
         for (const [k, c] of Object.entries(estado.chao)) if (c.invocacao && c.invocacao.turnos <= 0) { delete c.invocacao; if (!Object.keys(c).length) delete estado.chao[k]; }
       }
     }
@@ -4845,7 +4853,7 @@ const REGRAS = (() => {
       estado.turno += 1;
       // efeitos de chão contam por rodada
       for (const [k, c] of Object.entries(estado.chao)) {
-        if (c.invocacao && c.invocacao.turnos === 1 && buff(estado.atores.jogador, 'fenix')) { const jg = estado.atores.jogador; delete jg.buffs.fenix; c.invocacao.turnos = 3; for (const m of monstrosVivos(estado)) if (dist(m, casaDe(k)) <= 3) { fixo(estado, jg, m, 14, { cor: 'rubro' }, eventos, { explosao: true }); addBrasas(estado, m, 1, eventos, jg, { cor: 'rubro' }); } }
+        if (c.invocacao && c.invocacao.turnos === 1 && buff(donoDa(estado, c.invocacao), 'fenix')) { const jg = donoDa(estado, c.invocacao); delete jg.buffs.fenix; c.invocacao.turnos = 3; for (const m of monstrosVivos(estado)) if (dist(m, casaDe(k)) <= 3) { fixo(estado, jg, m, 14, { cor: 'rubro' }, eventos, { explosao: true }); addBrasas(estado, m, 1, eventos, jg, { cor: 'rubro' }); } }
         for (const tipo of ['nevoa', 'nuvem', 'poca', 'muro', 'fonte', 'santuario', 'fogoFatuo', 'chamas', 'gelo', 'espinho', 'bosque', 'agua', 'estandarte', 'armadilha', 'mina', 'invocacao']) {
           if (c[tipo] && typeof c[tipo].turnos === 'number' && --c[tipo].turnos <= 0) delete c[tipo];
         }
@@ -4906,26 +4914,26 @@ const REGRAS = (() => {
         if (c.chamas && !(inimigo === false && c.chamas.lado === 'jogador')) aplicarDano(estado, ator, c.chamas.dano || 4, eventos, { fogo: true });
         if (c.espinho && c.espinho.lado !== ator.lado && ator.vida > 0) { aplicarDano(estado, ator, c.espinho.dano || 5, eventos, { espinho: true }); ator.energia = Math.max(0, ator.energia - 2); }
         if (c.gelo && c.gelo.lado !== ator.lado) { ator.energia = Math.max(0, ator.energia - 1); }
-        if (c.bosque && ator.vida > 0) { if (c.bosque.lado === ator.lado) curar(ator, c.bosque.cura || 5, eventos); else addVeneno(ator, 2, eventos, c.bosque.fonte ? estado.atores[c.bosque.fonte] : null); }
+        if (c.bosque && ator.vida > 0) { if (c.bosque.lado === ator.lado) curar(ator, c.bosque.cura || 5, eventos, estado); else addVeneno(ator, 2, eventos, c.bosque.fonte ? estado.atores[c.bosque.fonte] : null); }
       }
       if (ator.vida > 0 && pertoDoEstandarte(estado, ator)) {
         let curaEst = 5;
         for (const cv of Object.values(estado.chao || {})) if (cv.estandarte && cv.estandarte.lado === ator.lado) curaEst = Math.max(curaEst, cv.estandarte.cura || 5);
-        curar(ator, curaEst, eventos);
+        curar(ator, curaEst, eventos, estado);
       }
       // regeneração
-      for (const r of ator.regen) { if (ator.vida > 0) curar(ator, r.valor, eventos); r.turnos -= 1; }
+      for (const r of ator.regen) { if (ator.vida > 0) curar(ator, r.valor, eventos, estado); r.turnos -= 1; }
       ator.regen = ator.regen.filter((r) => r.turnos > 0);
       const escRegPas = ator.lado === 'jogador' ? (ator.atrib?.multCura || 1) * (1 + 0.015 * (ator.atrib?.pontosPrim || 0)) : 1;
       const regenPassiva = Math.round((3 * pas(ator, 'guardiao_verdete') + 3 * pas(ator, 'tecelao_verdete')) * escRegPas);
-      if (regenPassiva && ator.vida > 0) curar(ator, regenPassiva, eventos);
+      if (regenPassiva && ator.vida > 0) curar(ator, regenPassiva, eventos, estado);
     }
     verificarFim(estado);
     return { eventos };
   }
 
   // IA: chega até poder atacar (perto ou à distância) e usa especial quando pronto.
-  function energiaProximoTurno(ator) { return ator.congelado ? 0 : Math.max(0, ator.energiaMax - (ator.lentidao || 0)); }
+  function energiaProximoTurno(ator) { return ator.congelado ? 0 : Math.max(0, ator.energiaMax - (ator.lentidao || 0) - (ator.frio || 0)); }
   function especialInfo(m) {
     const esp = m && MONSTROS[m.tipo] && MONSTROS[m.tipo].especial;
     if (!esp) return null;
@@ -4948,7 +4956,7 @@ const REGRAS = (() => {
       // mesma conta do golpe de verdade: costas e resistência a crítico do monstro entram na prévia
       const costas = !!(ator.lado === 'jogador' && alvo.lado === 'monstro' && perto && (ator.x > alvo.x || ator.teleportou || h.teleAdj));
       const resCrit = (alvo.lado === 'monstro' && MONSTROS[alvo.tipo] && MONSTROS[alvo.tipo].resCrit) || 0;
-      const base = m * (1 - red) * (costas && ator.classe === 'lamina' ? 1.18 : 1), multCrit = 1.5 - Math.min(0.25, resCrit * 0.8);
+      const base = m * (1 - red) * fatorNivel(ator, alvo) * (costas && ator.classe === 'lamina' ? 1.18 : 1), multCrit = 1.5 - Math.min(0.25, resCrit * 0.8);
       res.dano = [Math.round(h.dano[0] * base), Math.round(h.dano[1] * base)];
       res.danoCrit = [Math.round(h.dano[0] * base * multCrit), Math.round(h.dano[1] * base * multCrit)];
       let chance = ator.atrib.critico || 0;
@@ -4973,7 +4981,9 @@ const REGRAS = (() => {
       res.escudo = [Math.round(h.escudo[0] * me), Math.round(h.escudo[1] * me)];
     }
     if (h.cura) {
-      const mc = forca(ator, h) * (pas(ator, 'arquimago') ? 1.15 : 1) * (ator.atrib.multCura || 1);
+      // o Clérigo rende menos em si mesmo; no aliado mais ferido, cura por inteiro
+      const emMim = !(h.curaAliado && maisFerido([ator, ...colegas(estado, ator, h.curaAliado)]) !== ator);
+      const mc = forca(ator, h) * (pas(ator, 'arquimago') ? 1.15 : 1) * (ator.atrib.multCura || 1) * (emMim && pas(ator, 'clerigo') ? CURA_PROPRIA : 1);
       res.cura = [Math.round(h.cura[0] * mc), Math.round(h.cura[1] * mc)];
     }
     return res;
@@ -4995,7 +5005,9 @@ const REGRAS = (() => {
     const lista = monstroId ? [estado.atores[monstroId]].filter(Boolean) : monstrosVivos(estado);
     for (const m of lista) {
       const cfgM = MONSTROS[m.tipo];
-      if (!m || !cfgM || m.vida <= 0 || m.semAtaque) continue;
+      // na sua vez, preso e selado do monstro ainda são os do turno que passou: o que vale é o que ele vai ter no próximo
+      const dele = estado.vez === 'monstro', preso = dele ? m.preso : m.enraizado > 0, mudo = dele ? m.semAtaque : m.selado > 0;
+      if (!m || !cfgM || m.vida <= 0 || mudo) continue;
       const golpes = [cfgM.ataque];
       const infoEsp = especialInfo(m);
       const espOfensivo = cfgM.especial && ((cfgM.especial.dano && cfgM.especial.dano[1] > 0) || cfgM.especial.enraizar || cfgM.especial.congelar || cfgM.especial.chamasAlvo || cfgM.especial.puxar || cfgM.especial.empurrar);
@@ -5005,7 +5017,7 @@ const REGRAS = (() => {
         const passos = Math.max(0, enProx - g.custo);
         if (enProx < g.custo) continue;
         const origens = [{ x: m.x, y: m.y }];
-        if (!m.preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
+        if (!preso && passos > 0) for (const k of alcancaveis(estado, { ...m, energia: passos, preso: false }).keys()) { const [x, y] = k.split(',').map(Number); origens.push({ x, y }); }
         const alcMax = Math.max(g.alcance[0], g.alcance[1] - (m.cego || 0));
         for (const o of origens) for (const c of hexRaio(o, alcMax)) {
           const k = chave(c.x, c.y);
@@ -5293,7 +5305,8 @@ const REGRAS = (() => {
 const ACOES = (() => {
   const RECARGA_MONSTRO_MS = 40000;
   const RECARGA_VEIO_MS = 90000;
-  const MAX_JOGADAS = 400;
+  const LUTA_VELHA_MS = 1800000;
+  const MAX_JOGADAS = 1500;
 
   // Colunas que o servidor grava no banco
   const CAMPOS = ['nivel', 'xp', 'pontos_livres', 'matizes', 'inventario', 'equipados', 'profissoes', 'estado_servidor', 'zona', 'x', 'y'];
@@ -5334,11 +5347,22 @@ const ACOES = (() => {
     return { id, tag: id, dungeon: false, ...z, chave: (i) => (id === ZONA_INICIAL ? String(i) : `${id}:${i}`) };
   }
 
+  // Luta solo que ficou aberta (página fechada no meio): conta como fuga. Fechar o jogo não pode ser melhor que recuar.
+  function encerrarAbandonada(p, agora) {
+    const est = p.estado_servidor, c = est?.combate;
+    if (!c || c.sala) return;
+    delete est.combate;
+    const vMax = REGRAS.atributos(p).vidaMax, velha = !(agora - c.inicio < LUTA_VELHA_MS);
+    est.vida = Math.max(1, Math.round(Math.min(Number(c.vidaInicio) || vMax, vMax * 0.4)));
+    est.vida_em = velha ? Number(c.inicio) || 0 : agora;
+  }
+
   // ctx: { zonas: { id: { mapa, monstros, veios } }, agora, rnd, novaSemente }
   function executar(p, acao, dados, ctx) {
     const est = p.estado_servidor = p.estado_servidor || {};
     est.monstros = est.monstros || {};
     est.veios = est.veios || {};
+    if (est.combate && acao !== 'finalizarCombate' && ctx.agora - est.combate.inicio > LUTA_VELHA_MS) encerrarAbandonada(p, ctx.agora);
 
     switch (acao) {
       // lista de amigos: fica no próprio personagem e vale em qualquer aparelho
@@ -5491,6 +5515,8 @@ const ACOES = (() => {
       }
 
       case 'minerar': {
+        // cada mineração leva 3,2 s na tela; a folga é para o caminho até o servidor
+        if (ctx.agora - (est.minerou_em || 0) < 2000) return { erro: 'Termine de minerar o veio anterior.' };
         const sementeRun = Number(dados.sementeDungeon) || 0;
         const Z = daZona(ctx, dados.zona, sementeRun), k = Z.chave(dados.veio);
         const v = Z.veios[dados.veio];
@@ -5503,7 +5529,7 @@ const ACOES = (() => {
         }
         const r = REGRAS.minerar(p, v.tipo, ctx.rnd);
         if (r.erro) return { erro: r.erro };
-        est.veios[k] = ctx.agora;
+        est.veios[k] = est.minerou_em = ctx.agora;
         REGRAS.registrarProgressoMissao(p, 'minerar');
         REGRAS.contratos(p,ctx.agora,'minerar');
         return { resposta: r };
@@ -5580,8 +5606,11 @@ const ACOES = (() => {
       }
 
       case 'finalizarCombate': {
-        const c = est.combate;
-        if (!c) return { erro: 'Nenhuma luta em andamento.' };
+        const c = est.combate, feita = est.ultima_luta;
+        // a resposta se perdeu no caminho e o jogo mandou de novo: devolve o mesmo resultado, sem premiar duas vezes
+        if (dados.semente != null && feita?.semente === dados.semente) return { resposta: feita.resposta };
+        if (!c || (dados.semente != null && c.semente !== dados.semente)) return { erro: 'Nenhuma luta em andamento.' };
+        const fechar = (resposta) => { if (!ctx.resultadoParty) est.ultima_luta = { semente: c.semente, resposta }; return { resposta }; };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
         const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
@@ -5590,9 +5619,11 @@ const ACOES = (() => {
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
         if (estado.fim !== 'vitoria') {
           const vMax = REGRAS.atributos(p).vidaMax;
-          est.vida = Math.max(1, Math.round(vMax * 0.4));
+          // fugir não cura: fica com o que restava, até 40%
+          const resto = estado.fim !== 'derrota' && estado.atores.jogador.vida > 0 ? estado.atores.jogador.vida : vMax;
+          est.vida = Math.max(1, Math.round(Math.min(resto, vMax * 0.4)));
           est.vida_em = ctx.agora;
-          return { resposta: { fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida } };
+          return fechar({ fim: estado.fim || 'abandono', xp: 0, drops: {}, subiu: 0, moedas: 0, vida: est.vida });
         }
         const vidaRestante = Math.max(1, estado.atores.jogador.vida);
         const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
@@ -5600,7 +5631,7 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const {xpBase, moedas, reliquias, drops}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
+        const {xpBase, moedas, reliquias, drops, perdidos}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
@@ -5621,7 +5652,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return { resposta: { fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, vida: est.vida, grupo: tipos.length } };
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length });
       }
 
       case 'comprar': {
@@ -5640,7 +5671,7 @@ const ACOES = (() => {
     }
   }
 
-  return { CAMPOS, RECARGA_MONSTRO_MS, RECARGA_VEIO_MS, executar, refazerLuta };
+  return { encerrarAbandonada, CAMPOS, RECARGA_MONSTRO_MS, RECARGA_VEIO_MS, executar, refazerLuta };
 })();
 
 
@@ -5654,6 +5685,23 @@ const ZONAS_DADOS = {};
 for (const id of Object.keys(ZONAS)) {
   const mapa = gerarZona(id).mapa;
   ZONAS_DADOS[id] = { mapa, monstros: listaMonstros(mapa, id), veios: listaVeios(mapa, id) };
+}
+
+// Cada conta joga em um lugar só: quem entra por último recebe a posse, gravada em todos os personagens da conta.
+// O lugar antigo continua aberto, mas o servidor passa a recusar o que ele pedir.
+async function entrarMundo(admin, user, pid, dados) {
+  const sessao = dados?.sessao;
+  if (typeof sessao !== 'string' || !/^[\w-]{16,64}$/.test(sessao)) return responder({ erro: 'Entrada inválida. Recarregue a página.' }, 400);
+  for (let i = 0; i < 4; i++) {
+    const { data, error } = await admin.from('personagens').select('*').eq('user_id', user.id);
+    const fichas = (error ? [] : data || []).map((l) => REGRAS.normalizar(l)), p = fichas.find((f) => f.id === pid);
+    if (error) return responder({ erro: 'Falha de conexão. Tente de novo.' }, 500);
+    if (!p) return responder({ erro: 'Personagem não encontrado.' }, 404);
+    for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); }
+    try { await salvarPX(admin, null, 0, null, fichas); } catch (_) { continue; } // o outro lugar gravou no meio: lê de novo
+    return responder({ resposta: { ids: fichas.map((f) => f.id) }, personagem: dadosPX(p, true) });
+  }
+  return responder({ erro: 'Não consegui entrar agora. Tente de novo.' }, 409);
 }
 
 const CORS = {
@@ -5765,7 +5813,9 @@ async function sessaoPX(admin,p,d,ctx) {
         if(ids.every(x=>s.ok[x])) {
           fichas=await carregar();
           for(const q of fichas) {
-            exigirPX(!q.estado_servidor.combate,'Termine a batalha antes da troca.');
+            const aberta=q.estado_servidor.combate;
+            if(aberta && agora-aberta.inicio>1800000) {delete q.estado_servidor.combate;} // luta esquecida não trava a troca
+            exigirPX(!q.estado_servidor.combate,(q.nome||'Um dos jogadores')+' ainda está em batalha.');
             const sair=s.ofertas[q.id], entrar=s.ofertas[ids.find(x=>x!==q.id)];
             for(const it of sair) {
               const real=q.inventario.itens.find(a=>a.id===it.id);
@@ -5822,14 +5872,14 @@ async function sessaoPX(admin,p,d,ctx) {
       s.sequencia=v+1;
       if(agora>s.limite || (op==='cancelar' && ids.length===1)) {e.fim='abandono';gravar=true;}
       else if(op==='cancelar') {
-        exigirPX(p.estado_servidor.combate?.sala===id,'Combate encerrado.');
-        const j=heroiPX(e,u);
-        const saida=ACOES.executar(p,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:{fim:'abandono',atores:{jogador:j}},rnd:ctx.rnd}});
+        const j=heroiPX(e,u), minha=p.estado_servidor.combate?.sala===id;
+        const saida=!minha?{resposta:{fim:'abandono',xp:0,drops:{},subiu:0,moedas:0}}:ACOES.executar(p,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:{fim:'abandono',atores:{jogador:j}},rnd:ctx.rnd}});
         exigirPX(!saida.erro,saida.erro);
         (s.saidas ||= {})[u]=saida.resposta;
         j.vida=0; j.saiu=true;
         ids.splice(ids.indexOf(u),1);
-        fichas.push(p); gravar=true;
+        if(minha) fichas.push(p);
+        gravar=true;
         if(s.ativo===u) turnoPX(s,ctx);
         else heroiPX(e,s.ativo);
         s.ordem=s.ordem.filter(x=>x!==u);
@@ -5860,10 +5910,11 @@ async function sessaoPX(admin,p,d,ctx) {
       }
       if(e.fim) {
         s.fim=e.fim; s.resultados={};
-        const restantes=await carregar();
+        // quem perdeu o registro desta luta não pode travar o prêmio dos outros
+        const todos=await carregar(), restantes=todos.filter(q=>q.estado_servidor.combate?.sala===id);
+        for(const q of todos) if(!restantes.includes(q)) s.resultados[q.id]={fim:'abandono',xp:0,drops:{},subiu:0,moedas:0};
         fichas.push(...restantes);
         for(const q of restantes) {
-          exigirPX(q.estado_servidor.combate?.sala===id,'Combate encerrado.');
           heroiPX(e,q.id);
           const r=ACOES.executar(q,'finalizarCombate',{}, {...ctx,resultadoParty:{estado:e,rnd:ctx.rnd}});
           exigirPX(!r.erro,r.erro); s.resultados[q.id]=r.resposta;
@@ -5971,7 +6022,7 @@ Deno.serve(async (req) => {
     if (!chave) return responder({ erro: 'Servidor sem chave secreta configurada.' }, 500);
     const admin = createClient(url, chave, { auth: { persistSession: false } });
 
-    const { acao, dados, personagem: pid } = await req.json();
+    const { acao, dados, personagem: pid, sessao } = await req.json();
     // quem esqueceu a senha ainda não tem sessão: estas duas valem sem login
     if (acao === 'perguntaSecreta') return await perguntaSecreta(admin, dados || {});
     if (acao === 'trocarSenha') return await trocarSenha(admin, dados || {});
@@ -6015,12 +6066,16 @@ Deno.serve(async (req) => {
       }
       return responder({ resposta: { personagem: atualizado } });
     }
+    if (acao === 'entrarMundo') return await entrarMundo(admin, user, pid, dados);
     // a conta pode ter até 2 personagens: usa o escolhido no lobby (sempre da própria conta)
     let consulta = admin.from('personagens').select('*').eq('user_id', user.id);
     if (pid) consulta = consulta.eq('id', pid);
     const { data: linhas, error: erroLer } = await consulta.order('criado_em').limit(1);
     const linha = linhas && linhas[0];
     if (erroLer || !linha) return responder({ erro: 'Personagem não encontrado.' }, 404);
+
+    const posse = linha.estado_servidor?.sessao;
+    if (posse && posse !== sessao) return responder({ erro: 'Sua conta entrou em outro lugar. Recarregue a página para jogar por aqui.', outroLugar: true }, 409);
 
     const p = REGRAS.normalizar(linha);
     const ctx = {
@@ -6039,7 +6094,7 @@ Deno.serve(async (req) => {
 
     const atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
-    await salvarPX(admin,null,0,null,[p],true);
+    await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
     return responder({ erro: 'Erro no servidor: ' + (e?.message || String(e)) }, 500);

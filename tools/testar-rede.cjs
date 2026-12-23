@@ -1,7 +1,8 @@
 const vm=require('vm'),assert=require('assert/strict'),fs=require('fs');
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 const guardado=new Map(),localStorage={getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v),removeItem:k=>guardado.delete(k)};
-const ctx=vm.createContext({console,localStorage,document:{addEventListener(){},removeEventListener(){}},setTimeout,setInterval,clearInterval,clearTimeout,MAP_SIZE:84});
+const DataTeste=class extends Date{static now(){return Date.now()+(ctx.__pular||0)}};
+const ctx=vm.createContext({console,Date:DataTeste,localStorage,document:{addEventListener(){},removeEventListener(){}},setTimeout,setInterval,clearInterval,clearTimeout,MAP_SIZE:84});
 vm.runInContext(fs.readFileSync('src/rede.js','utf8'),ctx);
 const channels=[],sent=[];
 const sb={auth:{async getSession(){return {}}},channel(name){const handlers={};let ch={topic:'realtime:'+name,on(t,{event},fn){handlers[event]=fn;return this},subscribe(fn){fn('SUBSCRIBED');return this},handlers,async track(d){this.d=d},async untrack(){},async send(pkt){sent.push([name,pkt]);for(const c of channels)if(c!==ch&&ch.topic===c.topic)c.handlers[pkt.event]?.(pkt)},presenceState(){return {}}};channels.push(ch);return ch},async removeChannel(ch){channels.splice(channels.indexOf(ch),1)},from(){return {update(){return this},select(){return this},gt(){return this},limit(){return {data:[]}},eq(){return Promise.resolve({})}}}};
@@ -37,6 +38,22 @@ para(cb,{tipo:'voltei',de:'a',para:'b'});assert.equal(b.partyLista().length,1);
 b.sairDupla();para(ca2,{tipo:'sair',de:'b',para:'a',nome:'B'});assert.equal(a2.partyLista().length,0);
 assert.equal(guardado.has('kromatike_party_a'),false);
 await a2.sair();
+}
+// Conta em um lugar só: o aviso faz perguntar ao banco; só fecha se a posse mudou mesmo
+{
+let noBanco='S1',gravou=0;const ids=['z','y'],banco={...sb,from(){const q={select:()=>q,eq:()=>q,gt:()=>q,limit:()=>q,update:()=>(gravou++,q),maybeSingle:async()=>({data:{sessao:noBanco}}),then:ok=>ok({data:[],error:null})};return q}};
+const velho=ctx.criarRede(banco,'z',{id:'z',zona:'solaria'},{sessao:'S1',ids});await sleep(60);
+const cv=channels.filter(c=>c.topic==='realtime:mundo').at(-1);let fechou=0;velho.on('outroLugar',()=>{fechou++;velho.largar(false)});
+const avisa=async p=>{ctx.__pular=(ctx.__pular||0)+4000;cv.handlers.posse({payload:p});await sleep(20)};
+await avisa({ids,sessao:'S2'});assert.equal(fechou,0,'aviso falso derrubou o jogador');
+await avisa({ids:['outro'],sessao:'S2'});await avisa(null);await avisa({ids:'z'});noBanco='S2';await avisa({ids:['outro'],sessao:'S2'});assert.equal(fechou,0);
+gravou=0;await avisa({ids:['y','z'],sessao:'S2'});assert.equal(fechou,1);await sleep(40);assert.equal(gravou,0,'gravou posição depois de perder a posse');
+}
+// nome e nível de outro jogador nunca viram código na página
+{
+const t=ctx.criarRede(sb,'san',{id:'san',zona:'solaria'},null);await sleep(60);let conv;t.on('dupla',e=>conv=e);
+const cs=channels.filter(c=>c.topic==='realtime:mundo').at(-1);cs.handlers.dupla({payload:{tipo:'convite',para:'san',de:'m',nome:'<img src=x onerror=1>',nivel:'<b>9'}});await sleep(20);
+assert.ok(conv,'convite não chegou');assert.ok(!/[<>"'&]/.test(JSON.stringify([conv.nome,conv.nivel]).replace(/"/g,'')),JSON.stringify(conv));await t.sair();
 }
 console.log('Rede simulada OK');
 }finally{await a.sair();await b.sair();assert.equal(channels.length,0)}})()

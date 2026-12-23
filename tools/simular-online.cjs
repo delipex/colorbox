@@ -1,0 +1,66 @@
+// Simula o jogo online neste computador: o servidor de verdade (supabase/functions/jogo) com um banco de mentira na memória.
+// Uso: node tools/simular-online.cjs → http://localhost:8090/?u=1 (abra duas abas; ?u=2, ?u=3... são outras contas)
+// Nada aqui fala com o Supabase nem com o jogo no ar. Rode "node supabase/montar-funcao.js" antes, se mudou o servidor.
+const http=require('http'),fs=require('fs'),path=require('path'),vm=require('vm');
+const RAIZ=path.join(__dirname,'..'),PORTA=Number(process.env.PORTA)||8090;
+const T={personagens:[],prizmax_salas:[],seguranca_conta:[]};let n=0;
+const usuario=t=>({id:'u'+t,email:`jogador${t}@exemplo.com`,app_metadata:{pergunta:true}});
+const uuid=()=>`00000000-0000-4000-8000-${String(++n).padStart(12,'0')}`;
+const novo=(d)=>({id:uuid(),nivel:1,xp:0,matizes:{},pontos_livres:0,inventario:{},equipados:{},profissoes:{},estado_servidor:{},revisao_px:0,zona:'clareira',x:42,y:42,visto_em:null,criado_em:new Date(Date.now()+n).toISOString(),...d});
+for(let u=1;u<5;u++)['lamina','tecelao'].forEach((classe,i)=>T.personagens.push(novo({user_id:'u'+u,nome:['Alfa','Beta','Gama','Delta'][u-1]+(i?'Dois':'Um'),classe,slot:i+1,nivel:20,pontos_livres:38,matizes:{}})));
+function consulta({tabela,op='select',filtros=[],dados,limite}){
+  const t=T[tabela]||(T[tabela]=[]);
+  let l=t.filter(x=>filtros.every(([o,k,v])=>o==='eq'?x[k]===v:o==='gt'?x[k]&&x[k]>v:o==='in'?v.includes(x[k]):true));
+  if(op==='insert'){const x=novo(dados);t.push(x);l=[x];}
+  if(op==='update')l.forEach(x=>{if(['inventario','equipados','estado_servidor','nivel','xp','matizes','pontos_livres','profissoes'].some(k=>k in dados))x.revisao_px++;Object.assign(x,structuredClone(dados));});
+  if(op==='delete')T[tabela]=t.filter(x=>!l.includes(x));
+  return structuredClone(limite?l.slice(0,limite):l).map(x=>({...x,sessao:x.estado_servidor?.sessao}));
+}
+function pxSalvar({sala,versao_atual,conteudo,fichas}){
+  const pares=fichas.map(f=>[T.personagens.find(p=>p.id===f.id&&p.user_id===f.user_id&&p.revisao_px===f.revisao_px),f]);
+  const s=sala&&T.prizmax_salas.find(x=>x.id===sala&&x.versao===versao_atual);
+  if(pares.some(([p])=>!p)||(sala&&versao_atual!==0&&!s))return {error:{message:'Conflito'}};
+  if(sala&&versao_atual===0)T.prizmax_salas.push({id:sala,dados:structuredClone(conteudo),versao:1,expira:new Date(Date.now()+18e5).toISOString()});
+  else if(s)Object.assign(s,{dados:structuredClone(conteudo),versao:s.versao+1});
+  for(const [p,f] of pares){const rev=p.revisao_px;for(const [k,v] of Object.entries(structuredClone(f)))if(v!=null)p[k]=v;p.revisao_px=rev+1;}
+  return {error:null};
+}
+// o mesmo jeito de consultar do Supabase; "rodar" decide se é direto (servidor) ou pela rede (navegador)
+const CLIENTE=`(rodar)=>(tabela)=>{const c={tabela,filtros:[]};const um=(f)=>rodar(c).then(l=>({data:l[0]??null,error:!l[0]&&f?{message:'nada'}:null}));
+ const q={select:()=>q,order:()=>q,or:()=>q,neq:()=>q,ilike:()=>q,is:()=>q,not:()=>q,gte:()=>q,limit:(x)=>(c.limite=x,q),eq:(k,v)=>(c.filtros.push(['eq',k,v]),q),gt:(k,v)=>(c.filtros.push(['gt',k,v]),q),in:(k,v)=>(c.filtros.push(['in',k,v]),q),
+ update:(d)=>(c.op='update',c.dados=d,q),insert:(d)=>(c.op='insert',c.dados=d,q),delete:()=>(c.op='delete',q),single:()=>um(1),maybeSingle:()=>um(0),then:(ok,ru)=>rodar(c).then(l=>ok({data:l,error:null}),ru)};return q}`;
+let atender;
+const createClient=()=>({from:vm.runInNewContext(CLIENTE)(async c=>consulta(c)),rpc:async(_,d)=>pxSalvar(d),auth:{async getUser(t){return {data:{user:/^\d+$/.test(t)?usuario(t):null}}},admin:{async getUserById(id){return {data:{user:usuario(id.slice(1))}}}}}});
+vm.runInContext(fs.readFileSync(path.join(RAIZ,'supabase/functions/jogo/index.ts'),'utf8').replace(/^import .*createClient.*$/m,''),
+  vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
+const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};
+ const from=(${CLIENTE})(c=>fetch('/__db',{method:'POST',body:JSON.stringify(c)}).then(r=>r.json()));
+ return {from,realtime:{setAuth(){}},auth:{getSession:async()=>({data:{session}}),refreshSession:async()=>({data:{session,user}}),getUser:async()=>({data:{user}}),signOut:async()=>{},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+ functions:{async invoke(nome,{body}){const r=await fetch('/functions/v1/'+nome,{method:'POST',headers:{Authorization:'Bearer '+u},body:JSON.stringify(body)});return r.ok?{data:await r.json(),error:null}:{data:null,error:{name:'FunctionsHttpError',context:r}}}},
+ channel(nome,op={}){const eu=Math.random().toString(36).slice(2),chave=op.config?.presence?.key||eu,bc=new BroadcastChannel('sim:'+nome),ou=[],est=new Map();let meu=null;
+  const disp=(t,e,p)=>ou.filter(o=>o.t===t&&(o.e===e||o.e==='*')).forEach(o=>o.f(p));
+  const estado=()=>{const r={};for(const v of est.values())(r[v.k]||(r[v.k]=[])).push(v.d);return r};
+  const muda=(id,k,d)=>{if(d)est.set(id,{k,d});else est.delete(id);disp('presence',d?'join':'leave',{key:k,newPresences:d?[d]:[]});disp('presence','sync',{})};
+  bc.onmessage=({data:m})=>{if(m.t==='b')disp('broadcast',m.p.event,m.p);else if(m.t==='oi'){if(meu)bc.postMessage({t:'p',id:eu,k:chave,d:meu})}else muda(m.id,m.k,m.d)};
+  const c={topic:'realtime:'+nome,on(t,{event},f){ou.push({t,e:event,f});return c},subscribe(f){setTimeout(()=>{bc.postMessage({t:'oi'});f&&f('SUBSCRIBED')},60);return c},async send(p){bc.postMessage({t:'b',p});return 'ok'},
+   async track(d){meu=d;muda(eu,chave,d);bc.postMessage({t:'p',id:eu,k:chave,d})},async untrack(){meu=null;bc.postMessage({t:'p',id:eu,k:chave,d:null})},presenceState:estado,async unsubscribe(){c.fim()},fim(){try{bc.close()}catch{}}};
+  addEventListener('pagehide',()=>{if(meu)bc.postMessage({t:'p',id:eu,k:chave,d:null})});return c},async removeChannel(c){await c.untrack();c.fim()}}}};`;
+const TIPOS={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.css':'text/css','.webmanifest':'application/json','.woff2':'font/woff2'};
+http.createServer(async(req,res)=>{
+  const u=new URL(req.url,'http://x');let corpo='';for await(const p of req)corpo+=p;
+  const manda=(s,t,b)=>{res.writeHead(s,{'Content-Type':t,'Cache-Control':'no-store'});res.end(b)};
+  try{
+    if(u.pathname==='/__db')return manda(200,'application/json',JSON.stringify(consulta(JSON.parse(corpo))));
+    if(u.pathname.startsWith('/functions/v1/')){
+      if(req.method==='OPTIONS')return manda(200,'text/plain','ok');
+      const r=await atender({method:'POST',headers:{get:h=>req.headers[h.toLowerCase()]||''},json:async()=>JSON.parse(corpo)});
+      return manda(r.status,'application/json',await r.text());
+    }
+    if(u.pathname==='/config.js')return manda(200,TIPOS['.js'],fs.readFileSync(path.join(RAIZ,'config.js'),'utf8').replace(/SUPABASE_URL\s*:\s*(['"]).*?\1/,`SUPABASE_URL:'http://localhost:${PORTA}'`).replace(/SUPABASE_KEY\s*:\s*(['"]).*?\1/,"SUPABASE_KEY:'simulado'"));
+    const arq=path.join(RAIZ,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
+    if(!arq.startsWith(RAIZ+path.sep)||!fs.existsSync(arq))return manda(404,'text/plain','não achei');
+    let b=fs.readFileSync(arq);
+    if(u.pathname==='/')b=b.toString('utf8').replace(/<script[^>]*supabase-js[^>]*><\/script>/,`<script>${NAVEGADOR}</script>`);
+    manda(200,TIPOS[path.extname(arq)]||'application/octet-stream',b);
+  }catch(e){console.error(e);manda(500,'text/plain',String(e))}
+}).listen(PORTA,'127.0.0.1',()=>console.log('Simulador em http://localhost:'+PORTA+'/?u=1'));

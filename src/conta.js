@@ -41,7 +41,7 @@ const PERGUNTAS = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b122" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b123" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -154,20 +154,22 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       }
       const { data, error } = await sb.auth.signInWithPassword({ email: emailDe(email), password: senha });
       botao.disabled = false;
+      // sem internet ou servidor ocupado não é senha errada
+      if (error && error.code !== 'invalid_credentials' && !/invalid login/i.test(error.message || '')) return erro(error.status === 429 ? 'Muitas tentativas seguidas. Espere um minuto e tente de novo.' : 'Não consegui falar com o servidor. Confira a internet e tente de novo.');
       if (error) return erro(email.includes('@') ? 'E-mail ou senha incorretos.' : 'Usuário ou senha incorretos. Se já vinculou um e-mail, o usuário não vale mais: entre com o e-mail e a mesma senha.');
       carregarPersonagem(data.user);
     });
   }
 
   // ações de conta no servidor; sem sessão vale para quem esqueceu a senha
-  async function chamar(acao, dados) {
+  async function chamar(acao, dados, personagem) {
     try {
       const { data: ses } = await sb.auth.getSession();
       const token = ses?.session?.access_token;
       const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/${FUNCAO_JOGO.nome}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ acao, dados }),
+        body: JSON.stringify({ acao, dados, personagem }),
       });
       const j = await resp.json();
       return resp.ok && j.resposta ? j : { erro: j.erro || 'Não deu certo. Tente de novo.' };
@@ -543,14 +545,24 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
         return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro: ' + error.message);
       }
       clearInterval(timer);
-      entrar(user, data);
+      if (!await entrar(user, data)) carregarPersonagem(user); // já foi criado: volta ao lobby
     });
   }
 
-  function entrar(user, personagem) {
-    try { localStorage.setItem('kromatike_ultimo', personagem.id); } catch (_) {}
+  let entrando = false;
+  async function entrar(user, personagem) {
+    if (entrando) return;
+    entrando = true;
+    erro('Entrando...');
+    // esta entrada passa a valer e a anterior, se houver, é fechada; a ficha volta atualizada do servidor
+    const r = await chamar('entrarMundo', { sessao: SERVIDOR.sessao }, personagem.id);
+    entrando = false;
+    if (r.erro) { erro(r.erro); return false; }
+    personagem = { ...personagem, ...r.personagem };
+    try { localStorage.setItem('kromatike_ultimo', personagem.id); localStorage.setItem('kromatike_sessao', SERVIDOR.sessao); } catch (_) {}
     tela.style.display = 'none';
-    const rede = criarRede(sb, personagem.id || user.id, personagem);
+    const rede = criarRede(sb, personagem.id, personagem, { sessao: SERVIDOR.sessao, ids: r.resposta.ids });
+    rede.on('outroLugar', () => SERVIDOR.outroLugar(rede));
     iniciarJogo(personagem, rede);
 
     const botao = document.getElementById('sair');
@@ -561,6 +573,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       await sb.auth.signOut();
       location.reload();
     };
+    return true;
   }
 
   iniciar();

@@ -8,7 +8,16 @@
 // Rede: mostra quem está online e transmite os passos em tempo real (Supabase Realtime).
 // Presence = quem está no mapa e onde parou. Broadcast = cada passo dado.
 
-function criarRede(sb, userId, personagem) {
+// O que chega de outro jogador é texto dele: sai qualquer caractere que viraria código na página.
+function semCodigo(v, fundo = 0) {
+  if (typeof v === 'string') return v.replace(/[<>&"'`]/g, '').slice(0, 400);
+  if (!v || typeof v !== 'object') return v;
+  if (fundo > 8) return null;
+  if (Array.isArray(v)) return v.slice(0, 200).map((x) => semCodigo(x, fundo + 1));
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [semCodigo(k), semCodigo(x, fundo + 1)]));
+}
+
+function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, ids } desta entrada
   const ZONA_PADRAO = typeof ZONA_INICIAL !== 'undefined' ? ZONA_INICIAL : 'clareira';
   const jogadores = new Map(); // id → { nome, classe, x, y, zona, nivel, cor, aparencia, vistoEm }
   const ouvintes = { entrou: null, saiu: null, passo: null, atualizou: null, chat: null, online: null, dupla: null, combate: null };
@@ -61,9 +70,9 @@ function criarRede(sb, userId, personagem) {
     ouvintes.online?.(lista);
   };
   const registrarOutro = (id, dados) => {
-    const sid = String(id || '');
+    const sid = semCodigo(String(id || ''));
     if (!sid || sid === meuId || !dados) return;
-    const novo = { ...dados, vistoEm: Date.now() };
+    const novo = { ...semCodigo(dados), vistoEm: Date.now() };
     if(party.has(sid)) { Object.assign(party.get(sid),{zona:novo.zona,nivel:novo.nivel}); setTimeout(()=>presente(sid),0); }
     if (!jogadores.has(sid)) {
       jogadores.set(sid, novo);
@@ -176,6 +185,7 @@ function criarRede(sb, userId, personagem) {
   });
 
   canal.on('broadcast', { event: 'dupla' }, ({ payload }) => {
+    payload = semCodigo(payload);
     if (!payload || String(payload.de) === meuId) return;
     if (payload.para && String(payload.para) !== meuId) return;
     const deId = String(payload.de);
@@ -241,9 +251,24 @@ function criarRede(sb, userId, personagem) {
   });
 
   canal.on('broadcast', { event: 'combate' }, ({ payload }) => {
+    payload = semCodigo(payload);
     if (!payload || String(payload.de) === meuId) return;
     if (payload.para && String(payload.para) !== meuId) return;
     ouvintes.combate?.(payload);
+  });
+
+  // Outro lugar avisou que entrou com esta conta. O aviso só faz perguntar: quem decide é o que está gravado no banco.
+  let conferidoEm = 0;
+  const conferirPosse = async () => {
+    if (!posse || encerrado || Date.now() - conferidoEm < 3000) return;
+    conferidoEm = Date.now();
+    try {
+      const { data } = await sb.from('personagens').select('sessao:estado_servidor->>sessao').eq('id', personagem.id).maybeSingle();
+      if (data?.sessao && data.sessao !== posse.sessao && !encerrado) ouvintes.outroLugar?.();
+    } catch (_) { /* sem internet: a próxima ação confere */ }
+  };
+  canal.on('broadcast', { event: 'posse' }, ({ payload }) => {
+    if (posse && Array.isArray(payload?.ids) && payload.ids.includes(meuId) && payload.sessao !== posse.sessao) conferirPosse();
   });
 
   const assinarCanal = async () => {
@@ -262,6 +287,7 @@ function criarRede(sb, userId, personagem) {
         trackSeguro();
         assinarMapa();
         emitirOnline();
+        if (posse) { canal.send({ type: 'broadcast', event: 'posse', payload: posse }); conferirPosse(); }
         for (const id of party.keys()) canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'voltei', de: meuId, para: id } });
       } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         conectado = false;
@@ -365,6 +391,7 @@ function criarRede(sb, userId, personagem) {
   assinarCanal();
   const aoVisibilidade = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      conferirPosse();
       gravarPresencaBanco();
       sincronizarBanco();
       if (conectado) { trackSeguro(); }
@@ -516,7 +543,12 @@ function criarRede(sb, userId, personagem) {
       trackSeguro();
 
     },
-    async sair() {
+    // perdeu a posse: sai da rede sem gravar posição. No mesmo aparelho o grupo fica guardado e segue na outra aba.
+    largar(mesmoAparelho) {
+      if (mesmoAparelho) party.clear();
+      return this.sair(false).catch(() => {});
+    },
+    async sair(gravar = true) {
       encerrado = true;
       clearTimeout(timerPasso);
       if(mapaCanal)await sb.removeChannel(mapaCanal);
@@ -528,7 +560,7 @@ function criarRede(sb, userId, personagem) {
       if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', aoVisibilidade); document.removeEventListener('visibilitychange', guardarParty); }
       if (typeof window !== 'undefined') window.removeEventListener?.('pagehide', guardarParty);
       if (party.size) this.sairDupla();
-      await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona, visto_em: null }).eq('id', personagem.id);
+      if (gravar) await sb.from('personagens').update({ x: meusDados.x, y: meusDados.y, zona: meusDados.zona, visto_em: null }).eq('id', personagem.id);
       await canal.untrack();
       await sb.removeChannel(canal);
     },

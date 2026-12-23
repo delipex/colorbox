@@ -47,14 +47,15 @@ const SOCIAL = {
     return {publicar,fechar,conectado:()=>pronto&&!fechado};
   },
   async pedir(c,d) {
+    if(SERVIDOR.perdeuPosse)return {erro:'Sua conta entrou em outro lugar.'};
     try {
       const controle=new AbortController();
       const prazo=setTimeout(()=>controle.abort(),12000);
-      const {data,error}=await c.rede.sb.functions.invoke(FUNCAO_JOGO.nome,{signal:controle.signal,body:{acao:'sessaoPX',dados:d,personagem:c.personagem.id}}).finally(()=>clearTimeout(prazo));
+      const {data,error}=await c.rede.sb.functions.invoke(FUNCAO_JOGO.nome,{signal:controle.signal,body:{acao:'sessaoPX',dados:d,personagem:c.personagem.id,sessao:SERVIDOR.sessao}}).finally(()=>clearTimeout(prazo));
       if(error) {
         FUNCAO_JOGO.conferir(error);
         let msg;
-        try{msg=(await error.context.json()).erro;}catch{}
+        try{const corpo=await error.context.json();msg=corpo.erro;if(corpo.outroLugar)SERVIDOR.outroLugar(c.rede);}catch{}
         if(!d.repetiu && (msg?.includes('Progresso alterado')||!msg) && ['ler','entrar'].includes(d.op)) {
           await new Promise(ok=>setTimeout(ok,400+Math.random()*400));
           return this.pedir(c,{...d,repetiu:true});
@@ -96,20 +97,28 @@ const SOCIAL = {
     if(r.erro||r.tipo!=='troca'){box.remove();c.mostrarAviso(r.erro||'Convite inválido.');return;}
     if(!convite)c.rede.convidarTroca(alvo,r.sala);
     const selecao=new Set();
-    let ocupado=false,timer,pendente=false;
+    let ocupado=false,timer,pendente=null;
     const canal=SOCIAL.observar(c,r.sala,()=>r.v,()=>enviar('ler'));
     if(r.mudou)canal.publicar(r.v);
     const expira=Date.now()+Math.max(0,r.ate-r.agora);
     function fechar(){clearInterval(timer);canal.fechar();box.remove();c.events.off('shutdown',fechar);}
     async function enviar(op){
       if(!box.isConnected)return;
-      if(ocupado){if(op==='ler')pendente=true;return;}
+      if(ocupado){if(op!=='ler'||!pendente)pendente={op,v:r.v};return;}
       ocupado=true;
       if(op!=='ler')box.querySelectorAll('button').forEach(b=>b.disabled=true);
       const a=await SOCIAL.pedir(c,{sala:r.sala,v:r.v,op,itens:[...selecao]});
       ocupado=false;
       if(!box.isConnected)return;
-      if(pendente){pendente=false;setTimeout(()=>enviar('ler'),150);}
+      if(a.erro&&op==='cancelar'){fechar();c.mostrarAviso('Troca fechada. Se o servidor não recebeu, ela se encerra sozinha em até 2 minutos.',4500);return;}
+      if(pendente){
+        const prox=pendente;pendente=null;
+        setTimeout(()=>{
+          // a oferta mudou entre o toque e agora: confirmar de novo, vendo os itens
+          if(prox.op==='confirmar'&&prox.v!==r.v){const s=box.querySelector('output');if(s)s.textContent='A oferta mudou. Confira os itens.';return;}
+          enviar(prox.op);
+        },150);
+      }
       if(a.erro) {
         if(op!=='ler') {desenhar();setTimeout(()=>enviar('ler'),350);}
         if(a.erro.includes('expirada'))fechar();

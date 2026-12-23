@@ -10,6 +10,14 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n3', data: '23/12/2026', titulo: 'Conta em um lugar só e correções', itens: [
+      'Cada conta joga em um lugar por vez: ao entrar em outro aparelho, o anterior fecha com um aviso.',
+      'Se a internet cair na hora da vitória, dá para tentar de novo sem perder o prêmio.',
+      'A porta da masmorra não prende mais quem fecha a janela dela.',
+      'Fugir da luta não cura mais, e ficar cego agora encurta o seu alcance.',
+      'Fênix, Alimentar, Dois destinos e Água benta fazem o que a descrição promete.',
+      'Se a mochila estiver cheia e cair uma peça, o jogo avisa.',
+    ] },
     { id: 'n2', data: '23/12/2026', titulo: 'Correio e níveis mais justos', itens: [
       'Chegou o Correio: cartas, presentes e as novidades do jogo ficam aqui.',
       'A experiência pedida agora cresce aos poucos a cada nível, sem saltos.',

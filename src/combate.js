@@ -1877,6 +1877,20 @@ class CenaCombate extends Phaser.Scene {
     this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 1000, onComplete: () => t.destroy() });
   }
 
+  // A vitória não chegou ao servidor: o jogador escolhe tentar de novo ou sair sem o prêmio.
+  perguntarGravar() {
+    return new Promise((ok) => {
+      const painel = document.createElement('div');
+      painel.className = 'fim-combate';
+      painel.innerHTML = `<div class="fim-topo"><h2>Vitória!</h2></div>
+        <p>A internet falhou e o prêmio ainda não foi salvo. Confira a conexão e tente de novo.</p>
+        <button type="button" data-r="1">Tentar de novo</button> <button type="button" data-r="">Sair sem o prêmio</button>`;
+      painel.querySelectorAll('button').forEach((b) => { b.onclick = () => { painel.remove(); ok(!!b.dataset.r); }; });
+      this.ui.appendChild(painel);
+      this.events.once('shutdown', () => ok(false));
+    });
+  }
+
   async checarFim() {
     const e = this.estado;
     if (!e.fim) return false;
@@ -1895,13 +1909,14 @@ class CenaCombate extends Phaser.Scene {
       // A gravação corre junto com a animação, antes do clique em Continuar.
     } else await this.tween({ targets: this.sprites.jogador, alpha: 0.2, angle: 80, duration: 500 });
     if (!this.ui) return true;
-    const gravacao=vitoria?await SERVIDOR.acao(this.dados.mundo,'finalizarCombate',{jogadas:this.jogadas}):null;
+    let gravacao=vitoria?await SERVIDOR.finalizarLuta(this.dados.mundo,this.jogadas):null;
+    while(this.ui && gravacao?.tentar && !SERVIDOR.perdeuPosse && await this.perguntarGravar()) gravacao=await SERVIDOR.finalizarLuta(this.dados.mundo,this.jogadas);
     if(!this.ui) return true;
     if(vitoria && (!gravacao || gravacao.erro)) {
       this.dados.aoTerminar({fim:e.fim,gravacao:gravacao||{erro:'Sem conexão.'}});
       return true;
     }
-    const {xp=0,moedas=0,drops={},reliquias=[]}=gravacao?.resposta||{};
+    const {xp=0,moedas=0,drops={},reliquias=[],perdidos=0}=gravacao?.resposta||{};
     const textoDrops=Object.entries(drops).map(([m,q])=>q+'x '+REGRAS.MATERIAIS[m].nome).join(', ');
     const relHtml=reliquias.map(it=>{
       const rar=REGRAS.RARIDADES[it.raridade];
@@ -1925,6 +1940,7 @@ class CenaCombate extends Phaser.Scene {
       <p>${vitoria ? `+${xp} XP · +${moedas} moedas${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao começo da região, sem perder nada.'}</p>
       ${statsHtml}
       ${relHtml}
+      ${perdidos ? `<p><b>Mochila cheia:</b> ${perdidos === 1 ? 'uma peça caiu e ficou' : perdidos + ' peças caíram e ficaram'} para trás.</p>` : ''}
       <button>Continuar</button>`;
     this.ui.appendChild(painel);
     const btn = painel.querySelector('button');
