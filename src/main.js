@@ -1724,6 +1724,7 @@ class CenaMundo extends Phaser.Scene {
       this.game.events.emit('hud:onlineLista', lista);
     });
     this.rede.on('dupla', (ev) => {
+      if (ev.tipo === 'falha') { this.mostrarAviso(ev.texto, 3500); return; }
       if (ev.tipo === 'convite') {
         HUD.sistema?.(`🤝 ${ev.nome} (Nv ${ev.nivel || 1}) convidou você para a Party!`);
         this.mostrarConviteFlutuante({

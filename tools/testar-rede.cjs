@@ -5,7 +5,9 @@ const DataTeste=class extends Date{static now(){return Date.now()+(ctx.__pular||
 const ctx=vm.createContext({console,Date:DataTeste,localStorage,document:{addEventListener(){},removeEventListener(){}},setTimeout,setInterval,clearInterval,clearTimeout,MAP_SIZE:84});
 vm.runInContext(fs.readFileSync('src/rede.js','utf8'),ctx);
 const channels=[],sent=[];
-const sb={auth:{async getSession(){return {}}},channel(name){const handlers={};let ch={topic:'realtime:'+name,on(t,{event},fn){handlers[event]=fn;return this},subscribe(fn){fn?.('SUBSCRIBED');return this},handlers,async track(d){this.d=d},async untrack(){},async send(pkt){sent.push([name,pkt]);for(const c of channels)if(c!==ch&&ch.topic===c.topic)c.handlers[pkt.event]?.(pkt)},presenceState(){return {}}};channels.push(ch);return ch},async removeChannel(ch){channels.splice(channels.indexOf(ch),1)},from(){return {update(){return this},select(){return this},gt(){return this},limit(){return {data:[]}},eq(){return Promise.resolve({})}}}};
+// o que o banco faz (supabase/etapa15.sql, com teste próprio): põe quem mandou e entrega a todos no canal que só escuta
+const banco15=(n,d)=>{if(n==='px_grupo')for(const para of d.para)for(const c of [...channels])if(c.topic==='realtime:px-chat')c.handlers.grupo({payload:JSON.parse(JSON.stringify({tipo:d.tipo,de:d.quem,para,nome:d.quem.toUpperCase(),nivel:5,classe:'lamina',zona:'serra_prisma',sala:d.sala,membros:d.membros}))});return {data:null,error:null}};
+const sb={rpc:async(n,d)=>banco15(n,d),auth:{async getSession(){return {}}},channel(name){const handlers={};let ch={topic:'realtime:'+name,on(t,{event},fn){handlers[event]=fn;return this},subscribe(fn){fn?.('SUBSCRIBED');return this},handlers,async track(d){this.d=d},async untrack(){},async send(pkt){sent.push([name,pkt]);for(const c of channels)if(c!==ch&&ch.topic===c.topic)c.handlers[pkt.event]?.(pkt)},presenceState(){return {}}};channels.push(ch);return ch},async removeChannel(ch){channels.splice(channels.indexOf(ch),1)},from(){return {update(){return this},select(){return this},gt(){return this},limit(){return {data:[]}},eq(){return Promise.resolve({})}}}};
 (async()=>{const a=ctx.criarRede(sb,'a',{id:'a',zona:'solaria'}),b=ctx.criarRede(sb,'b',{id:'b',zona:'solaria'});
 try{
 await sleep(270);
@@ -22,9 +24,14 @@ a.mudarZona('serra_prisma',10,10);a.enviarPasso(12,15);await sleep(400);assert.e
 assert.ok(sent.every(([n])=>n.startsWith('px-mapa-')));
 // Party: sobrevive a recarregar a página e a quedas de internet, mas quem saiu de verdade não volta
 {
-const mundo=ch=>channels.filter(c=>c.topic==='realtime:mundo')[ch],para=(ch,p)=>ch.handlers.dupla({payload:p});
+const mundo=ch=>channels.filter(c=>c.topic==='realtime:mundo')[ch],para=(ch,p)=>ch.handlers.dupla({payload:p}),so=channels.filter(c=>c.topic==='realtime:px-chat');
 const ev=[];b.on('dupla',e=>ev.push(e.tipo));
-para(ca,{tipo:'aceite',de:'b',para:'a',nome:'B',nivel:5,classe:'lamina',zona:'serra_prisma'});b.aceitarDupla('a','A',5,'lamina');
+// pelo canal aberto ninguém convida, entra, apresenta nem tira ninguém
+for(const tipo of ['convite','aceite','sync_party','sair','voltei'])para(ca,{tipo,de:'b',para:'a',nome:'Falso',membros:[{id:'x',nome:'X'}]});
+assert.equal(a.partyLista().length,0);assert.deepEqual(ev,[]);
+// e pelo banco só entra quem foi chamado; estranho não apresenta outros
+so[0].handlers.grupo({payload:{tipo:'aceite',de:'q',para:'a',nome:'Q'}});so[0].handlers.grupo({payload:{tipo:'sync_party',de:'q',para:'a',membros:[{id:'x',nome:'X'}]}});assert.equal(a.partyLista().length,0);
+a.convidarDupla('b');await sleep(10);assert.deepEqual(ev,['convite']);b.aceitarDupla('a','A',5,'lamina');await sleep(20);
 assert.equal(a.partyLista().length,1);assert.equal(b.partyLista().length,1);
 cb.handlers.join({key:'a',newPresences:[{...ca.d,seq:9e15,zona:'serra_prisma'}]});b.mudarZona('serra_prisma',3,3);
 assert.equal(b.partyTamanho('serra_prisma'),2);
@@ -34,8 +41,12 @@ assert.equal(a2.partyLista()[0]?.id,'b','grupo perdido ao recarregar');assert.eq
 const ca2=channels.filter(c=>c.topic==='realtime:mundo').at(-1);
 ca2.handlers.join({key:'b',newPresences:[{...cb.d,seq:9e15}]});await sleep(20);
 assert.equal(a2.partyLista()[0].ausente,false,'não voltou a contar');
-para(cb,{tipo:'voltei',de:'a',para:'b'});assert.equal(b.partyLista().length,1);
-b.sairDupla();para(ca2,{tipo:'sair',de:'b',para:'a',nome:'B'});assert.equal(a2.partyLista().length,0);
+assert.equal(b.partyLista().length,1);
+// chamada de dungeon segue direto, mas só de quem é do grupo
+const dg=[];a2.on('dupla',e=>e.tipo==='dungeon'&&dg.push(e.de));para(ca2,{tipo:'dungeon',de:'q',para:'a',zona:'cripta'});para(ca2,{tipo:'dungeon',de:'b',para:'a',zona:'cripta'});assert.deepEqual(dg,['b']);
+// troca: só vale pelo banco
+const tr=[];a2.on('combate',e=>tr.push(e.tipo+e.nome));ca2.handlers.combate({payload:{tipo:'troca',de:'x',para:'a',nome:'Falso'}});b.convidarTroca('a','s1');await sleep(10);assert.deepEqual(tr,['trocaB']);
+b.sairDupla();await sleep(20);assert.equal(a2.partyLista().length,0);
 assert.equal(guardado.has('kromatike_party_a'),false);
 await a2.sair();
 }
@@ -52,7 +63,7 @@ gravou=0;await avisa({ids:['y','z'],sessao:'S2'});assert.equal(fechou,1);await s
 // nome e nível de outro jogador nunca viram código na página
 {
 const t=ctx.criarRede(sb,'san',{id:'san',zona:'solaria'},null);await sleep(60);let conv;t.on('dupla',e=>conv=e);
-const cs=channels.filter(c=>c.topic==='realtime:mundo').at(-1);cs.handlers.dupla({payload:{tipo:'convite',para:'san',de:'m',nome:'<img src=x onerror=1>',nivel:'<b>9'}});await sleep(20);
+const cs=channels.filter(c=>c.topic==='realtime:mundo').at(-1);channels.filter(c=>c.topic==='realtime:px-chat').at(-1).handlers.grupo({payload:{tipo:'convite',para:'san',de:'m',nome:'<img src=x onerror=1>',nivel:'<b>9'}});await sleep(20);
 assert.ok(conv,'convite não chegou');assert.ok(!/[<>"'&]/.test(JSON.stringify([conv.nome,conv.nivel]).replace(/"/g,'')),JSON.stringify(conv));await t.sair();
 }
 // chat: só vale o que o banco entrega no canal próprio; o que outro navegador manda direto é ignorado

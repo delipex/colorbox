@@ -36,6 +36,7 @@ function rpcNavegador(uid,nome,d){
   if(nome==='px_minhas_fichas')return T.personagens.filter(p=>p.user_id===uid);
   const p=T.personagens.find(x=>x.id===d.quem);
   if(nome==='px_falar')return p&&p.user_id===uid?{__envio:{id:p.id,nome:p.nome,texto:String(d.texto).slice(0,120),cor:d.matiz,canal:d.onde}}:'Personagem não encontrado.';
+  if(nome==='px_grupo')return p&&p.user_id===uid?{__envio:d.para.map(para=>({tipo:d.tipo,de:p.id,para,nome:p.nome,nivel:p.nivel,classe:p.classe,zona:p.zona,sala:d.sala,membros:d.membros})),__evento:'grupo'}:'Personagem não encontrado.';
   if(!p)return null;
   if(nome==='px_posse')return p.user_id===uid?p.estado_servidor.sessao||null:null;
   if(nome==='px_ver_jogador')return {...publico(p),equipados:p.equipados,inventario:{materiais:{},itens:(p.inventario.itens||[]).filter(i=>Object.values(p.equipados).includes(i.id))},estado_servidor:{ramo:p.estado_servidor.ramo}};
@@ -47,7 +48,7 @@ vm.runInContext(fs.readFileSync(path.join(RAIZ,'supabase/functions/jogo/index.ts
   vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
 const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};
  const from=(${CLIENTE})(c=>fetch('/__db',{method:'POST',body:JSON.stringify({...c,dados:c.op==='insert'?{...c.dados,user_id:user.id}:c.dados})}).then(r=>r.json()));
- const rpc=(nome,d)=>fetch('/__rpc',{method:'POST',body:JSON.stringify({uid:user.id,nome,d})}).then(r=>r.json()).then(data=>{if(data?.__envio){const b=new BroadcastChannel('sim:'+'px-chat');b.postMessage({t:'b',p:{event:'chat',payload:data.__envio}});b.close();data=null}return {data,error:null}});
+ const rpc=(nome,d)=>fetch('/__rpc',{method:'POST',body:JSON.stringify({uid:user.id,nome,d})}).then(r=>r.json()).then(data=>{if(data?.__envio){const b=new BroadcastChannel('sim:'+'px-chat');for(const payload of [].concat(data.__envio))b.postMessage({t:'b',p:{event:data.__evento||'chat',payload}});b.close();data=null}return {data,error:null}});
  return {from,rpc,realtime:{setAuth(){}},auth:{getSession:async()=>({data:{session}}),refreshSession:async()=>({data:{session,user}}),getUser:async()=>({data:{user}}),signOut:async()=>{},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  functions:{async invoke(nome,{body}){const r=await fetch('/functions/v1/'+nome,{method:'POST',headers:{Authorization:'Bearer '+u},body:JSON.stringify(body)});return r.ok?{data:await r.json(),error:null}:{data:null,error:{name:'FunctionsHttpError',context:r}}}},
  channel(nome,op={}){const eu=Math.random().toString(36).slice(2),chave=op.config?.presence?.key||eu,bc=new BroadcastChannel('sim:'+nome),ou=[],est=new Map();let meu=null;

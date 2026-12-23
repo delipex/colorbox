@@ -184,7 +184,21 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
 
   });
 
-  canal.on('broadcast', { event: 'dupla' }, ({ payload }) => {
+  // Convites, entradas e saídas do grupo e pedidos de troca passam pelo banco, que põe quem mandou e o nome da ficha.
+  const avisarGrupo = async (tipo, para, mais = {}) => {
+    const falha = await pedirGrupo(tipo, para, mais);
+    if (falha && (tipo === 'convite' || tipo === 'troca')) ouvintes.dupla?.({ tipo: 'falha', texto: falha });
+  };
+  const pedirGrupo = async (tipo, para, mais) => {
+    try {
+      const { data, error } = await sb.rpc('px_grupo', { quem: personagem.id, para: [].concat(para), tipo, ...mais });
+      return error ? 'O convite não saiu. Confira sua internet e tente de novo.' : data || null;
+    } catch (_) { return 'O convite não saiu. Confira sua internet e tente de novo.'; }
+  };
+  const convidados = new Map(); // quem eu chamei → até quando a resposta vale
+  // a chamada para a dungeon segue direto entre os jogadores do grupo
+  canal.on('broadcast', { event: 'dupla' }, ({ payload }) => { if (payload?.tipo === 'dungeon' && party.has(String(payload.de))) receberGrupo(payload); });
+  const receberGrupo = (payload) => {
     payload = semCodigo(payload);
     if (!payload || String(payload.de) === meuId) return;
     if (payload.para && String(payload.para) !== meuId) return;
@@ -192,11 +206,14 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
     // alguém recarregou a página e pergunta se ainda está no grupo
     if (payload.tipo === 'voltei') {
       if (party.has(deId)) presente(deId);
-      else canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: meuId, para: deId, nome: meusDados.nome } });
+      else avisarGrupo('sair', deId);
       return;
     }
+    if (payload.tipo === 'troca') { ouvintes.combate?.(payload); return; }
     if (payload.tipo === 'aceite') {
-      if (party.size < 3) {
+      if (!party.has(deId) && !(convidados.get(deId) > Date.now())) { avisarGrupo('sair', deId); return; } // ninguém entra sem ter sido chamado
+      convidados.delete(deId);
+      if (party.size < 3 || party.has(deId)) {
         const j = jogadores.get(deId) || {};
         party.set(deId, { id: deId, nome: payload.nome || j.nome || 'Parceiro', nivel: payload.nivel || j.nivel || 1, classe: payload.classe || j.classe || 'lamina', zona: payload.zona || j.zona || 'clareira' });
         // Propaga a lista completa da Party (até 4 jogadores) para todos os membros se enxergarem
@@ -204,11 +221,10 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
           { id: meuId, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona },
           ...[...party.values()],
         ];
-        for (const mid of party.keys()) {
-          canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sync_party', de: meuId, para: mid, membros: listaCompleta } });
-        }
+        avisarGrupo('sync_party', [...party.keys()], { membros: listaCompleta.map(({ id, nome, nivel, classe, zona }) => ({ id, nome, nivel, classe, zona })) });
       }
-    } else if (payload.tipo === 'sync_party' && Array.isArray(payload.membros)) {
+    } else if (payload.tipo === 'sync_party') {
+      if (!party.has(deId) || !Array.isArray(payload.membros)) return; // só quem já é do grupo apresenta os outros
       for (const m of payload.membros) {
         const sid = String(m.id || '');
         if (!sid || sid === meuId || party.size >= 3) continue;
@@ -223,12 +239,13 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
     }
     guardarParty();
     ouvintes.dupla?.(payload);
-  });
+  };
 
 
 
   // O chat vem do banco, que põe o nome da ficha de quem escreveu. Neste canal o navegador só escuta.
   const chatCanal = sb.channel('px-chat', { config: { private: true } });
+  chatCanal.on('broadcast', { event: 'grupo' }, ({ payload }) => receberGrupo(payload));
   chatCanal.on('broadcast', { event: 'chat' }, ({ payload }) => {
     if (!payload || String(payload.id) === meuId || typeof payload.texto !== 'string') return;
     if (payload.canal === 'party' && !party.has(String(payload.id))) return;
@@ -255,7 +272,7 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
   canal.on('broadcast', { event: 'combate' }, ({ payload }) => {
     payload = semCodigo(payload);
     if (!payload || String(payload.de) === meuId) return;
-    if (payload.para && String(payload.para) !== meuId) return;
+    if (payload.tipo === 'troca' || (payload.para && String(payload.para) !== meuId)) return;
     ouvintes.combate?.(payload);
   });
 
@@ -278,11 +295,14 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
     try {
       const { data } = await sb.auth.getSession();
       if (data?.session?.access_token && sb.realtime?.setAuth) {
-        sb.realtime.setAuth(data.session.access_token);
+        await sb.realtime.setAuth(data.session.access_token);
       }
     } catch (_) {}
     if(encerrado)return;
-    chatCanal.subscribe((s, e) => { if (s === 'CHANNEL_ERROR') console.warn('chat fora do ar', e?.message); });
+    chatCanal.subscribe((s, e) => {
+      if (s === 'SUBSCRIBED' && party.size) avisarGrupo('voltei', [...party.keys()]);
+      if (s === 'CHANNEL_ERROR') console.warn('chat fora do ar', e?.message);
+    });
     canal.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         conectado = true;
@@ -291,7 +311,6 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
         assinarMapa();
         emitirOnline();
         if (posse) { canal.send({ type: 'broadcast', event: 'posse', payload: posse }); conferirPosse(); }
-        for (const id of party.keys()) canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'voltei', de: meuId, para: id } });
       } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         conectado = false;
         clearInterval(timerPresenca);
@@ -489,22 +508,21 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
     convidarDupla(paraId) {
       const alvo = String(paraId || '');
       if (!alvo || alvo === meuId || party.size >= 3) return;
-      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'convite', de: meuId, para: alvo, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
+      convidados.set(alvo, Date.now() + 120000);
+      avisarGrupo('convite', alvo);
     },
     aceitarDupla(deId, nome, nivel = 1, classe = 'lamina') {
       const de = String(deId || '');
       if (!de || party.size >= 3) return;
       const j = jogadores.get(de) || {};
       party.set(de, { id: de, nome: nome || j.nome || 'Parceiro', nivel: nivel || j.nivel || 1, classe: classe || j.classe || 'lamina', zona: j.zona || meusDados.zona });
-      canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'aceite', de: meuId, para: de, nome: meusDados.nome, nivel: meusDados.nivel, classe: meusDados.classe, zona: meusDados.zona } });
+      avisarGrupo('aceite', de);
       guardarParty();
       ouvintes.dupla?.({ tipo: 'atualizou' });
     },
     sairDupla() {
       if (!party.size) return;
-      for (const id of [...party.keys()]) {
-        canal.send({ type: 'broadcast', event: 'dupla', payload: { tipo: 'sair', de: meuId, para: String(id), nome: meusDados.nome } });
-      }
+      avisarGrupo('sair', [...party.keys()]);
       for (const id of [...party.keys()]) tirarDaParty(id);
       ouvintes.dupla?.({ tipo: 'atualizou' });
     },
@@ -516,7 +534,7 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
       }
     },
     convidarTroca(para,sala) {
-      canal.send({type:'broadcast',event:'combate',payload:{tipo:'troca',de:meuId,para,sala,nome:meusDados.nome}});
+      avisarGrupo('troca', String(para), { sala });
     },
     convidarCombateParty(dados) {
       if (!party.size) return;
