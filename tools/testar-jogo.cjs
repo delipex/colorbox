@@ -62,15 +62,16 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   q.inventario.itens=[lamina];
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
-  // curva: sempre sobe, e pede de 30 a 200 lutas por nível do 20 ao 59 contra o melhor monstro comum dos mapas abertos
+  // curva: sempre sobe, com acréscimo cada vez maior, e pede de 30 a 130 lutas por nível do 20 ao 59 contra o melhor monstro comum dos mapas abertos
   const abertos=[...new Set(Object.values(ctx.z).filter(z=>!z.dungeon).flatMap(z=>z.monstros.map(m=>m.tipo)))].map(t=>R.MONSTROS[t]).filter(m=>!m.raid&&!m.chefe&&!m.minichefe&&!m.variante);
   let lutas=0;
   for(let n=1;n<60;n++){
     if(n<59)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1),'curva cai no '+n);
+    if(n>1&&n<59)assert.ok(R.xpParaSubir(n+1)-R.xpParaSubir(n)>R.xpParaSubir(n)-R.xpParaSubir(n-1),'acréscimo não cresce no '+(n+1));
     const l=R.xpParaSubir(n)/Math.max(...abertos.filter(m=>m.nivel<=n+2).map(m=>R.xpMonstro({nivel:n},m)));lutas+=l;
-    if(n>=20)assert.ok(l>=30&&l<=200,'nivel '+n+' pede '+l+' lutas');
+    if(n>=20)assert.ok(l>=30&&l<=130,'nivel '+n+' pede '+l+' lutas');
   }
-  assert.ok(lutas>3000&&lutas<4200,'lutas até o 60: '+lutas);
+  assert.ok(lutas>2600&&lutas<3200,'lutas até o 60: '+lutas);
   // grupo: até 5 níveis de diferença, mesmo XP; acima disso ninguém é carregado
   const mam=R.MONSTROS.mamute_ancestral,xpG=(ns,m)=>ns.map(nivel=>R.xpMonstroGrupo({nivel},m,ns));
   assert.equal(new Set(xpG([44,46,49],mam)).size,1);
