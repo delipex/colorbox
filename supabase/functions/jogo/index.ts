@@ -5845,6 +5845,84 @@ async function sessaoPX(admin,p,d,ctx) {
   return responder({resposta,personagem:s.fim||fichas.length||s.arena && op==="entrar"?dadosPX(eu):{}});
 }
 
+// ---------- Conta: e-mail, pergunta secreta e troca de senha ----------
+const CONTA_ANTIGA_PX = '@jogadores.reino'; // e-mail interno de quem criou conta só com usuário
+const HORA_PX = 3600000;
+const lerEmailPX = (v) => String(v || '').trim().toLowerCase();
+const emailValidoPX = (e) => e.length <= 254 && !e.endsWith(CONTA_ANTIGA_PX) && /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
+// maiúscula, acento, ponto e espaço sobrando não contam na resposta
+const lerRespostaPX = (v) => String(v || '').slice(0, 200).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const hexPX = (b) => [...new Uint8Array(b)].map((n) => n.toString(16).padStart(2, '0')).join('');
+async function embaralharPX(texto, sal) {
+  const cod = new TextEncoder();
+  const chave = await crypto.subtle.importKey('raw', cod.encode(texto), 'PBKDF2', false, ['deriveBits']);
+  return hexPX(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cod.encode(sal), iterations: 100000 }, chave, 256));
+}
+
+// Logado: conta antiga ganha e-mail de verdade, e toda conta cadastra a pergunta. Só vale uma vez.
+async function protegerConta(admin, user, d) {
+  if (user.app_metadata?.pergunta) return responder({ resposta: { email: user.email } });
+  const antiga = user.email?.endsWith(CONTA_ANTIGA_PX);
+  const email = antiga ? lerEmailPX(d.email) : user.email;
+  if (antiga && !emailValidoPX(email)) return responder({ erro: 'Digite um e-mail válido.' }, 400);
+  const pergunta = String(d.pergunta || ''), resposta = lerRespostaPX(d.resposta);
+  if (!/^[a-z]{3,12}$/.test(pergunta)) return responder({ erro: 'Escolha uma pergunta.' }, 400);
+  if (resposta.length < 3) return responder({ erro: 'A resposta precisa de pelo menos 3 letras.' }, 400);
+  if (antiga) {
+    const { error } = await admin.auth.admin.updateUserById(user.id, { email, email_confirm: true });
+    if (error) {
+      const usado = error.code === 'email_exists' || /registered|exists/i.test(error.message);
+      return responder({ erro: usado ? 'Esse e-mail já está em outra conta.' : 'Não consegui vincular: ' + error.message }, usado ? 409 : 500);
+    }
+  }
+  const sal = hexPX(crypto.getRandomValues(new Uint8Array(16)));
+  const { error: e1 } = await admin.from('recuperacao').upsert({ user_id: user.id, email, pergunta, sal, resposta: await embaralharPX(resposta, sal), tentativas: 0 });
+  if (e1) return responder({ erro: 'Não consegui guardar a pergunta. Tente de novo.' }, 500);
+  // a marca fica na conta: é por ela que o jogo sabe que não precisa perguntar de novo
+  const { error: e2 } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { pergunta: true } });
+  if (e2) return responder({ erro: 'Não consegui concluir. Tente de novo.' }, 500);
+  return responder({ resposta: { email } });
+}
+
+async function acharRecuperacao(admin, d) {
+  const email = lerEmailPX(d.email);
+  if (!emailValidoPX(email)) return { falha: responder({ erro: 'Digite um e-mail válido.' }, 400) };
+  const { data, error } = await admin.from('recuperacao').select('*').eq('email', email).maybeSingle();
+  if (error) return { falha: responder({ erro: 'Falha no servidor. Tente de novo.' }, 500) };
+  if (!data) return { falha: responder({ erro: 'Não achei pergunta secreta para esse e-mail.' }, 404) };
+  const falta = new Date(data.livre_em).getTime() - Date.now();
+  if (falta > 0) return { falha: responder({ erro: `Muitas respostas erradas. Tente de novo em ${falta > HORA_PX ? Math.ceil(falta / HORA_PX) + ' horas' : Math.ceil(falta / 60000) + ' min'}.` }, 429) };
+  return { r: data };
+}
+
+async function perguntaSecreta(admin, d) {
+  const { r, falha } = await acharRecuperacao(admin, d);
+  return falha || responder({ resposta: { pergunta: r.pergunta } });
+}
+
+// 5 erros travam por 1 hora; do 10º em diante, cada erro trava por 24 horas. Só acertar zera a conta.
+async function trocarSenha(admin, d) {
+  const senha = String(d.senha || ''), email = lerEmailPX(d.email);
+  if (senha.length < 8 || senha.length > 64 || !/[A-Za-zÀ-ÿ]/.test(senha) || !/[0-9]/.test(senha) || [email, email.split('@')[0]].includes(senha.toLowerCase())) return responder({ erro: 'A senha nova não segue as regras.' }, 400);
+  const { r, falha } = await acharRecuperacao(admin, d);
+  if (falha) return falha;
+  const n = r.tentativas + 1, espera = n >= 10 ? 24 : n === 5 ? 1 : 0;
+  // gasta a tentativa antes de conferir: pedidos ao mesmo tempo não ganham chutes de graça
+  const { data: gasta, error: eg } = await admin.from('recuperacao').update({ tentativas: n, livre_em: new Date(Date.now() + espera * HORA_PX).toISOString() })
+    .eq('user_id', r.user_id).eq('tentativas', r.tentativas).select('user_id');
+  if (eg || !gasta?.length) return responder({ erro: 'Tente de novo.' }, 409);
+  if (await embaralharPX(lerRespostaPX(d.resposta), r.sal) !== r.resposta) {
+    const restam = (n < 5 ? 5 : 10) - n;
+    return responder({ erro: espera ? `Resposta errada. Tente de novo em ${espera === 1 ? '1 hora' : '24 horas'}.` : `Resposta errada. ${restam === 1 ? 'Resta 1 tentativa' : `Restam ${restam} tentativas`}.` }, 403);
+  }
+  const { data: dono } = await admin.auth.admin.getUserById(r.user_id);
+  if (dono?.user?.email !== email) return responder({ erro: 'Não achei pergunta secreta para esse e-mail.' }, 404);
+  const { error } = await admin.auth.admin.updateUserById(r.user_id, { password: senha });
+  await admin.from('recuperacao').update({ tentativas: 0, livre_em: new Date().toISOString() }).eq('user_id', r.user_id);
+  if (error) return responder({ erro: /weak|password/i.test(error.message) ? 'O servidor achou essa senha fraca. Escolha outra.' : 'Não consegui trocar a senha. Tente de novo.' }, 400);
+  return responder({ resposta: { trocada: true } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -5857,12 +5935,17 @@ Deno.serve(async (req) => {
     if (!chave) return responder({ erro: 'Servidor sem chave secreta configurada.' }, 500);
     const admin = createClient(url, chave, { auth: { persistSession: false } });
 
+    const { acao, dados, personagem: pid } = await req.json();
+    // quem esqueceu a senha ainda não tem sessão: estas duas valem sem login
+    if (acao === 'perguntaSecreta') return await perguntaSecreta(admin, dados || {});
+    if (acao === 'trocarSenha') return await trocarSenha(admin, dados || {});
+
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: auth } = await admin.auth.getUser(token);
     const user = auth?.user;
     if (!user) return responder({ erro: 'Sessão expirada. Entre de novo.' }, 401);
 
-    const { acao, dados, personagem: pid } = await req.json();
+    if (acao === 'protegerConta') return await protegerConta(admin, user, dados || {});
     // Excluir personagem do lobby (apenas o próprio dono da conta pode excluir)
     if (acao === 'excluirPersonagem') {
       const {data:alvo}=await admin.from('personagens').select('estado_servidor').eq('id',pid).eq('user_id',user.id).maybeSingle();

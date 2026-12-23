@@ -6,8 +6,9 @@
  * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
  */
 // Conta: login, criação de conta e criação de personagem.
-// O jogador usa só usuário e senha. Por baixo, o Supabase recebe um e-mail interno
-// (usuario@jogadores.reino), por isso "Confirm email" precisa estar desligado no Supabase.
+// O jogador entra com e-mail e senha. Contas antigas nasceram só com usuário e têm um e-mail interno
+// (usuario@jogadores.reino): elas ainda entram com o usuário e, antes do lobby, vinculam um e-mail de verdade.
+// "Confirm email" continua desligado no Supabase: o jogo ainda não manda e-mails.
 
 const CLASSES = [
   { id: 'guardiao', nome: 'Guardião', papel: 'Linha de frente e proteção', cor: 'anil' },
@@ -16,23 +17,31 @@ const CLASSES = [
   { id: 'tecelao',  nome: 'Tecelão',  papel: 'Magia, cura e controle', cor: 'aureo' },
 ];
 
-// Regras de usuário e senha (as mesmas mostradas na tela)
+// Regras de e-mail e senha (as mesmas mostradas na tela)
 const REGRAS_CONTA = {
-  usuario: [
-    ['3 a 16 caracteres', (u) => u.length >= 3 && u.length <= 16],
-    ['começa com letra', (u) => /^[a-z]/.test(u)],
-    ['só letras minúsculas, números e _', (u) => /^[a-z0-9_]*$/.test(u) && u.length > 0],
-  ],
   senha: [
     ['8 a 64 caracteres', (s) => s.length >= 8 && s.length <= 64],
     ['pelo menos uma letra', (s) => /[A-Za-zÀ-ÿ]/.test(s)],
     ['pelo menos um número', (s) => /[0-9]/.test(s)],
-    ['diferente do usuário', (s, u) => s.length > 0 && s.toLowerCase() !== (u || '').toLowerCase()],
+    ['diferente do e-mail', (s, e) => s.length > 0 && ![e, e.split('@')[0]].includes(s.toLowerCase())],
   ],
+};
+const CONTA_ANTIGA = '@jogadores.reino'; // e-mail interno de quem criou conta só com usuário
+// devolve o que está errado no e-mail, ou '' se estiver bom
+const falhaEmail = (e) => !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || e.length > 254 || e.endsWith(CONTA_ANTIGA) ? 'Digite um e-mail válido, como voce@gmail.com.'
+  : /@(gmial|gmai|gamil|gmal|gnail|hotmal|hotmial|homail|outlok|yaho)\.|\.(con|comm|cmo|ocm)$/.test(e) ? 'Esse e-mail parece ter um erro de digitação. Confira o final.' : '';
+// pergunta secreta: o servidor guarda só o apelido (à esquerda); não mude os apelidos já usados
+const PERGUNTAS = {
+  bicho: 'Nome do seu primeiro bichinho?',
+  professor: 'Professor que mais marcou você?',
+  amigo: 'Apelido do seu amigo de infância?',
+  rua: 'Rua onde você morou na infância?',
+  brinquedo: 'Seu brinquedo preferido na infância?',
+  viagem: 'Destino da sua primeira viagem?',
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b118" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b119" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -55,7 +64,8 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
 
   const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
 
-  const emailDe = (usuario) => `${usuario}@jogadores.reino`;
+  // sem @ é o usuário de uma conta antiga
+  const emailDe = (login) => login.includes('@') ? login : login + CONTA_ANTIGA;
   const el = (html) => { tela.innerHTML = html; tela.style.display = 'flex'; };
   const erro = (msg) => { const e = document.getElementById('erro'); if (e) e.textContent = msg; };
 
@@ -64,13 +74,32 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
     if (location.search.includes('entrada')) {
       const qual = new URLSearchParams(location.search).get('entrada') || 'entrar';
       // só para conferir o visual do lobby, com um personagem de exemplo (não salva nada)
-      if (qual === 'lobby') return mostrarLobby({ id: 'exemplo' }, [{ id: 'exemplo', nome: 'Aldren', classe: 'guardiao', nivel: 24, matizes: { anil: 20 } }]);
+      if (qual === 'lobby') return mostrarLobby({ id: 'exemplo', email: 'voce@gmail.com' }, [{ id: 'exemplo', nome: 'Aldren', classe: 'guardiao', nivel: 24, matizes: { anil: 20 } }]);
+      if (qual === 'vincular') return mostrarProtecao({ id: 'exemplo', email: 'aldren' + CONTA_ANTIGA });
+      if (qual === 'pergunta') return mostrarProtecao({ id: 'exemplo', email: 'voce@gmail.com' });
+      if (qual === 'esqueci') return mostrarEsqueci();
+      if (qual === 'trocar') return mostrarEsqueci('voce@gmail.com', 'bicho');
       return mostrarLogin(qual);
     }
     adiantarImagens(ZONA_INICIAL, true); // o que toda região usa
     const { data: { session } } = await sb.auth.getSession();
     if (session) carregarPersonagem(session.user);
     else mostrarLogin();
+  }
+
+  // olho do campo de senha e regras que acendem enquanto a pessoa digita
+  function ligarSenha(form, email) {
+    const campoS = document.getElementById('senha');
+    form.querySelector('.ver').onclick = (ev) => {
+      const botaoVer = ev.currentTarget;
+      const mostrar = campoS.type === 'password';
+      campoS.type = mostrar ? 'text' : 'password';
+      const c2 = document.getElementById('senha2'); if (c2) c2.type = campoS.type;
+      botaoVer.setAttribute('aria-pressed', mostrar);
+      botaoVer.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+    };
+    const ul = form.querySelector('[data-regras="senha"]');
+    if (ul) form.addEventListener('input', () => [...ul.children].forEach((li, i) => li.classList.toggle('ok', REGRAS_CONTA.senha[i][1](campoS.value, email()))));
   }
 
   function mostrarLogin(aba = 'entrar') {
@@ -83,49 +112,33 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
           <button type="button" role="tab" data-aba="entrar" class="${criar ? '' : 'ativa'}">Entrar</button>
           <button type="button" role="tab" data-aba="criar" class="${criar ? 'ativa' : ''}">Criar conta</button>
         </div>
-        <label>Usuário<input id="usuario" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="none"></label>
-        ${criar ? `<ul class="regras" data-regras="usuario">${lista(REGRAS_CONTA.usuario)}</ul>` : ''}
+        <label>E-mail<input id="email" type="text" inputmode="email" autocomplete="username" maxlength="254" placeholder="voce@gmail.com" spellcheck="false" autocapitalize="none"></label>
         <label>Senha<span class="campo-senha"><input id="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" maxlength="64"><button type="button" class="ver" aria-label="Mostrar senha" aria-pressed="false">${OLHO}</button></span></label>
         ${criar ? `<ul class="regras" data-regras="senha">${lista(REGRAS_CONTA.senha)}</ul>
         <label>Confirmar senha<input id="senha2" type="password" autocomplete="new-password" maxlength="64"></label>` : ''}
+        ${criar ? '' : '<button type="button" class="link-conta" id="esqueci">Esqueci a senha</button>'}
         <p id="erro" class="erro" role="alert"></p>
         <button type="submit" class="principal">${criar ? 'Criar conta' : 'Entrar'}</button>
-        <p class="dica">${criar ? 'Guarde bem a senha: ainda não há recuperação por e-mail.' : 'Ainda não tem conta? Use a aba Criar conta.'}</p>
+        <p class="dica">${criar ? 'Ninguém no jogo vê seu e-mail.' : 'Conta antiga, só com usuário? Digite o usuário no lugar do e-mail.'}</p>
       </form>`);
 
     const form = document.getElementById('form-login');
-    const campoU = document.getElementById('usuario'), campoS = document.getElementById('senha');
+    const campoE = document.getElementById('email'), campoS = document.getElementById('senha');
     form.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => mostrarLogin(b.dataset.aba));
-    form.querySelector('.ver').onclick = (ev) => {
-      const botaoVer = ev.currentTarget;
-      const mostrar = campoS.type === 'password';
-      campoS.type = mostrar ? 'text' : 'password';
-      const c2 = document.getElementById('senha2'); if (c2) c2.type = campoS.type;
-      botaoVer.setAttribute('aria-pressed', mostrar);
-      botaoVer.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
-    };
-    // regras acendem enquanto a pessoa digita
-    const conferir = () => {
-      const u = campoU.value.trim().toLowerCase(), s = campoS.value;
-      for (const [tipo, regras] of Object.entries(REGRAS_CONTA)) {
-        const ul = form.querySelector(`[data-regras="${tipo}"]`); if (!ul) continue;
-        [...ul.children].forEach((li, i) => li.classList.toggle('ok', regras[i][1](tipo === 'usuario' ? u : s, u)));
-      }
-    };
-    campoU.addEventListener('input', () => { campoU.value = campoU.value.toLowerCase(); conferir(); });
-    campoS.addEventListener('input', conferir);
-    campoU.focus();
+    if (!criar) document.getElementById('esqueci').onclick = () => { const e = campoE.value.trim().toLowerCase(); mostrarEsqueci(e.includes('@') ? e : ''); };
+    ligarSenha(form, () => campoE.value.trim().toLowerCase());
+    campoE.focus();
     mostrarInstalar();
 
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const usuario = campoU.value.trim().toLowerCase();
+      const email = campoE.value.trim().toLowerCase();
       const senha = campoS.value;
-      if (!usuario || !senha) return erro('Preencha usuário e senha.');
+      if (!email || !senha) return erro('Preencha e-mail e senha.');
       if (criar) {
-        const falhaU = REGRAS_CONTA.usuario.find(([, f]) => !f(usuario));
-        if (falhaU) return erro(`Usuário: ${falhaU[0]}.`);
-        const falhaS = REGRAS_CONTA.senha.find(([, f]) => !f(senha, usuario));
+        const falhaE = falhaEmail(email);
+        if (falhaE) return erro(falhaE);
+        const falhaS = REGRAS_CONTA.senha.find(([, f]) => !f(senha, email));
         if (falhaS) return erro(`Senha: ${falhaS[0]}.`);
         if (senha !== document.getElementById('senha2').value) return erro('As senhas não são iguais.');
       }
@@ -133,21 +146,136 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       botao.disabled = true;
       erro('Aguarde...');
       if (criar) {
-        const { data, error } = await sb.auth.signUp({ email: emailDe(usuario), password: senha });
+        const { data, error } = await sb.auth.signUp({ email, password: senha });
         botao.disabled = false;
-        if (error) return erro(/registered|exists/i.test(error.message) ? 'Esse usuário já existe.' : /weak|password/i.test(error.message) ? 'Senha fraca demais para o servidor.' : 'Não deu para criar: ' + error.message);
+        if (error) return erro(/registered|exists/i.test(error.message) ? 'Esse e-mail já tem conta. Use a aba Entrar.' : /weak|password/i.test(error.message) ? 'Senha fraca demais para o servidor.' : /email/i.test(error.message) && /invalid/i.test(error.message) ? 'O servidor não aceitou esse e-mail. Confira ou use outro.' : 'Não deu para criar: ' + error.message);
         if (!data.session) return erro('Conta criada, mas o servidor pediu confirmação de e-mail. Desligue "Confirm email" no Supabase.');
         return carregarPersonagem(data.user);
       }
-      const { data, error } = await sb.auth.signInWithPassword({ email: emailDe(usuario), password: senha });
+      const { data, error } = await sb.auth.signInWithPassword({ email: emailDe(email), password: senha });
       botao.disabled = false;
-      if (error) return erro('Usuário ou senha incorretos.');
+      if (error) return erro(email.includes('@') ? 'E-mail ou senha incorretos.' : 'Usuário ou senha incorretos. Se você já vinculou um e-mail, entre com ele.');
       carregarPersonagem(data.user);
     });
   }
 
+  // ações de conta no servidor; sem sessão vale para quem esqueceu a senha
+  async function chamar(acao, dados) {
+    try {
+      const { data: ses } = await sb.auth.getSession();
+      const token = ses?.session?.access_token;
+      const resp = await fetch(`${cfg.SUPABASE_URL}/functions/v1/${FUNCAO_JOGO.nome}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ acao, dados }),
+      });
+      const j = await resp.json();
+      return resp.ok && j.resposta ? j : { erro: j.erro || 'Não deu certo. Tente de novo.' };
+    } catch (_) { return { erro: 'Falha de conexão. Tente de novo.' }; }
+  }
+
+  // Antes do lobby: conta antiga vincula um e-mail, e toda conta cadastra a pergunta secreta (uma vez só).
+  // Quem troca o e-mail é o servidor: o Supabase mandaria uma confirmação para o endereço interno, que não existe.
+  function mostrarProtecao(user) {
+    const antiga = user.email.endsWith(CONTA_ANTIGA);
+    el(`
+      <form class="caixa caixa-entrada" id="form-protecao" novalidate>
+        ${logo(antiga ? 'Vincule seu e-mail' : 'Proteja sua conta')}
+        <p class="aviso-conta">${antiga ? `Olá, <strong>${user.email.split('@')[0]}</strong>! Agora a entrada no jogo é por e-mail. Seus personagens e sua senha continuam os mesmos.`
+    : 'Falta só a pergunta secreta. Com ela você troca a senha se um dia esquecer.'}</p>
+        ${antiga ? `<label>Seu e-mail<input id="email" type="email" autocomplete="email" maxlength="254" placeholder="voce@gmail.com" spellcheck="false" autocapitalize="none"></label>
+        <label>Confirmar e-mail<input id="email2" type="email" autocomplete="off" maxlength="254" spellcheck="false" autocapitalize="none"></label>` : ''}
+        <label>Pergunta secreta<select id="pergunta"><option value="">Escolha uma pergunta</option>${Object.entries(PERGUNTAS).map(([id, t]) => `<option value="${id}">${t}</option>`).join('')}</select></label>
+        <label>Sua resposta<input id="resposta" type="text" autocomplete="off" maxlength="60" spellcheck="false"></label>
+        <p class="dica">${antiga ? 'A pergunta serve para trocar a senha se você esquecer. ' : ''}Escolha algo que só você saiba: quem acertar a resposta pode trocar sua senha.</p>
+        <p id="erro" class="erro" role="alert"></p>
+        <button type="submit" class="principal">${antiga ? 'Vincular e entrar' : 'Salvar e entrar'}</button>
+        <button type="button" class="secundario" id="sair-conta">Sair da conta</button>
+      </form>`);
+    const v = (id) => document.getElementById(id).value.trim();
+    document.getElementById(antiga ? 'email' : 'pergunta').focus();
+    document.getElementById('sair-conta').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    document.getElementById('form-protecao').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const dados = { pergunta: v('pergunta'), resposta: v('resposta') };
+      if (antiga) {
+        dados.email = v('email').toLowerCase();
+        const falha = falhaEmail(dados.email);
+        if (falha) return erro(falha);
+        if (dados.email !== v('email2').toLowerCase()) return erro('Os e-mails não são iguais.');
+      }
+      if (!dados.pergunta) return erro('Escolha uma pergunta secreta.');
+      if (dados.resposta.length < 3) return erro('A resposta precisa de pelo menos 3 letras.');
+      const botao = ev.target.querySelector('.principal');
+      botao.disabled = true;
+      erro('Aguarde...');
+      const j = await chamar('protegerConta', dados);
+      if (j.erro) { erro(j.erro); botao.disabled = false; return; }
+      await sb.auth.refreshSession(); // a sessão salva neste aparelho passa a ter o e-mail e a marca novos
+      carregarPersonagem({ ...user, email: j.resposta.email, app_metadata: { pergunta: true } });
+    };
+  }
+
+  // Esqueci a senha: e-mail → pergunta → resposta e senha nova
+  function mostrarEsqueci(email = '', pergunta = '') {
+    el(`
+      <form class="caixa caixa-entrada" id="form-esqueci" novalidate>
+        ${logo('Esqueci a senha')}
+        ${pergunta ? `<p class="aviso-conta">${PERGUNTAS[pergunta] || 'Responda sua pergunta secreta.'}</p>
+        <input type="hidden" autocomplete="username" value="${email.replace(/[<>&"]/g, '')}">
+        <label>Sua resposta<input id="resposta" type="text" autocomplete="off" maxlength="60" spellcheck="false"></label>
+        <label>Senha nova<span class="campo-senha"><input id="senha" type="password" autocomplete="new-password" maxlength="64"><button type="button" class="ver" aria-label="Mostrar senha" aria-pressed="false">${OLHO}</button></span></label>
+        <ul class="regras" data-regras="senha">${REGRAS_CONTA.senha.map(([t]) => `<li>${t}</li>`).join('')}</ul>
+        <label>Confirmar senha nova<input id="senha2" type="password" autocomplete="new-password" maxlength="64"></label>`
+    : `<p class="aviso-conta">Digite o e-mail da conta para ver sua pergunta secreta.</p>
+        <label>E-mail<input id="email" type="email" autocomplete="username" maxlength="254" placeholder="voce@gmail.com" spellcheck="false" autocapitalize="none"></label>`}
+        <p id="erro" class="erro" role="alert"></p>
+        <button type="submit" class="principal">${pergunta ? 'Trocar senha e entrar' : 'Continuar'}</button>
+        <button type="button" class="secundario" id="voltar-entrar">Voltar</button>
+      </form>`);
+    const form = document.getElementById('form-esqueci'), $ = (id) => document.getElementById(id);
+    $('voltar-entrar').onclick = () => mostrarLogin();
+    if (pergunta) { ligarSenha(form, () => email); $('resposta').focus(); } else { $('email').value = email; $('email').focus(); }
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const botao = form.querySelector('.principal');
+      const pedir = async (acao, dados) => {
+        botao.disabled = true; erro('Aguarde...');
+        const j = await chamar(acao, dados);
+        botao.disabled = false;
+        if (j.erro) erro(j.erro);
+        return j;
+      };
+      if (!pergunta) {
+        const e = $('email').value.trim().toLowerCase();
+        if (e && !e.includes('@')) return erro('Contas só com usuário ainda não têm pergunta secreta.');
+        const falha = falhaEmail(e);
+        if (falha) return erro(falha);
+        const j = await pedir('perguntaSecreta', { email: e });
+        if (!j.erro) mostrarEsqueci(e, j.resposta.pergunta);
+        return;
+      }
+      const resposta = $('resposta').value.trim(), senha = $('senha').value;
+      if (!resposta) return erro('Responda a pergunta.');
+      const falhaS = REGRAS_CONTA.senha.find(([, f]) => !f(senha, email));
+      if (falhaS) return erro(`Senha: ${falhaS[0]}.`);
+      if (senha !== $('senha2').value) return erro('As senhas não são iguais.');
+      const j = await pedir('trocarSenha', { email, resposta, senha });
+      if (j.erro) return;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) { mostrarLogin(); return erro('Senha trocada. Entre com a senha nova.'); }
+      carregarPersonagem(data.user);
+    };
+  }
+
   // depois do login: lobby com as vagas de personagem
   async function carregarPersonagem(user) {
+    if (!user.app_metadata?.pergunta) {
+      // a sessão salva pode ser de antes do cadastro, feito em outro aparelho
+      const { data } = await sb.auth.refreshSession();
+      user = data?.user || user;
+      if (!user.app_metadata?.pergunta) return mostrarProtecao(user);
+    }
     const { data, error } = await sb.from('personagens').select('*').eq('user_id', user.id).order('criado_em');
     if (error) {
       el(`<div class="caixa caixa-entrada">${logo('Erro ao carregar')}<p class="erro">${error.message}</p>
@@ -186,6 +314,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
         ${logo('Escolha seu personagem')}
         <div class="vagas">${porVaga.map((p, i) => cartao(p, i + 1)).join('')}</div>
         <p id="erro" class="erro" role="alert"></p>
+        ${user.email ? `<p class="dica conta-atual">Conta: ${user.email.replace(/[<>&"]/g, '')}</p>` : ''}
         <button type="button" class="secundario" id="sair-conta">Sair da conta</button>
       </div>`);
     tela.querySelectorAll('[data-jogar]').forEach((b) => b.onclick = () => entrar(user, lista.find((p) => p.id === b.dataset.jogar)));
