@@ -140,7 +140,7 @@ const ZONAS = {
   picos_silencio: { nome: 'Picos do Silêncio', faixa: [43, 49], tema: 'mar', colorida: true, semente: 9019, lagos: 7, florestas: 20, bigorna: true,
     subzonas: { NO: 'Trilha do Mamute', NL: 'Forte Congelado', SO: 'Encosta dos Linces', SL: 'Vale do Lamento' },
     monstros: { semente: 9029, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.12 ? 'cacador_cinzento_elite' : r < 0.70 ? 'cavaleiro_congelado' : 'carpideira_gelo') : q === 'NO' ? (r < 0.10 ? 'tita_cristal_elite' : r < 0.68 ? 'mamute_ancestral' : 'gigante_nevasca') : q === 'SL' ? (r < 0.58 ? 'carpideira_gelo' : 'gigante_nevasca') : (r < 0.62 ? 'lince_neve' : 'gigante_nevasca') },
-    veios: { semente: 9039, qtd: 56, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.78 ? 'sal' : 'ferro' },
+    veios: { semente: 9039, qtd: 56, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.78 ? 'sal' : 'ferro' }, abrir: [[4, 5]],
     saidas: [{ lado: 'sul', para: 'serra_prisma' }] },
   // regiões de expansão endgame (Nv 50–60): conectadas à Serra do Prisma
   planalto_astral: { nome: 'Planalto Astral', faixa: [50, 55], tema: 'prisma', colorida: true, semente: 9211, lagos: 7, florestas: 12, bigorna: true,
@@ -518,6 +518,7 @@ function gerarZona(id, sementeRun = 0) {
       abrirCaminho(mapa, { x: m, y: m }, l.chega);
       abrirCaminho(mapa, l.chega, { x: l.portal[1][0], y: l.portal[1][1] });
     }
+    for (const [x, y] of cfg.abrir || []) mapa[y][x] = T.CHAO; // casas que prendiam um veio de minério
     const entradas = cfg.entradas || (cfg.entrada ? [cfg.entrada] : []);
     for (const ent of entradas) {
       const { x, y } = ent;

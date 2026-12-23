@@ -267,8 +267,7 @@ const HUD = (() => {
     $('btn-historia')?.classList.toggle('pronta', prontas > 0);
     const pill = $('hud-missao');
     if (pill) {
-      const mPronta = REGRAS.MISSOES.find((m) => REGRAS.progressoMissao(p, m).pronta);
-      const mAtiva = mPronta || REGRAS.MISSOES.find((m) => !REGRAS.progressoMissao(p, m).feita);
+      const mAtiva = REGRAS.missaoEmFoco(p);
       if (!mAtiva) { pill.hidden = true; }
       else {
         const st = REGRAS.progressoMissao(p, mAtiva);

@@ -288,5 +288,18 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
 // A página tem <div id="jogo">, então window.jogo existe antes de o jogo abrir: perguntar só por ele dá sempre "sim".
 for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.ok(!/(!|\|\| |&& |if ?\()window\.jogo\s*[)&|]/.test(read('src/'+f)),f+': use window.jogo?.scene para saber se o jogo abriu');
+// Missões: vão do 1 ao 60 sem buraco, com monstros que existem, e o XP das altas não substitui a caça.
+{
+  const M=R.MISSOES,vivos=new Set(Object.values(ctx.z).flatMap(z=>z.monstros.map(m=>m.tipo)));
+  assert.equal(new Set(M.map(m=>m.id)).size,M.length,'missão repetida');
+  M.forEach((m,i)=>{assert.ok(m.nv>=1&&m.nv<=60,m.id+' sem nível');if(i)assert.ok(m.nv-M[i-1].nv<=6,'buraco antes de '+m.id);
+    for(const t of m.tipos||[])assert.ok(R.MONSTROS[t]&&vivos.has(t),m.id+' pede '+t+', que não aparece no mundo');
+    if(m.nv>30)assert.ok((m.rec.xp||0)<=R.xpParaSubir(Math.min(59,m.nv))*.08,m.id+' dá XP demais')});
+  let preciso=0;for(let n=31;n<60;n++)preciso+=R.xpParaSubir(n);
+  const dado=M.filter(m=>m.nv>30).reduce((s,m)=>s+(m.rec.xp||0),0);assert.ok(dado<preciso*.05,'missões altas dão '+(100*dado/preciso).toFixed(1)+'%');
+  assert.equal(M.at(-1).nv,60);
+  assert.ok(R.missaoEmFoco(R.normalizar({nome:'x',classe:'lamina',nivel:50,matizes:{}})).nv>=44,'Nv 50 vê missão de iniciante');
+  console.log('Missões OK',M.length,'XP do Nv 31 ao 60:',(100*dado/preciso).toFixed(1)+'%');
+}
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

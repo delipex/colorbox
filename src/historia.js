@@ -78,7 +78,7 @@ const HISTORIA = (() => {
             m.rec.pocoes ? `+${m.rec.pocoes} poções` : '',
           ].filter(Boolean).join(' · ');
           return `<div class="card-missao ${st.feita ? 'feita' : st.pronta ? 'pronta' : ''}">
-            <div class="mis-topo"><b>${m.nome}</b><small>${st.feita ? 'Concluída ✓' : `${st.atual}/${st.meta}`}</small></div>
+            <div class="mis-topo"><b>${m.nome}</b><small>${st.feita ? 'Concluída ✓' : `Nv ${m.nv} · ${st.atual}/${st.meta}`}</small></div>
             <p>${m.desc}</p>
             <div class="mis-barra"><i style="width:${st.feita ? 100 : pct}%"></i></div>
             <div class="mis-rodape">
@@ -113,7 +113,7 @@ const HISTORIA = (() => {
           return `<div class="rel-linha"><span class="tag-raridade ${r.raridade}" style="--rc:${rar?.cor || '#ffd166'}">★ ${rar?.nome || ''}</span> <b>${r.nome}</b>${tagTipo} <small>(${REGRAS.SLOTS[r.slot]}) · ${r.origem}</small></div>`;
         }).join('');
         corpo = `
-          <p class="nota">Rota completa de evolução do Nv 1 ao Nv 50 — e onde caçar Relíquias exclusivas (não craftáveis).</p>
+          <p class="nota">Rota completa de evolução do Nv 1 ao Nv 60 — e onde caçar Relíquias exclusivas (não craftáveis).</p>
           <div class="lista-cidades">${etapasUp}</div>
           <h3>Relíquias Exclusivas de Drop</h3>
           <p class="nota">Caem com baixa chance (3,5% a 16%) em monstros fortes, mini-chefes e chefes. Não podem ser forjadas — apenas aprimoradas (+1 a +5).</p>
@@ -150,12 +150,11 @@ const HISTORIA = (() => {
               <p>• <b>Raridades, da menor para a maior:</b> <b style="color:#b970ff">Épico</b>, <b style="color:#ff4d4d">Mítico</b> e <b style="color:#ff9526">Lendário</b>. O que se chamava Mítico agora é Lendário, e vice-versa. Nenhum item dropado perdeu força.</p>
             </div>
             <div class="card-cidade" style="--c:#ff5ea8">
-              <div class="cid-topo"><b>Atualização v25 · Dungeons Aleatórias, Modo Dupla &amp; Drops Míticos</b></div>
-              <p>• <b>Dungeons sempre aleatorizadas + Modo Dupla (2 jogadores):</b> cada entrada sorteia layout, espelhamento, pilares e posições; jogue em <b>Dupla (🤝 na lista online)</b> para enfrentar dungeons mais difíceis (+45% vida / +20% dano) com <b>+25% XP</b> e <b>+15% sorte de drop</b>.</p>
-              <p>• <b>Drops limitados por nível + Raridade Mítico:</b> monstros só dropam relíquias de nível igual ou inferior ao deles; taxas de Lendários (1%–3,2%) e <b>Míticos</b> (1,4%–1,5% no Chefe Final Nv 50) ficaram bem mais raras.</p>
-              <p>• <b>Turnos de 60s &amp; Aggro claro:</b> só entram no grupo monstros colados (≤ 3 casas) ou que já agraram você na dungeon (máx. 3).</p>
-              <p>• <b>Pontos de equipamentos na aba Pontos (P):</b> bônus de Matiz de itens (ex.: +6 Anil) agora contam e aparecem sempre entre parênteses, mesmo sem pontos base.</p>
-              <p>• <b>Presença online corrigida &amp; Subclasses (Nv 20/50):</b> heartbeat em tempo real para ver amigos online + 16 habilidades exclusivas de Subclasse.</p>
+              <div class="cid-topo"><b>Dungeons e grupo</b></div>
+              <p>• <b>Dungeons sempre diferentes:</b> cada entrada sorteia salas, pilares e posições. Dá para entrar sozinho ou com até <b>4 jogadores</b>, e todos do grupo recebem o mesmo XP.</p>
+              <p>• <b>Drops por nível:</b> um monstro só solta relíquia do nível dele ou menor.</p>
+              <p>• <b>Quem entra na luta:</b> só os monstros colados no alvo (até 3 casas) ou os que já viram você na dungeon, no máximo 3.</p>
+              <p>• <b>Pontos de equipamento:</b> os pontos de cor que vêm dos itens (ex.: +6 Anil) contam e aparecem entre parênteses na aba Pontos.</p>
             </div>
             <h4>★ Drop Rate · Relíquias Exclusivas</h4>
             <div class="tabela-drops">${dropRelLinhas}</div>

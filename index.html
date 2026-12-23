@@ -11,9 +11,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>KROMATIKE - MMORPG</title>
-  <link rel="manifest" href="manifest.webmanifest?v=b116">
-  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b116">
-  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b116">
+  <link rel="manifest" href="manifest.webmanifest?v=b117">
+  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b117">
+  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b117">
   <meta name="theme-color" content="#1c1c1f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -185,7 +185,7 @@
     .linha-nome { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .linha-nome b { font-family: 'Jersey 15', monospace; font-weight: 400; font-size: 20px; line-height: 1; color: var(--ouro-claro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 #000; }
     .selo-nivel { flex: none; min-width: 24px; height: 18px; padding: 0 5px; background: #c99a32; color: #1a1208; font: 700 11.5px/18px system-ui, sans-serif; text-align: center; box-shadow: inset 0 -2px 0 #8a6424, 0 0 0 1px #120c06; }
-    .hud-retrato .subtitulo { color: var(--suave); font-size: 10.5px; margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-retrato .subtitulo { color: var(--suave); font-size: var(--miudo); margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* barras em pixel: blocos marcados */
     .barra { position: relative; height: 11px; background: #0e0b09; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #3a2e22; overflow: hidden; border-radius: 0; }
     .barra i { display: block; height: 100%; transition: width .4s; }
@@ -195,7 +195,7 @@
     .barra.escudo { height: 9px; margin-top: 2px; background: #0c1520; box-shadow: 0 0 0 1px #102438, inset 0 0 0 1px #2f5a80; }
     .barra.escudo[hidden] { display: none; }
     .barra.escudo i { background: linear-gradient(#d0f4ff 0 35%, #5eb8f2 35% 75%, #2c6ea8 75%); box-shadow: 0 0 6px #72c8ff88; }
-    .barra.escudo .hp-txt { font-size: 10.5px; line-height: 9px; color: #e8f8ff; }
+    .barra.escudo .hp-txt { font-size: var(--miudo); line-height: 9px; color: #e8f8ff; }
     .barra::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #0008 9px 10px); pointer-events: none; }
     .barra span { position: absolute; inset: 0; z-index: 1; font: 400 12px/11px 'Jersey 15', monospace; text-align: center; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; }
     .barra.xp span { display: none; }
@@ -241,7 +241,7 @@
     .hud-chat .chat-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px 4px; border-bottom: 1px solid #4a3a24; }
     .hud-chat .chat-titulo { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .hud-chat .chat-titulo b { font: 400 16px/1 'Jersey 15', monospace; color: var(--ouro-claro); letter-spacing: .04em; text-shadow: 0 1px 0 #120c06; }
-    .hud-chat .chat-online { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: #a7dba8; background: #141d15; padding: 1px 6px; border: 1px solid #355438; }
+    .hud-chat .chat-online { display: inline-flex; align-items: center; gap: 4px; font-size: var(--miudo); color: #a7dba8; background: #141d15; padding: 1px 6px; border: 1px solid #355438; }
     .hud-chat .chat-online::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #5de078; box-shadow: 0 0 5px #5de078; }
     .hud-chat .chat-badge { background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; padding: 0 5px; box-shadow: 0 0 0 1px #120c06; }
     .hud-chat .chat-acoes { display: flex; align-items: center; gap: 3px; }
@@ -252,7 +252,7 @@
     .hud-chat .mensagens::-webkit-scrollbar-track { background: #14100c; }
     .hud-chat .mensagens::-webkit-scrollbar-thumb { background: #7a5f2e; }
     .hud-chat .msg { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; padding: 2px 5px; background: #1f191399; border-left: 2px solid #4a3a24; animation: msgEntrar .18s ease-out; word-break: break-word; }
-    .hud-chat .msg time { font-size: 10px; color: #8c7d66; font-variant-numeric: tabular-nums; flex: none; }
+    .hud-chat .msg time { font-size: var(--miudo); color: #8c7d66; font-variant-numeric: tabular-nums; flex: none; }
     .hud-chat .msg .gem { width: 7px; height: 7px; transform: rotate(45deg); background: var(--c, #c4b89e); box-shadow: 0 0 4px var(--c, transparent), 0 0 0 1px #120c06; flex: none; align-self: center; margin: 0 1px; }
     .hud-chat .msg b { color: var(--ouro-claro); font-weight: 600; text-shadow: 0 1px 0 #000; }
     .hud-chat .msg b::after { content: ':'; color: #8f7e64; margin-left: 1px; }
@@ -282,15 +282,15 @@
     .hud-chat .loot-log { flex: 1; min-height: 0; max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 4px 2px; font-size: 11.5px; }
     .hud-chat .loot-log[hidden] { display: none; }
     .hud-chat .loot-resumo { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; background: #18130e; border: 1px solid #524026; color: #ffe5a3; font-size: 11px; }
-    .hud-chat .loot-resumo button { padding: 1px 6px; font-size: 10px; background: #2a2016; border: 1px solid #5a4628; color: #cfc0a2; cursor: pointer; }
+    .hud-chat .loot-resumo button { padding: 1px 6px; font-size: var(--miudo); background: #2a2016; border: 1px solid #5a4628; color: #cfc0a2; cursor: pointer; }
     .hud-chat .loot-card { padding: 5px 6px; background: #15110d; border-left: 2px solid #7a5f2e; display: flex; flex-direction: column; gap: 2px; }
     .hud-chat .loot-card.ultimo { border-left-color: #ffd166; background: #1c1610; }
     .hud-chat .loot-card header { display: flex; justify-content: space-between; gap: 6px; color: #e8dab8; font-size: 11px; }
-    .hud-chat .loot-card header time { color: #8c7e66; font-size: 10px; }
+    .hud-chat .loot-card header time { color: #8c7e66; font-size: var(--miudo); }
     .hud-chat .loot-nums { color: #7eead9; font-weight: 600; font-size: 11px; }
     .hud-chat .loot-itens { display: flex; flex-wrap: wrap; gap: 3px; }
-    .hud-chat .loot-drop { padding: 1px 5px; background: #201a14; border: 1px solid var(--rc, #6a5838); color: var(--rc, #e8dab8); font-size: 10.5px; }
-    .hud-chat .loot-mats { color: #b5a78e; font-size: 10.5px; }
+    .hud-chat .loot-drop { padding: 1px 5px; background: #201a14; border: 1px solid var(--rc, #6a5838); color: var(--rc, #e8dab8); font-size: var(--miudo); }
+    .hud-chat .loot-mats { color: #b5a78e; font-size: var(--miudo); }
     .hud-chat.minimizado .mensagens, .hud-chat.minimizado .loot-log, .hud-chat.minimizado #hud-form-chat, .hud-chat.minimizado .chat-emotes { display: none !important; }
     .hud-chat.minimizado .chat-topo { border-bottom: 0; padding-bottom: 2px; }
     .hud-aviso { position: absolute; left: 50%; bottom: calc(var(--seguro-b) + var(--barra-h) + 10px); transform: translateX(-50%); max-width: min(460px, calc(100vw - 2 * var(--btn) - 40px)); padding: 6px 12px;
@@ -556,7 +556,7 @@
     #ui-combate .ficha-combate { font-size: 11px; color: #d8c8a4; background: #16110de0; padding: 2px 6px; box-shadow: inset 0 0 0 1px #443522; margin-top: 2px; align-self: flex-start; }
     #ui-combate .pills-status { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
     #ui-combate .pills-status.dir { justify-content: flex-end; }
-    #ui-combate .st-pill { font-size: 10.5px; line-height: 1.2; padding: 1px 5px; background: #191410eb; border: 1px solid #52422b; color: #eadcc0; }
+    #ui-combate .st-pill { font-size: var(--miudo); line-height: 1.2; padding: 1px 5px; background: #191410eb; border: 1px solid #52422b; color: #eadcc0; }
     #ui-combate .st-pill.buff { border-color: #4f9e66; color: #a7f0b8; background: #142218eb; }
     #ui-combate .st-pill.debuff { border-color: #a8423a; color: #ffb0a8; background: #261414eb; }
     #ui-combate .centro-meta { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #d8ccb2; }
@@ -612,7 +612,7 @@
     .rank-luta.rank-B { color: #9fd3ff; box-shadow: inset 0 0 0 1px #6aa8e0; }
     .stats-fim { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0 10px; }
     .stats-fim div { background: #18130e; box-shadow: inset 0 0 0 1px #4a3922; padding: 5px 4px; display: flex; flex-direction: column; gap: 1px; }
-    .stats-fim small { font-size: 10px; color: #a8997c; }
+    .stats-fim small { font-size: var(--miudo); color: #a8997c; }
     .stats-fim b { font: 400 18px/1 'Jersey 15', monospace; color: #ffe7a8; }
     @media (max-width: 520px) { .stats-fim { grid-template-columns: repeat(2, 1fr); } }
     .drop-reliquia { margin: 8px 0 10px; padding: 8px 10px; background: #1c1510; border-left: 3px solid var(--rc, #ffd166); box-shadow: inset 0 0 0 1px var(--rc, #ffd166); color: var(--rc, #ffd166); font-size: 13px; text-align: left; }
@@ -674,7 +674,7 @@
     .icone-equip img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
     .icone-equip svg { width: 24px; height: 24px; }
     /* miniatura tirada do modelo do personagem: folha com 5 cores e 52 modelos */
-    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b116) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
+    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b117) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
     .icone-equip.vazio { --c: transparent; }
     .icone-equip.vazio svg { width: 20px; height: 20px; fill: #5e4f3b; color: #5e4f3b; opacity: .7; }
     .receita.com-icone { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
@@ -760,7 +760,7 @@
     #painel-bolsa .mat i { width: 10px; height: 10px; transform: rotate(45deg); background: var(--c); box-shadow: 0 0 0 1px #120c06; flex: none; }
     #painel-bolsa .mat b { font: 400 18px/1 'Jersey 15', monospace; color: #ffe7a8; min-width: 18px; }
     #painel-bolsa .mat span { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.15; }
-    #painel-bolsa .mat span small { font-size: 9.5px; color: #8f826c; }
+    #painel-bolsa .mat span small { font-size: var(--miudo); color: #8f826c; }
 
     /* ---------- Crônicas de Prisma (História) e Prólogo ---------- */
     #mapa-grande .lore-mapa { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; max-width: 620px; }
@@ -795,7 +795,7 @@
     .cj-item.ativo { background: #241d14; box-shadow: inset 0 0 0 1px #6a522a; }
     .cj-topo { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: #ffe7a8; }
     .cj-on { font-size: 11px; color: #9fd8a8; }
-    .cj-prox { font-size: 10.5px; color: #9a8d74; }
+    .cj-prox { font-size: var(--miudo); color: #9a8d74; }
 
     .abas-historia { grid-template-columns: repeat(5, 1fr); }
     .abas-historia.abas-rank { grid-template-columns: repeat(4, 1fr); }
@@ -893,7 +893,7 @@
     .filtro-oficina button.ativa { border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important; }
     .tag-tipo-equip {
       display: inline-block; padding: 1px 5px; margin: 0 2px;
-      font-size: 10px; font-weight: 600; line-height: 1.3; vertical-align: middle;
+      font-size: var(--miudo); font-weight: 600; line-height: 1.3; vertical-align: middle;
       background: #232c22; color: #a7dba8; border: 1px solid #496e4b; border-radius: 3px;
     }
     .tag-tipo-equip.bloq { background: #301d1d; color: #ff9f9f; border-color: #7c3b3b; }
@@ -918,7 +918,7 @@
     .ordem-item b { flex: 1; font-size: 12px; color: #f2e6cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ordem-btns { display: flex; gap: 3px; }
     .ordem-btns button { padding: 1px 6px !important; font-size: 11px !important; line-height: 1.1; min-width: 22px; }
-    .tag-nivel-equip { display: inline-block; padding: 1px 5px; margin: 0 2px; font-size: 10px; font-weight: 700; line-height: 1.3; vertical-align: middle; background: #1f2a2c; color: #9fd8ff; border: 1px solid #3f6a84; border-radius: 3px; }
+    .tag-nivel-equip { display: inline-block; padding: 1px 5px; margin: 0 2px; font-size: var(--miudo); font-weight: 700; line-height: 1.3; vertical-align: middle; background: #1f2a2c; color: #9fd8ff; border: 1px solid #3f6a84; border-radius: 3px; }
     .tag-nivel-equip.bloq { background: #341b1b; color: #ff9a9a; border-color: #8c3a3a; }
     .box-reset-pontos { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin: 6px 0; background: #1c1610; box-shadow: inset 0 0 0 1px #6a522a; }
     .box-reset-pontos b { display: block; color: #ffe7a8; font-size: 12.5px; }
@@ -933,11 +933,11 @@
     .hud-online-lista .on-item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #e4d6b8; }
     .hud-online-lista .on-item.eu b { color: #ffe7a8; }
     .hud-online-lista .on-item.fora { opacity: .6; }
-    .hud-online-lista .on-titulo { font-size: 10.5px; color: #c8a35a; border-bottom: 1px solid #5a4628; padding: 2px 0 1px; }
+    .hud-online-lista .on-titulo { font-size: var(--miudo); color: #c8a35a; border-bottom: 1px solid #5a4628; padding: 2px 0 1px; }
     .btn-amigo { color: #a8997c !important; background: #1c1712 !important; border-color: #5a4628 !important; }
     .btn-amigo.sim { color: #ffd76a !important; }
     .hud-online-lista .on-item b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hud-online-lista .on-item small { color: #a8997c; font-size: 10.5px; white-space: nowrap; }
+    .hud-online-lista .on-item small { color: #a8997c; font-size: var(--miudo); white-space: nowrap; }
     .hud-online-lista .gem { width: 7px; height: 7px; transform: rotate(45deg); background: var(--c, #c4b89e); flex: none; }
     /* Barra de XP azul no painel de Pontos + Bônus de equipamento entre parênteses */
     #painel-pontos .xp i { background: linear-gradient(#8ad8ff 0 35%, #2f8ae0 35% 75%, #1a4f96 75%) !important; }
@@ -946,13 +946,13 @@
     #ui-combate.em-luta { box-shadow: inset 0 0 0 3px #e03a3acc, inset 0 0 28px #b81d1d44; }
     .grupo-monstros { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 2px 0 3px; }
     .grupo-monstros[hidden] { display: none; }
-    .mini-mon { display: flex; flex-direction: column; gap: 2px; min-width: 84px; padding: 3px 6px; background: #1c1514e6; border: 1px solid #5c3232; color: #ead8d2; font-size: 10.5px; cursor: pointer; text-align: left; }
+    .mini-mon { display: flex; flex-direction: column; gap: 2px; min-width: 84px; padding: 3px 6px; background: #1c1514e6; border: 1px solid #5c3232; color: #ead8d2; font-size: var(--miudo); cursor: pointer; text-align: left; }
     .mini-mon.foco { border-color: #ff5a5a; box-shadow: 0 0 6px #ff444466; background: #2c1918f0; }
     .mini-mon.morto { opacity: .4; text-decoration: line-through; }
     .mini-mon span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
     .mini-mon i { display: block; height: 4px; background: #0e0a0a; border: 1px solid #3a2222; }
     .mini-mon i b { display: block; height: 100%; background: #e04a3a; }
-    .mini-mon .mini-esc { font-style: normal; font-size: 9.5px; color: #9fd8ff; }
+    .mini-mon .mini-esc { font-style: normal; font-size: var(--miudo); color: #9fd8ff; }
     .tele-card.atual { opacity: .78; }
     .btns-lote { display: flex; gap: 3px; flex: none; }
     .btns-lote button { padding: 2px 6px !important; font-size: 12px !important; min-width: 28px; }
@@ -962,12 +962,12 @@
     .drop-row b { font-size: 12px; color: #ffe7a8; }
     .drop-row small { color: #bfb092; font-size: 11px; }
     .drop-pills { display: flex; flex-wrap: wrap; gap: 4px; }
-    .drop-pill { font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #221c15; border: 1px solid var(--rc, #ffd166); color: var(--rc, #ffd166); }
-    .tag-sub { display: inline-block; padding: 0 4px; margin-left: 3px; font-size: 10px; font-weight: 700; color: #ffe7a8; background: #332510; border: 1px solid #9a742c; border-radius: 3px; }
+    .drop-pill { font-size: var(--miudo); padding: 1px 6px; border-radius: 3px; background: #221c15; border: 1px solid var(--rc, #ffd166); color: var(--rc, #ffd166); }
+    .tag-sub { display: inline-block; padding: 0 4px; margin-left: 3px; font-size: var(--miudo); font-weight: 700; color: #ffe7a8; background: #332510; border: 1px solid #9a742c; border-radius: 3px; }
     .on-dupla { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; margin-bottom: 3px; background: #1e2836; border: 1px solid #568ec8; font-size: 11px; color: #bfe4ff; }
-    .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: 10.5px !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
+    .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: var(--miudo) !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
     /* Ícones de Classe e Subclasse */
-    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b116) no-repeat; image-rendering: pixelated; }
+    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b117) no-repeat; image-rendering: pixelated; }
     .linha-ico-cl, .sub-linha-ico { display: inline-flex; align-items: center; gap: 5px; }
     /* Mochila limpa em grade de slots + brilho de raridade (Épico, Lendário, Mítico) */
     .mochila-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 4px 0 8px; }
@@ -996,12 +996,12 @@
     .hud-party .hp-topo { display: flex; justify-content: space-between; align-items: center; font: 400 14px/1 'Jersey 15', monospace; color: #a8dcff; border-bottom: 1px solid #304c6e; padding-bottom: 2px; }
     .hud-party .hp-topo button { background: none; border: 0; color: #ff9c9c; cursor: pointer; font-size: 13px; padding: 0 3px; }
     .hud-party .hp-mem { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #e8f0fa; }
-    .hud-party .hp-mem small { margin-left: auto; color: #9fc0e4; font-size: 10.5px; }
+    .hud-party .hp-mem small { margin-left: auto; color: #9fc0e4; font-size: var(--miudo); }
     /* Seletor de Dungeons por Faixa */
     .faixa-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 6px 0; }
     .btn-faixa { display: flex; flex-direction: column; align-items: center; padding: 5px 4px !important; border-left: 3px solid var(--fc, #c8a35a) !important; }
     .btn-faixa b { font-size: 13px; }
-    .btn-faixa small { font-size: 10px; opacity: .82; }
+    .btn-faixa small { font-size: var(--miudo); opacity: .82; }
     .btn-faixa.ativa, .btn-dung.ativa { border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important; }
     .box-faixa-info { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; margin: 6px 0 8px; background: #1a1510; box-shadow: inset 0 0 0 1px #4e3c24; font-size: 11.5px; }
     .box-faixa-info b { color: #ffe7a8; }
@@ -1009,7 +1009,7 @@
     .lista-dungs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 6px 0 10px; }
     .btn-dung { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 8px !important; text-align: left; }
     .btn-dung b { font-size: 13px; }
-    .btn-dung small { font-size: 10px; opacity: .78; }
+    .btn-dung small { font-size: var(--miudo); opacity: .78; }
     .btn-entrar-dung { width: 100%; padding: 8px !important; font-size: 16px !important; border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important; }
 
     /* ---------- Preparação de combate (5s), ícones de materiais, missões de subclasse e polimento de itens ---------- */
@@ -1087,8 +1087,8 @@
     .no-trilha { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border: 1px solid #55462f; background: #1d1914; }
     .no-trilha img { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
     .no-trilha span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .no-trilha b { color: #e2d4b7; font-size: 10.5px; line-height: 1.15; overflow-wrap: anywhere; }
-    .no-trilha small { font-size: 9.5px; color: #998b70; }
+    .no-trilha b { color: #e2d4b7; font-size: var(--miudo); line-height: 1.15; overflow-wrap: anywhere; }
+    .no-trilha small { font-size: var(--miudo); color: #998b70; }
     .no-trilha.liberada { border-color: #70966b; background: #1b261a; }
     .no-trilha.liberada b { color: #c5e7bd; }
     .no-trilha.marco { border-color: #97733a; }
@@ -1122,7 +1122,7 @@
     .compendio-icone svg { width: 30px; height: 30px; }
     .compendio-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .compendio-info b, .compendio-set b { color: #ffe7a8; font-size: 12px; }
-    .compendio-info small, .compendio-set small { color: #c4b79c; font-size: 10px; line-height: 1.3; }
+    .compendio-info small, .compendio-set small { color: #c4b79c; font-size: var(--miudo); line-height: 1.3; }
     .compendio-set { display: flex; flex-direction: column; gap: 3px; padding: 7px; background: #17120e; border-left: 3px solid var(--c); }
     .convite-combate {
       position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 50;
@@ -1211,7 +1211,7 @@
       background: #221b13; box-shadow: inset 0 0 0 1px #3e311f; font-size: 12px; color: #ece0c4;
     }
     .dung-mem.eu { box-shadow: inset 0 0 0 1px #c8a35a; }
-    .dung-mem small { margin-left: auto; color: #9fc8ec; font-size: 10.5px; }
+    .dung-mem small { margin-left: auto; color: #9fc8ec; font-size: var(--miudo); }
     .dung-amigos-topo {
       display: flex; justify-content: space-between; align-items: center;
       font-size: 11px; color: #c9b99a; border-top: 1px solid #33271a; padding-top: 5px;
@@ -1223,7 +1223,7 @@
       background: #1d1812; box-shadow: inset 0 0 0 1px #362c20; font-size: 12px;
     }
     .dung-amigo span { display: flex; align-items: baseline; gap: 6px; color: #e8dcc0; }
-    .dung-amigo small { color: #a79a7f; font-size: 10.5px; }
+    .dung-amigo small { color: #a79a7f; font-size: var(--miudo); }
     .btn-chamar-dung {
       margin-left: auto; padding: 3px 8px !important; font-size: 12px !important;
       border-image-source: url(arte/ui/botao-ativo.png?v=b16) !important; color: #fff3c4 !important;
@@ -1275,7 +1275,7 @@
     .convite-card [data-cc-nao] { border-image-source: url(arte/ui/botao.png?v=b16); padding: 4px 7px; }
     @keyframes conviteEntra { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
     .tag-na-party {
-      font-size: 10px; font-weight: 700; color: #8ef8c0; background: #123324;
+      font-size: var(--miudo); font-weight: 700; color: #8ef8c0; background: #123324;
       border: 1px solid #3ec88488; padding: 1px 5px; border-radius: 3px;
     }
     .hp-mem .hp-ver {
@@ -1283,10 +1283,60 @@
     }
     .hp-mem .hp-ver:hover { opacity: 1; transform: scale(1.1); }
     .msg.party { background: #102a1d88; border-left: 2px solid #5ef2a0; padding-left: 5px; }
-    .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: 10.5px; margin-right: 3px; }
+    /* ---------- Menus no celular: botões do tamanho do dedo, letra legível e o × sempre no canto ---------- */
+    :root { --miudo: 11px; }
+    .painel-lateral { overflow-x: hidden; }
+    .painel-lateral .cabeca { position: relative; padding-right: 40px; min-height: 34px; gap: 8px; }
+    .painel-lateral .cabeca .fechar { position: absolute; top: -6px; right: -6px; width: 40px; height: 40px; padding: 0; }
+    .cabeca-acoes { flex: none; }
+    /* aviso das oficinas e da loja: acompanha a rolagem, para a resposta ser vista de onde o botão foi tocado */
+    .painel-lateral .msg-painel:empty { display: none; }
+    .painel-lateral .msg-painel:not(:empty) { position: sticky; top: 0; z-index: 4; padding: 9px 11px; background: #2c2214; box-shadow: 0 0 0 1px #120c06, inset 0 0 0 1px #c8a35a, 0 6px 14px #000a; color: #ffe7a8; font-size: 13px; }
+    /* ---------- Janela de item: detalhes na Bolsa e peça pronta nas oficinas ---------- */
+    .modal-detalhe-item { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: #0a0806c4; }
+    .detalhe-caixa { position: relative; box-sizing: border-box; width: 100%; max-width: 340px; max-height: 100%; overflow: hidden auto; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; color: var(--texto); font-size: 14px; line-height: 1.4;
+      border: 12px solid transparent; border-image: url(arte/ui/moldura.png?v=b16) 6 fill / 12px stretch; image-rendering: pixelated; }
+    .detalhe-caixa h2 { margin: 0; font: 400 30px/1 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 3px 0 #120c06; }
+    .detalhe-caixa h3 { margin: 0; font: 400 22px/1.1 'Jersey 15', monospace; color: #ffe7a8; text-shadow: 0 2px 0 #120c06; }
+    .detalhe-caixa p { margin: 0; }
+    .detalhe-caixa small { font-size: 12px; color: #cbbd9f; }
+    .detalhe-caixa small.falta { color: #ff9c8c; }
+    .detalhe-icone { width: 88px; height: 88px; margin: 6px 0; display: grid; place-items: center; }
+    .detalhe-icone .icone-equip { transform: scale(2); }
+    .detalhe-atributos { color: #a9e8a0; font-weight: 600; }
+    .detalhe-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+    .detalhe-acoes button { min-height: 44px; padding: 4px 14px; border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 6px stretch; image-rendering: pixelated; background: none; color: var(--ouro-claro); font: 400 18px/1 'Jersey 15', monospace; text-shadow: 0 1px 0 #120c06; cursor: pointer; }
+    .detalhe-acoes .destaque { border-image-source: url(arte/ui/botao-ativo.png?v=b16); color: #fff3c4; }
+    .detalhe-caixa .detalhe-fechar { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; background: none; border: 0; color: var(--ouro-claro); font: 400 32px/1 'Jersey 15', monospace; cursor: pointer; }
+    .detalhe-caixa.pronta .detalhe-icone { animation: peca-pronta .45s ease-out; }
+    @keyframes peca-pronta { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .detalhe-caixa.pronta .detalhe-icone { animation: none; } }
+    @media (max-width: 600px), (max-height: 500px) {
+      .painel-lateral { --miudo: 12px; font-size: 14px; }
+      .painel-lateral small, .painel-lateral .nota, .painel-lateral .msg-painel { font-size: max(12px, var(--miudo)); }
+      .painel-lateral .cabeca { padding-right: 46px; }
+      .painel-lateral .cabeca .fechar { top: -10px; right: -10px; width: 48px; height: 48px; font-size: 34px; }
+      .painel-lateral button:not(.fechar), .painel-lateral .matiz button { min-height: 42px; }
+      .painel-lateral .matiz button { width: 46px; height: 42px; }
+      .prep-combate { top: auto; bottom: 128px; transform: translateX(-50%); min-width: 0; width: min(340px, 92vw); box-sizing: border-box; padding: 8px 12px; }
+      .prep-combate .prep-titulo { margin-bottom: 4px; }
+      .btn-skip-prep { min-height: 42px; margin-top: 2px; }
+      .painel-lateral .cabeca { flex-wrap: wrap; }
+      .ordem-item .ordem-btns button { min-width: 36px; font-size: 14px !important; }
+      .ordem-item { flex-wrap: wrap; }
+      .ordem-item b { flex: 1 1 84px; white-space: normal; }
+      .ordem-item .ordem-btns { margin-left: auto; }
+    }
+    @media (max-height: 500px) {
+      .prep-combate { bottom: 4px; width: min(420px, 60vw); display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 5; }
+      .prep-combate .prep-titulo { margin: 0; }
+      .prep-combate small, .prep-combate .prep-barra { display: none; }
+    }
+    @media (max-width: 340px) { #painel-bolsa .doll-giro button { width: 30px; } }
+    .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: var(--miudo); margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b116">
+<link rel="stylesheet" href="src/identidade.css?v=b117">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1367,26 +1417,26 @@
     } catch (_) {}
   </script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b116"></script>
-  <script src="src/regras.js?v=b116"></script>
-  <script src="src/boneco.js?v=b116"></script>
-  <script src="src/colecoes.js?v=b116"></script>
-  <script src="src/visual.js?v=b116"></script>
-  <script src="src/acoes.js?v=b116"></script>
-  <script src="src/servidor.js?v=b116"></script>
-  <script src="src/historia.js?v=b116"></script>
-  <script src="src/hud.js?v=b116"></script>
-  <script src="src/monstros-arte.js?v=b116"></script>
-  <script src="src/classes-arte.js?v=b116"></script>
-  <script src="src/cenario-arte.js?v=b116"></script>
-<script src="src/mundo-arte.js?v=b116"></script>
-  <script src="src/social.js?v=b116"></script>
-  <script src="src/main.js?v=b116"></script>
-  <script src="src/combate.js?v=b116"></script>
-  <script src="src/personagem.js?v=b116"></script>
-  <script src="src/itens-arte.js?v=b116"></script>
-  <script src="src/oficios.js?v=b116"></script>
-  <script src="src/rede.js?v=b116"></script>
-  <script src="src/conta.js?v=b116"></script>
+  <script src="src/mapa.js?v=b117"></script>
+  <script src="src/regras.js?v=b117"></script>
+  <script src="src/boneco.js?v=b117"></script>
+  <script src="src/colecoes.js?v=b117"></script>
+  <script src="src/visual.js?v=b117"></script>
+  <script src="src/acoes.js?v=b117"></script>
+  <script src="src/servidor.js?v=b117"></script>
+  <script src="src/historia.js?v=b117"></script>
+  <script src="src/hud.js?v=b117"></script>
+  <script src="src/monstros-arte.js?v=b117"></script>
+  <script src="src/classes-arte.js?v=b117"></script>
+  <script src="src/cenario-arte.js?v=b117"></script>
+<script src="src/mundo-arte.js?v=b117"></script>
+  <script src="src/social.js?v=b117"></script>
+  <script src="src/main.js?v=b117"></script>
+  <script src="src/combate.js?v=b117"></script>
+  <script src="src/personagem.js?v=b117"></script>
+  <script src="src/itens-arte.js?v=b117"></script>
+  <script src="src/oficios.js?v=b117"></script>
+  <script src="src/rede.js?v=b117"></script>
+  <script src="src/conta.js?v=b117"></script>
 </body>
 </html>

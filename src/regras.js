@@ -138,7 +138,7 @@ const REGRAS = (() => {
         sub2: { id: 'mestreLaminas', nome: 'Mestre das Lâminas', nivel: 50, passiva: 'Dança Letal', desc: '+8% de crítico e Purgação: brasas que explodem num selado curam 2% da vida.' },
       },
       B: {
-        codigo: 'B', titulo: 'Caminho das Sombras', resumo: 'Assassino de desgaste: veneno, sangramento, mobilidade e execução.',
+        codigo: 'B', titulo: 'Caminho das Sombras', resumo: 'Assassino de desgaste: veneno, frio, mobilidade e execução.',
         sub1: { id: 'sombra', nome: 'Sombra', nivel: 20, passiva: 'Corte Venenoso', desc: '+20% de dano em efeitos contínuos e +8% de crítico.' },
         sub2: { id: 'ceifadora', nome: 'Ceifador', nivel: 50, passiva: 'Colheita', desc: '+30% de dano contra alvos abaixo de 30% de vida e Pântano: cada frio aplicado também vira 1 dose de veneno.' },
       },
@@ -2347,7 +2347,7 @@ const REGRAS = (() => {
   const APRIMORAMENTO_MAX = 5;
 
   const NOME_ATRIBUTO = {
-    dano: (v) => `+${Math.round(v * 100)}% dano`,
+    dano: (v) => `+${(v * 100).toFixed(1).replace('.0', '')}% dano`,
     vida: (v) => `+${Math.round(v)} vida`,
     critico: (v) => `+${(v * 100).toFixed(1).replace('.0', '')}% crítico`,
     reducao: (v) => `-${(v * 100).toFixed(1).replace('.0', '')}% dano recebido`,
@@ -2626,7 +2626,7 @@ const REGRAS = (() => {
     { faixa: 'Nv 29–44', titulo: 'Serra do Prisma & Elites',   zonas: 'Serra do Prisma (ao norte de Solária)',
       foco: 'Planalto cristalino com Gárgulas, Titãs, Quimeras e variantes Elite raras nas bordas.',
       dica: 'Cace as variantes Elite para a missão Eco do Prisma Antigo.' },
-    { faixa: 'Nv 40–50', titulo: 'Coração do Cinzento',        zonas: 'Coração do Cinzento (sob Serra do Prisma)',
+    { faixa: 'Nv 40–50', titulo: 'Coração do Cinzento & Picos do Silêncio', zonas: 'Coração do Cinzento (sob Serra do Prisma) · Picos do Silêncio (Nv 43–49)',
       foco: 'Enfrente elites ancestrais, o Inquisidor sem Cor (Nv 45) e o Vigia do Núcleo (Nv 50).',
       dica: 'No Planalto Astral, reúna 3 ou 4 jogadores para enfrentar o Cinzento Devorador.' },
     { faixa: 'Nv 50–60', titulo: 'Fronteiras Astrais & Masmorras Temáticas', zonas: 'Planalto Astral · Fronteira do Eclipse · Bastilha · Claustro · Arsenal',
@@ -2635,29 +2635,45 @@ const REGRAS = (() => {
   ];
 
   // ---------- Missões guiadas (Provas de Prisma — salvas em estado_servidor.missoes) ----------
+  // nv: nível sugerido. XP do Nv 31 em diante fica entre 2,5% e 6% do nível, para missão não substituir a caça.
   const MISSOES = [
-    { id: 'primeira_luta',    nome: 'Primeiros Passos no Cinza', desc: 'Derrote 3 monstros em qualquer região.',                        tipo: 'matar',     meta: 3,  rec: { xp: 70,   moedas: 35,  pocoes: 2 } },
-    { id: 'primeiro_minerio', nome: 'Sondando o Solo',           desc: 'Minere 3 veios de minério pelo mapa.',                          tipo: 'minerar',   meta: 3,  rec: { xp: 60,   moedas: 30 } },
-    { id: 'primeira_forja',   nome: 'Mãos à Obra',               desc: 'Produza 1 equipamento no Ferreiro, Escultor ou Artesã Lira.',   tipo: 'forjar',    meta: 1,  rec: { xp: 90,   moedas: 45 } },
-    { id: 'vestir_conjunto',  nome: 'Armado para o Cinza',       desc: 'Vista pelo menos 3 equipamentos ao mesmo tempo na bolsa.',      tipo: 'equipados', meta: 3,  rec: { xp: 120,  moedas: 60,  pocoes: 2 } },
-    { id: 'caca_borroes',     nome: 'Fome de Cor',               desc: 'Derrote 3 Borrões, Lobos Desbotados ou Desbotados Grandes.',    tipo: 'matarTipo', tipos: ['borrao', 'lobo_desbotado', 'grande', 'espectro_tinta'], meta: 3, rec: { xp: 180, moedas: 80 } },
-    { id: 'prova_cidades',    nome: 'As Quatro Cidades',         desc: 'Derrote 5 monstros nas cidades das cores.',                     tipo: 'matarTipo', tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha'], meta: 5, rec: { xp: 320, moedas: 140, pocoes: 3 } },
-    { id: 'mestre_forja',     nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',           tipo: 'aprimorar', meta: 1,  rec: { xp: 200,  moedas: 90 } },
-    { id: 'senhor_fornalha',  nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte (Nv 11).', tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 750, moedas: 260, pocoes: 4 } },
-    { id: 'arauto_cripta',    nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada (Nv 13).', tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 950, moedas: 320, pocoes: 5 } },
-    { id: 'senhora_santuario',nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso (Nv 15).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 1300, moedas: 400, pocoes: 5 } },
-    { id: 'despertar_sub1',   nome: 'Prova da 1ª Subclasse',     desc: 'Alcance o nível 20 e derrote 5 monstros nas cidades das cores ou chefes de dungeon para desbloquear sua 1ª Subclasse.', tipo: 'matarTipo', nivelMin: 20, tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha', 'senhor_brasa', 'arauto', 'senhora_mare', 'arconte_solar', 'lorde_crepusculo'], meta: 5, rec: { xp: 2200, moedas: 500, pocoes: 6 } },
-    { id: 'arconte_zenite',   nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 2800, moedas: 600, pocoes: 6 } },
-    { id: 'lorde_fenda',      nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
-    { id: 'conquista_serra',  nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 30–39).', tipo: 'matarTipo', tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento', 'carneiro_cristal', 'escorpiao_quartzo', 'monge_vazio'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
-    { id: 'elite_prisma',     nome: 'Eco do Prisma Antigo',      desc: 'Derrote 3 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], nivelMin: 40, meta: 3, rec: { xp: 3800, moedas: 1800, pocoes: 10 } },
-    { id: 'despertar_sub2_nv50',   nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução, a reação dos seus 2 elementos e as skills do Nv 50 ao 60. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 4000, moedas: 2000, pocoes: 10 } },
-    { id: 'devorador_final',  nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 6000, moedas: 4000, pocoes: 12 } },
-    { id: 'conquista_astral', nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'ceifador_vazio', 'serafim_caido', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 7500, moedas: 2600, pocoes: 10 } },
-    { id: 'bastilha_pesada',  nome: 'Muralha de Obsidiana',      desc: 'Derrote o Soberano de Obsidiana na Bastilha de Obsidiana (Nv 56 · Foco Pesado/Escudos).', tipo: 'matarTipo', nivelMin: 50, tipos: ['soberano_obsidiana'], meta: 1, rec: { xp: 9000, moedas: 3200, pocoes: 10 } },
-    { id: 'claustro_etereo',  nome: 'Véus da Névoa',             desc: 'Derrote a Matriarca da Névoa no Claustro da Névoa (Nv 58 · Foco Leve/Couro).', tipo: 'matarTipo', nivelMin: 50, tipos: ['matriarca_nevoa'], meta: 1, rec: { xp: 10500, moedas: 3600, pocoes: 10 } },
-    { id: 'elites_astrais',   nome: 'Caçador de Anomalias',      desc: 'Derrote 4 variantes elite raras das fronteiras Nv 55+.', tipo: 'matarTipo', nivelMin: 52, tipos: ['sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 4, rec: { xp: 11500, moedas: 4200, pocoes: 12 } },
-    { id: 'arquiteto_final',  nome: 'O Arquiteto do Eclipse',    desc: 'Derrote o Arquiteto do Eclipse no Arsenal do Eclipse (Nv 60 · Foco Armas).', tipo: 'matarTipo', nivelMin: 54, tipos: ['arquiteto_eclipse'], meta: 1, rec: { xp: 15000, moedas: 5500, pocoes: 15 } },
+    { id: 'primeira_luta', nv: 1, nome: 'Primeiros Passos no Cinza', desc: 'Derrote 3 monstros em qualquer região.',                        tipo: 'matar',     meta: 3,  rec: { xp: 70,   moedas: 35,  pocoes: 2 } },
+    { id: 'primeiro_minerio', nv: 1, nome: 'Sondando o Solo',           desc: 'Minere 3 veios de minério pelo mapa.',                          tipo: 'minerar',   meta: 3,  rec: { xp: 60,   moedas: 30 } },
+    { id: 'primeira_forja', nv: 1, nome: 'Mãos à Obra',               desc: 'Produza 1 equipamento em qualquer oficina da praça.',   tipo: 'forjar',    meta: 1,  rec: { xp: 90,   moedas: 45 } },
+    { id: 'vestir_conjunto', nv: 1, nome: 'Armado para o Cinza',       desc: 'Vista pelo menos 3 equipamentos ao mesmo tempo na bolsa.',      tipo: 'equipados', meta: 3,  rec: { xp: 120,  moedas: 60,  pocoes: 2 } },
+    { id: 'caca_borroes', nv: 3, nome: 'Fome de Cor',               desc: 'Derrote 3 Borrões, Lobos Desbotados ou Desbotados Grandes.',    tipo: 'matarTipo', tipos: ['borrao', 'lobo_desbotado', 'grande', 'espectro_tinta'], meta: 3, rec: { xp: 180, moedas: 80 } },
+    { id: 'prova_cidades', nv: 5, nome: 'As Quatro Cidades',         desc: 'Derrote 5 monstros nas cidades das cores.',                     tipo: 'matarTipo', tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha'], meta: 5, rec: { xp: 320, moedas: 140, pocoes: 3 } },
+    { id: 'mestre_forja', nv: 5, nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',           tipo: 'aprimorar', meta: 1,  rec: { xp: 200,  moedas: 90 } },
+    { id: 'vigias_cinza', nv: 8, nome: 'Os Vigias do Cinza', desc: 'Derrote 2 minichefes que rondam as primeiras regiões: Alfa Cinzento, Corvo Ancião, Espectro da Maré ou Colosso de Brasa (Nv 6–11).', tipo: 'matarTipo', tipos: ['alfa_cinzento', 'corvo_ancio', 'espectro_mare', 'colosso_brasa'], meta: 2, rec: { xp: 240, moedas: 180, pocoes: 3 } },
+    { id: 'gelo_mare', nv: 12, nome: 'Gelo que Anda', desc: 'Derrote 8 monstros de Maré Funda ou do Santuário Submerso (Nv 10–15).', tipo: 'matarTipo', tipos: ['espirito', 'caranguejo', 'serpente_gelo', 'leviata_geada'], meta: 8, rec: { xp: 480, moedas: 260, pocoes: 4 } },
+    { id: 'senhor_fornalha', nv: 12, nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte (Nv 12).', tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 750, moedas: 260, pocoes: 4 } },
+    { id: 'arauto_cripta', nv: 13, nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada (Nv 13).', tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 950, moedas: 320, pocoes: 5 } },
+    { id: 'senhora_santuario', nv: 16, nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso (Nv 16).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 1300, moedas: 400, pocoes: 5 } },
+    { id: 'sol_solaria', nv: 17, nome: 'Contra o Sol', desc: 'Derrote 10 monstros de Solária ou da Cidadela do Zênite (Nv 15–21).', tipo: 'matarTipo', nivelMin: 14, tipos: ['mariposa', 'falcao_solar', 'sentinela', 'cavaleiro_solar', 'guardiao_sol', 'grifo_dourado'], meta: 10, rec: { xp: 1200, moedas: 450, pocoes: 5 } },
+    { id: 'despertar_sub1', nv: 20, nome: 'Prova da 1ª Subclasse',     desc: 'Alcance o nível 20 e derrote 5 monstros nas cidades das cores ou chefes de dungeon para desbloquear sua 1ª Subclasse.', tipo: 'matarTipo', nivelMin: 20, tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha', 'senhor_brasa', 'arauto', 'senhora_mare', 'arconte_solar', 'lorde_crepusculo'], meta: 5, rec: { xp: 2200, moedas: 500, pocoes: 6 } },
+    { id: 'arconte_zenite', nv: 22, nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 2800, moedas: 600, pocoes: 6 } },
+    { id: 'noite_vesperia', nv: 23, nome: 'Noite em Vespéria', desc: 'Derrote 10 monstros de Vespéria ou da Fenda (Nv 21–29).', tipo: 'matarTipo', nivelMin: 19, tipos: ['sombra', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio', 'viuva_eclipse', 'coruja_penumbra', 'sapo_devorador', 'hidra_esporos'], meta: 10, rec: { xp: 1900, moedas: 650, pocoes: 6 } },
+    { id: 'fundo_terra', nv: 25, nome: 'Fundo da Terra', desc: 'Minere 25 veios de minério em qualquer região.', tipo: 'minerar', nivelMin: 22, meta: 25, rec: { xp: 2000, moedas: 700, pocoes: 4 } },
+    { id: 'lorde_fenda', nv: 28, nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
+    { id: 'conquista_serra', nv: 31, nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 31–42).', tipo: 'matarTipo', nivelMin: 28, tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento', 'carneiro_cristal', 'escorpiao_quartzo', 'monge_vazio'], meta: 8, rec: { xp: 3200, moedas: 1400, pocoes: 8 } },
+    { id: 'cristal_vivo', nv: 36, nome: 'Cristal Vivo', desc: 'Derrote 10 criaturas de cristal da Serra do Prisma: Titã, Escorpião de Quartzo, Quimera ou Andarilho de Vidro (Nv 35–41).', tipo: 'matarTipo', nivelMin: 32, tipos: ['tita_cristal', 'escorpiao_quartzo', 'quimera_cores', 'andarilho_vidro'], meta: 10, rec: { xp: 4700, moedas: 1500, pocoes: 8 } },
+    { id: 'mao_mestre', nv: 38, nome: 'Mão de Mestre', desc: 'Aprimore equipamentos 6 vezes nas oficinas.', tipo: 'aprimorar', nivelMin: 34, meta: 6, rec: { xp: 5500, moedas: 1600, pocoes: 6 } },
+    { id: 'elite_prisma', nv: 42, nome: 'Eco do Prisma Antigo',      desc: 'Derrote 3 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], nivelMin: 40, meta: 3, rec: { xp: 7900, moedas: 1800, pocoes: 10 } },
+    { id: 'mae_prisma_q', nv: 44, nome: 'A Mãe do Prisma', desc: 'Derrote a Mãe do Prisma na Serra do Prisma (Nv 44).', tipo: 'matarTipo', nivelMin: 40, tipos: ['mae_prisma'], meta: 1, rec: { xp: 9700, moedas: 2000, pocoes: 10 } },
+    { id: 'silencio_picos', nv: 45, nome: 'O Som que Sumiu', desc: 'Derrote 10 monstros dos Picos do Silêncio: Linces, Gigantes, Carpideiras ou Mamutes (Nv 43–47).', tipo: 'matarTipo', nivelMin: 40, tipos: ['lince_neve', 'gigante_nevasca', 'carpideira_gelo', 'mamute_ancestral'], meta: 10, rec: { xp: 10500, moedas: 2000, pocoes: 10 } },
+    { id: 'forte_congelado', nv: 49, nome: 'O Forte Congelado', desc: 'Derrote 6 Cavaleiros Congelados no Forte Congelado, a nordeste dos Picos do Silêncio (Nv 49).', tipo: 'matarTipo', nivelMin: 45, tipos: ['cavaleiro_congelado'], meta: 6, rec: { xp: 11000, moedas: 2200, pocoes: 10 } },
+    { id: 'despertar_sub2_nv50', nv: 50, nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução, a reação dos seus 2 elementos e as skills do Nv 50 ao 60. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 11000, moedas: 2000, pocoes: 10 } },
+    { id: 'vigia_nucleo_q', nv: 50, nome: 'Quem Guarda o Vazio', desc: 'Derrote o Vigia do Núcleo no Coração do Cinzento, sob a Serra do Prisma (Nv 50).', tipo: 'matarTipo', nivelMin: 46, tipos: ['vigia_nucleo'], meta: 1, rec: { xp: 12000, moedas: 2600, pocoes: 10 } },
+    { id: 'devorador_final', nv: 50, nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', nivelMin: 46, tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 14000, moedas: 4000, pocoes: 12 } },
+    { id: 'conquista_astral', nv: 51, nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'ceifador_vazio', 'serafim_caido', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 12500, moedas: 2600, pocoes: 10 } },
+    { id: 'elites_astrais', nv: 55, nome: 'Caçador de Anomalias',      desc: 'Derrote 4 variantes elite raras das fronteiras Nv 55+.', tipo: 'matarTipo', nivelMin: 52, tipos: ['sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 4, rec: { xp: 19000, moedas: 4200, pocoes: 12 } },
+    { id: 'leviata_ceu', nv: 55, nome: 'O Leviatã do Céu', desc: 'Derrote o Leviatã Celeste no Planalto Astral (Nv 55).', tipo: 'matarTipo', nivelMin: 51, tipos: ['leviata_celeste'], meta: 1, rec: { xp: 19000, moedas: 4200, pocoes: 12 } },
+    { id: 'bastilha_pesada', nv: 56, nome: 'Muralha de Obsidiana',      desc: 'Derrote o Soberano de Obsidiana na Bastilha de Obsidiana (Nv 56 · Foco Pesado/Escudos).', tipo: 'matarTipo', nivelMin: 50, tipos: ['soberano_obsidiana'], meta: 1, rec: { xp: 20000, moedas: 3200, pocoes: 10 } },
+    { id: 'horizonte', nv: 57, nome: 'Horizonte Rasgado', desc: 'Derrote 12 monstros da Fronteira do Eclipse: Executores, Dracos, Ceifadores ou Serafins (Nv 56–60).', tipo: 'matarTipo', nivelMin: 53, tipos: ['executor_cinza', 'draco_crepusculo', 'ceifador_vazio', 'serafim_caido'], meta: 12, rec: { xp: 20000, moedas: 3800, pocoes: 12 } },
+    { id: 'claustro_etereo', nv: 58, nome: 'Véus da Névoa',             desc: 'Derrote a Matriarca da Névoa no Claustro da Névoa (Nv 58 · Foco Leve/Couro).', tipo: 'matarTipo', nivelMin: 50, tipos: ['matriarca_nevoa'], meta: 1, rec: { xp: 22000, moedas: 3600, pocoes: 10 } },
+    { id: 'arquiteto_final', nv: 60, nome: 'O Arquiteto do Eclipse',    desc: 'Derrote o Arquiteto do Eclipse no Arsenal do Eclipse (Nv 60 · Foco Armas).', tipo: 'matarTipo', nivelMin: 54, tipos: ['arquiteto_eclipse'], meta: 1, rec: { xp: 25000, moedas: 5500, pocoes: 15 } },
+    { id: 'sol_negro_q', nv: 60, nome: 'O Sol Negro', desc: 'Derrote o Sol Negro na Fronteira do Eclipse (Nv 60).', tipo: 'matarTipo', nivelMin: 56, tipos: ['sol_negro'], meta: 1, rec: { xp: 25000, moedas: 6000, pocoes: 15 } },
+    { id: 'ultima_cor', nv: 60, nome: 'A Última Cor', desc: 'Alcance o nível 60 e devolva a última cor ao reino.', tipo: 'nivel', meta: 60, rec: { moedas: 8000, pocoes: 20 } },
   ];
 
   function podeContarProva(p, m) {
@@ -2708,6 +2724,12 @@ const REGRAS = (() => {
     if (m.rec.moedas) p.inventario.moedas = (p.inventario.moedas || 0) + m.rec.moedas;
     if (m.rec.pocoes) p.inventario.pocoes = (p.inventario.pocoes || 0) + m.rec.pocoes;
     return { id, nome: m.nome, xp: m.rec.xp || 0, moedas: m.rec.moedas || 0, pocoes: m.rec.pocoes || 0, subiu };
+  }
+
+  // Missão que aparece no canto da tela: a pronta para resgatar; senão, a primeira aberta que ainda combina com o nível
+  function missaoEmFoco(p) {
+    const abertas = MISSOES.filter((m) => !progressoMissao(p, m).feita), nv = p.nivel || 1;
+    return MISSOES.find((m) => progressoMissao(p, m).pronta) || abertas.find((m) => m.nv >= nv - 6) || abertas[0] || null;
   }
 
   function missoesProntas(p) { return MISSOES.filter((m) => progressoMissao(p, m).pronta).length; }
@@ -4438,7 +4460,7 @@ const REGRAS = (() => {
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
     ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
-    SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, PLANO_UP,
+    SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, missaoEmFoco, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,

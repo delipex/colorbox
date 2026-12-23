@@ -414,7 +414,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b116';
+      s.src = 'src/icones-colecoes.js?v=b117';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -484,7 +484,7 @@ function compararItensHtml(novo, equipado) {
   const chaves = [...new Set([...Object.keys(aNovo), ...Object.keys(aEq)])];
   const fmt = (k, d) => {
     const s = d > 0 ? '+' : '';
-    if (k === 'dano') return `${s}${Math.round(d * 100)}% dano`;
+    if (k === 'dano') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% dano`;
     if (k === 'critico') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% crit`;
     if (k === 'reducao') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% def`;
     if (k === 'vida') return `${s}${Math.round(d)} vida`;
@@ -496,7 +496,7 @@ function compararItensHtml(novo, equipado) {
   const chips = [];
   for (const k of chaves) {
     const d = (aNovo[k] || 0) - (aEq[k] || 0);
-    if (Math.abs(d) < 0.004) continue;
+    if (Math.abs(d) < 0.0005) continue;
     chips.push(`<span class="${d > 0 ? 'comp-up' : 'comp-down'}">${d > 0 ? '▲' : '▼'} ${fmt(k, d)}</span>`);
   }
   const eqNome = `${equipado.nome}${equipado.aprimoramento ? ' +' + equipado.aprimoramento : ''}`;
@@ -574,8 +574,8 @@ function abrirLoja(cena) {
         <div class="tut-topo"><b>📖 Guia da Mercadora</b><button type="button" class="tut-ok" data-fechar-tut>Entendi</button></div>
         <ol class="tut-passos">
           <li><b>Poções de vida:</b> leve sempre algumas antes de entrar em dungeons ou chefes. Cada poção cura <b>35% da vida</b> na luta (2 EN, até 3 por combate).</li>
-          <li><b>Vender sobras:</b> minere veios e derrote monstros; venda apenas materiais que não vai usar para construir nas 3 oficinas da praça.</li>
-          <li><b>Oficinas ao lado:</b> <b>Ferreiro</b> (metal e lâminas), <b>Escultor Gael</b> (madeira, focos e joias) e <b>Artesã Lira</b> (couro, tecido e capas).</li>
+          <li><b>Vender sobras:</b> minere veios e derrote monstros; venda apenas materiais que não vai usar para construir nas 5 oficinas da praça.</li>
+          <li><b>Oficinas ao lado:</b> <b>Ferreiro</b> (espadas, martelos e adagas), <b>Armoreiro Torin</b> (armadura pesada e escudos), <b>Escultor Gael</b> (arcos, cajados e orbes), <b>Artesã Lira</b> (couro, tecido e capas) e <b>Joalheira Vera</b> (anéis e amuletos).</li>
         </ol>
       </div>` : '';
     painel.innerHTML = `
@@ -702,6 +702,50 @@ function descricaoDesmonte(it) {
   return it.nome + refino + ' · Nv ' + REGRAS.nivelRequeridoEquip(it);
 }
 
+// Janela da peça pronta: aparece ao produzir ou aprimorar, com o que ela dá e o botão de equipar na hora.
+function mostrarPecaPronta(cena, { titulo, item, antes = '', nota = '', aoFechar }) {
+  document.getElementById('modal-peca')?.remove();
+  const p = cena.personagem, eq = p.equipados || {};
+  const vestida = Object.values(eq).includes(item.id);
+  const idAtual = item.slot === 'anel' && !(eq.anel && eq.anel2) ? null : eq[item.slot];
+  const atual = idAtual && (p.inventario?.itens || []).find((i) => i.id === idAtual);
+  const bloqueio = REGRAS.motivoBloqueioEquip(p, item);
+  const rar = item.raridade && REGRAS.RARIDADES[item.raridade];
+  const modal = document.createElement('div');
+  modal.id = 'modal-peca';
+  modal.className = 'modal-detalhe-item';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-label', titulo);
+  modal.innerHTML = `
+    <div class="detalhe-caixa pronta">
+      <h2>${titulo}</h2>
+      <div class="detalhe-icone">${iconeEquipamentoHtml(item)}</div>
+      <h3>${item.nome}${item.aprimoramento ? ` +${item.aprimoramento}` : ''}</h3>
+      <small>${rar ? rar.nome + ' · ' : ''}${REGRAS.SLOTS[item.slot] || item.slot} · Nv ${REGRAS.nivelRequeridoEquip(item)}</small>
+      <p class="detalhe-atributos">${REGRAS.descreverItem(item)}</p>
+      ${antes ? `<small>Antes: ${antes}</small>` : vestida || bloqueio ? '' : compararItensHtml(item, atual)}
+      ${nota ? `<small>${nota}</small>` : ''}
+      ${bloqueio && !vestida ? `<small class="falta">${bloqueio}</small>` : ''}
+      <div class="detalhe-acoes">
+        <button type="button" data-continuar>Continuar</button>
+        ${vestida || bloqueio ? '' : '<button type="button" class="destaque" data-equipar-ja>Equipar agora</button>'}
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  const fechar = () => { modal.remove(); aoFechar?.(); };
+  modal.querySelector('[data-continuar]').onclick = fechar;
+  modal.onclick = (ev) => { if (ev.target === modal) fechar(); };
+  modal.onkeydown = (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') fechar(); };
+  modal.querySelector('[data-equipar-ja]')?.addEventListener('click', async (ev) => {
+    ev.target.disabled = true; ev.target.textContent = 'Equipando...';
+    const r = await SERVIDOR.acao(cena, 'equipar', { item: item.id });
+    if (r.erro) { ev.target.textContent = r.erro; return; }
+    cena.salvarProgresso(); cena.atualizarHud();
+    fechar();
+  });
+  (modal.querySelector('.destaque') || modal.querySelector('[data-continuar]')).focus({ preventScroll: true });
+}
+
 function abrirOficina(cena, oficina = 'ferreiro') {
   if (cena.emCombate) return;
   if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
@@ -789,10 +833,10 @@ function abrirOficina(cena, oficina = 'ferreiro') {
         <div class="tut-topo"><b>📖 Tutorial de Construção · ${info.npc}</b><button type="button" class="tut-ok" data-fechar-tut>Entendi</button></div>
         <p class="tut-esp"><b>Especialidade:</b> ${info.especialidade || info.desc}</p>
         <ol class="tut-passos">
-          <li class="${temMat ? 'feito' : ''}"><b>1. Reúna materiais:</b> ${info.ondeMateriais || 'Minere veios clicando neles e derrote monstros pelo mapa.'}</li>
-          <li class="${jaProduziu ? 'feito' : ''}"><b>2. ${info.verbo} o item:</b> confira os ingredientes (<span class="ok">verde = tem</span> · <span class="falta">vermelho = falta</span>). Cada peça sorteia atributos na faixa e dá XP de <b>${info.nome}</b> para liberar receitas mais fortes.</li>
-          <li class="${jaEquipou ? 'feito' : ''}"><b>3. Equipe na Bolsa (B):</b> itens prontos vão para sua mochila. Cada classe só usa seu tipo de arma e roupa — combine 2 a 4 peças do mesmo <b>◆ Conjunto</b> para ganhar bônus extras!</li>
-          <li class="${jaAprimorou ? 'feito' : ''}"><b>4. Aprimore até +${REGRAS.APRIMORAMENTO_MAX}:</b> use a seção <b>Aprimorar</b> abaixo para fortalecer equipamentos produzidos ou <b>Relíquias</b> dropadas em +15% por nível.</li>
+          <li class="${temMat ? 'feito' : ''}"><b>Reúna materiais:</b> ${info.ondeMateriais || 'Minere veios clicando neles e derrote monstros pelo mapa.'}</li>
+          <li class="${jaProduziu ? 'feito' : ''}"><b>${info.verbo} o item:</b> confira os ingredientes (<span class="ok">verde = tem</span> · <span class="falta">vermelho = falta</span>). Cada peça sorteia os atributos dentro da faixa exibida.</li>
+          <li class="${jaEquipou ? 'feito' : ''}"><b>Equipe na Bolsa (B):</b> itens prontos vão para sua mochila. Cada classe só usa seu tipo de arma e roupa — combine 2 a 4 peças do mesmo <b>◆ Conjunto</b> para ganhar bônus extras!</li>
+          <li class="${jaAprimorou ? 'feito' : ''}"><b>Aprimore até +${REGRAS.APRIMORAMENTO_MAX}:</b> use a seção <b>Aprimorar</b> abaixo para fortalecer equipamentos produzidos ou <b>Relíquias</b> dropadas em +8% por nível.</li>
         </ol>
       </div>` : '';
 
@@ -821,7 +865,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
           <button type="button" data-filtro="todas" class="${filtro === 'todas' ? 'ativa' : ''}">Todas (${todasOficina.length})</button>
         </div>
       </div>
-      <p class="nota">🛠 <b>Equipamentos de oficina são quebra-galhos confiáveis</b> (atributos sorteados na faixa exata exibida). Os melhores itens (+Energia e atributos superiores) caem de monstros difíceis, dungeons e chefes!</p>
+      <p class="nota">🛠 <b>Equipamentos de oficina são quebra-galhos confiáveis</b> (atributos sorteados na faixa exata exibida). Os melhores itens caem de monstros difíceis, dungeons e chefes. Vestir 6 peças do mesmo conjunto dá +1 de energia.</p>
       <div class="receitas">${receitas}</div>
       <h3>Aprimorar</h3>
       <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +${REGRAS.APRIMORAMENTO_MAX} (funciona em itens produzidos e Relíquias).</p>
@@ -877,25 +921,31 @@ function abrirOficina(cena, oficina = 'ferreiro') {
     painel.querySelectorAll('[data-filtro]').forEach((b) => b.onclick = () => { filtro = b.dataset.filtro; desenhar(); });
     const travar = () => painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
     painel.querySelectorAll('[data-forjar]').forEach((b) => b.onclick = async () => {
-      travar();
+      travar(); b.textContent = 'Produzindo...';
       const resp = await SERVIDOR.acao(cena, 'forjar', { receita: b.dataset.forjar });
       if (resp.erro) msg = resp.erro;
       else {
         const r = resp.resposta;
         const profNome = REGRAS.OFICINAS[r.profissao || oficina]?.nome || info.nome;
         const nvNovo = cena.personagem.profissoes[r.profissao || oficina]?.nivel || 1;
-        msg = `Produziu ${r.item.nome}: ${REGRAS.descreverItem(r.item)}. +${r.xp} XP de ${profNome}`
-          + (r.subiu ? `. ${profNome} subiu para o nível ${nvNovo}!` : '.')
-          + ' Abra a Bolsa (B) para equipar!';
-        cena.salvarProgresso();
+        msg = '';
+        cena.salvarProgresso(); cena.atualizarHud();
+        const guardada = cena.personagem.inventario.itens.find((i) => i.id === r.item.id) || r.item;
+        mostrarPecaPronta(cena, { titulo: 'Peça pronta!', item: guardada, aoFechar: desenhar,
+          nota: `Guardada na Bolsa · +${r.xp} XP de ${profNome}${r.subiu ? ` · ${profNome} subiu para o nível ${nvNovo}!` : ''}` });
       }
       desenhar();
     });
     painel.querySelectorAll('[data-aprimorar]').forEach((b) => b.onclick = async () => {
-      travar();
+      travar(); b.textContent = 'Aprimorando...';
       const resp = await SERVIDOR.acao(cena, 'aprimorar', { item: b.dataset.aprimorar });
       if (resp.erro) msg = resp.erro;
-      else { const r = resp.resposta; msg = `${r.item.nome} agora é +${r.item.aprimoramento}: ${REGRAS.descreverItem(r.item)}.`; cena.salvarProgresso(); }
+      else {
+        const it = cena.personagem.inventario.itens.find((i) => i.id === resp.resposta.item.id) || resp.resposta.item;
+        msg = '';
+        cena.salvarProgresso(); cena.atualizarHud();
+        mostrarPecaPronta(cena, { titulo: 'Peça aprimorada!', item: it, antes: REGRAS.descreverItem({ ...it, aprimoramento: it.aprimoramento - 1 }), aoFechar: desenhar });
+      }
       desenhar();
     });
   };
