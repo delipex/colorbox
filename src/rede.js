@@ -263,8 +263,8 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
     if (!posse || encerrado || Date.now() - conferidoEm < 3000) return;
     conferidoEm = Date.now();
     try {
-      const { data } = await sb.from('personagens').select('sessao:estado_servidor->>sessao').eq('id', personagem.id).maybeSingle();
-      if (data?.sessao && data.sessao !== posse.sessao && !encerrado) ouvintes.outroLugar?.();
+      const { data } = await sb.rpc('px_posse', { quem: personagem.id });
+      if (data && data !== posse.sessao && !encerrado) ouvintes.outroLugar?.();
     } catch (_) { /* sem internet: a próxima ação confere */ }
   };
   canal.on('broadcast', { event: 'posse' }, ({ payload }) => {

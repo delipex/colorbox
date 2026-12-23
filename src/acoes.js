@@ -226,9 +226,9 @@ const ACOES = (() => {
       case 'minerar': {
         // cada mineração leva 3,2 s na tela; a folga é para o caminho até o servidor
         if (ctx.agora - (est.minerou_em || 0) < 2000) return { erro: 'Termine de minerar o veio anterior.' };
-        const sementeRun = Number(dados.sementeDungeon) || 0;
+        const sementeRun = Number(dados.sementeDungeon) >>> 0;
         const Z = daZona(ctx, dados.zona, sementeRun), k = Z.chave(dados.veio);
-        const v = Z.veios[dados.veio];
+        const v = Number.isInteger(dados.veio) ? Z.veios[dados.veio] : null;
         if (!v) return { erro: 'Veio não encontrado.' };
         if (Z.dungeon) {
           for (const ok of Object.keys(est.veios)) if (ok.includes('@') && !ok.startsWith(Z.tag + ':')) delete est.veios[ok];
@@ -265,7 +265,7 @@ const ACOES = (() => {
       }
 
       case 'iniciarCombate': {
-        const sementeRun = Number(dados.sementeDungeon) || 0;
+        const sementeRun = Number(dados.sementeDungeon) >>> 0;
         const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));
         const partyTam = ctx.participantes || 1;
         const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);

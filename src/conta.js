@@ -31,6 +31,7 @@ const CONTA_ANTIGA = '@jogadores.reino'; // e-mail interno de quem criou conta s
 const falhaEmail = (e) => !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || e.length > 254 || e.endsWith(CONTA_ANTIGA) ? 'Digite um e-mail válido, como voce@gmail.com.'
   : /@(gmial|gmai|gamil|gmal|gnail|hotmal|hotmial|homail|outlok|yaho)\.|\.(con|comm|cmo|ocm)$/.test(e) ? 'Esse e-mail parece ter um erro de digitação. Confira o final.' : '';
 // pergunta secreta: o servidor guarda só o apelido (à esquerda); não mude os apelidos já usados
+const PUBLICO = 'id, nome, classe, nivel, xp, x, y, zona, slot, aparencia, matizes, profissoes'; // o que o navegador pode ler direto
 const PERGUNTAS = {
   bicho: 'Nome do seu primeiro bichinho?',
   professor: 'Professor que mais marcou você?',
@@ -41,7 +42,7 @@ const PERGUNTAS = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b123" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b124" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -262,7 +263,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       const falhaS = REGRAS_CONTA.senha.find(([, f]) => !f(senha, email));
       if (falhaS) return erro(`Senha: ${falhaS[0]}.`);
       if (senha !== $('senha2').value) return erro('As senhas não são iguais.');
-      const j = await pedir('trocarSenha', { email, resposta, senha });
+      const j = await pedir('trocarSenha', { email, resposta, senha, aparelho: aparelhos()[email.trim().toLowerCase()] });
       if (j.erro) return;
       const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
       if (error) { mostrarLogin(); return erro('Senha trocada. Entre com a senha nova.'); }
@@ -278,7 +279,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       user = data?.user || user;
       if (!user.app_metadata?.pergunta) return mostrarProtecao(user);
     }
-    const { data, error } = await sb.from('personagens').select('*').eq('user_id', user.id).order('criado_em');
+    const { data, error } = await sb.rpc('px_minhas_fichas'); // só o dono lê a própria ficha completa
     if (error) {
       el(`<div class="caixa caixa-entrada">${logo('Erro ao carregar')}<p class="erro">${error.message}</p>
         <p class="dica">Confira se o SQL do arquivo supabase/schema.sql foi rodado no projeto.</p></div>`);
@@ -538,8 +539,8 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return erro('Nome com 5 a 12 letras e números (sem espaços ou símbolos).');
       erro('Criando...');
       const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: cabeloAtual(), editado_uma_vez: true };
-      let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga, aparencia }).select().single();
-      if (error && /aparencia/.test(error.message || '')) ({ data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga }).select().single());
+      let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga, aparencia }).select(PUBLICO).single();
+      if (error && /aparencia/.test(error.message || '')) ({ data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga }).select(PUBLICO).single());
       if (error) {
         if (error.code === '23505' && /slot|user_id/.test(error.message || '')) return erro('Essa vaga já está ocupada.');
         return erro(error.code === '23505' ? 'Esse nome já está em uso.' : 'Erro: ' + error.message);
@@ -547,6 +548,14 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
       clearInterval(timer);
       if (!await entrar(user, data)) carregarPersonagem(user); // já foi criado: volta ao lobby
     });
+  }
+
+  // guarda a prova de que o dono joga aqui: na troca de senha, os erros de outras pessoas não prendem este aparelho
+  const aparelhos = () => { try { return JSON.parse(localStorage.getItem('kromatike_aparelhos')) || {}; } catch (_) { return {}; } };
+  function lembrarAparelho(email, prova) {
+    if (!email || typeof prova !== 'string') return;
+    const l = Object.entries(aparelhos()).filter(([e]) => e !== email).slice(-4);
+    localStorage.setItem('kromatike_aparelhos', JSON.stringify(Object.fromEntries([...l, [email, prova]])));
   }
 
   let entrando = false;
@@ -559,7 +568,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
     entrando = false;
     if (r.erro) { erro(r.erro); return false; }
     personagem = { ...personagem, ...r.personagem };
-    try { localStorage.setItem('kromatike_ultimo', personagem.id); localStorage.setItem('kromatike_sessao', SERVIDOR.sessao); } catch (_) {}
+    try { localStorage.setItem('kromatike_ultimo', personagem.id); localStorage.setItem('kromatike_sessao', SERVIDOR.sessao); lembrarAparelho(user.email, r.resposta.aparelho); } catch (_) {}
     tela.style.display = 'none';
     const rede = criarRede(sb, personagem.id, personagem, { sessao: SERVIDOR.sessao, ids: r.resposta.ids });
     rede.on('outroLugar', () => SERVIDOR.outroLugar(rede));

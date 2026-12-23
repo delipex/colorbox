@@ -29,13 +29,24 @@ function pxSalvar({sala,versao_atual,conteudo,fichas}){
 const CLIENTE=`(rodar)=>(tabela)=>{const c={tabela,filtros:[]};const um=(f)=>rodar(c).then(l=>({data:l[0]??null,error:!l[0]&&f?{message:'nada'}:null}));
  const q={select:()=>q,order:()=>q,or:()=>q,neq:()=>q,ilike:()=>q,is:()=>q,not:()=>q,gte:()=>q,limit:(x)=>(c.limite=x,q),eq:(k,v)=>(c.filtros.push(['eq',k,v]),q),gt:(k,v)=>(c.filtros.push(['gt',k,v]),q),in:(k,v)=>(c.filtros.push(['in',k,v]),q),
  update:(d)=>(c.op='update',c.dados=d,q),insert:(d)=>(c.op='insert',c.dados=d,q),delete:()=>(c.op='delete',q),single:()=>um(1),maybeSingle:()=>um(0),then:(ok,ru)=>rodar(c).then(l=>ok({data:l,error:null}),ru)};return q}`;
+// o que o banco deixa o navegador ler (supabase/etapa13.sql)
+const PUBLICO=['id','nome','classe','nivel','xp','x','y','zona','slot','aparencia','matizes','profissoes','visto_em'];
+const publico=x=>Object.fromEntries(PUBLICO.map(k=>[k,x[k]]));
+function rpcNavegador(uid,nome,d){
+  if(nome==='px_minhas_fichas')return T.personagens.filter(p=>p.user_id===uid);
+  const p=T.personagens.find(x=>x.id===d.quem);if(!p)return null;
+  if(nome==='px_posse')return p.user_id===uid?p.estado_servidor.sessao||null:null;
+  if(nome==='px_ver_jogador')return {...publico(p),equipados:p.equipados,inventario:{materiais:{},itens:(p.inventario.itens||[]).filter(i=>Object.values(p.equipados).includes(i.id))},estado_servidor:{ramo:p.estado_servidor.ramo}};
+  return null;
+}
 let atender;
-const createClient=()=>({from:vm.runInNewContext(CLIENTE)(async c=>consulta(c)),rpc:async(_,d)=>pxSalvar(d),auth:{async getUser(t){return {data:{user:/^\d+$/.test(t)?usuario(t):null}}},admin:{async getUserById(id){return {data:{user:usuario(id.slice(1))}}}}}});
+const createClient=()=>({from:vm.runInNewContext(CLIENTE)(async c=>consulta(c)),rpc:async(nome,d)=>nome==='px_salvar'?pxSalvar(d):{data:null,error:null},auth:{async getUser(t){return {data:{user:/^\d+$/.test(t)?usuario(t):null}}},admin:{async getUserById(id){return {data:{user:usuario(id.slice(1))}}}}}});
 vm.runInContext(fs.readFileSync(path.join(RAIZ,'supabase/functions/jogo/index.ts'),'utf8').replace(/^import .*createClient.*$/m,''),
   vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
 const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};
- const from=(${CLIENTE})(c=>fetch('/__db',{method:'POST',body:JSON.stringify(c)}).then(r=>r.json()));
- return {from,realtime:{setAuth(){}},auth:{getSession:async()=>({data:{session}}),refreshSession:async()=>({data:{session,user}}),getUser:async()=>({data:{user}}),signOut:async()=>{},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+ const from=(${CLIENTE})(c=>fetch('/__db',{method:'POST',body:JSON.stringify({...c,dados:c.op==='insert'?{...c.dados,user_id:user.id}:c.dados})}).then(r=>r.json()));
+ const rpc=(nome,d)=>fetch('/__rpc',{method:'POST',body:JSON.stringify({uid:user.id,nome,d})}).then(r=>r.json()).then(data=>({data,error:null}));
+ return {from,rpc,realtime:{setAuth(){}},auth:{getSession:async()=>({data:{session}}),refreshSession:async()=>({data:{session,user}}),getUser:async()=>({data:{user}}),signOut:async()=>{},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  functions:{async invoke(nome,{body}){const r=await fetch('/functions/v1/'+nome,{method:'POST',headers:{Authorization:'Bearer '+u},body:JSON.stringify(body)});return r.ok?{data:await r.json(),error:null}:{data:null,error:{name:'FunctionsHttpError',context:r}}}},
  channel(nome,op={}){const eu=Math.random().toString(36).slice(2),chave=op.config?.presence?.key||eu,bc=new BroadcastChannel('sim:'+nome),ou=[],est=new Map();let meu=null;
   const disp=(t,e,p)=>ou.filter(o=>o.t===t&&(o.e===e||o.e==='*')).forEach(o=>o.f(p));
@@ -50,17 +61,19 @@ http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');let corpo='';for await(const p of req)corpo+=p;
   const manda=(s,t,b)=>{res.writeHead(s,{'Content-Type':t,'Cache-Control':'no-store'});res.end(b)};
   try{
-    if(u.pathname==='/__db')return manda(200,'application/json',JSON.stringify(consulta(JSON.parse(corpo))));
+    if(u.pathname==='/__db')return manda(200,'application/json',JSON.stringify(consulta(JSON.parse(corpo)).map(publico)));
+    if(u.pathname==='/__rpc'){const {uid,nome,d}=JSON.parse(corpo);return manda(200,'application/json',JSON.stringify(rpcNavegador(uid,nome,d||{})));}
     if(u.pathname.startsWith('/functions/v1/')){
       if(req.method==='OPTIONS')return manda(200,'text/plain','ok');
-      const r=await atender({method:'POST',headers:{get:h=>req.headers[h.toLowerCase()]||''},json:async()=>JSON.parse(corpo)});
+      const r=await atender({method:'POST',headers:{get:h=>req.headers[h.toLowerCase()]||''},text:async()=>corpo});
       return manda(r.status,'application/json',await r.text());
     }
+    if(u.pathname==='/__navegador.js')return manda(200,TIPOS['.js'],NAVEGADOR);
     if(u.pathname==='/config.js')return manda(200,TIPOS['.js'],fs.readFileSync(path.join(RAIZ,'config.js'),'utf8').replace(/SUPABASE_URL\s*:\s*(['"]).*?\1/,`SUPABASE_URL:'http://localhost:${PORTA}'`).replace(/SUPABASE_KEY\s*:\s*(['"]).*?\1/,"SUPABASE_KEY:'simulado'"));
     const arq=path.join(RAIZ,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
     if(!arq.startsWith(RAIZ+path.sep)||!fs.existsSync(arq))return manda(404,'text/plain','não achei');
     let b=fs.readFileSync(arq);
-    if(u.pathname==='/')b=b.toString('utf8').replace(/<script[^>]*supabase-js[^>]*><\/script>/,`<script>${NAVEGADOR}</script>`);
+    if(u.pathname==='/')b=b.toString('utf8').replace(/<script[^>]*supabase-js[^>]*><\/script>/,'<script src="/__navegador.js"></script>');
     manda(200,TIPOS[path.extname(arq)]||'application/octet-stream',b);
   }catch(e){console.error(e);manda(500,'text/plain',String(e))}
 }).listen(PORTA,'127.0.0.1',()=>console.log('Simulador em http://localhost:'+PORTA+'/?u=1'));

@@ -21,7 +21,7 @@ async function entrarMundo(admin, user, pid, dados) {
     if (!p) return responder({ erro: 'Personagem não encontrado.' }, 404);
     for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); }
     try { await salvarPX(admin, null, 0, null, fichas); } catch (_) { continue; } // o outro lugar gravou no meio: lê de novo
-    return responder({ resposta: { ids: fichas.map((f) => f.id) }, personagem: dadosPX(p, true) });
+    return responder({ resposta: { ids: fichas.map((f) => f.id), aparelho: await aparelhoPX(user.id) }, personagem: dadosPX(p, true) });
   }
   return responder({ erro: 'Não consegui entrar agora. Tente de novo.' }, 409);
 }
@@ -43,9 +43,9 @@ function dadosPX(p, pos=false) {
 async function salvarPX(admin,id,v,s,fichas,pos=false) {
   const {error}=await admin.rpc('px_salvar',{sala:id,versao_atual:v,conteudo:s,
     fichas:fichas.map(p=>({id:p.id,user_id:p.user_id,revisao_px:p.revisao_px,...dadosPX(p,pos)}))});
-  if(error) throw Error('Progresso alterado em outra ação. Atualize e tente novamente.');
+  if(error) throw Object.assign(Error('Progresso alterado em outra ação. Atualize e tente novamente.'),{paraJogador:true});
 }
-function exigirPX(ok,msg='Pedido inválido.') { if(!ok) throw Error(msg); }
+function exigirPX(ok,msg='Pedido inválido.') { if(!ok) throw Object.assign(Error(msg),{paraJogador:true}); }
 function heroiPX(e,id) {
   const atual=e.atores.jogador;
   if(atual.uid===id) return atual;
@@ -256,7 +256,9 @@ async function sessaoPX(admin,p,d,ctx) {
 
 // ---------- Conta: e-mail, pergunta secreta e troca de senha ----------
 const CONTA_ANTIGA_PX = '@jogadores.reino'; // e-mail interno de quem criou conta só com usuário
-const HORA_PX = 3600000;
+let segredoPX = ''; // chave do servidor, só para carimbar; nunca sai daqui
+// endereço visto pela entrada da rede; o que o próprio navegador escreve não vale quando ela informa o real
+const ipPX = (req) => (req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || 'sem-ip').trim().slice(0, 64);
 const lerEmailPX = (v) => String(v || '').trim().toLowerCase();
 const emailValidoPX = (e) => e.length <= 254 && !e.endsWith(CONTA_ANTIGA_PX) && /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
 // maiúscula, acento, ponto e espaço sobrando não contam na resposta
@@ -285,7 +287,7 @@ async function protegerConta(admin, user, d) {
     }
   }
   const sal = hexPX(crypto.getRandomValues(new Uint8Array(16)));
-  const { error: e1 } = await admin.from('recuperacao').upsert({ user_id: user.id, email, pergunta, sal, resposta: await embaralharPX(resposta, sal), tentativas: 0 });
+  const { error: e1 } = await admin.from('recuperacao').upsert({ user_id: user.id, email, pergunta, sal, resposta: await embaralharPX(resposta, sal) });
   if (e1) return responder({ erro: 'Não consegui guardar a pergunta. Tente de novo.' }, 500);
   // a marca fica na conta: é por ela que o jogo sabe que não precisa perguntar de novo
   const { error: e2 } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { pergunta: true } });
@@ -293,33 +295,45 @@ async function protegerConta(admin, user, d) {
   return responder({ resposta: { email } });
 }
 
-async function acharRecuperacao(admin, d) {
+async function carimboPX(texto) {
+  const cod = new TextEncoder(), chave = await crypto.subtle.importKey('raw', cod.encode(segredoPX), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hexPX(await crypto.subtle.sign('HMAC', chave, cod.encode(texto)));
+}
+// Prova de que o dono já jogou neste aparelho. Só serve para os erros dos outros não prenderem o dono: não entra na conta nem dispensa a resposta.
+const aparelhoPX = (id) => carimboPX('aparelho|' + id);
+
+async function acharRecuperacao(admin, d, ip) {
   const email = lerEmailPX(d.email);
   if (!emailValidoPX(email)) return { falha: responder({ erro: 'Digite um e-mail válido.' }, 400) };
   const { data, error } = await admin.from('recuperacao').select('*').eq('email', email).maybeSingle();
   if (error) return { falha: responder({ erro: 'Falha no servidor. Tente de novo.' }, 500) };
+  if (!data) {
+    // 40 e-mails errados por dia em cada rede: ninguém fica testando listas para descobrir quem tem conta
+    const { data: vez } = await admin.rpc('px_tentativa', { quem: null, rede: await carimboPX('busca|' + ip), conta: null });
+    if (vez?.espera) return { falha: responder({ erro: 'Muitas buscas. Tente de novo mais tarde.' }, 429) };
+  }
   if (!data) return { falha: responder({ erro: 'Não achei pergunta secreta para esse e-mail.' }, 404) };
-  const falta = new Date(data.livre_em).getTime() - Date.now();
-  if (falta > 0) return { falha: responder({ erro: `Muitas respostas erradas. Tente de novo em ${falta > HORA_PX ? Math.ceil(falta / HORA_PX) + ' horas' : Math.ceil(falta / 60000) + ' min'}.` }, 429) };
   return { r: data };
 }
 
-async function perguntaSecreta(admin, d) {
-  const { r, falha } = await acharRecuperacao(admin, d);
+async function perguntaSecreta(admin, d, ip) {
+  const { r, falha } = await acharRecuperacao(admin, d, ip);
   return falha || responder({ resposta: { pergunta: r.pergunta } });
 }
 
-// 5 erros travam por 1 hora; do 10º em diante, cada erro trava por 24 horas. Só acertar zera a conta.
-async function trocarSenha(admin, d) {
+// Os erros contam para quem errou (5 = 1 hora; do 10º em diante, 24 horas), não para o e-mail: ninguém prende a conta de outra pessoa.
+async function trocarSenha(admin, d, ip) {
   const senha = String(d.senha || ''), email = lerEmailPX(d.email);
   if (senha.length < 8 || senha.length > 64 || !/[A-Za-zÀ-ÿ]/.test(senha) || !/[0-9]/.test(senha) || [email, email.split('@')[0]].includes(senha.toLowerCase())) return responder({ erro: 'A senha nova não segue as regras.' }, 400);
-  const { r, falha } = await acharRecuperacao(admin, d);
+  const { r, falha } = await acharRecuperacao(admin, d, ip);
   if (falha) return falha;
-  const n = r.tentativas + 1, espera = n >= 10 ? 24 : n === 5 ? 1 : 0;
+  const conhecido = typeof d.aparelho === 'string' && d.aparelho === await aparelhoPX(r.user_id);
+  const quem = await carimboPX(conhecido ? 'dono|' + r.user_id : `quem|${ip}|${r.user_id}`), conta = conhecido ? null : await carimboPX('conta|' + r.user_id);
   // gasta a tentativa antes de conferir: pedidos ao mesmo tempo não ganham chutes de graça
-  const { data: gasta, error: eg } = await admin.from('recuperacao').update({ tentativas: n, livre_em: new Date(Date.now() + espera * HORA_PX).toISOString() })
-    .eq('user_id', r.user_id).eq('tentativas', r.tentativas).select('user_id');
-  if (eg || !gasta?.length) return responder({ erro: 'Tente de novo.' }, 409);
+  const { data: vez, error: eg } = await admin.rpc('px_tentativa', { quem, rede: await carimboPX('rede|' + ip), conta });
+  if (eg || !vez) return responder({ erro: 'Falha no servidor. Tente de novo.' }, 500);
+  if (vez.espera) return responder({ erro: `Muitas respostas erradas. Tente de novo em ${vez.espera > 3600 ? Math.ceil(vez.espera / 3600) + ' horas' : Math.ceil(vez.espera / 60) + ' min'}.` }, 429);
+  const n = vez.n, espera = n >= 10 ? 24 : n === 5 ? 1 : 0;
   if (await embaralharPX(lerRespostaPX(d.resposta), r.sal) !== r.resposta) {
     const restam = (n < 5 ? 5 : 10) - n;
     return responder({ erro: espera ? `Resposta errada. Tente de novo em ${espera === 1 ? '1 hora' : '24 horas'}.` : `Resposta errada. ${restam === 1 ? 'Resta 1 tentativa' : `Restam ${restam} tentativas`}.` }, 403);
@@ -327,8 +341,11 @@ async function trocarSenha(admin, d) {
   const { data: dono } = await admin.auth.admin.getUserById(r.user_id);
   if (dono?.user?.email !== email) return responder({ erro: 'Não achei pergunta secreta para esse e-mail.' }, 404);
   const { error } = await admin.auth.admin.updateUserById(r.user_id, { password: senha });
-  await admin.from('recuperacao').update({ tentativas: 0, livre_em: new Date().toISOString() }).eq('user_id', r.user_id);
+  await admin.from('recuperacao_limite').delete().in('chave', conta ? [quem, conta] : [quem]);
   if (error) return responder({ erro: /weak|password/i.test(error.message) ? 'O servidor achou essa senha fraca. Escolha outra.' : 'Não consegui trocar a senha. Tente de novo.' }, 400);
+  // quem estava dentro com a senha antiga sai agora, em todos os aparelhos
+  const { error: es } = await admin.rpc('px_encerrar_sessoes', { dono: r.user_id });
+  if (es) console.error('sessões não encerradas', es.message);
   return responder({ resposta: { trocada: true } });
 }
 
@@ -342,12 +359,16 @@ Deno.serve(async (req) => {
       try { const ks = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'); chave = ks.default || Object.values(ks)[0]; } catch (_) { /* sem chaves */ }
     }
     if (!chave) return responder({ erro: 'Servidor sem chave secreta configurada.' }, 500);
+    segredoPX = chave;
     const admin = createClient(url, chave, { auth: { persistSession: false } });
 
-    const { acao, dados, personagem: pid, sessao } = await req.json();
+    const texto = await req.text();
+    if (texto.length > 300000) return responder({ erro: 'Pedido grande demais.' }, 413);
+    let corpo; try { corpo = JSON.parse(texto); } catch (_) { return responder({ erro: 'Pedido inválido.' }, 400); }
+    const { acao, dados, personagem: pid, sessao } = corpo || {};
     // quem esqueceu a senha ainda não tem sessão: estas duas valem sem login
-    if (acao === 'perguntaSecreta') return await perguntaSecreta(admin, dados || {});
-    if (acao === 'trocarSenha') return await trocarSenha(admin, dados || {});
+    if (acao === 'perguntaSecreta') return await perguntaSecreta(admin, dados || {}, ipPX(req));
+    if (acao === 'trocarSenha') return await trocarSenha(admin, dados || {}, ipPX(req));
 
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: auth } = await admin.auth.getUser(token);
@@ -362,7 +383,7 @@ Deno.serve(async (req) => {
       if(partida?.sala && partida.inicio>Date.now()-1800000) return responder({erro:'Termine a Party antes de excluir.'},400);
       if (!pid) return responder({ erro: 'Personagem inválido.' }, 400);
       const { error: erroDel } = await admin.from('personagens').delete().eq('id', pid).eq('user_id', user.id);
-      if (erroDel) return responder({ erro: 'Não consegui excluir: ' + erroDel.message }, 500);
+      if (erroDel) return responder({ erro: 'Não consegui excluir. Tente de novo.' }, 500);
       return responder({ resposta: { excluido: pid } });
     }
     // Edição única permanente de nick e aparência no lobby
@@ -384,7 +405,7 @@ Deno.serve(async (req) => {
       const aparencia = { sexo, pele, cabelo, editado_uma_vez: true };
       const { data: atualizado, error: erroUpd } = await admin.from('personagens').update({ nome, aparencia }).eq('id', pid).eq('user_id', user.id).select().single();
       if (erroUpd) {
-        return responder({ erro: erroUpd.code === '23505' ? 'Esse nome já está em uso.' : 'Erro ao salvar: ' + erroUpd.message }, erroUpd.code === '23505' ? 409 : 500);
+        return responder({ erro: erroUpd.code === '23505' ? 'Esse nome já está em uso.' : 'Erro ao salvar. Tente de novo.' }, erroUpd.code === '23505' ? 409 : 500);
       }
       return responder({ resposta: { personagem: atualizado } });
     }
@@ -419,6 +440,8 @@ Deno.serve(async (req) => {
     await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
-    return responder({ erro: 'Erro no servidor: ' + (e?.message || String(e)) }, 500);
+    if (e?.paraJogador) return responder({ erro: 'Erro no servidor: ' + e.message }, 500);
+    console.error('erro no servidor', e); // o detalhe fica só no registro do servidor
+    return responder({ erro: 'Erro no servidor. Tente de novo.' }, 500);
   }
 });

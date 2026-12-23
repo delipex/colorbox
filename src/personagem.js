@@ -835,9 +835,7 @@ async function abrirInspecaoJogador(d, cena = null) {
   const sb = cena?.rede?.sb || window.jogo?.registry?.get('rede')?.sb;
   if (sb && d.id) {
     try {
-      const { data } = await sb.from('personagens')
-        .select('id, nome, classe, nivel, matizes, equipados, inventario, aparencia, estado_servidor')
-        .eq('id', d.id).single();
+      const { data } = await sb.rpc('px_ver_jogador', { quem: d.id }); // só as peças vestidas
       if (document.body.contains(painel)) renderizar(data || null);
     } catch (_) {
       if (document.body.contains(painel)) renderizar(null);

@@ -41,7 +41,7 @@ await a2.sair();
 }
 // Conta em um lugar só: o aviso faz perguntar ao banco; só fecha se a posse mudou mesmo
 {
-let noBanco='S1',gravou=0;const ids=['z','y'],banco={...sb,from(){const q={select:()=>q,eq:()=>q,gt:()=>q,limit:()=>q,update:()=>(gravou++,q),maybeSingle:async()=>({data:{sessao:noBanco}}),then:ok=>ok({data:[],error:null})};return q}};
+let noBanco='S1',gravou=0;const ids=['z','y'],banco={...sb,rpc:async()=>({data:noBanco}),from(){const q={select:()=>q,eq:()=>q,gt:()=>q,limit:()=>q,update:()=>(gravou++,q),maybeSingle:async()=>({data:null}),then:ok=>ok({data:[],error:null})};return q}};
 const velho=ctx.criarRede(banco,'z',{id:'z',zona:'solaria'},{sessao:'S1',ids});await sleep(60);
 const cv=channels.filter(c=>c.topic==='realtime:mundo').at(-1);let fechou=0;velho.on('outroLugar',()=>{fechou++;velho.largar(false)});
 const avisa=async p=>{ctx.__pular=(ctx.__pular||0)+4000;cv.handlers.posse({payload:p});await sleep(20)};
