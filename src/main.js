@@ -410,6 +410,7 @@ class CenaMundo extends Phaser.Scene {
     // Atualiza barra de vida fora de combate conforme a regeneração natural de descanso
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (!this.emCombate) this.atualizarHud(); } });
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
+    this.time.delayedCall(1800, () => CORREIO.avisarAoEntrar(this));
     // Descobre automaticamente o ponto de Teleporte ao visitar uma cidade pela primeira vez
     const ptAqui = REGRAS.PONTOS_TELEPORTE?.find((t) => t.zona === this.zona);
     const tpsAtuais = this.personagem?.estado_servidor?.tps_desbloqueados || { clareira: true };
@@ -2092,6 +2093,7 @@ class CenaMundo extends Phaser.Scene {
       else if (k === 't' && typeof alternarTeleporte === 'function') alternarTeleporte(this);
       else if (k === 'b') alternarBolsa(this);
       else if (k === 'h' && typeof HISTORIA !== 'undefined') HISTORIA.abrir(this);
+      else if (k === 'c') CORREIO.abrir(this);
       else if (k === 'escape') { HUD.fecharMapa(); if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais(); else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove()); }
     });
     this.input.keyboard.on('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));

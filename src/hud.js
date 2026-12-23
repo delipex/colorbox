@@ -187,6 +187,7 @@ const HUD = (() => {
     $('btn-dungeons')?.addEventListener('click', () => { const c = cena(); if (c && typeof alternarSeletorDungeon === 'function') alternarSeletorDungeon(c); });
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
     $('btn-historia').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c); } };
+    $('btn-correio').onclick = () => { const c = cena(); if (c) CORREIO.abrir(c); };
     $('btn-ranking').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrirRanking(c); } };
     $('hud-missao').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c, 'missoes'); } };
     document.querySelector('.hud-mapa').onclick = alternarMapa;
@@ -265,6 +266,7 @@ const HUD = (() => {
     // rastreador de missão ativa + alerta dourado quando pronta para resgatar
     const prontas = REGRAS.missoesProntas(p);
     $('btn-historia')?.classList.toggle('pronta', prontas > 0);
+    CORREIO.atualizarBotao(p);
     const pill = $('hud-missao');
     if (pill) {
       const mAtiva = REGRAS.missaoEmFoco(p);

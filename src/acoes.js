@@ -201,6 +201,11 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
+      case 'receberPresente': {
+        delete est.combate; // só aparece fora da luta; o que houver aqui é luta abandonada
+        const r = REGRAS.receberPresente(p, dados.id);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
       case 'resgatarMissao': {
         const r = REGRAS.resgatarMissao(p, String(dados.id || ''));
         return r.erro ? { erro: r.erro } : { resposta: r };
@@ -321,7 +326,7 @@ const ACOES = (() => {
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         const reliquia = reliquias[0] || null;
-        const multElixir = (Number(est.xp_boost_ate) || 0) > ctx.agora ? 1.10 : 1;
+        const multElixir = ((Number(est.xp_boost_ate) || 0) > ctx.agora ? 1.10 : 1) + REGRAS.atributos(p).xpPct; // elixir e anel somam
         const xp = Math.round(xpBase * multGrupo * multParty * multElixir);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);

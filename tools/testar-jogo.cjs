@@ -350,6 +350,27 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
 // A página tem <div id="jogo">, então window.jogo existe antes de o jogo abrir: perguntar só por ele dá sempre "sim".
 for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.ok(!/(!|\|\| |&& |if ?\()window\.jogo\s*[)&|]/.test(read('src/'+f)),f+': use window.jogo?.scene para saber se o jogo abriu');
+// Presente do Correio: um por personagem, +5% de vida e de XP das lutas, sem venda, troca, runa nem melhoria.
+{
+  const novo=()=>R.normalizar({nome:'Teste',classe:'guardiao',nivel:20,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{}}),ID='primeiras_cores';
+  const p=novo(),antes=R.atributos(p).vidaMax,op={agora:1e12,rnd:()=>.5};
+  assert.equal(R.presentesPendentes(p).length,1);
+  const r=ctx.ac.executar(p,'receberPresente',{id:ID},op);
+  assert.ok(r.resposta?.equipado,'não equipou');assert.equal(p.inventario.itens.length,1);
+  assert.equal(R.atributos(p).vidaMax,Math.round(antes*1.05));assert.equal(R.atributos(p).xpPct,.05);
+  assert.ok(ctx.ac.executar(p,'receberPresente',{id:ID},op).erro,'recebeu duas vezes');assert.equal(p.inventario.itens.length,1);
+  for(const ruim of ['constructor','__proto__','outro',null,{},[ID]])assert.ok(ctx.ac.executar(novo(),'receberPresente',{id:ruim},op).erro,'aceitou '+ruim);
+  const it=p.inventario.itens[0];assert.ok(it.vinculado&&!it.generalista);assert.equal(R.RARIDADES[it.raridade].nome,'Lendário');
+  assert.ok(R.engastar(p,it.id,'x'));assert.ok(R.aprimorar(p,it.id).erro);
+  const v=R.normalizar(JSON.parse(JSON.stringify(p)));assert.deepEqual(JSON.parse(JSON.stringify(v.inventario.itens)),JSON.parse(JSON.stringify(p.inventario.itens)),'mudou ao recarregar');
+  v.equipados={};assert.ok(R.venderItem(v,it.id).erro&&R.desmontarItem(v,it.id).erro);assert.equal(v.inventario.itens.length,1);
+  const cheio=novo();cheio.equipados={};for(let i=0;i<R.MAX_MOCHILA+2;i++)cheio.inventario.itens.push({id:'a'+i,nome:'x',slot:'anel',tipoEquip:'livre',nivelReq:1,atributos:{vida:1},aprimoramento:0});
+  cheio.equipados={anel:'a0',anel2:'a1'};assert.ok(ctx.ac.executar(cheio,'receberPresente',{id:ID},op).erro);assert.equal(R.presentesPendentes(cheio).length,1,'perdeu o presente');
+  const luta=(com)=>{const q=novo();if(com)R.receberPresente(q,ID);q.estado_servidor.combate={tipo:'borrao',tipos:['borrao'],monstro:'0',monstros:['0'],zona:'clareira',semente:1};
+    const c={...op,resultadoParty:{estado:{fim:'vitoria',atores:{jogador:{vida:10}}},rnd:()=>.99}};q.nivel=1;return ctx.ac.executar(q,'finalizarCombate',{},c).resposta.xp;};
+  const sem=luta(false),com=luta(true);assert.ok(sem>0&&com===Math.round(sem*1.05),'XP '+sem+' -> '+com);
+  console.log('Presente do Correio OK · XP',sem,'->',com);
+}
 // Missões: vão do 1 ao 60 sem buraco, com monstros que existem, e o XP das altas não substitui a caça.
 {
   const M=R.MISSOES,vivos=new Set(Object.values(ctx.z).flatMap(z=>z.monstros.map(m=>m.tipo)));

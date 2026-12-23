@@ -1,5 +1,5 @@
 // KROMATIKE: ícones dos botões da tela e símbolos dos elementos, em pixel.
-// Uso: node arte/icones-tela.js  → arte/ui/menu.png (8 ícones de 28) e arte/ui/elementos.png (5 de 24 em cima, 5 de 12 embaixo)
+// Uso: node arte/icones-tela.js  → arte/ui/menu.png (9 ícones de 28) e arte/ui/elementos.png (5 de 24 em cima, 5 de 12 embaixo)
 const path = require('path');
 const { Img, salvar } = require('./pixel-util');
 const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255, 255]; };
@@ -35,6 +35,7 @@ const MENU = {
   mapa: [[poli([[2, 6], [10, 3], [10, 22], [2, 25]]), ...PAPEL], [poli([[10, 3], [18, 6], [18, 25], [10, 22]]), '#8e7048', '#c4a672', '#e8d2a0'], [poli([[18, 6], [26, 3], [26, 22], [18, 25]]), ...PAPEL], [disco(6, 9.4, 2.4, 2), '', '#7ea860', '', 1], [disco(13.6, 16.6, 2.4, 2.8), '', '#5d9ac2', '', 1], [uniao(linha([20, 10], [24, 15], 0.9), linha([24, 9.4], [20, 15.4], 0.9)), '', '#c8342c', '', 1], [uniao(disco(7, 15, 0.8), disco(9, 18, 0.8), disco(16.4, 11, 0.8)), '', '#7a5430', '', 1]],
   teleporte: [[anel(14, 22.6, 10, 1.3, 3.2), ...AZUL], [poli([[14, 1.4], [20, 9], [14, 23], [8, 9]]), ...AZUL], [poli([[14, 1.4], [14, 23], [8, 9]]), '', '#8fd0ff', '', 1], [poli([[14, 2.6], [15.4, 9], [14, 14], [12, 9]]), '', '#ecfaff', '', 1]],
   chat: [[uniao(caixa(2.6, 4, 25.4, 19, 3), poli([[7, 17], [14, 17], [6.4, 25.6]])), ...PAPEL], [uniao(disco(8.6, 11.6, 1.5), disco(14, 11.6, 1.5), disco(19.4, 11.6, 1.5)), '', '#7a5430', '', 1]],
+  correio: [[caixa(2, 6.4, 26, 23, 1), ...PAPEL], [uniao(linha([3.4, 22], [11, 14.6], 0.45), linha([24.6, 22], [17, 14.6], 0.45)), '', '#b08f5c', '', 1], [poli([[2, 6.4], [26, 6.4], [14, 17.4]]), '#a8875a', '#f3dfb0', '#fff8e0'], [disco(14, 15.6, 3.7), ...RUBRO], [poli([[14, 13.4], [16, 15.6], [14, 17.8], [12, 15.6]]), '', '#ffd9b0', '', 1]],
 };
 const raios = (n, r0, r1, e) => uniao(...Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return linha([12 + Math.cos(a) * r0, 12 + Math.sin(a) * r0], [12 + Math.cos(a) * r1, 12 + Math.sin(a) * r1], e, 0.3); }));
 const ELEM = {
@@ -47,7 +48,7 @@ const ELEM = {
 // o gelo pequeno perde os galhos para continuar legível
 const GELO12 = [[uniao(...[0, 1, 2].map(i => { const a = i * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return linha([12 - c * 10, 12 - s * 10], [12 + c * 10, 12 + s * 10], 1.6); }), disco(12, 12, 4.4)), '#3a7cc8', '#74bdf4', '#dcf6ff'], [disco(12, 12, 2.2), '#c8ecff', '#f2fcff', '#ffffff', 1]];
 if (require.main === module) {
-  const m = new Img(28 * 8, 28), e = new Img(24 * 5, 36), dir = path.join(__dirname, 'ui');
+  const m = new Img(28 * Object.keys(MENU).length, 28), e = new Img(24 * 5, 36), dir = path.join(__dirname, 'ui');
   Object.values(MENU).forEach((c, i) => pinta(m, i * 28, 0, 28, c)); Object.entries(ELEM).forEach(([n, c], i) => { pinta(e, i * 24, 0, 24, c); pinta(e, i * 12, 24, 12, n === 'anil' ? GELO12 : c, 24); });
   salvar(m, 1, 'menu', dir); salvar(e, 1, 'elementos', dir); console.log('ok');
 }

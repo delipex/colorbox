@@ -145,8 +145,13 @@ function anel(estilo, metal, cor) {
     add_('x', G, octa([0, 33, 0], 3, 6.4, 2.8));
     for (const s of [-1, 1]) add_('x', gemaEsc(cor), octa([s * 3.6, 30, 0.4], 1.6, 3.4, 1.5));
   }
+  if (estilo === 'cores') { // Anel das Primeiras Cores: as quatro pedras em losango, como no símbolo do jogo
+    add_('x', M, p => cone(p, [0, 25.8, 0], [0, 28, 0], 2.2, 3.2));
+    add_('x', M, p => { const k = Math.abs(p[0]) + Math.abs(p[1] - 33.4); return Math.max((k - 8.4) * 0.7, Math.abs(p[2]) - 1.1) - 0.3; });
+    [['rubro', -3.15, 33.4], ['aureo', 0, 36.6], ['anil', 3.15, 33.4], ['violeta', 0, 30.2]].forEach(([c, x, y]) => add_('x', gemaEsc(c), octa([x, y, 1.5], 2.9, 2.9, 1.7)));
+  }
   S.raio = 20; S.alto = 44;
-  return { S, yaw: 0.62 };
+  return { S, yaw: estilo === 'cores' ? 0.24 : 0.62 };
 }
 function amuleto(estilo, metal, cor) {
   const { S, add_ } = cena(), M = material(metal), G = gema(cor);
@@ -196,12 +201,12 @@ const JOIAS = {
   'Anel do Prisma Partido': ['anel', 'prisma', 'ouro'], 'Sinete do Eclipse Eterno': ['anel', 'sinete', 'escuro'], 'Anel do Vazio': ['anel', 'sinete', 'prata'],
   'Amuleto de cobre': ['amuleto', 'disco', 'cobre'], 'Amuleto de âmbar': ['amuleto', 'gota', 'ouro'], 'Amuleto do crepúsculo': ['amuleto', 'lua', 'prata'],
   'Pingente de cristal': ['amuleto', 'cristal', 'prata'], 'Coração de Magma': ['amuleto', 'coracao', 'ferro'], 'Fragmento da Caixa': ['amuleto', 'fragmento', 'ouro'],
-  'Medalhão do Vazio': ['amuleto', 'medalhao', 'escuro'],
+  'Medalhão do Vazio': ['amuleto', 'medalhao', 'escuro'], 'Anel das Primeiras Cores': ['anel', 'cores', 'ouro'],
 };
 
 function modelos(R) {
   const lista = [], vistos = new Set();
-  for (const o of [...Object.values(R.RECEITAS), ...Object.values(R.RELIQUIAS), ...R.GENERALISTAS]) {
+  for (const o of [...Object.values(R.RECEITAS), ...Object.values(R.RELIQUIAS), ...R.GENERALISTAS, ...Object.values(R.PRESENTES).map(p => p.item)]) {
     if (JOIAS[o.nome]) { if (!vistos.has(o.nome)) { vistos.add(o.nome); lista.push({ chave: o.nome, faz: cor => (JOIAS[o.nome][0] === 'anel' ? anel : amuleto)(JOIAS[o.nome][1], JOIAS[o.nome][2], cor) }); } continue; }
     const id = o.visual?.id, esp = ESPACO[o.slot];
     if (!id || vistos.has(id)) { if (!id) console.log('sem modelo:', o.nome); continue; }

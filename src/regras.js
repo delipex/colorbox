@@ -1374,7 +1374,7 @@ const REGRAS = (() => {
     const hpPos30 = p.classe === 'guardiao' ? 8 : p.classe === 'lamina' ? 6 : 5;
     const vidaBase = (CLASSES[p.classe].vida + hpBaseExtra + hpPorNv * (p.nivel - 1) + Math.max(0, p.nivel - 30) * hpPos30) * multVidaSub;
     const vidaEquip = eq.vida * multVidaSub;
-    const vida = vidaBase + vidaEquip;
+    const vida = (vidaBase + vidaEquip) * (1 + eq.vidaPct);
     const critBase = p.classe === 'lamina' ? 0.08 : p.classe === 'atirador' ? 0.07 : 0.05;
     const critNivel = Math.floor((p.nivel - 1) / 3) * 0.004;
     const redNivel = Math.min(0.10, Math.floor((p.nivel - 1) / 4) * 0.01);
@@ -1395,7 +1395,8 @@ const REGRAS = (() => {
       multCura: (multNivel + eq.dano * 0.5) * multCuraSub, multEscudo: (multNivel + eq.dano * 0.5) * multEscSub,
       reducao: Math.min(redMax, redNivel + eq.reducao + bonusRedSub), alcanceExtra: 0, multEfeito: pas.sombra ? 1.2 : 1, forcaCor,
       conjunto:eq.conjunto, matizesEfetivas: m,
-      eq: { vida: Math.round(vidaEquip), dano: eq.dano, critico: eq.critico, reducao: eq.reducao, energia: eq.energia || 0, matiz: matizEq },
+      xpPct: eq.xpPct,
+      eq: { vida: Math.round(vida - vidaBase), dano: eq.dano, critico: eq.critico, reducao: eq.reducao, energia: eq.energia || 0, matiz: matizEq },
       primaria: prim ? prim[0] : null, pontosPrim: prim ? prim[1] : 0,
       secundaria: sec ? sec[0] : null, pontosSec: sec ? sec[1] : 0, sinergia,
     };
@@ -2412,6 +2413,8 @@ const REGRAS = (() => {
     critico: (v) => `+${(v * 100).toFixed(1).replace('.0', '')}% crítico`,
     reducao: (v) => `-${(v * 100).toFixed(1).replace('.0', '')}% dano recebido`,
     energia: (v) => `+${Math.round(v)} energia`,
+    vidaPct: (v) => `+${Math.round(v * 100)}% vida`,
+    xpPct: (v) => `+${Math.round(v * 100)}% XP das lutas`,
     matiz: (v, item) => `+${Math.round(v)} pontos em ${INFO_MATIZ[item?.matiz]?.nome || 'matiz'}`,
   };
   function descreverBonus(bonus) {
@@ -2528,6 +2531,7 @@ const REGRAS = (() => {
   function aprimorar(p, itemId) {
     const item = p.inventario.itens.find((i) => i.id === itemId);
     if (!item) return { erro: 'Item não encontrado.' };
+    if (item.presente) return { erro: 'Este anel é um presente e não pode ser aprimorado.' };
     if ((item.aprimoramento || 0) >= APRIMORAMENTO_MAX) return { erro: `Já está no máximo (+${APRIMORAMENTO_MAX}).` };
     const custo = custoAprimorar(item);
     if (!temMateriais(p, custo)) return { erro: 'Faltam materiais.' };
@@ -2608,6 +2612,7 @@ const REGRAS = (() => {
     const item = (inv && inv.itens || []).find((i) => i.id === itemId);
     if (!item) return { erro: 'Item não encontrado.' };
     if (Object.values(p.equipados || {}).includes(itemId)) return { erro: 'Desequipe o item na Bolsa antes de vender.' };
+    if (item.presente) return { erro: 'Presentes não podem ser vendidos.' };
     if(item.runa)adicionarMaterial(p,item.runa,1);
     const ganho = valorVendaItem(item);
     inv.itens = inv.itens.filter((i) => i.id !== itemId);
@@ -2620,11 +2625,36 @@ const REGRAS = (() => {
     const item = (inv && inv.itens || []).find((i) => i.id === itemId);
     if (!item) return { erro: 'Item não encontrado.' };
     if (Object.values(p.equipados || {}).includes(itemId)) return { erro: 'Desequipe o item na Bolsa antes de desmontar.' };
+    if (item.presente) return { erro: 'Presentes não podem ser desmontados.' };
     if(item.runa)adicionarMaterial(p,item.runa,1);
     const mats = materiaisDesmonte(item);
     inv.itens = inv.itens.filter((i) => i.id !== itemId);
     for (const [m, q] of Object.entries(mats)) adicionarMaterial(p, m, q);
     return { nome: item.nome, materiais: mats };
+  }
+
+  // ---------- Presentes: um por personagem, entregues pela aba Cartas do Correio (src/correio.js) ----------
+  // O anel é fixo: não troca, não vende, não desmonta, não aprimora e não recebe runa. Raridade 'mitico' é o Lendário.
+  const PRESENTES = {
+    primeiras_cores: {
+      titulo: 'Um presente para você', de: 'Equipe KROMATIKE', data: '23/12/2026',
+      texto: 'Obrigado por jogar KROMATIKE nesta fase beta! Todo Portador ganha este anel, que serve desde o nível 1.',
+      item: { nome: 'Anel das Primeiras Cores', slot: 'anel', tipoEquip: 'livre', nivelReq: 1, raridade: 'mitico', oficina: 'joalheiro', base: 'cristal',
+        atributos: { xpPct: 0.05, vidaPct: 0.05 }, aprimoramento: 0, vinculado: true, origem: 'Presente do beta' },
+    },
+  };
+  const presentesPendentes = (p) => Object.keys(PRESENTES).filter((id) => !p?.estado_servidor?.presentes?.[id]);
+  const itemPresente = (id) => ({ id: 'presente_' + id, presente: id, ...PRESENTES[id].item, atributos: { ...PRESENTES[id].item.atributos } });
+  function receberPresente(p, id) {
+    if (typeof id !== 'string' || !Object.hasOwn(PRESENTES, id)) return { erro: 'Presente desconhecido.' };
+    const est = p.estado_servidor = p.estado_servidor || {};
+    if (est.presentes?.[id]) return { erro: 'Você já recebeu este presente.' };
+    const item = itemPresente(id), livre = ['anel', 'anel2'].find((s) => !p.equipados?.[s]);
+    if (!livre && itensNaMochila(p) >= MAX_MOCHILA) return { erro: 'Sua mochila está cheia. Libere um espaço e tente de novo.' };
+    p.inventario.itens.push(item);
+    if (livre) p.equipados = { ...p.equipados, [livre]: item.id };
+    est.presentes = { ...est.presentes, [id]: true };
+    return { item, equipado: !!livre };
   }
 
   function conjuntosAtivos(p) {
@@ -2648,7 +2678,7 @@ const REGRAS = (() => {
   }
 
   function bonusEquipamento(p) {
-    const b = { dano: 0, vida: 0, critico: 0, reducao: 0, energia: 0, matiz: {} };
+    const b = { dano: 0, vida: 0, critico: 0, reducao: 0, energia: 0, vidaPct: 0, xpPct: 0, matiz: {} };
     for (const id of Object.values(p.equipados || {})) {
       const item = (p.inventario?.itens || []).find((i) => i.id === id);
       if (!item) continue;
@@ -4528,6 +4558,7 @@ const REGRAS = (() => {
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, missaoEmFoco, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
+    PRESENTES, presentesPendentes, itemPresente, receberPresente,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,

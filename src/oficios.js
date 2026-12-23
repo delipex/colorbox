@@ -414,7 +414,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b121';
+      s.src = 'src/icones-colecoes.js?v=b122';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -489,6 +489,7 @@ function compararItensHtml(novo, equipado) {
     if (k === 'reducao') return `${s}${(d * 100).toFixed(1).replace('.0', '')}% def`;
     if (k === 'vida') return `${s}${Math.round(d)} vida`;
     if (k === 'energia') return `${s}${Math.round(d)} EN`;
+    if (k === 'vidaPct' || k === 'xpPct') return `${s}${Math.round(d * 100)}% ${k === 'xpPct' ? 'XP' : 'vida'}`;
     if(k.startsWith('cor_'))return s+Math.round(d)+' '+REGRAS.INFO_MATIZ[k.slice(4)].nome;
     if (k === 'matiz') return `${s}${Math.round(d)} matiz`;
     return `${s}${Math.round(d)} ${k}`;
@@ -602,7 +603,7 @@ function abrirLoja(cena) {
       <h4>Vender equipamentos (Bolsa)</h4>
       ${(() => {
         const eqSet = new Set(Object.values(p.equipados || {}));
-        const vend = (inv.itens || []).filter((it) => !eqSet.has(it.id));
+        const vend = (inv.itens || []).filter((it) => !eqSet.has(it.id) && !it.presente);
         if (!vend.length) return '<p class="vazio">Nenhum equipamento livre na bolsa para vender.</p>';
         return vend.map((it) => {
           const val = REGRAS.valorVendaItem(it);
@@ -805,7 +806,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
 
     const itensDaOficina = p.inventario.itens.filter((it) => {
       const rec = REGRAS.RECEITAS[it.receita];
-      return (it.oficina || (rec && rec.oficina) || 'ferreiro') === oficina;
+      return !it.presente && (it.oficina || (rec && rec.oficina) || 'ferreiro') === oficina;
     });
     const itens = itensDaOficina.map((it) => {
       const max = (it.aprimoramento || 0) >= REGRAS.APRIMORAMENTO_MAX;
@@ -874,7 +875,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       <p class="nota">Destrua equipamentos não equipados para recuperar parte dos materiais de forja.</p>
       <div class="receitas">${(() => {
         const eqSet = new Set(Object.values(p.equipados || {}));
-        const livres = (p.inventario.itens || []).filter((it) => !eqSet.has(it.id));
+        const livres = (p.inventario.itens || []).filter((it) => !eqSet.has(it.id) && !it.presente);
         if (!livres.length) return '<p class="nota">Nenhum item livre na bolsa para desmontar.</p>';
         return livres.map((it) => {
           const recup = REGRAS.materiaisDesmonte(it);
