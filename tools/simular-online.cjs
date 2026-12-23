@@ -34,7 +34,9 @@ const PUBLICO=['id','nome','classe','nivel','xp','x','y','zona','slot','aparenci
 const publico=x=>Object.fromEntries(PUBLICO.map(k=>[k,x[k]]));
 function rpcNavegador(uid,nome,d){
   if(nome==='px_minhas_fichas')return T.personagens.filter(p=>p.user_id===uid);
-  const p=T.personagens.find(x=>x.id===d.quem);if(!p)return null;
+  const p=T.personagens.find(x=>x.id===d.quem);
+  if(nome==='px_falar')return p&&p.user_id===uid?{__envio:{id:p.id,nome:p.nome,texto:String(d.texto).slice(0,120),cor:d.matiz,canal:d.onde}}:'Personagem não encontrado.';
+  if(!p)return null;
   if(nome==='px_posse')return p.user_id===uid?p.estado_servidor.sessao||null:null;
   if(nome==='px_ver_jogador')return {...publico(p),equipados:p.equipados,inventario:{materiais:{},itens:(p.inventario.itens||[]).filter(i=>Object.values(p.equipados).includes(i.id))},estado_servidor:{ramo:p.estado_servidor.ramo}};
   return null;
@@ -45,7 +47,7 @@ vm.runInContext(fs.readFileSync(path.join(RAIZ,'supabase/functions/jogo/index.ts
   vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
 const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};
  const from=(${CLIENTE})(c=>fetch('/__db',{method:'POST',body:JSON.stringify({...c,dados:c.op==='insert'?{...c.dados,user_id:user.id}:c.dados})}).then(r=>r.json()));
- const rpc=(nome,d)=>fetch('/__rpc',{method:'POST',body:JSON.stringify({uid:user.id,nome,d})}).then(r=>r.json()).then(data=>({data,error:null}));
+ const rpc=(nome,d)=>fetch('/__rpc',{method:'POST',body:JSON.stringify({uid:user.id,nome,d})}).then(r=>r.json()).then(data=>{if(data?.__envio){const b=new BroadcastChannel('sim:'+'px-chat');b.postMessage({t:'b',p:{event:'chat',payload:data.__envio}});b.close();data=null}return {data,error:null}});
  return {from,rpc,realtime:{setAuth(){}},auth:{getSession:async()=>({data:{session}}),refreshSession:async()=>({data:{session,user}}),getUser:async()=>({data:{user}}),signOut:async()=>{},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  functions:{async invoke(nome,{body}){const r=await fetch('/functions/v1/'+nome,{method:'POST',headers:{Authorization:'Bearer '+u},body:JSON.stringify(body)});return r.ok?{data:await r.json(),error:null}:{data:null,error:{name:'FunctionsHttpError',context:r}}}},
  channel(nome,op={}){const eu=Math.random().toString(36).slice(2),chave=op.config?.presence?.key||eu,bc=new BroadcastChannel('sim:'+nome),ou=[],est=new Map();let meu=null;
@@ -53,7 +55,7 @@ const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(loc
   const estado=()=>{const r={};for(const v of est.values())(r[v.k]||(r[v.k]=[])).push(v.d);return r};
   const muda=(id,k,d)=>{if(d)est.set(id,{k,d});else est.delete(id);disp('presence',d?'join':'leave',{key:k,newPresences:d?[d]:[]});disp('presence','sync',{})};
   bc.onmessage=({data:m})=>{if(m.t==='b')disp('broadcast',m.p.event,m.p);else if(m.t==='oi'){if(meu)bc.postMessage({t:'p',id:eu,k:chave,d:meu})}else muda(m.id,m.k,m.d)};
-  const c={topic:'realtime:'+nome,on(t,{event},f){ou.push({t,e:event,f});return c},subscribe(f){setTimeout(()=>{bc.postMessage({t:'oi'});f&&f('SUBSCRIBED')},60);return c},async send(p){bc.postMessage({t:'b',p});return 'ok'},
+  const c={topic:'realtime:'+nome,on(t,{event},f){ou.push({t,e:event,f});return c},subscribe(f){setTimeout(()=>{bc.postMessage({t:'oi'});f&&f('SUBSCRIBED')},60);return c},async send(p){if(op.config?.private)return 'error';bc.postMessage({t:'b',p});return 'ok'},
    async track(d){meu=d;muda(eu,chave,d);bc.postMessage({t:'p',id:eu,k:chave,d})},async untrack(){meu=null;bc.postMessage({t:'p',id:eu,k:chave,d:null})},presenceState:estado,async unsubscribe(){c.fim()},fim(){try{bc.close()}catch{}}};
   addEventListener('pagehide',()=>{if(meu)bc.postMessage({t:'p',id:eu,k:chave,d:null})});return c},async removeChannel(c){await c.untrack();c.fim()}}}};`;
 const TIPOS={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.css':'text/css','.webmanifest':'application/json','.woff2':'font/woff2'};

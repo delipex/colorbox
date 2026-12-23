@@ -5,7 +5,7 @@ const DataTeste=class extends Date{static now(){return Date.now()+(ctx.__pular||
 const ctx=vm.createContext({console,Date:DataTeste,localStorage,document:{addEventListener(){},removeEventListener(){}},setTimeout,setInterval,clearInterval,clearTimeout,MAP_SIZE:84});
 vm.runInContext(fs.readFileSync('src/rede.js','utf8'),ctx);
 const channels=[],sent=[];
-const sb={auth:{async getSession(){return {}}},channel(name){const handlers={};let ch={topic:'realtime:'+name,on(t,{event},fn){handlers[event]=fn;return this},subscribe(fn){fn('SUBSCRIBED');return this},handlers,async track(d){this.d=d},async untrack(){},async send(pkt){sent.push([name,pkt]);for(const c of channels)if(c!==ch&&ch.topic===c.topic)c.handlers[pkt.event]?.(pkt)},presenceState(){return {}}};channels.push(ch);return ch},async removeChannel(ch){channels.splice(channels.indexOf(ch),1)},from(){return {update(){return this},select(){return this},gt(){return this},limit(){return {data:[]}},eq(){return Promise.resolve({})}}}};
+const sb={auth:{async getSession(){return {}}},channel(name){const handlers={};let ch={topic:'realtime:'+name,on(t,{event},fn){handlers[event]=fn;return this},subscribe(fn){fn?.('SUBSCRIBED');return this},handlers,async track(d){this.d=d},async untrack(){},async send(pkt){sent.push([name,pkt]);for(const c of channels)if(c!==ch&&ch.topic===c.topic)c.handlers[pkt.event]?.(pkt)},presenceState(){return {}}};channels.push(ch);return ch},async removeChannel(ch){channels.splice(channels.indexOf(ch),1)},from(){return {update(){return this},select(){return this},gt(){return this},limit(){return {data:[]}},eq(){return Promise.resolve({})}}}};
 (async()=>{const a=ctx.criarRede(sb,'a',{id:'a',zona:'solaria'}),b=ctx.criarRede(sb,'b',{id:'b',zona:'solaria'});
 try{
 await sleep(270);
@@ -54,6 +54,18 @@ gravou=0;await avisa({ids:['y','z'],sessao:'S2'});assert.equal(fechou,1);await s
 const t=ctx.criarRede(sb,'san',{id:'san',zona:'solaria'},null);await sleep(60);let conv;t.on('dupla',e=>conv=e);
 const cs=channels.filter(c=>c.topic==='realtime:mundo').at(-1);cs.handlers.dupla({payload:{tipo:'convite',para:'san',de:'m',nome:'<img src=x onerror=1>',nivel:'<b>9'}});await sleep(20);
 assert.ok(conv,'convite não chegou');assert.ok(!/[<>"'&]/.test(JSON.stringify([conv.nome,conv.nivel]).replace(/"/g,'')),JSON.stringify(conv));await t.sair();
+}
+// chat: só vale o que o banco entrega no canal próprio; o que outro navegador manda direto é ignorado
+{
+const pedidos=[],bc={...sb,rpc:async(n,d)=>(pedidos.push([n,d]),{data:d.texto==='demais'?'Espere um pouco.':null})};
+const t=ctx.criarRede(bc,'fala',{id:'fala',nome:'Fala',zona:'solaria'},null);await sleep(60);const lidas=[];t.on('chat',m=>lidas.push(m));
+const mundo=channels.filter(c=>c.topic==='realtime:mundo').at(-1),cc=channels.filter(c=>c.topic==='realtime:px-chat').at(-1);
+assert.equal(mundo.handlers.chat,undefined,'o canal aberto ainda aceita chat');
+cc.handlers.chat({payload:{id:'x',nome:'Fulano',texto:'oi',cor:'anil',canal:'global'}});cc.handlers.chat({payload:{id:'fala',nome:'Fala',texto:'eco'}});cc.handlers.chat({payload:{id:'x',nome:'F',texto:'segredo',canal:'party'}});
+assert.deepEqual(lidas.map(m=>m.nome+m.texto),['Fulanooi']);
+const antes=sent.length;assert.equal(await t.enviarChat('olá'),null);assert.equal(await t.enviarChat('demais'),'Espere um pouco.');
+assert.equal(sent.length,antes,'mandou direto pelo navegador');assert.deepEqual(Object.keys(pedidos.find(p=>p[0]==='px_falar')[1]),['quem','texto','onde','matiz']);
+bc.rpc=async()=>{throw 1};assert.match(await t.enviarChat('x'),/internet/);await t.sair();
 }
 console.log('Rede simulada OK');
 }finally{await a.sair();await b.sair();assert.equal(channels.length,0)}})()

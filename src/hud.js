@@ -456,7 +456,7 @@ const HUD = (() => {
       aviso('Você não está em uma Party. Canal voltou para Global.');
       return;
     }
-    c?.rede?.enviarChat(corpo, ehParty ? 'party' : 'global');
+    c?.rede?.enviarChat(corpo, ehParty ? 'party' : 'global').then((falha) => { if (falha) sistema(falha); });
     c?.mostrarBalaoFala?.('eu', corpo, cor);
     chat({ nome: personagem ? personagem.nome : 'Você', texto: corpo, cor, meu: true, canal: ehParty ? 'party' : 'global' });
     $('hud-chat')?.classList.remove('minimizado');

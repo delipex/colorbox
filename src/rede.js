@@ -227,7 +227,9 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
 
 
 
-  canal.on('broadcast', { event: 'chat' }, ({ payload }) => {
+  // O chat vem do banco, que põe o nome da ficha de quem escreveu. Neste canal o navegador só escuta.
+  const chatCanal = sb.channel('px-chat', { config: { private: true } });
+  chatCanal.on('broadcast', { event: 'chat' }, ({ payload }) => {
     if (!payload || String(payload.id) === meuId || typeof payload.texto !== 'string') return;
     if (payload.canal === 'party' && !party.has(String(payload.id))) return;
     ouvintes.chat?.({
@@ -280,6 +282,7 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
       }
     } catch (_) {}
     if(encerrado)return;
+    chatCanal.subscribe((s, e) => { if (s === 'CHANNEL_ERROR') console.warn('chat fora do ar', e?.message); });
     canal.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         conectado = true;
@@ -414,8 +417,12 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
       for (const [id, d] of jogadores) lista.push({ id, ...d, eu: false });
       return lista;
     },
-    enviarChat(texto, canalChat = 'global') {
-      canal.send({ type: 'broadcast', event: 'chat', payload: { id: meuId, nome: meusDados.nome, cor: meusDados.cor || 'neutro', texto: String(texto).slice(0, 120), canal: canalChat } });
+    // devolve o motivo quando a mensagem não saiu
+    async enviarChat(texto, canalChat = 'global') {
+      try {
+        const { data, error } = await sb.rpc('px_falar', { quem: personagem.id, texto: String(texto).slice(0, 120), onde: canalChat, matiz: meusDados.cor || 'neutro' });
+        return error ? 'Mensagem não enviada. Confira sua internet e tente de novo.' : data || null;
+      } catch (_) { return 'Mensagem não enviada. Confira sua internet e tente de novo.'; }
     },
     enviarDestino:enfileirar,
     enviarPasso:enfileirar,
@@ -552,6 +559,7 @@ function criarRede(sb, userId, personagem, posse = null) { // posse: { sessao, i
       encerrado = true;
       clearTimeout(timerPasso);
       if(mapaCanal)await sb.removeChannel(mapaCanal);
+      await sb.removeChannel(chatCanal);
       clearTimeout(timerSalvar);
       for(const t of saidas.values())clearTimeout(t);saidas.clear();
       clearInterval(timerPresenca);
