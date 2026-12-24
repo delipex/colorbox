@@ -654,6 +654,39 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
       if (opcoes.length >= 6 && rnd() < 0.65) opcoes[Math.min(5, opcoes.length - 1)].tipo = campo[0];
     }
   }
+  // o chefão de raid é sempre o último da lista: o número dele não muda, e o relógio diz se ele está lá
+  for (const o of CHEFOES) if (o.zona === id) lista.push({ x: o.x, y: o.y, tipo: o.tipo, chefao: true });
+  return lista;
+}
+
+// ---------- Chefões de raid ----------
+// Um chefão gigante nasce a cada 2 horas (horário de Brasília: 0h, 2h, 4h...) e vai embora 1h30 depois, vencido ou não.
+// Cada um tem o seu lugar fixo. Quem é a vez sai só do relógio: servidor e navegadores concordam sem trocar mensagem.
+// O rodízio anda uma posição por dia, para o mesmo chefão não cair sempre no mesmo horário.
+const CHEFAO = { CICLO_MS: 7200000, DURA_MS: 5400000, FUSO_MS: 10800000 };
+const CHEFOES = [
+  { tipo: 'chefao_solaria', zona: 'solaria', x: 40, y: 20 },
+  { tipo: 'chefao_mare', zona: 'marefunda', x: 66, y: 38 },
+  { tipo: 'chefao_vesperia', zona: 'vesperia', x: 43, y: 21 },
+  { tipo: 'chefao_brasa', zona: 'brasaforte', x: 39, y: 14 },
+];
+function chefaoDoTurno(turno) {
+  const nasce = turno * CHEFAO.CICLO_MS + CHEFAO.FUSO_MS, dia = Math.floor(turno / 12);
+  return { ...CHEFOES[(((turno % 12) + dia) % 4 + 4) % 4], turno, nasce, some: nasce + CHEFAO.DURA_MS };
+}
+const turnoDeChefao = (agora) => Math.floor((agora - CHEFAO.FUSO_MS) / CHEFAO.CICLO_MS);
+// O chefão que está no mundo agora, ou null. "folga" aceita o pedido que viajou enquanto ele ia embora.
+function chefaoAgora(agora, folga = 0) {
+  const c = chefaoDoTurno(turnoDeChefao(agora));
+  return agora < c.some + folga ? c : null;
+}
+// Próxima aparição de cada chefão (a que está acontecendo conta), na ordem do relógio
+function agendaDeChefoes(agora) {
+  const lista = [];
+  for (let t = turnoDeChefao(agora); lista.length < CHEFOES.length; t++) {
+    const c = chefaoDoTurno(t);
+    if (c.some > agora && !lista.some((o) => o.tipo === c.tipo)) lista.push(c);
+  }
   return lista;
 }
 
@@ -1879,6 +1912,11 @@ const REGRAS = (() => {
   }
   const xpComum = (nivel) => Math.max(1, ...Object.values(MONSTROS).filter((m) => !m.chefe && !m.raid && !m.minichefe && !m.variante && m.nivel <= nivel).map((m) => m.xp));
   function xpMonstroGrupo(p, monstro, niveis) {
+    if (monstro?.mundial) {
+      const faixa = faixaDoChefao(p, monstro, niveis), teto = (Number(p?.nivel) || 1) + GRUPO_DIF;
+      if (faixa === 'carona') return xpMonstro(p, { nivel: teto, xp: xpComum(teto) });
+      return Math.round(Math.min(xpMonstro(p, monstro), xpParaSubir(p?.nivel) * CHEFAO_XP_MAX) * (faixa === 'veterano' ? CHEFAO_FRACO : 1));
+    }
     if (!Array.isArray(niveis) || niveis.length < 2 || !monstro) return xpMonstro(p, monstro);
     if (Math.max(...niveis) - Math.min(...niveis) <= GRUPO_DIF) return xpMonstro({ nivel: Math.round(niveis.reduce((s, n) => s + n, 0) / niveis.length) }, monstro);
     const xp = xpMonstro(p, monstro), alto = (Number(p?.nivel) || 1) + GRUPO_DIF;
@@ -1988,6 +2026,70 @@ const REGRAS = (() => {
     else if (idM === 'devorador_cinzento') { m.resCrit = 0.12; m.tenacidade = true; }
     else if (idM === 'leviata_celeste') { m.resCrit = 0.15; m.tenacidade = true; }
     else if (idM === 'soberano_sol_negro') { m.resCrit = 0.25; m.tenacidade = true; }
+  }
+
+  // ---------- Chefões de raid (os gigantes que nascem de 2 em 2 horas) ----------
+  const IRA_TURNO = 12, IRA_PASSO = 0.2;
+  // Números finais, já calibrados para 4 jogadores do nível dele: a vida e o dano não mudam com o tamanho do grupo,
+  // então quem vai sozinho enfrenta o chefão inteiro. "mundial" é o que separa estes das raids de campo.
+  for (const [id, m] of Object.entries({
+    chefao_solaria: { nome: 'Zenkar, o Escaravelho do Sol', nivel: 30, vida: 13000, cor: 'aureo', res: { violeta: -0.35, anil: -0.15, aureo: 0.35 }, dano: [120, 160], golpe: [240, 320],
+      ataque: { nome: 'Pinças douradas', custo: 3, alcance: [1, 2] },
+      especial: { nome: 'Rolar do Sol', custo: 4, alcance: [1, 7], avisado: { forma: 'onda', raio: 1.3, furia: 2, ataca: true }, brasas: 2, empurrar: 1, recarga: 2 } },
+    chefao_mare: { nome: 'Thalgor, o Terror da Maré Funda', nivel: 40, vida: 15500, cor: 'anil', res: { rubro: -0.35, violeta: -0.15, anil: 0.35 }, dano: [180, 240], golpe: [360, 480],
+      ataque: { nome: 'Chicote de tentáculo', custo: 3, alcance: [1, 4] },
+      especial: { nome: 'Redemoinho abissal', custo: 4, alcance: [1, 7], avisado: { forma: 'vortice', raio: 2, furia: 1, ataca: true }, puxar: 2, lentidao: 3, recarga: 2 } },
+    chefao_vesperia: { nome: 'Vorgath, o Dragão de Ossos', nivel: 50, vida: 21500, cor: 'violeta', res: { aureo: -0.35, rubro: -0.15, violeta: 0.35 }, dano: [204, 272], golpe: [408, 544],
+      ataque: { nome: 'Mordida do além', custo: 3, alcance: [1, 2] },
+      especial: { nome: 'Sopro das almas', custo: 4, alcance: [1, 7], avisado: { forma: 'leque', raio: 0.7, furia: 1, ataca: true }, corrosao: 1, curaPct: 0.25, recarga: 2 } },
+    chefao_brasa: { nome: 'Ignaroth, o Titã da Fornalha', nivel: 60, vida: 36000, cor: 'rubro', res: { anil: -0.35, aureo: -0.15, rubro: 0.35 }, dano: [225, 300], golpe: [450, 600],
+      ataque: { nome: 'Punho de magma', custo: 3, alcance: [1, 2] },
+      especial: { nome: 'Queda do vulcão', custo: 4, alcance: [1, 7], avisado: { forma: 'circulo', raio: 1, furia: 2, ataca: true }, chamasAlvo: { turnos: 2, raio: 1 }, recarga: 2 } },
+  })) {
+    const { dano, golpe, ...resto } = m;
+    MONSTROS[id] = { ...resto, energia: 13, chefe: true, raid: true, mundial: true, minPartyRaid: 1, ia: 'tatico', furia: 0.35, _escalado: true,
+      resCrit: 0.18, tenacidade: true, imunePreso: true, xp: Math.round(XP_NIVEL[Math.min(m.nivel, 59) - 1] * (m.nivel === 60 ? 0.17 : 0.2)),
+      ataque: { ...m.ataque, dano }, especial: { ...m.especial, dano: golpe } };
+    MOEDAS_MONSTRO[id] = [m.nivel * 30, m.nivel * 40];
+  }
+
+  // Trava contra carona. Quem está mais de 8 níveis abaixo do chefão, ou quase não jogou na luta, leva só o XP de um monstro
+  // comum e um troco. Se alguém do grupo passa do chefão em mais de 9 níveis, o prêmio de todos cai para 30%.
+  const CHEFAO_ABAIXO = 8, CHEFAO_ACIMA = 9, CHEFAO_FRACO = 0.3, CHEFAO_JOGADAS = 4;
+  const CHEFAO_XP_MAX = 0.22; // no máximo 22% da barra do próprio nível, antes do bônus de Party
+  function faixaDoChefao(p, mon, niveis, jogadas) {
+    const nivel = Number(p?.nivel) || 1, todos = Array.isArray(niveis) && niveis.length ? niveis : [nivel];
+    if (nivel < mon.nivel - CHEFAO_ABAIXO || (jogadas != null && jogadas < CHEFAO_JOGADAS)) return 'carona';
+    return Math.max(...todos) > mon.nivel + CHEFAO_ACIMA ? 'veterano' : 'cheio';
+  }
+
+  // Cosméticos: só aparência, sem atributo nenhum. Saem apenas dos chefões de raid.
+  const COSMETICOS = {
+    mascote_solaria: { nome: 'Zenkarinho', tipo: 'mascote', chefao: 'chefao_solaria', cor: 'aureo', desc: 'Um filhote de escaravelho que rola um solzinho atrás de você.' },
+    aura_solaria: { nome: 'Marca do Meio-Dia', tipo: 'aura', chefao: 'chefao_solaria', cor: 'aureo', desc: 'Um relógio de sol dourado gira no chão aos seus pés.' },
+    mascote_mare: { nome: 'Polvilho', tipo: 'mascote', chefao: 'chefao_mare', cor: 'anil', desc: 'Um polvinho que nada no ar ao seu lado.' },
+    aura_mare: { nome: 'Marca do Redemoinho', tipo: 'aura', chefao: 'chefao_mare', cor: 'anil', desc: 'Um redemoinho azul roda no chão aos seus pés.' },
+    mascote_vesperia: { nome: 'Ossinho', tipo: 'mascote', chefao: 'chefao_vesperia', cor: 'violeta', desc: 'Um dragãozinho de ossos que bate as asas perto de você.' },
+    aura_vesperia: { nome: 'Marca das Almas', tipo: 'aura', chefao: 'chefao_vesperia', cor: 'violeta', desc: 'Um selo violeta com almas acesas aos seus pés.' },
+    mascote_brasa: { nome: 'Brasinha', tipo: 'mascote', chefao: 'chefao_brasa', cor: 'rubro', desc: 'Um titãzinho de magma que anda atrás de você.' },
+    aura_brasa: { nome: 'Marca da Fornalha', tipo: 'aura', chefao: 'chefao_brasa', cor: 'rubro', desc: 'O chão racha em brasa aos seus pés.' },
+  };
+  const CHANCE_MASCOTE = 0.04, CHANCE_AURA = 0.06;
+  function sortearCosmetico(p, tipo, rnd, fator = 1) {
+    const r = rnd(), quer = r < CHANCE_MASCOTE * fator ? 'mascote' : r < (CHANCE_MASCOTE + CHANCE_AURA) * fator ? 'aura' : null;
+    if (!quer) return null;
+    const tem = p.estado_servidor?.cosmeticos?.tem || [];
+    const falta = Object.keys(COSMETICOS).filter((k) => COSMETICOS[k].chefao === tipo && !tem.includes(k));
+    return falta.find((k) => COSMETICOS[k].tipo === quer) || falta[0] || null; // já tem este? vem o outro dele
+  }
+  function usarCosmetico(p, tipo, id) {
+    if (!['mascote', 'aura'].includes(tipo)) return { erro: 'Cosmético inválido.' };
+    const c = p.estado_servidor.cosmeticos ||= { tem: [], usa: {} };
+    c.usa ||= {};
+    if (!id) delete c.usa[tipo];
+    else if (!Object.hasOwn(COSMETICOS, id) || COSMETICOS[id].tipo !== tipo || !(c.tem || []).includes(id)) return { erro: 'Você ainda não tem esse cosmético.' };
+    else c.usa[tipo] = id;
+    return { usa: c.usa };
   }
 
   function matizesUsadas(p) {
@@ -2842,17 +2944,19 @@ const REGRAS = (() => {
     return { ...base, atributos, raridade, origem, generalista: true, id: 'px_' + Date.now().toString(36) + '_' + n + '_' + Math.floor(rnd() * 1e9).toString(36) };
   }
 
-  function premios(p,tipos,rnd,sorte,zona,niveis) {
+  function premios(p,tipos,rnd,sorte,zona,niveis,jogadas=null) {
     const drops={}, reliquias=[];
-    let moedas=0, xpBase=0, perdidos=0; // perdidos: peça que caiu e não coube na mochila
+    let moedas=0, xpBase=0, cosmetico=null, faixa=null, perdidos=0; // perdidos: peça que caiu e não coube na mochila
     const escolher=lista=>lista[Math.floor(rnd()*lista.length)];
     const adicionar=(k,n=1)=>{drops[k]=(drops[k]||0)+n;};
     const vagas=MAX_MOCHILA-itensNaMochila(p);
     for(const tp of tipos) {
       const mon=MONSTROS[tp], nv=mon.nivel, garantido=mon.chefe && nv>=40;
-      xpBase+=xpMonstroGrupo(p,mon,niveis);
+      faixa=mon.mundial?faixaDoChefao(p,mon,niveis,jogadas):null;
+      xpBase+=faixa==='carona'?xpMonstroGrupo({nivel:p.nivel},{...mon,nivel:NIVEL_MAX*2},niveis):xpMonstroGrupo(p,mon,niveis);
       for(const [k,n] of Object.entries(sortearDrops(tp,rnd))) adicionar(k,n);
-      moedas+=sortear(rnd,MOEDAS_MONSTRO[tp]||[1,2]);
+      const ouro=sortear(rnd,MOEDAS_MONSTRO[tp]||[1,2]);
+      moedas+=Math.round(ouro*(faixa==='carona'?0.05:faixa==='veterano'?CHEFAO_FRACO:1));
       const foco=(typeof ZONAS!=='undefined' && ZONAS[zona]?.focoEquip)||mon.focoDrop;
       const criar=(base,raridade)=>{
         const multR=MULT_RARIDADE[raridade]||1;
@@ -2908,7 +3012,20 @@ const REGRAS = (() => {
         it.generalista=true;
         reliquias.push(it);
       }
-      if(mon.raid) {
+      if(mon.mundial) {
+        // Chefão: peça da sua classe, perto do nível dele e sempre épica ou melhor, uma runa da cor dele e a chance do cosmético único.
+        if(faixa==='carona') continue;
+        const fator=faixa==='veterano'?CHEFAO_FRACO:1, i=[30,40,50,60].indexOf(nv);
+        const pool=ARSENAL.filter(it=>!motivoBloqueioEquip(p,it,true)&&it.nivelReq>=NIVEL_VARIACAO&&it.nivelReq<=nv), topo=Math.max(...pool.map(it=>it.nivelReq));
+        const r=rnd(), base=escolher(pool.filter(it=>it.nivelReq>=topo-5)), rara=rnd();
+        if(r<fator&&base) {
+          const it=criar(base,rara<[0,0.04,0.08,0.12][i]?'mitico':rara<[0.15,0.24,0.32,0.40][i]?'lendario':'epico');
+          it.generalista=true;
+          if(reliquias.length<vagas) reliquias.push(it); else perdidos++;
+        }
+        if(rnd()<fator) adicionar('runa_'+mon.cor+(nv>=40?'_grande':''));
+        cosmetico=sortearCosmetico(p,tp,rnd,fator);
+      } else if(mon.raid) {
         // Boss Raid: 100% de drop garantido, mas pode vir QUALQUER item, para QUALQUER classe e em QUALQUER raridade (Nv 55+ sempre Épico+)!
         if(reliquias.length<vagas) peca(null,true,true); else perdidos++;
         if(rnd()<0.35) {
@@ -2939,7 +3056,7 @@ const REGRAS = (() => {
         }
       }
     }
-    return {drops,reliquias,moedas,xpBase,perdidos};
+    return {drops,reliquias,moedas,xpBase,perdidos,cosmetico,faixa};
   }
 
   // nivel = nível da profissão (oficina) necessário. Atributos: faixa sorteada na hora de produzir.
@@ -3758,8 +3875,8 @@ const REGRAS = (() => {
       const m = MONSTROS[tp];
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
-      const vidaM = extrasP > 0 ? Math.round(m.vida * (1 + (m.raid || m.chefe ? 0.35 : 0.60) * extrasP)) : m.vida;
-      const atribM = extrasP > 0 ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
+      const vidaM = extrasP > 0 && !m.mundial ? Math.round(m.vida * (1 + (m.raid || m.chefe ? 0.35 : 0.60) * extrasP)) : m.vida;
+      const atribM = extrasP > 0 && !m.mundial ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
         res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, partyTam: tamP,
@@ -5119,6 +5236,12 @@ const REGRAS = (() => {
         m.enfurecido = true;
         eventos.push({ tipo: 'status', alvo: mid, texto: `⚡ FÚRIA! +${Math.round(cfgM.furia * 100)}% dano` });
       }
+      // Chefão de raid: quanto mais a luta demora, mais forte ele bate. É isso que pede quatro jogadores: em dois ou três, o dano não chega a tempo.
+      if (cfgM.mundial && estado.turno > IRA_TURNO) {
+        const ira = (estado.turno - IRA_TURNO) * IRA_PASSO;
+        m.atrib = { ...m.atrib, multDano: Math.round((1 + ira) * 100) / 100 };
+        eventos.push({ tipo: 'status', alvo: mid, texto: `Ira crescente +${Math.round(ira * 100)}%` });
+      }
       // Golpe avisado: as casas marcadas no turno passado estouram agora. Congelar, selar ou banir o chefe interrompe.
       let emenda = false; // na fúria, os chefes fortes emendam um segundo golpe avisado logo depois do primeiro
       if (m.golpeAvisado) {
@@ -5271,7 +5394,7 @@ const REGRAS = (() => {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
-    ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
+    COSMETICOS, usarCosmetico, faixaDoChefao, CHEFAO_ABAIXO, CHEFAO_ACIMA, ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, missaoEmFoco, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
@@ -5566,6 +5689,7 @@ const ACOES = (() => {
         const indices = [...new Set(indicesBrutos.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].slice(0, 3);
         if (!indices.length) return { erro: 'Monstro não encontrado.' };
         const selecionados = [];
+        let chefao = null;
         if (Z.dungeon) {
           for (const ok of Object.keys(est.monstros)) if (ok.includes('@') && !ok.startsWith(Z.tag + ':')) delete est.monstros[ok];
         }
@@ -5574,6 +5698,15 @@ const ACOES = (() => {
           if (!m) continue;
           const k = Z.chave(idx);
           const cfgMonstro = REGRAS.MONSTROS[m.tipo];
+          if (cfgMonstro?.mundial) {
+            // só existe no horário dele, e a luta é só com ele
+            const vez = chefaoAgora(ctx.agora, 60000);
+            if (vez?.tipo !== m.tipo) return { erro: 'Este chefão já foi embora. Veja o próximo horário no mapa.' };
+            if (selecionados.length) continue;
+            chefao = vez.turno;
+            selecionados.push({ indice: idx, chave: k, tipo: m.tipo, x: m.x, y: m.y });
+            break;
+          }
           if (cfgMonstro?.raid) {
             const minimo = cfgMonstro.minPartyRaid || 3;
             if (partyTam < minimo) return { erro: `Boss Raid: esta luta exige uma Party com ${minimo} jogadores.` };
@@ -5601,7 +5734,7 @@ const ACOES = (() => {
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
         const tipos = selecionados.map((s) => s.tipo);
         const chaves = selecionados.map((s) => s.chave);
-        est.combate = { chefeFinal:Z.dungeon && selecionados.some(s=>s.indice===Z.monstros.length-1), monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
+        est.combate = { ...(chefao == null ? {} : { chefao }), chefeFinal:Z.dungeon && selecionados.some(s=>s.indice===Z.monstros.length-1), monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
         return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, partyTam } };
       }
 
@@ -5631,7 +5764,12 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const {xpBase, moedas, reliquias, drops, perdidos}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
+        // Chefão de raid: cada personagem ganha uma vez por aparição. Depois disso pode voltar só para ajudar os amigos.
+        const ajuda = c.chefao != null && est.chefoes?.[c.tipo] === c.chefao;
+        const {xpBase, moedas, reliquias, drops, perdidos, cosmetico, faixa}=ajuda ? {xpBase:0,moedas:0,reliquias:[],drops:{},perdidos:0,faixa:'ajuda'}
+          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null);
+        if (c.chefao != null) (est.chefoes ||= {})[c.tipo] = c.chefao;
+        if (cosmetico) { const cs = est.cosmeticos ||= { tem: [], usa: {} }; (cs.tem ||= []).push(cosmetico); }
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
@@ -5652,7 +5790,12 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length });
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
+      }
+
+      case 'cosmetico': {
+        const r = REGRAS.usarCosmetico(p, String(dados.tipo), dados.id ? String(dados.id) : null);
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'comprar': {
@@ -5865,7 +6008,7 @@ async function sessaoPX(admin,p,d,ctx) {
           s.arena.atores[q.id]=j;
         }
       }
-      if(!s.fim) {s.inicio.ordem=ids; fichas=grupo; s.ate=agora+45000; s.limite=agora+1500000;}
+      if(!s.fim) {s.inicio.ordem=ids; fichas=grupo; s.ate=agora+45000; s.limite=agora+(s.inicio && REGRAS.MONSTROS[s.inicio.tipo]?.mundial?2700000:1500000);}
       else delete s.arena;
     } else if(s.arena) {
       const e=s.arena;
@@ -5899,6 +6042,7 @@ async function sessaoPX(admin,p,d,ctx) {
             a==='h' && j.habilidades.includes(d.hab)?REGRAS.usarHabilidade(e,'jogador',d.hab,destino,ctx.rnd):null;
           exigirPX(r && !r.erro,r?.erro);
           const dano=Math.max(0,e.stats.danoCausado-antes);
+          if(a==='h' || a==='d') j.agiu=(j.agiu||0)+1;
           j.ameaca=(j.ameaca||0)+dano+Math.max(0,j.vida-hp)*0.5;
           if(a==='h' || a==='d' || a==='po'){
             const hab=a==='h'?REGRAS.HABILIDADES[d.hab]:null;

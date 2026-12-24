@@ -13,9 +13,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/phaser@3.80.1/ https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' data: blob: https://niqeaknmnnagyoyetrij.supabase.co wss://niqeaknmnnagyoyetrij.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>KROMATIKE - MMORPG</title>
-  <link rel="manifest" href="manifest.webmanifest?v=b128">
-  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b128">
-  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b128">
+  <link rel="manifest" href="manifest.webmanifest?v=b129">
+  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b129">
+  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b129">
   <meta name="theme-color" content="#1c1c1f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -234,7 +234,7 @@
     .hud-menu button { width: var(--btn); height: var(--btn); border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
       color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0; position: relative; filter: drop-shadow(0 2px 3px #000a); }
     .hud-menu button:hover, .hud-menu button.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b16); }
-    .ico-menu { width: 28px; height: 28px; flex: none; background: url(arte/ui/menu.png?v=b128) calc(var(--i) * -28px) 0 no-repeat; image-rendering: pixelated; }
+    .ico-menu { width: 28px; height: 28px; flex: none; background: url(arte/ui/menu.png?v=b129) calc(var(--i) * -28px) 0 no-repeat; image-rendering: pixelated; }
     /* símbolo do elemento: chama, sol, gelo, lua com veneno, cristal cinza */
     .ico-el { --i: 4; --t: 12px; display: inline-block; width: var(--t); height: var(--t); flex: none; vertical-align: -1px; background: url(arte/ui/elementos.png?v=b31) calc(var(--i) * -12px) -24px no-repeat; image-rendering: pixelated; }
     .ico-el.g { --t: 24px; background-position: calc(var(--i) * -24px) 0; }
@@ -358,6 +358,17 @@
     }
 
     /* ---------- Mapa grande ---------- */
+    .agenda-chefoes > div { display: flex; align-items: center; gap: 8px; padding: 4px 7px; margin-bottom: 4px; background: #1c1610; border: 1px solid #5a4628; }
+    .agenda-chefoes > div.agora { border-color: #ff8294; background: #2e1418; }
+    .agenda-chefoes img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+    .agenda-chefoes b { display: block; font-size: 13px; color: #ffe7a0; }
+    .agenda-chefoes small { font-size: 12px; color: #d8c8a4; }
+    .cosmeticos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+    .cosmeticos button { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; text-align: left; background: #1c1610; border: 1px solid #5a4628; color: #e8dab8; cursor: pointer; }
+    .cosmeticos button[aria-pressed=true] { outline: 2px solid #ffd166; outline-offset: -3px; background: #3d2d10; }
+    .cosmeticos i { flex: none; width: 45px; height: 45px; background: center / contain no-repeat; image-rendering: pixelated; }
+    .cosmeticos i.aura { width: 58px; height: 29px; background-size: auto 29px; background-position: 0 0; }
+    .cosmeticos small { display: block; color: #b8a888; }
     #mapa-grande { position: fixed; inset: 0; z-index: 30; background: #0a0806d0; display: flex; align-items: center; justify-content: center; padding: var(--seguro-c) var(--seguro-d) var(--seguro-b) var(--seguro-e); box-sizing: border-box; }
     #mapa-grande .janela { width: min(1020px, 100%); max-height: 100%; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
     #mapa-grande .cabeca { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -718,7 +729,7 @@
     .icone-equip img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
     .icone-equip svg { width: 24px; height: 24px; }
     /* miniatura tirada do modelo do personagem: folha com 5 cores e 52 modelos */
-    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b128) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
+    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b129) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
     .icone-equip.vazio { --c: transparent; }
     .icone-equip.vazio svg { width: 20px; height: 20px; fill: #5e4f3b; color: #5e4f3b; opacity: .7; }
     .receita.com-icone { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
@@ -867,7 +878,7 @@
     }
     .hud-missao b { font: 400 15px/1.05 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 1px 0 #000; }
     .hud-missao small { font-size: 11px; color: var(--suave); }
-    .hud-missao::before { content: ''; position: absolute; left: 0; top: 50%; width: 28px; height: 28px; margin-top: -14px; background: url(arte/ui/menu.png?v=b128) -84px 0 no-repeat; }
+    .hud-missao::before { content: ''; position: absolute; left: 0; top: 50%; width: 28px; height: 28px; margin-top: -14px; background: url(arte/ui/menu.png?v=b129) -84px 0 no-repeat; }
     .hud-missao.pronta { filter: drop-shadow(0 0 5px #f2c14e); }
     .hud-missao.pronta small { color: #ffe7a8; }
     #btn-historia.pronta::after, #btn-personagem.pronta::after { content: '!'; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; text-align: center; box-shadow: 0 0 0 1px #120c06; }
@@ -1011,7 +1022,7 @@
     .on-dupla { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; margin-bottom: 3px; background: #1e2836; border: 1px solid #568ec8; font-size: 11px; color: #bfe4ff; }
     .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: var(--miudo) !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
     /* Ícones de Classe e Subclasse */
-    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b128) no-repeat; image-rendering: pixelated; }
+    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b129) no-repeat; image-rendering: pixelated; }
     .linha-ico-cl, .sub-linha-ico { display: inline-flex; align-items: center; gap: 5px; }
     /* Mochila limpa em grade de slots + brilho de raridade (Épico, Lendário, Mítico) */
     .mochila-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 4px 0 8px; }
@@ -1381,7 +1392,7 @@
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: var(--miudo); margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b128">
+<link rel="stylesheet" href="src/identidade.css?v=b129">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1453,29 +1464,30 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js" integrity="sha384-Fi7F0CYQBHYa+s2vvYJeiqvOQf3tuZ28vafRGXvMt7ijxNTVf3+eXPkNRIUi9JD2" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-  <script src="src/preferencias.js?v=b128"></script>
+  <script src="src/preferencias.js?v=b129"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b128"></script>
-  <script src="src/regras.js?v=b128"></script>
-  <script src="src/boneco.js?v=b128"></script>
-  <script src="src/colecoes.js?v=b128"></script>
-  <script src="src/visual.js?v=b128"></script>
-  <script src="src/acoes.js?v=b128"></script>
-  <script src="src/servidor.js?v=b128"></script>
-  <script src="src/historia.js?v=b128"></script>
-  <script src="src/correio.js?v=b128"></script>
-  <script src="src/hud.js?v=b128"></script>
-  <script src="src/monstros-arte.js?v=b128"></script>
-  <script src="src/classes-arte.js?v=b128"></script>
-  <script src="src/cenario-arte.js?v=b128"></script>
-<script src="src/mundo-arte.js?v=b128"></script>
-  <script src="src/social.js?v=b128"></script>
-  <script src="src/main.js?v=b128"></script>
-  <script src="src/combate.js?v=b128"></script>
-  <script src="src/personagem.js?v=b128"></script>
-  <script src="src/itens-arte.js?v=b128"></script>
-  <script src="src/oficios.js?v=b128"></script>
-  <script src="src/rede.js?v=b128"></script>
-  <script src="src/conta.js?v=b128"></script>
+  <script src="src/mapa.js?v=b129"></script>
+  <script src="src/regras.js?v=b129"></script>
+  <script src="src/boneco.js?v=b129"></script>
+  <script src="src/colecoes.js?v=b129"></script>
+  <script src="src/visual.js?v=b129"></script>
+  <script src="src/acoes.js?v=b129"></script>
+  <script src="src/servidor.js?v=b129"></script>
+  <script src="src/historia.js?v=b129"></script>
+  <script src="src/correio.js?v=b129"></script>
+  <script src="src/hud.js?v=b129"></script>
+  <script src="src/monstros-arte.js?v=b129"></script>
+  <script src="src/classes-arte.js?v=b129"></script>
+  <script src="src/cenario-arte.js?v=b129"></script>
+<script src="src/mundo-arte.js?v=b129"></script>
+  <script src="src/social.js?v=b129"></script>
+  <script src="src/main.js?v=b129"></script>
+  <script src="src/chefoes.js?v=b129"></script>
+  <script src="src/combate.js?v=b129"></script>
+  <script src="src/personagem.js?v=b129"></script>
+  <script src="src/itens-arte.js?v=b129"></script>
+  <script src="src/oficios.js?v=b129"></script>
+  <script src="src/rede.js?v=b129"></script>
+  <script src="src/conta.js?v=b129"></script>
 </body>
 </html>

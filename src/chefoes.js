@@ -1,0 +1,123 @@
+/*!
+ * © 2026 KROMATIKE. Todos os direitos reservados (Leis 9.609/98 e 9.610/98).
+ * Código, textos, regras e arte não podem ser copiados, redistribuídos nem usados para treinar, ajustar ou alimentar modelos de IA,
+ * nem para mineração de texto e dados, sem autorização escrita do titular. Uso pelo titular e por ferramentas que ele autorizar: permitido.
+ * All rights reserved. No AI training, no text and data mining, no copying without written permission. The rights holder expressly
+ * reserves these rights, including under art. 4(3) of EU Directive 2019/790. Use by the owner and tools the owner authorizes is permitted.
+ */
+// KROMATIKE — Chefões de raid no mapa (aparecem e somem pelo relógio) e os cosméticos que eles dão (mascotes e marcas no chão).
+// Nada aqui fala com o servidor: a hora de cada chefão sai da mesma conta em mapa.js, igual para todos.
+const ARTE_MASCOTES = {"mascote_solaria":{"ox":0.3778,"oy":0.7949,"w":45,"h":39},"mascote_mare":{"ox":0.5,"oy":0.902,"w":38,"h":51},"mascote_vesperia":{"ox":0.3778,"oy":1,"w":45,"h":45},"mascote_brasa":{"ox":0.5714,"oy":0.898,"w":35,"h":49}};
+const COR_CHEFAO = { rubro: 0xff7a2c, aureo: 0xffcf4a, anil: 0x57c8f5, violeta: 0xb46cff };
+
+const COSMETICO = (() => {
+  const valido = (id, tipo) => (id && Object.hasOwn(REGRAS.COSMETICOS, id) && REGRAS.COSMETICOS[id].tipo === tipo ? id : null);
+  // baixa a imagem só quando alguém na tela usa
+  function comImagem(cena, id, pronto) {
+    const k = 'cos_' + id;
+    if (cena.textures.exists(k)) { pronto(k); return; }
+    const tira = id.startsWith('aura_');
+    cena.load.once('filecomplete-' + (tira ? 'spritesheet' : 'image') + '-' + k, () => pronto(k));
+    const url = `arte/cosmeticos/${id}.png?v=b1`;
+    if (tira) cena.load.spritesheet(k, url, { frameWidth: 116, frameHeight: 58 }); else cena.load.image(k, url);
+    cena.load.start();
+  }
+  // s = boneco (meu ou de outro jogador); usa = { mascote, aura }
+  function vestir(cena, s, usa) {
+    const c = s.cosm ||= {}, m = valido(usa?.mascote, 'mascote'), a = valido(usa?.aura, 'aura');
+    if (c.idM !== m) {
+      c.mascote?.destroy(); c.mascote = null; c.idM = m;
+      if (m) comImagem(cena, m, (k) => {
+        if (!s.scene || c.idM !== m || c.mascote) return;
+        const arte = ARTE_MASCOTES[m];
+        c.mascote = cena.add.image(s.x + 34, s.y + 4, k).setOrigin(arte.ox, arte.oy).setVisible(s.visible);
+        c.mascote.sombra = cena.add.ellipse(s.x + 34, s.y + 4, 24, 9, 0x100c14, 0.32).setVisible(s.visible);
+        c.mascote.once('destroy', () => c.mascote_s?.destroy());
+        c.mascote_s = c.mascote.sombra;
+      });
+    }
+    if (c.idA !== a) {
+      c.aura?.destroy(); c.aura = null; c.idA = a;
+      if (a) comImagem(cena, a, (k) => {
+        if (!s.scene || c.idA !== a || c.aura) return;
+        c.aura = cena.add.image(s.x, s.y - 2, k, 0).setAlpha(0.9).setVisible(s.visible);
+      });
+    }
+    if (!s.cosmLigado) { s.cosmLigado = true; s.once('destroy', () => { c.idM = c.idA = null; c.mascote?.destroy(); c.aura?.destroy(); }); }
+  }
+  // a cada quadro: a marca fica nos pés e o mascote vem atrás, sem grudar
+  function seguir(s, agora, dt) {
+    const c = s.cosm; if (!c) return;
+    if (c.aura) c.aura.setPosition(s.x, s.y - 2).setDepth(s.depth - 0.3).setVisible(s.visible).setFrame(Math.floor(agora / 110) % 12);
+    const m = c.mascote; if (!m) return;
+    if (c.ux !== undefined && Math.abs(s.x - c.ux) > 0.2) c.lado = s.x > c.ux ? -1 : 1; // fica do lado de onde o dono veio
+    c.ux = s.x;
+    const ax = s.x + (c.lado || 1) * 36, ay = s.y + 5, dx = ax - c.mx, dy = ay - c.my;
+    if (!(Math.hypot(dx, dy) < 260)) { c.mx = ax; c.my = ay; }
+    else { const k = Math.min(1, dt / 190); c.mx += dx * k; c.my += dy * k; }
+    const andando = Math.hypot(dx, dy) > 6;
+    if (andando && Math.abs(dx) > 3) { const dir = dx > 0, o = ARTE_MASCOTES[c.idM].ox; m.setFlipX(dir).setOrigin(dir ? 1 - o : o, m.originY); }
+    m.setPosition(Math.round(c.mx), Math.round(c.my - (andando ? Math.abs(Math.sin(agora / 90)) * 5 : 0))).setDepth(s.depth + (c.my > s.y ? 0.02 : -0.02)).setVisible(s.visible);
+    m.sombra.setPosition(c.mx, c.my).setDepth(s.depth - 0.25).setVisible(s.visible);
+  }
+  const esconder = (s) => { for (const o of [s?.cosm?.aura, s?.cosm?.mascote, s?.cosm?.mascote?.sombra]) o?.setVisible(false); };
+  return { vestir, seguir, esconder, valido };
+})();
+
+const horaDoChefao = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+Object.assign(CenaMundo.prototype, {
+  // Mostra ou guarda o chefão desta região conforme o relógio, e avisa quando um deles aparece no mundo
+  atualizarChefoes(primeira = false) {
+    if (!this.monstros) return;
+    const agora = Date.now(), vez = chefaoAgora(agora), m = this.chefao;
+    if (m) {
+      const aqui = vez?.tipo === m.tipo;
+      if (aqui && !m.vivo) {
+        m.vivo = true;
+        const p = isoParaTela(m.casa.x, m.casa.y);
+        for (const o of [m.sprite, m.rotulo, m.aura]) o?.setVisible(true);
+        if (!primeira) {
+          m.sprite.setAlpha(0).setY(p.y + 60);
+          this.tweens.add({ targets: m.sprite, y: p.y + 4, alpha: 1, duration: 1400, ease: 'Back.easeOut' });
+          this.cameras.main.shake(700, 0.004);
+        }
+      } else if (!aqui && m.vivo) {
+        m.vivo = false;
+        if (this.alvoCombate === m) { this.alvoCombate = null; this.marcarAlvo(null); }
+        m.rotulo.setVisible(false); m.aura?.setVisible(false);
+        if (primeira) m.sprite.setVisible(false);
+        else this.tweens.add({ targets: m.sprite, alpha: 0, duration: 1200, onComplete: () => { if (!m.vivo) m.sprite.setVisible(false).setAlpha(1); } });
+      }
+      if (m.vivo) m.rotulo.setText(`${m.rotuloOriginal}\nvai embora às ${horaDoChefao(vez.some)}`);
+    }
+    const anterior = this.registry.get('avisoChefao');
+    const marca = vez ? vez.turno : -1;
+    if (anterior !== marca) {
+      this.registry.set('avisoChefao', marca);
+      if (vez) {
+        const info = REGRAS.MONSTROS[vez.tipo], onde = ZONAS[vez.zona].nome;
+        HUD.sistema(`⚔ ${info.nome} (Nv ${info.nivel}) está em ${onde} até ${horaDoChefao(vez.some)}. Feito para 4 jogadores.`);
+        this.mostrarAviso(`⚔ ${info.nome} apareceu em ${onde}!`);
+      } else if (anterior !== undefined) {
+        const [prox] = agendaDeChefoes(agora);
+        HUD.sistema(`O chefão foi embora. Próximo: ${REGRAS.MONSTROS[prox.tipo].nome}, em ${ZONAS[prox.zona].nome}, às ${horaDoChefao(prox.nasce)}.`);
+      }
+    }
+  },
+
+  // O gigante não pode esconder quem está atrás dele: fica transparente quando cobre algum jogador
+  clarearChefao() {
+    const m = this.chefao;
+    if (!m?.vivo || !m.sprite.visible || this.tweens.isTweening(m.sprite)) return;
+    const s = m.sprite, L = s.displayWidth * 0.42, A = s.displayHeight * 0.86;
+    const cobre = (o) => o.depth < s.depth && o.y > s.y - A && Math.abs(o.x - s.x) < L;
+    for (const o of this.monstros) if (o !== m && o.rotulo) o.rotulo.setAlpha(o.vivo && cobre(o.sprite) ? 0 : 1); // nome de bicho escondido atrás não aparece por cima
+    const alvo = cobre(this.jogador) ? 0.42 : [...this.outros.values()].some((o) => cobre(o.sprite)) ? 0.62 : 1;
+    if (Math.abs(s.alpha - alvo) > 0.01) s.setAlpha(s.alpha + (alvo - s.alpha) * 0.2);
+  },
+
+  atualizarCosmeticos() {
+    if (this.jogador) COSMETICO.vestir(this, this.jogador, this.personagem?.estado_servidor?.cosmeticos?.usa);
+  },
+});

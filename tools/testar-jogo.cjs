@@ -212,6 +212,25 @@ await enviar(2,'jogar',{acao:'p'});await enviar(3,'jogar',{acao:'p'});
 console.log('Party rodada',r.arena.turno,'jogadores',r.inicio.ordem.length,'alvos',r.efeitos);
 opts.agora+=46000; await enviar(0,'ler');assert.equal(r.ativo,ids[2]);
 opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
+{ // quatro contas contra o chefão, pelo servidor inteiro: convite, turnos, vitória e prêmio de cada um
+  const guarda=opts.agora,antes=new Map([...rows].map(([k,v])=>[k,copy(v)])),M=vm.runInContext('({chefaoAgora,CHEFAO})',ctx);
+  let t=Math.floor(opts.agora/72e5)*72e5+108e5;while(t+36e5>opts.agora||M.chefaoAgora(t)?.zona!=='solaria')t-=72e5;opts.agora=t+6e4;
+  const i=ctx.z.solaria.monstros.findIndex(m=>m.tipo==='chefao_solaria');
+  ids.forEach((id,n)=>Object.assign(rows.get(id),{zona:'solaria',nivel:n===3?15:30}));
+  for(const id of ids)rows.get(id).estado_servidor={};
+  r=await post(0,{op:'party',destinos:ids.slice(1),batalha:{zona:'solaria',monstros:[i]}});for(let n=1;n<4;n++)await enviar(n,'entrar');
+  assert.ok(r.arena,'sem arena '+r.fim);assert.deepEqual([r.arena.atores.monstro.tipo,r.inicio.ordem.length],['chefao_solaria',4]);
+  const arena=()=>rooms.get(r.sala).dados.arena;
+  for(const a of Object.values(arena().atores))if(a.uid)a.vida=a.vidaMax=1e5;
+  for(let volta=0;volta<4;volta++)for(let n=0;n<4;n++){await enviar(n,'jogar',{acao:'d'});await enviar(n,'jogar',{acao:'p'})}
+  const sala=arena();sala.atores.monstro.vida=1;sala.atores.monstro.escudo=0;const eu=Object.values(sala.atores).find(a=>a.uid===ids[0]),mo=sala.atores.monstro;
+  Object.assign(eu,{x:mo.x-1,y:mo.y,energia:30});sala.casas[eu.y][eu.x]=0;
+  for(const h of eu.habilidades){if(r.fim)break;try{await enviar(0,'jogar',{acao:'h',hab:h,x:mo.x,y:mo.y})}catch{}}
+  assert.equal(r.fim,'vitoria');const pr=[];for(let n=0;n<4;n++){await enviar(n,'ler');pr.push(r.resultado)}
+  assert.deepEqual(pr.map(x=>x.chefao),['cheio','cheio','cheio','carona']);assert.ok(pr[0].reliquias.length&&!pr[3].reliquias.length&&pr[3].xp<pr[0].xp);
+  console.log('Chefão com 4 jogadores OK',pr.map(x=>x.xp+' XP '+x.moedas+' moedas').join(' | '));
+  opts.agora=guarda;for(const [k,v2] of antes)rows.set(k,v2);
+}
 // Regressão: monstro em grupo ataca aliado adjacente em vez de ignorar e focar só o líder distante
 {
   const eTest=R.criarCombate(ctx.z[zona].mapa,{x:8,y:8},R.normalizar(rows.get(ids[0])),['desbotado'],42,null,2);
@@ -423,6 +442,25 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   l=L(H('tecelao','B',60,[]),['mamute_ancestral'],{jogador:[1,5],monstro:[9,9]});usar(l,'n_totem_de_fogo',2,5);const inv=()=>Object.values(l.chao).find(c=>c.invocacao)?.invocacao;assert.ok(inv(),'totem');usar(l,'n_fenix',1,5);
   let voltou=0,ant=inv().turnos;for(let n=0;n<6&&!l.fim;n++){l.atores.jogador.vida=l.atores.jogador.vidaMax;R.passarTurno(l);R.passarTurno(l);const t=inv()?.turnos||0;if(t>ant)voltou++;ant=t}assert.equal(voltou,1,'Fênix devolve a invocação uma vez');
   console.log('Revisão geral OK');
+}
+{ // chefões de raid: relógio, sozinho ou em grupo, um prêmio por aparição, carona e cosméticos
+  const M=vm.runInContext('({chefaoAgora,agendaDeChefoes,CHEFOES,CHEFAO})',ctx),H=36e5,base=Math.floor(1.8e12/(2*H))*2*H+3*H;
+  const vistos=[];for(let n=0;n<24;n++){const c=M.chefaoAgora(base+n*2*H);vistos.push(c.tipo);assert.equal(c.some-c.nasce,1.5*H);assert.equal(M.chefaoAgora(base+n*2*H+1.6*H),null);if(n)assert.notEqual(c.tipo,vistos[n-1])}
+  assert.equal(new Set(vistos.slice(0,4)).size,4);assert.equal(M.agendaDeChefoes(base).length,4);
+  const A=ctx.ac,novo=(nivel,x={})=>R.normalizar({nome:'T',classe:'guardiao',nivel,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{},...x});
+  for(const c of M.CHEFOES){
+    const agora=base+vistos.indexOf(c.tipo)*2*H+6e4,nv=R.MONSTROS[c.tipo].nivel,ms=ctx.z[c.zona].monstros,i=ms.findIndex(m=>m.tipo===c.tipo),o={agora,zonas:ctx.z,novaSemente:()=>7,rnd:()=>.5};
+    assert.equal(i,ms.length-1,'fica por último, para não mudar o número dos outros');
+    const p=novo(nv),r=A.executar(p,'iniciarCombate',{zona:c.zona,monstros:[i,0]},o);assert.ok(!r.erro,r.erro);assert.deepEqual([...p.estado_servidor.combate.tipos],[c.tipo]);
+    assert.match(A.executar(novo(nv),'iniciarCombate',{zona:c.zona,monstro:i},{...o,agora:agora+1.7*H}).erro,/já foi embora/);
+    const vence=(q,agiu,rnd=.5)=>{assert.ok(!A.executar(q,'iniciarCombate',{zona:c.zona,monstro:i},{...o,participantes:4}).erro);q.estado_servidor.combate.niveis||=[nv,nv,nv,nv];return A.executar(q,'finalizarCombate',{},{...o,agora:agora+5e4,resultadoParty:{rnd:()=>rnd,estado:{fim:'vitoria',atores:{jogador:{vida:50,agiu}}}}}).resposta};
+    const a=novo(nv),v=vence(a,10,.01);assert.equal(v.chefao,'cheio');assert.ok(v.xp>0&&v.moedas>0&&v.reliquias.length,c.tipo);assert.ok(v.xp<R.xpParaSubir?.(nv)*.6||!R.xpParaSubir);
+    assert.ok(R.COSMETICOS[v.cosmetico]?.chefao===c.tipo);assert.ok(!A.executar(a,'cosmetico',{tipo:'mascote',id:v.cosmetico},o).erro);assert.equal(a.estado_servidor.cosmeticos.usa.mascote,v.cosmetico);
+    assert.ok(A.executar(a,'cosmetico',{tipo:'aura',id:'aura_brasa'},o).erro,'não usa o que não tem');assert.ok(A.executar(a,'cosmetico',{tipo:'mascote',id:'__proto__'},o).erro);
+    a.estado_servidor.monstros={};const v2=vence(a,10);assert.equal(v2.chefao,'ajuda');assert.equal(v2.xp+v2.moedas+v2.reliquias.length,0);
+    const parado=vence(novo(nv),1),fraco=vence(novo(nv-12),10);for(const f of [parado,fraco]){assert.equal(f.chefao,'carona');assert.equal(f.reliquias.length,0);assert.equal(f.cosmetico,null)}
+  }
+  console.log('Chefões de raid OK');
 }
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

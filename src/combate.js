@@ -50,6 +50,7 @@ const ESCALA_MONSTRO = {
 const escalaMonstro = (tipo) => {
   const m = REGRAS.MONSTROS[tipo];
   const base = m?.escala || ESCALA_MONSTRO[tipo] || 1;
+  if (m?.mundial) return 1; // desenhado já no tamanho gigante
   if (m?.raid) return Math.min(Math.max(2.1, base * 1.85), 330 / origemMonstro(tipo).h);
   if (m?.chefe) return Math.max(1.38, base * 1.18);
   return base;
@@ -171,6 +172,7 @@ class CenaCombate extends Phaser.Scene {
       jogador: VISUAL.criar(this, 0, 0, j.classe, j.atrib.primaria || 'neutro', 'S', this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null),
     };
     const apJogC = this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null;
+    COSMETICO.vestir(this, this.sprites.jogador, apJogC?.cosm);
     const rarJogC = apJogC && apJogC.raridadeTopo;
     if (rarJogC === 'epico' || rarJogC === 'lendario' || rarJogC === 'mitico') {
       const corR = rarJogC === 'mitico' ? 0xff9526 : rarJogC === 'lendario' ? 0xff4d4d : 0xb874ff;
@@ -191,8 +193,9 @@ class CenaCombate extends Phaser.Scene {
       const cfgMo = REGRAS.MONSTROS[mo.tipo];
       this.sprites[mid] = this.add.image(0, 0, texturaDeCriatura(this,mo.tipo)).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
       if (tintaMonstro(mo.tipo)) this.sprites[mid].setTint(tintaMonstro(mo.tipo));
-      this.escudos[mid] = this.add.ellipse(0, 0, 46 * escM, 54 * escM).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
-      const anel = this.add.ellipse(0, 0, 44 * escM, 20 * escM, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
+      const tamA = cfgMo.mundial ? 4.4 : escM; // anel e escudo do tamanho do corpo
+      this.escudos[mid] = this.add.ellipse(0, 0, 46 * tamA, 54 * tamA).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
+      const anel = this.add.ellipse(0, 0, 44 * tamA, 20 * tamA, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
       this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });
       this.aneisInimigos[mid] = anel;
     }
@@ -488,7 +491,9 @@ class CenaCombate extends Phaser.Scene {
   }
 
   // a câmera segue a luta (menos logo depois de o jogador arrastar)
-  update(tempo) {
+  update(tempo, dt) {
+    this.clarearGigante();
+    for (const s of [this.sprites?.jogador, ...[...(this.aliados?.values() || [])].map((o) => o.sprite)]) if (s?.scene) COSMETICO.seguir(s, tempo, dt);
     const mf = this.monstroFoco();
     if (this.sprites && mf && this.sprites[mf.id]) {
       if (!this.espada || !this.espada.scene) {
@@ -741,11 +746,13 @@ class CenaCombate extends Phaser.Scene {
   atualizarTransparenciaHover(c) {
     if (!this.estado || !this.sprites) return;
     const e = this.estado;
+    this.clarearGigante();
     const valido = !!(c && c.x >= 0 && c.y >= 0 && c.x < e.tamanho && c.y < e.tamanho);
     const cp = valido ? this.tela(c.x, c.y) : null;
     for (const a of Object.values(e.atores)) {
       const sp = this.sprites[a.id] || (a.uid && this.aliados?.get(a.uid)?.sprite);
       if (!sp || !sp.scene || a.vida <= 0) continue;
+      if (REGRAS.MONSTROS[a.tipo]?.mundial) continue; // o gigante tem a conta dele
       let alpha = a.invisivel ? 0.35 : (this.modoRaioX ? 0.45 : 1);
       if (cp) {
         const pt = this.tela(a.x, a.y);
@@ -758,6 +765,16 @@ class CenaCombate extends Phaser.Scene {
       }
       if (sp.alpha !== alpha) sp.setAlpha(alpha);
     }
+  }
+
+  // Chefão gigante: fica transparente quando cobre um jogador, a casa apontada ou o chão marcado para o golpe
+  clarearGigante() {
+    const e = this.estado, g = e && REGRAS.monstrosVivos(e).find((m) => REGRAS.MONSTROS[m.tipo]?.mundial), s = g && this.sprites?.[g.id];
+    if (!s?.scene) return;
+    const L = s.displayWidth * 0.42, A = s.displayHeight * 0.86, cobre = (c) => { const p = this.tela(c.x, c.y); return p.y < s.y - 8 && p.y > s.y - A && Math.abs(p.x - s.x) < L; };
+    const gente = Object.values(e.atores).some((a) => a.lado !== 'monstro' && a.vida > 0 && cobre(a)), chao = (g.golpeAvisado?.casas || []).some(cobre) || (this.ultimaCasaHover && cobre(this.ultimaCasaHover));
+    const alvo = this.modoRaioX || gente ? 0.4 : chao ? 0.55 : 1;
+    if (Math.abs(s.alpha - alvo) > 0.01) s.setAlpha(s.alpha + (alvo - s.alpha) * 0.25);
   }
 
   hoverCasa(c) {
@@ -1365,6 +1382,7 @@ class CenaCombate extends Phaser.Scene {
     const nome = this.add.text(p.x, p.y - 88, `🤝 ${ev.nome || 'Aliado'} · Nv ${ev.nivel || 1}`, {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9ef5c8', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(65000).setResolution(2);
+    COSMETICO.vestir(this, sprite, ev.aparencia?.cosm);
     this.aliados.set(id, { id, nomeTxt: ev.nome || 'Aliado', x: ax, y: ay, sprite, nome, aura });
     this.registrarLog?.('sis', `🤝 ${ev.nome || 'Aliado'} juntou-se à sua arena!`);
     this.atualizarOrdemTurnosUi();

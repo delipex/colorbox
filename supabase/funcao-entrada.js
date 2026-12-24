@@ -187,7 +187,7 @@ async function sessaoPX(admin,p,d,ctx) {
           s.arena.atores[q.id]=j;
         }
       }
-      if(!s.fim) {s.inicio.ordem=ids; fichas=grupo; s.ate=agora+45000; s.limite=agora+1500000;}
+      if(!s.fim) {s.inicio.ordem=ids; fichas=grupo; s.ate=agora+45000; s.limite=agora+(s.inicio && REGRAS.MONSTROS[s.inicio.tipo]?.mundial?2700000:1500000);}
       else delete s.arena;
     } else if(s.arena) {
       const e=s.arena;
@@ -221,6 +221,7 @@ async function sessaoPX(admin,p,d,ctx) {
             a==='h' && j.habilidades.includes(d.hab)?REGRAS.usarHabilidade(e,'jogador',d.hab,destino,ctx.rnd):null;
           exigirPX(r && !r.erro,r?.erro);
           const dano=Math.max(0,e.stats.danoCausado-antes);
+          if(a==='h' || a==='d') j.agiu=(j.agiu||0)+1;
           j.ameaca=(j.ameaca||0)+dano+Math.max(0,j.vida-hp)*0.5;
           if(a==='h' || a==='d' || a==='po'){
             const hab=a==='h'?REGRAS.HABILIDADES[d.hab]:null;

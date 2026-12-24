@@ -275,6 +275,7 @@ const ACOES = (() => {
         const indices = [...new Set(indicesBrutos.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].slice(0, 3);
         if (!indices.length) return { erro: 'Monstro não encontrado.' };
         const selecionados = [];
+        let chefao = null;
         if (Z.dungeon) {
           for (const ok of Object.keys(est.monstros)) if (ok.includes('@') && !ok.startsWith(Z.tag + ':')) delete est.monstros[ok];
         }
@@ -283,6 +284,15 @@ const ACOES = (() => {
           if (!m) continue;
           const k = Z.chave(idx);
           const cfgMonstro = REGRAS.MONSTROS[m.tipo];
+          if (cfgMonstro?.mundial) {
+            // só existe no horário dele, e a luta é só com ele
+            const vez = chefaoAgora(ctx.agora, 60000);
+            if (vez?.tipo !== m.tipo) return { erro: 'Este chefão já foi embora. Veja o próximo horário no mapa.' };
+            if (selecionados.length) continue;
+            chefao = vez.turno;
+            selecionados.push({ indice: idx, chave: k, tipo: m.tipo, x: m.x, y: m.y });
+            break;
+          }
           if (cfgMonstro?.raid) {
             const minimo = cfgMonstro.minPartyRaid || 3;
             if (partyTam < minimo) return { erro: `Boss Raid: esta luta exige uma Party com ${minimo} jogadores.` };
@@ -310,7 +320,7 @@ const ACOES = (() => {
         const vidaInicio = REGRAS.vidaAtual(p, ctx.agora);
         const tipos = selecionados.map((s) => s.tipo);
         const chaves = selecionados.map((s) => s.chave);
-        est.combate = { chefeFinal:Z.dungeon && selecionados.some(s=>s.indice===Z.monstros.length-1), monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
+        est.combate = { ...(chefao == null ? {} : { chefao }), chefeFinal:Z.dungeon && selecionados.some(s=>s.indice===Z.monstros.length-1), monstro: m0.chave, monstros: chaves, zona: Z.id, tipo: m0.tipo, tipos, centro: { x: cx, y: cy }, semente, sementeRun, faixaTier, partyTam, vidaInicio, inicio: ctx.agora };
         return { resposta: { semente, centro: { x: cx, y: cy }, tipo: m0.tipo, tipos, vidaInicio, partyTam } };
       }
 
@@ -340,7 +350,12 @@ const ACOES = (() => {
         const multGrupo = tipos.length >= 3 ? 1.4 : tipos.length === 2 ? 1.2 : 1;
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
-        const {xpBase, moedas, reliquias, drops, perdidos}=REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis);
+        // Chefão de raid: cada personagem ganha uma vez por aparição. Depois disso pode voltar só para ajudar os amigos.
+        const ajuda = c.chefao != null && est.chefoes?.[c.tipo] === c.chefao;
+        const {xpBase, moedas, reliquias, drops, perdidos, cosmetico, faixa}=ajuda ? {xpBase:0,moedas:0,reliquias:[],drops:{},perdidos:0,faixa:'ajuda'}
+          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null);
+        if (c.chefao != null) (est.chefoes ||= {})[c.tipo] = c.chefao;
+        if (cosmetico) { const cs = est.cosmeticos ||= { tem: [], usa: {} }; (cs.tem ||= []).push(cosmetico); }
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
@@ -361,7 +376,12 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length });
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
+      }
+
+      case 'cosmetico': {
+        const r = REGRAS.usarCosmetico(p, String(dados.tipo), dados.id ? String(dados.id) : null);
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'comprar': {

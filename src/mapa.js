@@ -649,6 +649,39 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
       if (opcoes.length >= 6 && rnd() < 0.65) opcoes[Math.min(5, opcoes.length - 1)].tipo = campo[0];
     }
   }
+  // o chefão de raid é sempre o último da lista: o número dele não muda, e o relógio diz se ele está lá
+  for (const o of CHEFOES) if (o.zona === id) lista.push({ x: o.x, y: o.y, tipo: o.tipo, chefao: true });
+  return lista;
+}
+
+// ---------- Chefões de raid ----------
+// Um chefão gigante nasce a cada 2 horas (horário de Brasília: 0h, 2h, 4h...) e vai embora 1h30 depois, vencido ou não.
+// Cada um tem o seu lugar fixo. Quem é a vez sai só do relógio: servidor e navegadores concordam sem trocar mensagem.
+// O rodízio anda uma posição por dia, para o mesmo chefão não cair sempre no mesmo horário.
+const CHEFAO = { CICLO_MS: 7200000, DURA_MS: 5400000, FUSO_MS: 10800000 };
+const CHEFOES = [
+  { tipo: 'chefao_solaria', zona: 'solaria', x: 40, y: 20 },
+  { tipo: 'chefao_mare', zona: 'marefunda', x: 66, y: 38 },
+  { tipo: 'chefao_vesperia', zona: 'vesperia', x: 43, y: 21 },
+  { tipo: 'chefao_brasa', zona: 'brasaforte', x: 39, y: 14 },
+];
+function chefaoDoTurno(turno) {
+  const nasce = turno * CHEFAO.CICLO_MS + CHEFAO.FUSO_MS, dia = Math.floor(turno / 12);
+  return { ...CHEFOES[(((turno % 12) + dia) % 4 + 4) % 4], turno, nasce, some: nasce + CHEFAO.DURA_MS };
+}
+const turnoDeChefao = (agora) => Math.floor((agora - CHEFAO.FUSO_MS) / CHEFAO.CICLO_MS);
+// O chefão que está no mundo agora, ou null. "folga" aceita o pedido que viajou enquanto ele ia embora.
+function chefaoAgora(agora, folga = 0) {
+  const c = chefaoDoTurno(turnoDeChefao(agora));
+  return agora < c.some + folga ? c : null;
+}
+// Próxima aparição de cada chefão (a que está acontecendo conta), na ordem do relógio
+function agendaDeChefoes(agora) {
+  const lista = [];
+  for (let t = turnoDeChefao(agora); lista.length < CHEFOES.length; t++) {
+    const c = chefaoDoTurno(t);
+    if (c.some > agora && !lista.some((o) => o.tipo === c.tipo)) lista.push(c);
+  }
   return lista;
 }
 

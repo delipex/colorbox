@@ -729,16 +729,16 @@ const MONSTROS = {
   cacador_cinzento: { f: cacadorCinzento, sombra: [14, 4.8] },
   inquisidor_cinza: { f: inquisidorCinza, sombra: [17, 5.8] },
   cinzento_devorador: { f: cinzentoDevorador, sombra: [22, 7.2] },
-  ...require('./monstros-finais'),
+  ...require('./monstros-finais'), ...require('./chefoes'),
   ...require('./monstros-refeitos'), ...require('./monstros-refeitos-gente'), ...require('./monstros-refeitos-bichos'),
 };
 
-module.exports = { MONSTROS };
+module.exports = { MONSTROS, desenhar: (t) => desenhar(t) };
 
 // desenha numa tela folgada, olhando para a esquerda (sudoeste), e corta nas bordas
 function desenhar(tipo) {
   const cfg = MONSTROS[tipo];
-  const dim = { W: 160, H: 190, CY: 170, ...cfg.dim, ESC: B.DIM.ESC, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
+  const dim = { W: 160, H: 190, CY: 170, ...cfg.dim, ESC: cfg.esc || B.DIM.ESC, alvo: v(0, 0, 0), sombra: cfg.sombra, refino: true };
   const img = B.espelhar(B.render(cfg.f(), Math.PI / 4, dim));
   let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
   img.px.forEach((p, i) => { if (!p) return; const x = i % img.w, y = Math.floor(i / img.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });

@@ -10,6 +10,13 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n4', data: '23/12/2026', titulo: 'Chefões gigantes no mundo', itens: [
+      'A cada 2 horas um chefão gigante aparece em uma região e fica 1h30: Solária (Nv 30), Maré Funda (Nv 40), Vespéria (Nv 50) e Brasaforte (Nv 60).',
+      'Eles foram feitos para 4 jogadores. Quem quiser pode tentar sozinho.',
+      'Dão muita experiência e ouro, uma peça épica ou melhor e uma runa. Com muita sorte, um mascote ou uma marca de chão que só eles têm.',
+      'O prêmio vale uma vez por aparição. Quem está muito abaixo do nível do chefão, ou quase não age na luta, ganha pouco.',
+      'Os horários ficam no mapa (M).',
+    ] },
     { id: 'n3', data: '23/12/2026', titulo: 'Conta em um lugar só e correções', itens: [
       'Cada conta joga em um lugar por vez: ao entrar em outro aparelho, o anterior fecha com um aviso.',
       'Se a internet cair na hora da vitória, dá para tentar de novo sem perder o prêmio.',

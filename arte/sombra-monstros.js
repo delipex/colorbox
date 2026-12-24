@@ -2,7 +2,7 @@
 // Troca só a sombra das imagens prontas, sem redesenhar o monstro. Uso: node arte/sombra-monstros.js todos | nome...
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Img, salvar } = require('./pixel-util'), { MONSTROS } = require('./monstros'), B = require('../src/boneco');
-const ESC = B.DIM.ESC, SI = 0.5, COR = [20, 16, 26], ANTIGA = 70, PERTO = 96, LONGE = 58;
+const SI = 0.5, COR = [20, 16, 26], ANTIGA = 70, PERTO = 96, LONGE = 58;
 
 function lerPng(arq) {
   const b = fs.readFileSync(arq), d = []; let i = 8, W, H, ct;
@@ -20,6 +20,7 @@ function lerPng(arq) {
 
 // Mapa { 'dx,dy': transparência } em volta do ponto do chão. Escura onde o corpo toca ou quase toca o chão, clara sob o que está no alto.
 function pegada(tipo) {
+  const ESC = MONSTROS[tipo].esc || B.DIM.ESC; // os chefões de raid têm mais pixels por medida
   const S = MONSTROS[tipo].f(), c = Math.SQRT1_2, R = Math.ceil((S.raio || 30) / ESC), topo = S.alto || 60, m = new Map();
   const lista = S.map(s => s.f), dist = p => { let d = 1e9; for (const f of lista) { const q = f(p); if (q < d) d = q; } return d; };
   for (let dy = -Math.ceil(R * SI); dy <= R * SI; dy++) for (let dx = -R; dx <= R; dx++) {

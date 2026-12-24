@@ -21,7 +21,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b128');
+      worker = new Worker('src/boneco-worker.js?v=b129');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -269,6 +269,7 @@ const VISUAL = (() => {
     delete ap.equip;
     delete ap.arma;
     delete ap.raridadeTopo;
+    delete ap.cosm;
     const equip = {};
     const itens = (p.inventario && p.inventario.itens) || [];
     let rarTopo = null;
@@ -291,6 +292,8 @@ const VISUAL = (() => {
       const subs = REGRAS.subclassesDe(p.classe, p.nivel || 1, p);
       if (subs.length) ap.subclasse = subs[subs.length - 1].id;
     }
+    const usa = p.estado_servidor?.cosmeticos?.usa; // mascote e marca do chão: os outros jogadores também veem
+    if (usa && (usa.mascote || usa.aura)) ap.cosm = { ...usa };
     if (rarTopo === 'epico' || rarTopo === 'lendario' || rarTopo === 'mitico') ap.raridadeTopo = rarTopo;
     return Object.keys(ap).length ? ap : null;
   }

@@ -493,6 +493,10 @@ const HUD = (() => {
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
         <div><h3>Mundo</h3><button type="button" class="mundo-mini" title="Abrir o mapa do mundo">${mundoHtml(c.zona, c.personagem?.nivel || 1, false)}</button></div>
+        <div class="agenda-chefoes"><h3>Chefões do mundo</h3>${agendaDeChefoes(Date.now()).map((a) => {
+          const m = REGRAS.MONSTROS[a.tipo], ja = a.nasce <= Date.now();
+          return `<div class="${ja ? 'agora' : ''}"><img src="arte/monstros/${a.tipo}.png?v=b31" alt="" loading="lazy"><span><b>${escapar(m.nome)}</b><small>Nv ${m.nivel} · ${escapar(ZONAS[a.zona].nome)} · ${ja ? `agora, até ${horaDoChefao(a.some)}` : `às ${horaDoChefao(a.nasce)}`}</small></span></div>`;
+        }).join('')}<p class="nota">Um a cada 2 horas, fica 1h30. Feitos para 4 jogadores, mas dá para tentar sozinho.</p></div>
         <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
           const vistos = new Set(), itensS = [];
           for (const pt of c.portais || []) {

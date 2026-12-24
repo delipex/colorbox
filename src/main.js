@@ -300,7 +300,7 @@ function imagensDaRegiao(zona) {
     const V = '?v=b31';
     const carregar = (k, url) => { if (!lista.has(k)) lista.set(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b64');
-    for (const tipo of Object.keys(ARTE_MONSTROS)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
+    for (const tipo of Object.keys(ARTE_MONSTROS)) if (!REGRAS.MONSTROS[tipo]?.mundial || CHEFOES.some((c) => c.tipo === tipo && c.zona === zona)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, ...(T.relevo || []), ...(cfg.dungeon ? [] : MATA[cfg.tema] || []).map((l) => l[0]), T.tufo] : ['arvore_a', 'arvore_b', 'arvore_alta', 'arvore_jovem', 'arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_a', 'pedra_b', 'rocha_ponta', 'grama'];
     carregar('c_bau', 'arte/cenario/bau.png' + V); carregar('c_bau_aberto', 'arte/cenario/bau_aberto.png' + V);
     if (cfg.cidadeNova) { pecas.push(...new Set([...T.cidade.casas, ...['_e', '_se', '_so'].map((d) => T.cidade.muro + d), T.cidade.torre, ...CIDADES_NOVAS[p.zona].lotes.filter((l) => typeof l[2] === 'string').map((l) => l[2]), ...CIDADES_NOVAS[p.zona].enfeites.map((e) => T.cidade[e[2]] || e[2])])); carregar('c_piso_cidade_' + p.zona, `arte/cenario/${T.cidade.piso}.png${V}`); }
@@ -920,8 +920,10 @@ class CenaMundo extends Phaser.Scene {
   }
 
   // Árvores na frente do personagem ficam transparentes para ele não sumir.
-  update() {
+  update(tempo, dt) {
     if (!this.jogador) return;
+    COSMETICO.seguir(this.jogador, tempo, dt);
+    this.clarearChefao();
     if (this.espadaAlvo && this.espadaAlvo.scene) {
       const m = this.alvoCombate;
       if (!m || !m.vivo || this.emCombate) this.espadaAlvo.setVisible(false);
@@ -944,6 +946,7 @@ class CenaMundo extends Phaser.Scene {
     for (const o of this.outros.values()) {
       o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
       if (o.aura) o.aura.setPosition(o.sprite.x, o.sprite.y - 2);
+      COSMETICO.seguir(o.sprite, tempo, dt);
     }
     if (this.baloes && this.baloes.size) {
       for (const [id, b] of this.baloes.entries()) {
@@ -1064,6 +1067,7 @@ class CenaMundo extends Phaser.Scene {
     this.jogador.setDepth(prof(this.pos.x, this.pos.y) + 0.5);
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
     this.atualizarAuraJogador();
+    this.atualizarCosmeticos();
     this.andando = false;
     this.fila = [];
     this.outros = new Map(); // id → { sprite, nome, pos, fila, andando }
@@ -1151,6 +1155,10 @@ class CenaMundo extends Phaser.Scene {
       }
       return obj;
     });
+    // Chefão de raid desta região: existe na lista o tempo todo, mas só aparece na hora dele
+    this.chefao = this.monstros.find((m) => REGRAS.MONSTROS[m.tipo]?.mundial) || null;
+    this.atualizarChefoes(true);
+    this.time.addEvent({ delay: 3000, loop: true, callback: () => this.atualizarChefoes() });
     // Passeiam devagar perto de casa
     this.time.addEvent({ delay: 1400, loop: true, callback: () => this.passearMonstros() });
     // Atualiza barras de carregamento de respawn de monstros derrotados (leve: 4x/s)
@@ -1226,7 +1234,7 @@ class CenaMundo extends Phaser.Scene {
     if (info.chefe || info.minichefe || info.variante) {
       const corAura = info.raid ? 0xff455c : info.variante ? 0xe066ff : info.chefe ? 0xf2c14e : 0x88c8ff;
       const bordaAura = info.raid ? 0xff8294 : info.variante ? 0xff9ef5 : info.chefe ? 0xffd166 : 0x9fd8ff;
-      const multAura = info.raid ? Math.min(2.4, escM) : Math.min(1.35, escM);
+      const multAura = info.mundial ? 4.6 : info.raid ? Math.min(2.4, escM) : Math.min(1.35, escM);
       aura = this.add.ellipse(p.x, p.y + 4, (info.raid ? 50 : info.chefe ? 42 : 35) * multAura, (info.raid ? 22 : info.chefe ? 19 : 16) * multAura, corAura, info.raid ? 0.30 : 0.22)
         .setStrokeStyle(info.raid ? 2.6 : 1.7, bordaAura, 0.9).setDepth(prof(x, y) - 0.1);
       this.tweens.add({ targets: aura, scaleX: 1.08, scaleY: 1.08, alpha: 0.45, duration: 900, yoyo: true, repeat: -1 });
@@ -1236,11 +1244,11 @@ class CenaMundo extends Phaser.Scene {
     virarMonstro(sprite, Math.random() < 0.5);
     if (tintaMonstro(tipo)) sprite.setTint(tintaMonstro(tipo));
     const escala = sprite.scaleY;
-    this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
-    const rotuloTxt = info.raid ? `⚔ RAID 3+ · ${info.nome} · Nv ${info.nivel}` : info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
+    if (!info.mundial) this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
+    const rotuloTxt = info.mundial ? `⚔ CHEFÃO · ${info.nome} · Nv ${info.nivel}` : info.raid ? `⚔ RAID 3+ · ${info.nome} · Nv ${info.nivel}` : info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
     const corRotulo = info.chefe ? '#ffd166' : info.minichefe ? '#9fd8ff' : info.nivel > this.personagem.nivel + 2 ? '#ff9a9a' : '#d0d0d6';
     const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, rotuloTxt, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: corRotulo,
+      fontFamily: 'system-ui, sans-serif', fontSize: info.mundial ? '14px' : '11px', color: corRotulo, align: 'center',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
     return { casa: { x, y }, pos: { x, y }, sprite, rotulo, rotuloOriginal: rotuloTxt, aura, tipo, vivo: true, respawnInicio: 0, respawnFim: 0 };
@@ -1259,7 +1267,7 @@ class CenaMundo extends Phaser.Scene {
     const ehDungeon = !!(ZONAS[this.zona] && ZONAS[this.zona].dungeon);
     const podeAggro = ehDungeon && this.time.now >= (this.imuneAggroAte || 0);
     for (const m of this.monstros) {
-      if (!m.vivo) continue;
+      if (!m.vivo || m === this.chefao) continue;
       // Nas dungeons, monstros são agressivos (exceto durante a graça de 6s pós-combate!)
       if (podeAggro && !(m.recusadoAte > this.time.now)) {
         const dJog = hexDist(m.pos, this.pos);
@@ -1336,6 +1344,9 @@ class CenaMundo extends Phaser.Scene {
       if (!m.vivo || !m.sprite || !m.sprite.visible) continue;
       const b = m.sprite.getBounds();
       if (wx >= b.left - 6 && wx <= b.right + 6 && wy >= b.top - 4 && wy <= b.bottom + 4) {
+        // gigante: só vale tocar no corpo dele, não no vazio em volta
+        if (m === this.chefao) { const s = m.sprite; if (s.alpha < 0.6 && (Math.abs(wx - s.x) > 110 || Math.abs(wy - s.y) > 60)) continue; // estou atrás dele: tocar no chão é andar
+          const x = Math.floor((wx - b.left) / s.scaleX), y = Math.floor((wy - b.top) / s.scaleY); if (!(this.textures.getPixelAlpha(s.flipX ? s.width - 1 - x : x, y, s.texture.key) > 120)) continue; }
         if (!achado || m.sprite.depth > achado.sprite.depth) achado = m;
       }
     }
@@ -1414,9 +1425,10 @@ class CenaMundo extends Phaser.Scene {
       .filter((o) => o !== m && o.vivo && (hexDist(o.pos, m.pos) <= 3 || (o.alertado && hexDist(o.pos, this.pos) <= 5)) && (ehChefeAlvo || !(REGRAS.MONSTROS[o.tipo] && REGRAS.MONSTROS[o.tipo].chefe)))
       .sort((a, b) => hexDist(a.pos, m.pos) - hexDist(b.pos, m.pos))
       .slice(0, 2);
-    let grupo = [m, ...extras.filter(o=>!REGRAS.MONSTROS[o.tipo]?.raid)];
+    const mundial = !!REGRAS.MONSTROS[m.tipo]?.mundial; // o chefão luta sozinho, e quem quiser pode ir sem grupo
+    let grupo = mundial ? [m] : [m, ...extras.filter(o=>!REGRAS.MONSTROS[o.tipo]?.raid)];
     const partyTam = this.rede?.partyTamanho ? this.rede.partyTamanho(this.zona) : 1;
-    if(!conviteParty&&REGRAS.MONSTROS[m.tipo]?.raid&&partyTam<3){this.iniciandoCombate=false;this.marcarAlvo(null);this.lutaRecusada(m);this.mostrarAviso('Raid de campo · reúna 3 ou 4 jogadores nesta região.');return;}
+    if(!conviteParty&&!mundial&&REGRAS.MONSTROS[m.tipo]?.raid&&partyTam<3){this.iniciandoCombate=false;this.marcarAlvo(null);this.lutaRecusada(m);this.mostrarAviso('Raid de campo · reúna 3 ou 4 jogadores nesta região.');return;}
     let salaId = null;
     this.mostrarAviso((partyTam > 1 ? `🤝 Party (${partyTam}) · ` : '') + (grupo.length > 1 ? `Combate em grupo: ${grupo.length} monstros!` : 'Entrando em combate...'), 2500);
     const centro = conviteParty?.centro || { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
@@ -1472,6 +1484,7 @@ class CenaMundo extends Phaser.Scene {
     this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(false);
+    for (const s of [this.jogador, ...[...this.outros.values()].map((o) => o.sprite)]) COSMETICO.esconder(s); // voltam sozinhos quando o mapa volta a andar
     for (const gm of grupo) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(false);
     // O fundo da arena compartilha a cena do mapa. Ocultar rótulos, monstros e outros jogadores fora da luta.
     this.rotulosDaPraca=this.children.list.filter(o=>o.type==='Text' && o.visible);
@@ -1559,6 +1572,7 @@ class CenaMundo extends Phaser.Scene {
     if (res.fim === 'vitoria') {
       const ehDung = !!ZONAS[this.zona]?.dungeon;
       for (const gm of lista) {
+        if (gm === this.chefao) { for (const o of [gm.sprite, gm.rotulo, gm.aura]) o?.setVisible(gm.vivo); continue; } // fica até a hora dele, para os outros grupos
         gm.vivo = false;
         gm.alertado = false;
         if (ehDung) {
@@ -1603,13 +1617,20 @@ class CenaMundo extends Phaser.Scene {
         const rar = REGRAS.RARIDADES?.[it.raridade]?.nome || it.raridade || 'Item';
         HUD.sistema(`★ Drop [${rar}]: ${it.nome}${it.nivel ? ` (Nv ${it.nivel})` : ''}`);
       }
+      const TXT_CHEFAO = { carona: 'Você ganhou pouco: estava mais de 8 níveis abaixo do chefão ou agiu menos de 4 vezes na luta.', veterano: 'Prêmio reduzido: havia alguém no grupo mais de 9 níveis acima do chefão.', ajuda: 'Você já tinha ganhado o prêmio desta aparição. Valeu a ajuda!' };
+      if (TXT_CHEFAO[res.chefao]) HUD.sistema(`⚔ ${TXT_CHEFAO[res.chefao]}`);
+      const cosm = REGRAS.COSMETICOS[res.cosmetico];
+      if (cosm) {
+        HUD.sistema(`✨ Cosmético raríssimo: ${cosm.nome}! Use pela Bolsa.`);
+        this.rede?.enviarChat?.(`✨ ${this.personagem.nome} ganhou o cosmético ${cosm.nome}`);
+      }
       if (itens) HUD.sistema(`📦 Materiais: ${itens}`);
       if (res.perdidos) HUD.sistema(`🎒 Mochila cheia: ${res.perdidos === 1 ? 'uma peça ficou' : res.perdidos + ' peças ficaram'} para trás. Venda ou desmonte itens antes do próximo chefe.`);
       const miticos=todosDrops.filter(i=>i.raridade==='mitico');
       if(miticos.length) this.rede?.enviarChat?.('★ '+this.personagem.nome+' obteve '+miticos.map(i=>i.nome).join(', '));
       this.mostrarAviso((res.subiu
         ? `Vitória${grpTxt}! +${res.xp} XP. Subiu para o nível ${this.personagem.nivel}! Abra Pontos (P) e distribua.`
-        : `Vitória${grpTxt}! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt);
+        : `Vitória${grpTxt}! +${res.xp} XP`) + (res.moedas ? ` · +${res.moedas} moedas` : '') + (itens ? ` · ${itens}` : '') + relTxt + (cosm ? ` · ✨ ${cosm.nome}` : ''));
       if (res.subiu || res.reliquia) this.cameras.main.flash(450, 255, 225, 140);
     } else {
       if (resultado.fim === 'vitoria') this.mostrarAviso('O servidor não confirmou a vitória.');
@@ -1690,6 +1711,7 @@ class CenaMundo extends Phaser.Scene {
     const ap = VISUAL.aparenciaDe(this.personagem);
     if (this.jogador && this.jogador.visual) VISUAL.trocarAparencia(this, this.jogador, ap);
     this.atualizarAuraJogador();
+    this.atualizarCosmeticos();
     this.rede?.atualizarAparencia?.(ap);
     window.dispatchEvent(new CustomEvent('personagem-mudou', { detail: this.personagem }));
   }
@@ -1806,6 +1828,7 @@ class CenaMundo extends Phaser.Scene {
       if (o && !o.andando && o.fila.length === 0 && (o.pos.x !== d.x || o.pos.y !== d.y)) this.passoDoOutro(id, d.x, d.y);
       if (o && d.cor && o.sprite.visual && o.sprite.visual.cor !== d.cor) VISUAL.trocarCor(this, o.sprite, d.cor);
       if (o && o.sprite.visual) VISUAL.trocarAparencia(this, o.sprite, d.aparencia || null);
+      if (o) COSMETICO.vestir(this, o.sprite, d.aparencia?.cosm);
     });
     this.rede.parou(this.pos.x, this.pos.y);
     this.rede.anunciarAgora?.();
@@ -1926,6 +1949,7 @@ class CenaMundo extends Phaser.Scene {
       this.rotulosDaPraca = this.rotulosDaPraca || [];
       for (const o of [sprite, aura, nome]) if (o) { o.setVisible(false); this.rotulosDaPraca.push(o); }
     }
+    COSMETICO.vestir(this, sprite, d.aparencia?.cosm);
     this.atualizarOnline();
   }
 
@@ -2097,7 +2121,7 @@ class CenaMundo extends Phaser.Scene {
       const monstroHit = this.monstroNoPonto(ptr.worldX, ptr.worldY);
       // Colado nele, o corpo do monstro cobre as casas em volta. Se estão na mesma casa ou a luta foi recusada, tocar em outra casa é andar.
       const noChao = monstroHit && (alvo.x !== monstroHit.pos.x || alvo.y !== monstroHit.pos.y)
-        && (hexDist(monstroHit.pos, this.pos) === 0 || (hexDist(monstroHit.pos, this.pos) <= 3 && monstroHit.recusadoAte > this.time.now));
+        && (hexDist(monstroHit.pos, this.pos) === 0 || (hexDist(monstroHit.pos, this.pos) <= (monstroHit === this.chefao ? 7 : 3) && monstroHit.recusadoAte > this.time.now));
       if (monstroHit && !noChao) { this.alvoInteracao = null; this.atacarMonstro(monstroHit); return; }
       const objetoHit = this.objetoNoPonto(ptr.worldX, ptr.worldY) || this.objetoEm(alvo.x, alvo.y);
       if (objetoHit) { this.alvoCombate = null; this.marcarAlvo(null); this.interagir(objetoHit); return; }

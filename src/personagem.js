@@ -576,6 +576,12 @@ function alternarBolsa(cena) {
         }).join('')}
       </div>` : '';
 
+    const cosm = p.estado_servidor?.cosmeticos || {}, meusCosm = (cosm.tem || []).filter((id) => REGRAS.COSMETICOS[id]);
+    const blocoCosmeticos = meusCosm.length ? `<h3>Cosméticos <small>só mudam a aparência</small></h3><div class="cosmeticos">${meusCosm.map((id) => {
+      const k = REGRAS.COSMETICOS[id], em = cosm.usa?.[k.tipo] === id;
+      return `<button type="button" data-cosm="${id}" aria-pressed="${em}" title="${k.desc}"><i class="${k.tipo}" style="background-image:url(arte/cosmeticos/${id}.png?v=b1)"></i><span>${k.nome}<small>${em ? 'Em uso · toque para tirar' : k.tipo === 'mascote' ? 'Mascote' : 'Marca no chão'}</small></span></button>`;
+    }).join('')}</div>` : '';
+
     const vidaAtual = REGRAS.vidaAtual ? REGRAS.vidaAtual(p) : REGRAS.atributos(p).vidaMax;
     const vidaMax = REGRAS.atributos(p).vidaMax;
     const podeBeberBolsa = vidaAtual < vidaMax && (inv.pocoes || 0) > 0;
@@ -616,6 +622,7 @@ function alternarBolsa(cena) {
       ${navMochilaHtml}
       <div class="mochila-grid">${slotsMochilaHtml}</div>
       ${inspetorMochila}${engasteHtml(itemSel)}
+      ${blocoCosmeticos}
       <h3>Materiais</h3>
       <div class="grade-mats">${mats}</div>`;
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
@@ -645,6 +652,7 @@ function alternarBolsa(cena) {
       if (document.body.contains(painel)) desenhar();
     };
 
+    painel.querySelectorAll('[data-cosm]').forEach((b) => { b.onclick = () => pedir('cosmetico', { tipo: REGRAS.COSMETICOS[b.dataset.cosm].tipo, id: b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.cosm }); });
     painel.querySelectorAll('.doll-slot').forEach((b) => {
       b.onclick = () => { slotFoco = b.dataset.slot; desenhar(); };
       b.ondblclick = () => { if (itemNoSlot(b.dataset.slot)) pedir('desequipar', { slot: b.dataset.slot }); };
