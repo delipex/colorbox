@@ -155,32 +155,32 @@ const ZONAS = {
     veios: { semente: 9633, qtd: 58, tipos: (d, r) => r < 0.48 ? 'cristal' : r < 0.74 ? 'ametista' : 'ambar' },
     saidas: [{ lado: 'oeste', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'arsenal_astral' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
-  fornalha: { nome: 'Fornalha Profunda', faixa: [8, 12], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 4747, dungeon: true, saiPara: 'brasaforte', layout: 'fornalha',
+  fornalha: { nome: 'Fornalha Profunda', faixa: [8, 12], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 4747, dungeon: true, saiPara: 'brasaforte', layout: 'fornalha', povo: 'rubro',
     monstros: { semente: 4848,
       porSala: [[], ['salamandra', 'cao_brasa', 'salamandra', 'cao_brasa'], ['cao_brasa', 'golem_brasa', 'salamandra', 'cao_brasa', 'golem_brasa'], ['golem_brasa', 'cao_brasa', 'salamandra', 'golem_brasa'], ['golem_brasa', 'golem_brasa', 'salamandra', 'cao_brasa']],
       chefe: 'senhor_brasa' },
     veios: { semente: 4949, qtd: 14, tipos: (d, r) => r < 0.6 ? 'rubro' : 'cristal' } },
-  cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta',
+  cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta', povo: 'cinza',
     monstros: { semente: 2222,
       porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza', 'lobo_desbotado'], ['grande', 'espectro_tinta', 'borrao', 'lobo_desbotado', 'grande'], ['espectro_tinta', 'lobo_desbotado', 'grande', 'borrao'], ['guardiao_cinza', 'espectro_tinta', 'grande', 'espectro_tinta']],
-      chefe: 'arauto', chefeFaixa: { 2: 'arauto' } }, // na faixa 10–19 da Cripta o chefe é o da casa (a missão do Nv 13 pede ele)
+      chefe: 'arauto' },
     veios: { semente: 3333, qtd: 14, tipos: (d, r) => r < 0.7 ? 'cristal' : 'cobre' } },
-  santuario: { nome: 'Santuário Submerso', faixa: [12, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario',
+  santuario: { nome: 'Santuário Submerso', faixa: [12, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario', povo: 'anil',
     monstros: { semente: 6868,
       porSala: [[], ['espirito', 'caranguejo', 'espirito', 'caranguejo'], ['caranguejo', 'serpente_gelo', 'espirito', 'caranguejo', 'serpente_gelo'], ['serpente_gelo', 'caranguejo', 'espirito', 'serpente_gelo'], ['serpente_gelo', 'serpente_gelo', 'caranguejo', 'espirito']],
       chefe: 'senhora_mare' },
     veios: { semente: 6969, qtd: 14, tipos: (d, r) => r < 0.6 ? 'sal' : 'cristal' } },
-  cidadela_sol: { nome: 'Cidadela do Zênite', faixa: [17, 22], tema: 'sol', corDungeon: 'aureo', colorida: true, semente: 5757, dungeon: true, saiPara: 'solaria', layout: 'fornalha',
+  cidadela_sol: { nome: 'Cidadela do Zênite', faixa: [17, 22], tema: 'sol', corDungeon: 'aureo', colorida: true, semente: 5757, dungeon: true, saiPara: 'solaria', layout: 'fornalha', povo: 'aureo',
     monstros: { semente: 5858,
       porSala: [[], ['falcao_solar', 'sentinela', 'cavaleiro_solar', 'falcao_solar'], ['cavaleiro_solar', 'cavaleiro_solar', 'sentinela', 'falcao_solar', 'cavaleiro_solar'], ['cavaleiro_solar', 'falcao_solar', 'sentinela', 'cavaleiro_solar'], ['grifo_dourado', 'cavaleiro_solar', 'sentinela', 'cavaleiro_solar']],
       chefe: 'arconte_solar' },
     veios: { semente: 5959, qtd: 14, tipos: (d, r) => r < 0.6 ? 'ambar' : 'cristal' } },
-  abismo_vesp: { nome: 'Fenda de Vespéria', faixa: [23, 28], tema: 'vesp', corDungeon: 'violeta', colorida: true, semente: 7757, dungeon: true, saiPara: 'vesperia', layout: 'santuario',
+  abismo_vesp: { nome: 'Fenda de Vespéria', faixa: [23, 28], tema: 'vesp', corDungeon: 'violeta', colorida: true, semente: 7757, dungeon: true, saiPara: 'vesperia', layout: 'santuario', povo: 'violeta',
     monstros: { semente: 7858,
       porSala: [[], ['aranha', 'cogumelo_esporo', 'tecelao_sombrio', 'aranha'], ['tecelao_sombrio', 'tecelao_sombrio', 'aranha', 'cogumelo_esporo', 'tecelao_sombrio'], ['tecelao_sombrio', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio'], ['hidra_esporos', 'tecelao_sombrio', 'aranha', 'tecelao_sombrio']],
       chefe: 'lorde_crepusculo' },
     veios: { semente: 7959, qtd: 14, tipos: (d, r) => r < 0.6 ? 'ametista' : 'cristal' } },
-  nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [40, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta',
+  nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [40, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta', povo: 'nucleo', faixaMin: 4,
     monstros: { semente: 9958,
       porSala: [[], ['gargula_prisma', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['gargula_prisma_elite', 'quimera_cores', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['tita_cristal_elite', 'quimera_cores', 'cacador_cinzento', 'quimera_cores'], ['inquisidor_cinza', 'cacador_cinzento_elite', 'quimera_cores', 'tita_cristal']],
       chefe: 'vigia_nucleo' },
@@ -201,7 +201,7 @@ const ZONAS = {
   arsenal_astral: { nome: 'Arsenal do Eclipse', faixa: [55, 60], tema: 'cripta', corDungeon: 'aureo', colorida: true, semente: 10857, dungeon: true, saiPara: 'fronteira_eclipse', layout: 'cripta',
     focoEquip: 'armas', focoNome: 'Armas de Todas as Classes', faixaMin: 6, faixaNativa: 6,
     monstros: { semente: 10858,
-      porSala: [[], ['executor_cinza', 'espectro_eclipse', 'executor_cinza', 'quimera_astral'], ['executor_cinza', 'draco_crepusculo', 'espectro_eclipse', 'colosso_prisma', 'executor_cinza'], ['draco_crepusculo', 'executor_cinza', 'espectro_eclipse', 'draco_crepusculo'], ['inquisidor_eclipse_elite', 'draco_crepusculo', 'executor_cinza', 'espectro_eclipse']],
+      porSala: [[], ['executor_cinza', 'espectro_eclipse', 'executor_cinza', 'quimera_astral'], ['executor_cinza', 'draco_crepusculo', 'espectro_eclipse', 'colosso_prisma', 'executor_cinza'], ['draco_crepusculo', 'executor_cinza', 'espectro_eclipse', 'draco_crepusculo'], ['espreita_eclipse', 'draco_crepusculo', 'executor_cinza', 'espectro_eclipse']],
       chefe: 'arquiteto_eclipse' },
     veios: { semente: 10859, qtd: 18, tipos: (d, r) => r < 0.6 ? 'cristal' : 'ametista' } },
 };
@@ -443,6 +443,43 @@ const LAYOUTS_DUNGEON = {
   },
 };
 
+// mais três desenhos: dois caminhos até o fim, salão no centro e corredor em zigue-zague (a ordem das salas nunca muda)
+Object.assign(LAYOUTS_DUNGEON, {
+  anel: {
+    salas: [
+      { x: 36, y: 68, w: 12, h: 10, tipo: 'entrada' },
+      { x: 10, y: 50, w: 15, h: 13, tipo: 'ala' },
+      { x: 58, y: 48, w: 16, h: 14, tipo: 'salao' },
+      { x: 8,  y: 24, w: 14, h: 12, tipo: 'tesouro' },
+      { x: 34, y: 28, w: 16, h: 13, tipo: 'guarda' },
+      { x: 55, y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [0, 2], [1, 3], [3, 4], [2, 4], [4, 5]],
+  },
+  cruz: {
+    salas: [
+      { x: 36, y: 68, w: 12, h: 10, tipo: 'entrada' },
+      { x: 8,  y: 40, w: 15, h: 13, tipo: 'ala' },
+      { x: 34, y: 40, w: 16, h: 14, tipo: 'salao' },
+      { x: 62, y: 42, w: 13, h: 12, tipo: 'tesouro' },
+      { x: 9,  y: 12, w: 16, h: 13, tipo: 'guarda' },
+      { x: 46, y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 2], [2, 1], [2, 3], [1, 4], [4, 5]],
+  },
+  zigue: {
+    salas: [
+      { x: 8,  y: 66, w: 12, h: 10, tipo: 'entrada' },
+      { x: 36, y: 62, w: 15, h: 13, tipo: 'ala' },
+      { x: 58, y: 40, w: 16, h: 14, tipo: 'salao' },
+      { x: 62, y: 66, w: 13, h: 11, tipo: 'tesouro' },
+      { x: 28, y: 32, w: 16, h: 13, tipo: 'guarda' },
+      { x: 8,  y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5]],
+  },
+});
+
 function gerarDungeon(cfg, sementeRun = 0) {
   const seedBase = ((cfg.semente ^ (Math.imul(Number(sementeRun) || 0, 2654435761))) >>> 0) || cfg.semente;
   const rnd = mulberry32(seedBase);
@@ -451,10 +488,10 @@ function gerarDungeon(cfg, sementeRun = 0) {
   const layBase = sementeRun
     ? LAYOUTS_DUNGEON[nomesLay[Math.floor(rnd() * nomesLay.length)]]
     : (LAYOUTS_DUNGEON[cfg.layout] || LAYOUTS_DUNGEON.cripta);
-  const espelharX = sementeRun ? rnd() < 0.5 : false;
-  const salas = layBase.salas.map((s) => espelharX
-    ? { ...s, x: Math.max(2, Math.min(MAP_SIZE - s.w - 2, MAP_SIZE - s.x - s.w)) }
-    : { ...s });
+  const espelharX = sementeRun ? rnd() < 0.5 : false, espelharY = sementeRun ? rnd() < 0.5 : false;
+  const salas = layBase.salas.map((s) => ({ ...s,
+    x: espelharX ? Math.max(2, Math.min(MAP_SIZE - s.w - 2, MAP_SIZE - s.x - s.w)) : s.x,
+    y: espelharY ? Math.max(2, Math.min(MAP_SIZE - s.h - 2, MAP_SIZE - s.y - s.h)) : s.y }));
   const lay = { salas, ligacoes: layBase.ligacoes };
   for (const s of salas) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) mapa[y][x] = T.CHAO;
   const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
@@ -493,6 +530,33 @@ function gerarDungeon(cfg, sementeRun = 0) {
   return { mapa, salas };
 }
 function gerarCripta(cfg) { return gerarDungeon(cfg); }
+
+// Onde aparecem o baú do chefe (no lugar em que ele caiu), a saída da sala dele e o baú da câmara do tesouro
+function pontosDungeon(mapa, salas) {
+  const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) }), c = meio(salas[5]);
+  const perto = (alvo, longeDe) => {
+    let melhor = null;
+    for (let y = alvo.y - 4; y <= alvo.y + 4; y++) for (let x = alvo.x - 4; x <= alvo.x + 4; x++) {
+      const d = hexDist({ x, y }, alvo);
+      if (dentroDoMapa(x, y) && mapa[y][x] === T.CHAO && (!longeDe || hexDist({ x, y }, longeDe) > 1) && (!melhor || d < melhor.d)) melhor = { x, y, d };
+    }
+    return melhor ? { x: melhor.x, y: melhor.y } : { ...alvo };
+  };
+  return { chefe: perto(c), saida: perto({ x: c.x, y: c.y - 3 }, c), tesouro: perto(meio(salas[3])) };
+}
+
+// Acontecimento da incursão: sai da semente, então o grupo inteiro e o servidor veem o mesmo
+const EVENTOS_DUNGEON = {
+  ronda: { nome: 'Ronda dobrada', texto: 'Há um minichefe a mais no salão. O baú do chefe vai render mais.' },
+  cofre: { nome: 'Cofre cheio', texto: 'A câmara do tesouro guarda o dobro de moedas.' },
+};
+function eventoDungeon(sementeRun) {
+  if (!sementeRun) return null;
+  const r = mulberry32((Number(sementeRun) ^ 0x5bd1e995) >>> 0)();
+  return r < 0.28 ? 'ronda' : r < 0.56 ? 'cofre' : null;
+}
+// Muda quando o desenho ou os monstros das dungeons mudam: página antiga não entra em luta trocada
+const DUNGEON_V = 2;
 
 // Gera a região: mapa, portais (saídas) e o ponto de chegada padrão
 function gerarZona(id, sementeRun = 0) {
@@ -569,13 +633,67 @@ function casasAlcancaveis(mapa, inicio) {
 
 // Faixas selecionáveis de nível para Dungeons (reaproveita mapas/sprites com variações de monstros e clima!)
 const FAIXAS_DUNGEON = {
-  1: { id: 1, nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tint: 0xf4f0ea, monstros: ['desbotado', 'corvo_cinza', 'borrao', 'lobo_desbotado', 'grande', 'salamandra', 'cao_brasa'], minichefe: 'guardiao_cinza', chefe: 'senhor_brasa' },
-  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['espirito', 'caranguejo', 'serpente_gelo', 'mariposa', 'falcao_solar', 'sentinela'], minichefe: 'leviata_geada', chefe: 'senhora_mare' },
-  3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
-  4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
-  5: { id: 5, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
-  6: { id: 6, nome: 'Nv 50–60', titulo: 'Lendário',  cor: '#ff9526', tint: 0xfff0c2, monstros: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo'], minichefe: 'inquisidor_eclipse_elite', chefe: 'arquiteto_eclipse' },
+  1: { id: 1, min: 1,  nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tinta: 0xf4f0ea },
+  2: { id: 2, min: 10, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tinta: 0xffdcd0 },
+  3: { id: 3, min: 20, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tinta: 0xe6d6ff },
+  4: { id: 4, min: 30, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tinta: 0xd4ecff },
+  5: { id: 5, min: 40, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tinta: 0xffd2ea },
+  6: { id: 6, min: 50, nome: 'Nv 50–60', titulo: 'Lendário',  cor: '#ff9526', tinta: 0xfff0c2 },
 };
+
+// Quem mora em cada dungeon, faixa por faixa: [comuns do mais fraco ao mais forte, minichefe, chefe].
+// "bicho@25" é o bicho da casa numa versão Nv 25 (regras.js cria), com a força de um monstro comum desse nível.
+// O chefe é sempre o mais forte da dungeon, e nenhum minichefe entra no sorteio dos comuns.
+const POVOS = {
+  rubro: [
+    ['salamandra@3 cao_brasa@4 salamandra cao_brasa golem_brasa', 'colosso_brasa@8', 'senhor_brasa@10'],
+    ['salamandra@10 cao_brasa@12 golem_brasa@12', 'colosso_brasa', 'senhor_brasa'],
+    ['cao_brasa@20 salamandra@21 golem_brasa@23 cao_brasa@25 salamandra@28', 'colosso_brasa@26', 'senhor_brasa@28'],
+    ['salamandra@31 cao_brasa@33 golem_brasa@35 cao_brasa@36', 'colosso_brasa@36', 'senhor_brasa@39'],
+    ['cao_brasa@40 salamandra@42 cao_brasa@43 golem_brasa@45', 'colosso_brasa@44', 'senhor_brasa@45'],
+    ['salamandra@51 colosso_prisma cao_brasa@53 golem_brasa@52 cao_brasa@54', 'colosso_brasa@55', 'senhor_brasa@56']],
+  cinza: [
+    ['corvo_cinza borrao lobo_desbotado grande espectro_tinta', 'guardiao_cinza@8', 'arauto@10'],
+    ['espectro_tinta@10 grande@12 lobo_desbotado@12', 'guardiao_cinza', 'arauto'],
+    ['lobo_desbotado@20 espectro_tinta@21 grande@23 lobo_desbotado@25 corvo_cinza@28', 'guardiao_cinza@26', 'arauto@28'],
+    ['gargula_prisma carneiro_cristal tita_cristal escorpiao_quartzo quimera_cores', 'guardiao_cinza@36', 'arauto@39'],
+    ['cacador_cinzento monge_vazio lobo_desbotado@43 grande@45', 'gargula_prisma_elite', 'arauto@45'],
+    ['espectro_tinta@51 grande@52 lobo_desbotado@53 quimera_astral espectro_tinta@55', 'guardiao_cinza@55', 'arauto@56']],
+  anil: [
+    ['espirito@3 caranguejo@4 espirito@5 serpente_gelo@7', 'leviata_geada@8', 'senhora_mare@10'],
+    ['espirito caranguejo serpente_gelo espirito@15', 'leviata_geada', 'senhora_mare'],
+    ['caranguejo@20 espirito@21 serpente_gelo@23 caranguejo@25 espirito@28', 'leviata_geada@27', 'senhora_mare@28'],
+    ['espirito@31 caranguejo@33 serpente_gelo@36 caranguejo@38', 'leviata_geada@36', 'senhora_mare@39'],
+    ['serpente_gelo@40 espirito@42 lince_neve gigante_nevasca', 'leviata_geada@42', 'senhora_mare@45'],
+    ['arauto_astral caranguejo@52 serpente_astral espirito@55', 'leviata_geada@53', 'senhora_mare@56']],
+  aureo: [
+    ['mariposa@3 sentinela@4 falcao_solar@5 cavaleiro_solar@7', 'guardiao_sol@8', 'arconte_solar@10'],
+    ['falcao_solar@10 cavaleiro_solar@12 mariposa', 'guardiao_sol@15', 'arconte_solar@16'],
+    ['sentinela@20 cavaleiro_solar falcao_solar@21 mariposa@21', 'grifo_dourado', 'arconte_solar'],
+    ['mariposa@31 cavaleiro_solar@33 sentinela@35 cavaleiro_solar@38', 'guardiao_sol@36', 'arconte_solar@39'],
+    ['cavaleiro_solar@40 mariposa@42 cavaleiro_solar@43 sentinela@45', 'grifo_dourado@42', 'arconte_solar@45'],
+    ['falcao_solar@51 sentinela@52 cavaleiro_solar@53 quimera_astral', 'guardiao_sol@55', 'arconte_solar@56']],
+  violeta: [
+    ['sombra@3 cogumelo_esporo@4 sombra@5 aranha@7', 'viuva_eclipse@8', 'lorde_crepusculo@10'],
+    ['sombra@10 cogumelo_esporo@12 aranha@14 sombra@15', 'viuva_eclipse@15', 'lorde_crepusculo@16'],
+    ['sombra cogumelo_esporo aranha tecelao_sombrio', 'hidra_esporos', 'lorde_crepusculo'],
+    ['coruja_penumbra@31 cogumelo_esporo@33 aranha@35 sapo_devorador@38', 'viuva_eclipse@36', 'lorde_crepusculo@39'],
+    ['aranha@40 sombra@42 sapo_devorador@43 cogumelo_esporo@45', 'hidra_esporos@44', 'lorde_crepusculo@45'],
+    ['coruja_penumbra@51 aranha@52 sapo_devorador@53 espectro_eclipse', 'viuva_eclipse@55', 'lorde_crepusculo@56']],
+  nucleo: [null, null, null,
+    ['gargula_prisma carneiro_cristal tita_cristal escorpiao_quartzo quimera_cores', 'gargula_prisma_elite@36', 'inquisidor_cinza@39'],
+    ['cacador_cinzento monge_vazio gigante_nevasca mamute_ancestral cavaleiro_congelado', 'tita_cristal_elite', 'vigia_nucleo'],
+    ['tita_cristal@52 cacador_cinzento@53 monge_vazio@55 executor_cinza', 'tita_cristal_elite@55', 'inquisidor_cinza@56']],
+};
+const idDoPovo = (t) => t.replace('@', '_n');
+// comuns, minichefe e chefe de uma dungeon na faixa escolhida (as três do Nv 50+ têm elenco próprio, sala por sala)
+function povoDaDungeon(id, faixaTier) {
+  const cfg = ZONAS[id] || {}, f = Number(faixaTier) || 0, sala = cfg.monstros?.porSala;
+  const linha = f && cfg.faixaNativa !== f && POVOS[cfg.povo]?.[f - 1];
+  if (linha) return { comuns: linha[0].split(' ').map(idDoPovo), mini: idDoPovo(linha[1]), chefe: idDoPovo(linha[2]) };
+  if (!sala) return null;
+  return { porSala: sala, comuns: [...new Set([...sala.slice(0, 4).flat(), ...sala[4].slice(1)])], mini: sala[4][0], chefe: cfg.monstros.chefe };
+}
 
 // Monstros da região: posição e tipo. Nas dungeons, por sala (ou pela faixa de nível escolhida), com chefe na última.
 function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
@@ -587,26 +705,25 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const salas = gerarDungeon(cfg, sementeRun).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
     const alc = casasAlcancaveis(mapa, meio(salas[0]));
-    const usarNativo = cfg.faixaNativa && (!faixaTier || Number(faixaTier) === cfg.faixaNativa);
-    const fx = usarNativo ? null : (FAIXAS_DUNGEON[Number(faixaTier) || 0] || null);
-    const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
+    const povo = povoDaDungeon(id, faixaTier), n = povo.comuns.length, f = Number(faixaTier) || 0;
+    // os mais fracos ficam perto da entrada e os mais fortes perto do chefe
+    const TRECHO = { 1: [0, 0.5], 2: [0.2, 0.8], 3: [0.45, 1], 4: [0.6, 1] };
+    const sorteia = (i, q) => Array.from({ length: q }, () => povo.comuns[Math.min(n - 1, Math.floor((TRECHO[i][0] + rnd() * (TRECHO[i][1] - TRECHO[i][0])) * n))]);
+    const ponto = pontosDungeon(mapa, salas), porSala = f >= 4 ? 5 : 4, extra = eventoDungeon(sementeRun) === 'ronda';
     salas.forEach((s, i) => {
-      const qtdSala = fx && fx.id >= 4 ? 5 : 4;
-      const listaSala = fx
-        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length], ...(fx.id >= 4 ? [fx.monstros[3 % fx.monstros.length]] : [])]
-          : i === 5 ? []
-            : Array.from({ length: qtdSala }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
-        : (porSala[i] || []);
+      if (i === 0 || i === 5) return;
+      const listaSala = povo.porSala ? [...(povo.porSala[i] || [])] : i === 4 ? [povo.mini, ...sorteia(4, porSala - 1)] : sorteia(i, porSala);
+      if (extra && i === 2) listaSala.unshift(povo.mini);
       for (const tipo of listaSala) {
         for (let t = 0; t < 250; t++) {
           const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
-          if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
-          lista.push({ x, y, tipo }); break;
+          if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || (i === 3 && x === ponto.tesouro.x && y === ponto.tesouro.y) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
+          lista.push({ x, y, tipo, sala: i }); break;
         }
       }
     });
-    const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && (cfg.monstros.chefeFaixa?.[fx.id] || fx.chefe)) || cfg.monstros.chefe || 'arauto' });
+    const chefe = meio(salas[5]);
+    lista.push({ x: chefe.x, y: chefe.y, tipo: povo.chefe, sala: 5 }); // o chefe é sempre o último da lista
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);

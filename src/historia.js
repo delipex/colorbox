@@ -78,8 +78,8 @@ const HISTORIA = (() => {
             m.rec.pocoes ? `+${m.rec.pocoes} poções` : '',
           ].filter(Boolean).join(' · ');
           return `<div class="card-missao ${st.feita ? 'feita' : st.pronta ? 'pronta' : ''}">
-            <div class="mis-topo"><b>${m.nome}</b><small>${st.feita ? 'Concluída ✓' : `Nv ${m.nv} · ${st.atual}/${st.meta}`}</small></div>
-            <p>${m.desc}</p>
+            <div class="mis-topo"><b>${m.nome}</b><small>${st.feita ? 'Concluída ✓' : m.etapas && !st.okNivel ? `🔒 Abre no Nv ${m.nv}` : m.etapas ? `Nv ${m.nv} · etapa ${st.pronta ? st.etapas.length : st.etapa + 1} de ${st.etapas.length}` : `Nv ${m.nv} · ${st.atual}/${st.meta}`}</small></div>
+            <p>${m.desc}</p>${m.etapas && !st.feita ? etapasProvaHtml(st) : ''}
             <div class="mis-barra"><i style="width:${st.feita ? 100 : pct}%"></i></div>
             <div class="mis-rodape">
               <small class="mis-rec">${rec}</small>
@@ -119,7 +119,7 @@ const HISTORIA = (() => {
           <p class="nota">Caem com baixa chance (3,5% a 16%) em monstros fortes, mini-chefes e chefes. Não podem ser forjadas — apenas aprimoradas (+1 a +5).</p>
           <div class="lista-rels">${rels}</div>`;
       } else if (aba === 'notas') {
-        const dropRelLinhas = Object.entries(REGRAS.DROP_RELIQUIAS || {}).map(([mid, arr]) => {
+        const dropRelLinhas = Object.entries(REGRAS.DROP_RELIQUIAS || {}).filter(([mid]) => !REGRAS.MONSTROS[mid]?.molde).map(([mid, arr]) => {
           const m = REGRAS.MONSTROS[mid];
           if (!m) return '';
           const lista = arr.map((d) => {
@@ -151,7 +151,9 @@ const HISTORIA = (() => {
             </div>
             <div class="card-cidade" style="--c:#ff5ea8">
               <div class="cid-topo"><b>Dungeons e grupo</b></div>
-              <p>• <b>Dungeons sempre diferentes:</b> cada entrada sorteia salas, pilares e posições. Dá para entrar sozinho ou com até <b>4 jogadores</b>, e todos do grupo recebem o mesmo XP.</p>
+              <p>• <b>Dungeons sempre diferentes:</b> cada entrada sorteia salas, pilares, posições e, às vezes, um acontecimento. Cada dungeon tem o próprio povo em todas as faixas, dos mais fracos na entrada aos mais fortes perto do chefe. Dá para entrar sozinho ou com até <b>4 jogadores</b>, e todos do grupo recebem o mesmo XP.</p>
+              <p>• <b>Baús da dungeon:</b> o chefe derrotado deixa um baú e abre a saída na sala dele. A câmara do tesouro tem outro, que destranca quando os guardas dela caem. Limpar tudo antes de abrir o do chefe dá mais moedas, mais uma poção e o dobro de chance de equipamento.</p>
+              <p>• <b>Prova da subclasse:</b> abre no Nv 20 e tem 3 etapas em ordem: 12 monstros, 2 minichefes e o chefe de uma dungeon. Ao entregar, você compara as duas subclasses e escolhe uma <b>para sempre</b>. Resetar os pontos não troca a subclasse.</p>
               <p>• <b>Drops por nível:</b> um monstro só solta relíquia do nível dele ou menor.</p>
               <p>• <b>Quem entra na luta:</b> só os monstros colados no alvo (até 3 casas) ou os que já viram você na dungeon, no máximo 3.</p>
               <p>• <b>Pontos de equipamento:</b> os pontos de cor que vêm dos itens (ex.: +6 Anil) contam e aparecem entre parênteses na aba Pontos.</p>
@@ -273,6 +275,7 @@ const HISTORIA = (() => {
           msg = `Missão "${d.nome}" resgatada! +${d.xp} XP${d.moedas ? `, +${d.moedas} moedas` : ''}${d.pocoes ? `, +${d.pocoes} poções` : ''}${d.subiu ? ` · Subiu para o nível ${cena.personagem.nivel}!` : ''}`;
           HUD.sistema(`📜 Missão "${d.nome}": +${d.xp} XP${d.moedas ? ` · +${d.moedas} moedas` : ''}${d.subiu ? ` · Subiu para Nv ${cena.personagem.nivel}!` : ''}`);
           cena.salvarProgresso(); cena.atualizarHud();
+          if (d.id === 'despertar_sub1') { painel.remove(); alternarPainelSkills(cena); return; } // entregou a prova: vai direto escolher
         }
         if (document.body.contains(painel)) desenhar();
       });

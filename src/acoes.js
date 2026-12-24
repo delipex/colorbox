@@ -264,11 +264,30 @@ const ACOES = (() => {
         return { resposta: r };
       }
 
+      // Baús da dungeon: qual = 'chefe' (no lugar em que ele caiu) ou 'tesouro' (depois que os guardas da câmara caem). Um de cada por incursão.
+      case 'abrirBauDungeon': {
+        const run = est.masmorra, qual = dados.qual === 'tesouro' ? 'tesouro' : 'chefe';
+        if (!run || !ZONAS[run.zona]?.dungeon || run.semente !== (Number(dados.sementeDungeon) >>> 0) || run.zona !== dados.zona) return { erro: 'Esse baú ainda está trancado.' };
+        const Z = daZona(ctx, run.zona, run.semente, run.faixa), caiu = (i) => !!est.monstros[Z.chave(i)], ultimo = Z.monstros.length - 1;
+        if (run.baus[qual]) return { erro: 'Você já abriu esse baú.' };
+        if (qual === 'chefe' ? !caiu(ultimo) : !Z.monstros.every((m, i) => m.sala !== 3 || caiu(i))) return { erro: qual === 'chefe' ? 'Derrote o chefe para abrir o baú.' : 'Derrote os guardas desta sala para abrir o baú.' };
+        if (qual === 'chefe' && REGRAS.itensNaMochila(p) >= REGRAS.MAX_MOCHILA) return { erro: 'Libere um espaço na mochila para abrir o baú.' };
+        const limpo = Z.monstros.every((_, i) => caiu(i));
+        const r = REGRAS.premioBauDungeon(p, { chefe: Z.monstros[ultimo].tipo, qual, limpo, evento: eventoDungeon(run.semente), corRuna: ZONAS[run.zona].corDungeon }, ctx.rnd);
+        p.inventario.moedas = (p.inventario.moedas || 0) + r.moedas;
+        p.inventario.pocoes = (p.inventario.pocoes || 0) + r.pocoes;
+        if (r.runa) REGRAS.adicionarMaterial(p, r.runa, 1);
+        if (r.item) (p.inventario.itens ||= []).push(r.item);
+        run.baus[qual] = true;
+        return { resposta: { ...r, qual, limpo } };
+      }
+
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) >>> 0;
         const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));
         const partyTam = ctx.participantes || 1;
         const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
+        if (Z.dungeon && Number(dados.mapaV) !== DUNGEON_V) return { erro: 'As dungeons mudaram numa atualização. Feche o jogo e abra de novo para entrar nelas.' };
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
           ? dados.monstros
           : [dados.monstro];
@@ -366,6 +385,11 @@ const ACOES = (() => {
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
+        if (ZONAS[c.zona]?.dungeon) {
+          const semente = c.sementeRun || 0, faixa = c.faixaTier || 0;
+          if (est.masmorra?.zona !== c.zona || est.masmorra.semente !== semente) est.masmorra = { zona: c.zona, semente, faixa, baus: {} };
+          else est.masmorra.faixa = Math.min(est.masmorra.faixa, faixa);
+        }
         // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
         if (ZONAS[c.zona]?.dungeon && c.chefeFinal!==false && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
           const fxFeita = Math.max(1, Number(c.faixaTier) || 1);

@@ -91,7 +91,7 @@ async function sessaoPX(admin,p,d,ctx) {
     if(op==='party') {
       const b=d.batalha;
       exigirPX(b && typeof b.zona==='string' && b.zona===p.zona && Array.isArray(b.monstros) && b.monstros.length<=3,'Zona da Party desatualizada.');
-      s.b={zona:b.zona,monstros:b.monstros.map(Number),centro:{x:Number(b.centro?.x),y:Number(b.centro?.y)},sementeDungeon:Number(b.sementeDungeon)||0,faixaTier:Number(b.faixaTier)||0};
+      s.b={zona:b.zona,monstros:b.monstros.map(Number),centro:{x:Number(b.centro?.x),y:Number(b.centro?.y)},sementeDungeon:Number(b.sementeDungeon)||0,faixaTier:Number(b.faixaTier)||0,mapaV:Number(b.mapaV)||0};
       const prova=ACOES.executar(structuredClone(p),'iniciarCombate',s.b,{...ctx,participantes:convites.length});
       exigirPX(!prova.erro,prova.erro);
     }
@@ -105,6 +105,7 @@ async function sessaoPX(admin,p,d,ctx) {
     if(!s.membros[u]) {
       exigirPX(op==='entrar' && !s.fim && !s.arena && agora<s.ate,'Convite encerrado.');
       if(s.tipo==='party') exigirPX(s.b.zona===p.zona && s.b.sementeDungeon===(Number(d.sementeDungeon)||0) && s.b.faixaTier===(Number(d.faixaTier)||0),'Entre na mesma zona e faixa da Party.');
+      if(s.tipo==='party' && ZONAS[s.b.zona]?.dungeon) exigirPX(Number(d.mapaV)===DUNGEON_V,'As dungeons mudaram numa atualização. Feche o jogo e abra de novo.');
       s.membros[u]=membro;
     } else gravar=false;
   }
@@ -393,8 +394,8 @@ Deno.serve(async (req) => {
       const { data: alvo, error: erroAlvo } = await admin.from('personagens').select('id, nome, aparencia').eq('id', pid).eq('user_id', user.id).maybeSingle();
       if (erroAlvo || !alvo) return responder({ erro: 'Personagem não encontrado.' }, 404);
       if (alvo.aparencia?.editado_uma_vez) return responder({ erro: 'Este personagem já utilizou a edição única.' }, 400);
-      const nome = String(dados?.nome || '').trim();
-      if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return responder({ erro: 'Nome com 5 a 12 letras e números (sem espaços ou símbolos).' }, 400);
+      const cru = String(dados?.nome || '').normalize('NFD').replace(/[^A-Za-z]/g, ''), nome = cru.charAt(0).toUpperCase() + cru.slice(1).toLowerCase();
+      if (!/^[A-Z][a-z]{4,13}$/.test(nome)) return responder({ erro: 'O nick tem de 5 a 14 letras, sem números, acentos ou espaços.' }, 400);
       const apIn = dados?.aparencia || {};
       const sexo = apIn.sexo === 'f' ? 'f' : 'm';
       const pele = typeof apIn.pele === 'string' && /^#[0-9a-fA-F]{6}$/.test(apIn.pele) ? apIn.pele : (alvo.aparencia?.pele || '#e5b896');
@@ -441,7 +442,7 @@ Deno.serve(async (req) => {
     await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
-    if (e?.paraJogador) return responder({ erro: 'Erro no servidor: ' + e.message }, 500);
+    if (e?.paraJogador) return responder({ erro: e.message }, 500);
     console.error('erro no servidor', e); // o detalhe fica só no registro do servidor
     return responder({ erro: 'Erro no servidor. Tente de novo.' }, 500);
   }

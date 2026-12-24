@@ -135,7 +135,8 @@ const HUD = (() => {
       const c = cena(), sz = c && ZONAS[c.zona]?.subzonas;
       const meio = Math.floor(MAP_SIZE / 2);
       const nomeSub = sz ? sz[(p.y < meio ? 'N' : 'S') + (p.x < meio ? 'O' : 'L')] : '';
-      $('hud-coord').textContent = `${nomeSub ? nomeSub + ' · ' : ''}${p.x}, ${p.y}`;
+      const bichos = c?.salasDungeon && c.monstros, conta = bichos ? `☠ ${bichos.filter((m) => !m.vivo).length}/${bichos.length} · ` : ''; // quantos já caíram nesta incursão
+      $('hud-coord').textContent = conta + `${nomeSub ? nomeSub + ' · ' : ''}${p.x}, ${p.y}`;
     });
     game.events.on('hud:aviso', aviso);
     // o nome da região só aparece quando você chega nela (antes piscava a cada passo)
@@ -190,7 +191,7 @@ const HUD = (() => {
     $('btn-historia').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c); } };
     $('btn-correio').onclick = () => { const c = cena(); if (c) CORREIO.abrir(c); };
     $('btn-ranking').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrirRanking(c); } };
-    $('hud-missao').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c, 'missoes'); } };
+    $('hud-missao').onclick = () => { const c = cena(); if (c && $('hud-missao').dataset.escolher) alternarPainelSkills(c); else if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c, 'missoes'); } };
     document.querySelector('.hud-mapa').onclick = alternarMapa;
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
@@ -271,15 +272,18 @@ const HUD = (() => {
     CORREIO.atualizarBotao(p);
     const pill = $('hud-missao');
     if (pill) {
-      const mAtiva = REGRAS.missaoEmFoco(p);
-      if (!mAtiva) { pill.hidden = true; }
+      const mAtiva = REGRAS.missaoEmFoco(p), escolher = (p.nivel || 1) >= 20 && REGRAS.temMissaoSubclasse(p, 1) && !p.estado_servidor?.ramo;
+      pill.dataset.escolher = escolher ? '1' : '';
+      if (escolher) { pill.hidden = false; pill.classList.add('pronta'); pill.innerHTML = '<b>★ Escolha sua subclasse</b><small>Prova entregue. Clique para comparar</small>'; }
+      else if (!mAtiva) { pill.hidden = true; }
       else {
         const st = REGRAS.progressoMissao(p, mAtiva);
         pill.hidden = false;
         pill.classList.toggle('pronta', st.pronta);
         pill.innerHTML = st.pronta
           ? `<b>★ ${escapar(mAtiva.nome)}</b><small>Pronta! Clique para resgatar</small>`
-          : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
+          : st.etapas ? `<b>${escapar(mAtiva.nome)}</b><small>Etapa ${st.etapa + 1} de 3 · ${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</small>`
+            : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
       }
     }
     if(pill&&p.nivel>=30){
@@ -504,7 +508,7 @@ const HUD = (() => {
             vistos.add(pt.para);
             const zD = ZONAS[pt.para] || {};
             const corD = zD.dungeon ? '#d69cff' : '#ffe7a0';
-            const fx = zD.dungeon ? (zD.faixaMin ? ' (Nv 50+)' : ' (escolha o nível)') : zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
+            const fx = zD.dungeon ? (zD.faixaMin ? ` (Nv ${FAIXAS_DUNGEON[zD.faixaMin].min}+)` : ' (escolha o nível)') : zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
             itensS.push(`<button type="button" data-ir-portal="${pt.x},${pt.y}" style="display:flex;align-items:center;gap:6px;padding:4px 7px;background:#1c1610;border:1px solid #5a4628;color:${corD};font-size:12px;cursor:pointer;text-align:left">${zD.dungeon ? '☠' : '✦'} ${escapar(zD.nome || pt.para)}${escapar(fx)}</button>`);
           }
           return itensS.join('') || '<small>Nenhuma saída marcada.</small>';
@@ -519,7 +523,7 @@ const HUD = (() => {
       const Z = ZONAS[z]; if (!Z) return;
       div.querySelectorAll('[data-reg]').forEach((b) => b.classList.toggle('escolhida', b.dataset.reg === z));
       const vizinhas = (Z.saidas || []).map((s) => ZONAS[s.para]?.nome).filter(Boolean).join(', ');
-      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? 'Nv 50+' : 'escolha o nível na porta'}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
+      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível na porta'}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
     };
     const aba = (nome) => {
       const mundo = nome === 'mundo';

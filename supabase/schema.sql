@@ -4,7 +4,7 @@
 create table if not exists public.personagens (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null unique default auth.uid() references auth.users (id) on delete cascade,
-  nome       text not null unique check (char_length(nome) between 3 and 16 and nome ~ '^[A-Za-zÀ-ÿ0-9_ ]+$'),
+  nome       text not null unique check (nome ~ '^[A-Z][a-z]{4,13}$'),
   classe     text not null check (classe in ('guardiao', 'lamina', 'atirador', 'tecelao')),
   x          int  not null default 28,
   y          int  not null default 28,

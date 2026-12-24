@@ -390,9 +390,25 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   const sem=luta(false),com=luta(true);assert.ok(sem>0&&com===Math.round(sem*1.05),'XP '+sem+' -> '+com);
   console.log('Presente do Correio OK · XP',sem,'->',com);
 }
+{ // prova da subclasse: só conta do Nv 20 em diante, uma etapa por vez, e a escolha é para sempre
+  const M=R.MISSOES,ids=Object.keys(R.MONSTROS),q=R.normalizar({nome:'x',classe:'lamina',nivel:19,matizes:{rubro:10,aureo:10,anil:10,violeta:10},pontos_livres:0,inventario:{itens:[],materiais:{},pocoes:0,moedas:9000},equipados:{},estado_servidor:{missoes:{prog:{despertar_sub1:5},feitas:{}}}});
+  const m=M.find(x=>x.id==='despertar_sub1'),st=()=>R.progressoMissao(q,m),mata=(t,n)=>{for(let i=0;i<n;i++)R.registrarProgressoMissao(q,'matar',{tipo:t})};
+  const comum=ids.find(i=>{const c=R.MONSTROS[i];return c.nivel===20&&!c.chefe&&!c.minichefe&&!c.raid});assert.ok(comum);
+  mata(comum,30);assert.equal(st().atual,0,'contou antes do Nv 20');q.nivel=20;assert.equal(st().pronta,false);
+  mata('senhora_mare',3);mata('guardiao_sol',1);mata('borrao',9);const j=st().atual;mata(comum,11-j);assert.equal(st().etapa,0);mata(comum,5);assert.deepEqual([st().etapa,st().atual],[1,12]);
+  mata('senhora_mare',4);assert.equal(st().atual,12);mata('guardiao_sol',5);assert.deepEqual([st().etapa,st().atual],[2,14]);mata('chefao_solaria',1);mata('arauto',1);assert.equal(st().pronta,false);
+  assert.ok(R.resgatarMissao(q,m.id).erro);assert.ok(R.escolherRamo(q,'A').erro);mata('lorde_crepusculo_n16',1);assert.ok(st().pronta);
+  assert.ok(!R.resgatarMissao(q,m.id).erro);assert.equal(R.temMissaoSubclasse(q,1),true);
+  assert.equal(R.escolherRamo(q,'A').ramo,'A');assert.ok(R.escolherRamo(q,'B').erro);q.nivel=20;assert.ok(!R.redistribuir(q).erro);assert.equal(q.estado_servidor.ramo,'A');assert.ok(R.escolherRamo(q,'B').erro);
+  const fora=R.MATIZES.find(c=>!R.PARES.lamina.A.includes(c));assert.ok(!R.investir(q,fora,1));assert.ok(R.investir(q,R.PARES.lamina.A[0],5));
+  const m2=M.find(x=>x.id==='despertar_sub2_nv50');q.nivel=50;const n50=ids.find(i=>{const c=R.MONSTROS[i];return c.nivel>=50&&!c.chefe&&!c.minichefe&&!c.raid});mata(n50,12);mata('errante_astral',3);mata('vigia_nucleo',1);assert.ok(R.progressoMissao(q,m2).pronta);
+  // as três etapas têm alvo no mundo ou em dungeon que o nível alcança
+  console.log('Prova da subclasse em etapas e escolha definitiva OK');
+}
 // Missões: vão do 1 ao 60 sem buraco, com monstros que existem, e o XP das altas não substitui a caça.
 {
   const M=R.MISSOES,vivos=new Set(Object.values(ctx.z).flatMap(z=>z.monstros.map(m=>m.tipo)));
+  vm.runInContext('Object.keys(ZONAS).filter(z=>ZONAS[z].dungeon).flatMap(z=>[1,2,3,4,5,6].filter(f=>f>=(ZONAS[z].faixaMin||1)).map(f=>povoDaDungeon(z,f)))',ctx).forEach(p=>[...p.comuns,p.mini,p.chefe].forEach(t=>vivos.add(t)));
   assert.equal(new Set(M.map(m=>m.id)).size,M.length,'missão repetida');
   M.forEach((m,i)=>{assert.ok(m.nv>=1&&m.nv<=60,m.id+' sem nível');if(i)assert.ok(m.nv-M[i-1].nv<=6,'buraco antes de '+m.id);
     for(const t of m.tipos||[])assert.ok(R.MONSTROS[t]&&vivos.has(t),m.id+' pede '+t+', que não aparece no mundo');
@@ -400,7 +416,7 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   let preciso=0;for(let n=31;n<60;n++)preciso+=R.xpParaSubir(n);
   const dado=M.filter(m=>m.nv>30).reduce((s,m)=>s+(m.rec.xp||0),0);assert.ok(dado<preciso*.05,'missões altas dão '+(100*dado/preciso).toFixed(1)+'%');
   assert.equal(M.at(-1).nv,60);
-  assert.ok(R.missaoEmFoco(R.normalizar({nome:'x',classe:'lamina',nivel:50,matizes:{}})).nv>=44,'Nv 50 vê missão de iniciante');
+  assert.ok(R.missaoEmFoco(R.normalizar({nome:'x',classe:'lamina',nivel:50,matizes:{},estado_servidor:{ramo:'A',missoes:{feitas:{despertar_sub1:true}}}})).nv>=44,'Nv 50 vê missão de iniciante');
   console.log('Missões OK',M.length,'XP do Nv 31 ao 60:',(100*dado/preciso).toFixed(1)+'%');
 }
 // Revisão geral: o que já falhou uma vez não volta.
@@ -462,10 +478,37 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   }
   console.log('Chefões de raid OK');
 }
-{ // dungeon Nv 10–19 só com monstros dessa faixa, e a Cripta com o Arauto da missão; o alvo do golpe vai no evento
-  const D=vm.runInContext('({gerarZona,listaMonstros})',ctx);
-  for(const z of ['fornalha','cripta','santuario','cidadela_sol','abismo_vesp'])for(let s=1;s<=8;s++){const l=D.listaMonstros(D.gerarZona(z,s).mapa,z,s,2);for(const m of l){const n=R.MONSTROS[m.tipo].nivel;assert.ok(n>=10&&n<=19,z+' '+m.tipo+' '+n)}assert.equal(l[l.length-1].tipo,z==='cripta'?'arauto':'senhora_mare')}
-  console.log('Faixa 10–19 da dungeon OK');
+{ // dungeons: cada uma com o próprio povo, dentro da faixa, do mais fraco ao mais forte e com o chefe no topo
+  const D=vm.runInContext('({gerarZona,listaMonstros,povoDaDungeon,pontosDungeon,casasAlcancaveis,hexDist,FAIXAS_DUNGEON,ZONAS,T,DUNGEON_V,eventoDungeon})',ctx),A=ctx.ac,M=R.MONSTROS;
+  const dun=Object.keys(D.ZONAS).filter(z=>D.ZONAS[z].dungeon);let casos=0;
+  for(const z of dun)for(let f=D.ZONAS[z].faixaMin||1;f<=6;f++){
+    const fx=D.FAIXAS_DUNGEON[f],teto=[10,19,29,39,50,60][f-1],p=D.povoDaDungeon(z,f),nv=t=>M[t].nivel;
+    for(const t of [...p.comuns,p.mini,p.chefe]){assert.ok(M[t],z+f+t);assert.ok(nv(t)>=fx.min-(f===2?1:0)&&nv(t)<=teto,`${z} ${f} ${t} Nv ${nv(t)}`)}
+    assert.ok(p.comuns.every(t=>!M[t].chefe&&!M[t].minichefe&&!M[t].variante),z+f+' comum');assert.ok(M[p.mini].minichefe&&!M[p.mini].chefe,z+f+' mini');assert.ok(M[p.chefe].chefe,z+f+' chefe');
+    assert.ok([...p.comuns,p.mini].every(t=>nv(t)<=nv(p.chefe)+(z==='claustro_nevoa'?0:0)),z+f+' chefe no topo');
+    for(let s=1;s<=6;s++){const seed=Math.imul(s*7+f,2654435769)>>>0,g=D.gerarZona(z,seed),l=D.listaMonstros(g.mapa,z,seed,f),livre=D.casasAlcancaveis(g.mapa,g.inicio),pt=D.pontosDungeon(g.mapa,g.salas);casos++;
+      assert.equal(l.at(-1).tipo,p.chefe);assert.equal(l.filter(m=>M[m.tipo].chefe).length,1);assert.equal(l.filter(m=>m.tipo===p.mini).length,D.eventoDungeon(seed)==='ronda'?2:1);
+      for(const m of l)assert.ok(livre.has(m.x+','+m.y));for(const c of Object.values(pt)){assert.ok(livre.has(c.x+','+c.y));assert.equal(g.mapa[c.y][c.x],D.T.CHAO)}assert.ok(D.hexDist(pt.chefe,pt.saida)>1);}
+  }
+  // as missões continuam possíveis, e a versão mais forte do mesmo chefe também conta
+  for(const [z,f,t] of [['fornalha',2,'senhor_brasa'],['cripta',2,'arauto'],['santuario',2,'senhora_mare'],['cidadela_sol',3,'arconte_solar'],['abismo_vesp',3,'lorde_crepusculo'],['nucleo_cinzento',5,'vigia_nucleo']])assert.equal(D.povoDaDungeon(z,f).chefe,t);
+  assert.equal(M.lorde_crepusculo_n39.conta,'lorde_crepusculo');assert.equal(M.lorde_crepusculo_n10.conta,null);
+  // baús: trancados até cair quem guarda, um de cada por incursão, e a dungeon limpa rende mais
+  const z='abismo_vesp',seed=987654321,agora=Date.now(),o={...opts,rnd:()=>.5,agora},g=D.gerarZona(z,seed),l=D.listaMonstros(g.mapa,z,seed,3),ult=l.length-1;
+  const novo=()=>R.normalizar({id:crypto.randomUUID(),classe:'guardiao',nivel:28,matizes:{anil:20},inventario:{itens:[],materiais:{},pocoes:0,moedas:0}});
+  const vence=(q,i)=>{const r=A.executar(q,'iniciarCombate',{zona:z,monstro:i,sementeDungeon:seed,faixaTier:3,mapaV:D.DUNGEON_V},o);assert.ok(!r.erro,r.erro);return A.executar(q,'finalizarCombate',{},{...o,resultadoParty:{rnd:()=>.9,estado:{fim:'vitoria',atores:{jogador:{vida:50}}}}})};
+  const bau=(q,qual,mais={})=>A.executar(q,'abrirBauDungeon',{zona:z,sementeDungeon:seed,qual,...mais},o);
+  const q=novo();assert.match(A.executar(q,'iniciarCombate',{zona:z,monstro:0,sementeDungeon:seed,faixaTier:3},o).erro,/atualização/);
+  assert.ok(bau(q,'chefe').erro);vence(q,0);assert.ok(bau(q,'chefe').erro);assert.ok(bau(q,'tesouro').erro);
+  vence(q,ult);const b1=bau(q,'chefe');assert.ok(b1.resposta.moedas>0&&b1.resposta.pocoes===1&&!b1.resposta.limpo);assert.ok(bau(q,'chefe').erro);assert.ok(bau(q,'chefe',{sementeDungeon:seed+1}).erro);
+  l.forEach((m,i)=>{if(m.sala===3)vence(q,i)});assert.ok(bau(q,'tesouro').resposta.moedas>0);assert.ok(bau(q,'tesouro').erro);
+  const w=novo();l.forEach((m,i)=>i===0||vence(w,i));vence(w,0);const b2=bau(w,'chefe');assert.ok(b2.resposta.limpo&&b2.resposta.moedas>b1.resposta.moedas&&b2.resposta.pocoes===2);
+  // o baú não vira fábrica de equipamento nem de ouro
+  let sd=5,peca=0,ouro=0;const rn=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296),N=4000,[lo,hi]=[160,215];
+  for(let i=0;i<N;i++){const r=R.premioBauDungeon(novo(),{chefe:'lorde_crepusculo',qual:'chefe',limpo:true,evento:null,corRuna:'violeta'},rn);peca+=!!r.item;ouro+=r.moedas;if(r.item)assert.ok(r.item.nivelReq<=28&&['raro','incomum'].includes(r.item.raridade))}
+  assert.ok(peca/N>.16&&peca/N<.24);assert.ok(ouro/N<hi*1.3);
+  assert.ok(R.premioBauDungeon({...novo(),nivel:60},{chefe:'senhor_brasa_n10',qual:'chefe',limpo:true},()=>.5).moedas<20);
+  console.log('Dungeons por povo, faixa e baús OK',casos,'mapas');
 }
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

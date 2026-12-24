@@ -11,7 +11,7 @@
 // imagens dos monstros (arte/monstros.js); o ponto de origem fica nos pés
 // Quem tem desenho próprio usa o seu, sem tinta por cima; os outros usam o desenho do monstro de origem, pintado.
 const ARTE_EMPRESTADA = { errante_astral: 'quimera_astral', espreita_eclipse: 'inquisidor_eclipse_elite', vigia_nucleo: 'sentinela_astral_elite' };
-const arteMonstro = (tipo) => ARTE_MONSTROS[tipo] ? tipo : ARTE_EMPRESTADA[tipo] || REGRAS.MONSTROS[tipo]?.baseTipo || tipo;
+const arteMonstro = (tipo) => { const b = REGRAS.MONSTROS[tipo]?.baseTipo; return ARTE_MONSTROS[tipo] ? tipo : ARTE_EMPRESTADA[tipo] || (b && b !== tipo ? arteMonstro(b) : tipo); };
 const tintaMonstro = (tipo) => ARTE_MONSTROS[tipo] ? null : REGRAS.MONSTROS[tipo]?.tint;
 const TEXTURA_MONSTRO = new Proxy({}, { get: (_, tipo) => 'mon_' + arteMonstro(String(tipo)) });
 // Composição por espécie, compartilhada pelo mundo e pela arena.
@@ -49,6 +49,7 @@ const ESCALA_MONSTRO = {
 };
 const escalaMonstro = (tipo) => {
   const m = REGRAS.MONSTROS[tipo];
+  if (m?.cresce) return escalaMonstro(m.baseTipo) * m.cresce; // versão de dungeon: cresce um pouco a cada faixa
   const base = m?.escala || ESCALA_MONSTRO[tipo] || 1;
   if (m?.mundial) return 1; // desenhado já no tamanho gigante
   if (m?.raid) return Math.min(Math.max(2.1, base * 1.85), 330 / origemMonstro(tipo).h);
@@ -229,8 +230,8 @@ class CenaCombate extends Phaser.Scene {
       this.hoverCasa(this.casa(ptr.worldX, ptr.worldY));
     });
     this.input.on('pointerup', (ptr) => {
-      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 8 * DPR()) return;
-      this.clicouCasa(this.casa(ptr.worldX, ptr.worldY));
+      if (Phaser.Math.Distance.Between(ptr.downX, ptr.downY, ptr.upX, ptr.upY) > 14 * DPR()) return;
+      this.clicouCasa(this.casaDoToque(ptr.worldX, ptr.worldY));
     });
     this.input.keyboard.on('keydown', (ev) => {
       const k = ev.key.toLowerCase();
@@ -299,6 +300,7 @@ class CenaCombate extends Phaser.Scene {
     } finally {
       if(this.sessaoPX?.sala===s.sala){
         this.pxOcupado=false;
+        if(cmd && this.ocupado){this.ocupado=false;if(!this.esperandoAliado && !this.fimMostrado)this.mostrarRealces();}
         const fila=this.pxFila, ler=this.pxPendente;
         this.pxFila=null;this.pxPendente=false;
         if((fila||ler)&&!this.fimMostrado)this.time.delayedCall(25,()=>this.sincronizarPX(fila));
@@ -373,8 +375,11 @@ class CenaCombate extends Phaser.Scene {
         o.nome.setPosition(pt.x,pt.y-88).setText(a.nome+' · '+a.vida+'/'+a.vidaMax).setVisible(a.vida>0);
       }
     }
-    this.encararPX(antes && antes!==r.arena?r.efeitos:null);
-    if(antes && antes!==r.arena)this.efeitosPartyPX(r,antes);
+    // enfeite não pode segurar a vez: se uma animação falhar, a luta continua
+    try {
+      this.encararPX(antes && antes!==r.arena?r.efeitos:null);
+      if(antes && antes!==r.arena)this.efeitosPartyPX(r,antes);
+    } catch(err) { console.error('Erro ao animar a Party:',err); }
     this.desenharChao();
     this.atualizarUi();
     if(!this.esperandoAliado && !this.estado.fim) this.mostrarRealces();
@@ -449,11 +454,13 @@ class CenaCombate extends Phaser.Scene {
   // na largura; se a arena inteira não couber, a câmera acompanha os lutadores e dá para arrastar.
   enquadrar() {
     const e = this.estado, d = DPR();
-    const topo = (this.ui?.querySelector('.topo')?.offsetHeight || 60) * d;
+    // celular deitado: só o meio do topo tira espaço da arena (os cantos ficam ao lado dela)
+    const deitado = window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+    const topo = (this.ui?.querySelector(deitado ? '.centro' : '.topo')?.offsetHeight || 60) * d;
     const base = (this.ui?.querySelector('.base')?.offsetHeight || 150) * d;
     this.livre = { w: this.scale.width, h: Math.max(100, this.scale.height - topo - base) };
     const porLargura = this.livre.w / (6 * TILE_W), porAltura = this.livre.h / (7 * LINHA_H + 80);
-    const zoom = this.sessaoPX && porLargura<1.25 ? Math.max(.72,Math.min(1, this.livre.w/(7*TILE_W))) : Math.max(1, Math.floor(Math.min(porLargura, porAltura) + 0.25));
+    const zoom = this.sessaoPX && (porLargura<1.25 || this.livre.h<7*LINHA_H*d) ? Math.max(.72,Math.min(1, this.livre.w/(7*TILE_W), this.livre.h/(7*LINHA_H))) : Math.max(1, Math.floor(Math.min(porLargura, porAltura) + 0.25));
     const cam = this.cameras.main;
     cam.setZoom(zoom);
     // a área livre fica entre as barras: o centro dela está deslocado do centro da tela
@@ -467,6 +474,10 @@ class CenaCombate extends Phaser.Scene {
     if (!vivosM.length) return { x: a.x, y: a.y - 24 };
     if(this.sessaoPX && this.aliados?.size) {
       const grupo=[a,...vivosM,...Array.from(this.aliados.values(),o=>o.sprite).filter(s=>s?.visible)];
+      const z=this.cameras.main.zoom, foco=this.sprites[this.monstroFoco()?.id];
+      const cabe=(l)=>Math.max(...l.map(s=>s.x))-Math.min(...l.map(s=>s.x))<=this.livre.w/z-TILE_W && Math.max(...l.map(s=>s.y))-Math.min(...l.map(s=>s.y))<=this.livre.h/z-TILE_H;
+      // grupo espalhado demais para a tela: vale mostrar você e o monstro em foco, senão ele some na ponta
+      if(foco && !cabe(grupo)) grupo.splice(0,grupo.length,a,foco);
       const xs=grupo.map(s=>s.x),ys=grupo.map(s=>s.y);
       return {x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2-32};
     }
@@ -482,7 +493,7 @@ class CenaCombate extends Phaser.Scene {
     const lim = (v, min, max) => (min > max ? (min + max) / 2 : Math.max(min, Math.min(max, v)));
     const a0 = this.tela(0, 0), a1 = this.tela(e.tamanho - 1, e.tamanho - 1);
     const x = lim(p.x, a0.x - TILE_W / 2 + meiaL - 16, a1.x + TILE_W + 16 - meiaL);
-    const y = lim(p.y, a0.y - TILE_H / 2 - 70 + meiaA, a1.y + TILE_H / 2 + 16 - meiaA);
+    const y = lim(p.y, a0.y - TILE_H / 2 - 70 + meiaA, a1.y + TILE_H / 2 + 60 - meiaA); // sobra embaixo para o quadro da habilidade
     const alvoX = x - cam.width / 2, alvoY = y - this.desvioY - cam.height / 2;
     if (direto) { cam.scrollX = alvoX; cam.scrollY = alvoY; }
     else { cam.scrollX += (alvoX - cam.scrollX) * 0.08; cam.scrollY += (alvoY - cam.scrollY) * 0.08; }
@@ -1339,16 +1350,55 @@ class CenaCombate extends Phaser.Scene {
     this.atualizarUi();
   }
 
+  // O corpo do personagem cobre as casas de trás: tocar nele (ou bem perto dos pés) vale a casa em que ele está
+  casaDoToque(wx, wy) {
+    const c = this.casa(wx, wy), e = this.estado, j = e.atores.jogador, igual = (p) => p.x === c.x && p.y === c.y;
+    const vale = this.habSelecionada
+      ? REGRAS.areaHabilidade(e, j, this.habSelecionada).alvos
+      : [...REGRAS.alcancaveis(e, j).keys()].map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; });
+    if (vale.some(igual)) return c;
+    const todos = Object.values(e.atores).filter((a) => a.vida > 0);
+    const donos = this.habSelecionada ? todos.filter((a) => vale.some((p) => p.x === a.x && p.y === a.y)) : todos.filter((a) => a.lado !== 'jogador');
+    const noCorpo = (lista) => {
+      let melhor = null, menor = Infinity;
+      for (const a of lista) {
+        const s = this.sprites[a.id] || this.aliados?.get(a.uid)?.sprite;
+        if (!s?.visible) continue;
+        const b = s.getBounds(), p = this.tela(a.x, a.y);
+        const corpo = wx > b.left + b.width * 0.12 && wx < b.right - b.width * 0.12 && wy > b.top && wy < b.bottom;
+        const pes = Math.hypot(wx - p.x, (wy - p.y) * TILE_W / TILE_H);
+        if (!corpo && pes > TILE_W * 0.8) continue;
+        const d = Math.min(pes, Math.hypot(wx - b.centerX, wy - b.centerY));
+        if (d < menor) { menor = d; melhor = a; }
+      }
+      return melhor && { x: melhor.x, y: melhor.y };
+    };
+    // nenhum alvo ao alcance ali: aponta o monstro tocado, para o aviso explicar o motivo certo
+    return noCorpo(donos) || (this.habSelecionada && noCorpo(todos.filter((a) => a.lado !== 'jogador'))) || c;
+  }
+
+  // Por que o golpe não chega: longe, perto demais ou com algo no caminho
+  motivoSemAlvo(c) {
+    const e = this.estado, h = REGRAS.HABILIDADES[this.habSelecionada], j = e.atores.jogador;
+    const m = REGRAS.monstrosVivos(e).find((a) => a.x === c.x && a.y === c.y);
+    if (!m || h.alvo !== 'inimigo' || !h.alcance) return 'Toque numa casa destacada · Esc cancela.';
+    const d = hexDist(j, m), max = REGRAS.alcanceReal(j, h)[1];
+    if (d > max) return `${m.nome} está longe: chegue ${d - max} casa${d - max > 1 ? 's' : ''} mais perto. Toque de novo na habilidade para andar.`;
+    if (d < h.alcance[0]) return `${m.nome} está perto demais para ${h.nome}.`;
+    return 'Tem algo no caminho: mude de lugar para acertar.';
+  }
+
   async clicouCasa(c) {
     if(this.sessaoPX){
-      if(this.ocupado || this.pxOcupado || this.esperandoAliado || this.estado.fim) return;
+      // com a tela só conferindo a sala, o toque entra na fila e sai logo depois: antes ele se perdia
+      if(this.ocupado || (this.pxOcupado && !this.pxLeitura) || this.esperandoAliado || this.estado.fim) return;
       const alvo=REGRAS.monstrosVivos(this.estado).find(a=>a.x===c.x&&a.y===c.y);
-      if(!this.habSelecionada && alvo){this.alvoFoco=alvo.id;this.atualizarUi();return;}
+      if(!this.habSelecionada && alvo){this.alvoFoco=alvo.id;this.atualizarUi();this.mensagem('Para bater, escolha uma habilidade e toque em '+alvo.nome+'.');return;}
       const j=this.estado.atores.jogador;
       if(this.habSelecionada){
         const {alvos}=REGRAS.areaHabilidade(this.estado,j,this.habSelecionada);
         if(!alvos.some(p=>p.x===c.x&&p.y===c.y)){
-          this.mensagem('Alvo fora de alcance · Esc cancela.');
+          this.mensagem(this.motivoSemAlvo(c));
           return;
         }
         return this.sincronizarPX({acao:'h',hab:this.habSelecionada,x:c.x,y:c.y});
@@ -1368,11 +1418,11 @@ class CenaCombate extends Phaser.Scene {
       if (!r.erro) this.jogadas.push({ a: 'h', id: this.habSelecionada, x: c.x, y: c.y });
     } else {
       const monHit = REGRAS.monstrosVivos(e).find((m) => m.x === c.x && m.y === c.y);
-      if (monHit) { this.alvoFoco = monHit.id; this.atualizarUi(); this.mensagem(`${monHit.nome} focado. Use o botão "Alcance dele (R)" para fixar o alcance.`); return; }
+      if (monHit) { this.alvoFoco = monHit.id; this.atualizarUi(); this.mensagem(`Para bater, escolha uma habilidade e toque em ${monHit.nome}.`); return; }
       r = REGRAS.mover(e, 'jogador', c);
       if (!r.erro) this.jogadas.push({ a: 'm', x: c.x, y: c.y });
     }
-    if (r.erro) { this.mensagem(r.erro); return; }
+    if (r.erro) { this.mensagem(this.habSelecionada ? this.motivoSemAlvo(c) : r.erro); return; }
     // Transmite ação para aliados da Party na mesma arena
     if (this.salaId) {
       const jA = e.atores.jogador;

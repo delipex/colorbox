@@ -372,6 +372,7 @@ class CenaMundo extends Phaser.Scene {
     this.mapa = zona.mapa;
     this.portais = zona.portais;
     this.salasDungeon = zona.salas;
+    this.pontosDungeon = null;
     this.inicioZona = zona.inicio;
     this.alcancaveis = typeof casasAlcancaveis === 'function' ? casasAlcancaveis(this.mapa, this.inicioZona) : null;
     this.tema = zona.cfg.tema;
@@ -411,6 +412,8 @@ class CenaMundo extends Phaser.Scene {
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (!this.emCombate) this.atualizarHud(); } });
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
     this.time.delayedCall(1800, () => CORREIO.avisarAoEntrar(this));
+    const evento = ehDung && EVENTOS_DUNGEON[eventoDungeon(this.sementeDungeon)];
+    if (evento && this.monstros.every((m) => m.vivo)) this.time.delayedCall(2200, () => { this.mostrarAviso(`☠ ${evento.nome}: ${evento.texto}`, 5000); HUD.sistema(`☠ ${evento.nome}: ${evento.texto}`); });
     // Descobre automaticamente o ponto de Teleporte ao visitar uma cidade pela primeira vez
     const ptAqui = REGRAS.PONTOS_TELEPORTE?.find((t) => t.zona === this.zona);
     const tpsAtuais = this.personagem?.estado_servidor?.tps_desbloqueados || { clareira: true };
@@ -792,7 +795,7 @@ class CenaMundo extends Phaser.Scene {
             this.add.image(p.x, p.y + 8, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setScale(1.48).setDepth(prof(x, y) + 0.2);
             const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#fff2cf';
             const prefDest = dest.dungeon ? '☠ ' : '✦ ';
-            const faixaDest = dest.dungeon ? (dest.faixaMin ? ' · Nv 50+' : ' · escolha o nível') : dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
+            const faixaDest = dest.dungeon ? (dest.faixaMin ? ` · Nv ${FAIXAS_DUNGEON[dest.faixaMin].min}+` : ' · escolha o nível') : dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
             this.add.text(p.x, p.y - 114, prefDest + (dest.nome || '') + faixaDest, {
               fontFamily: '"Jersey 15", monospace', fontSize: '20px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -1146,7 +1149,7 @@ class CenaMundo extends Phaser.Scene {
     const mortosRun = ehDung ? (this.personagem?.estado_servidor?.monstros || {}) : null;
     // A lista vem de mapa.js: nas dungeons usa a mesma semente aleatorizada e faixa de nível da run (sem respawn até sair!)
     this.monstros = listaMonstros(this.mapa, this.zona, this.sementeDungeon, this.faixaDungeon).map((m, i) => {
-      const obj = { ...this.novoMonstro(m.x, m.y, m.tipo), indice: i };
+      const obj = { ...this.novoMonstro(m.x, m.y, m.tipo), indice: i, sala: m.sala };
       if (mortosRun && mortosRun[`${tagDung}:${i}`]) {
         obj.vivo = false;
         obj.sprite?.setVisible(false);
@@ -1434,7 +1437,7 @@ class CenaMundo extends Phaser.Scene {
     const centro = conviteParty?.centro || { x: Math.round((m.pos.x + this.pos.x) / 2), y: Math.round((m.pos.y + this.pos.y) / 2) };
     let r;
     try {
-      const batalha={monstro:m.indice,monstros:grupo.map(x=>x.indice),centro,zona:this.zona,sementeDungeon:this.sementeDungeon||0,faixaTier:this.faixaDungeon||0};
+      const batalha={monstro:m.indice,monstros:grupo.map(x=>x.indice),centro,zona:this.zona,sementeDungeon:this.sementeDungeon||0,faixaTier:this.faixaDungeon||0,mapaV:DUNGEON_V};
       r=conviteParty||partyTam>1 ? await SOCIAL.reunir(this,batalha,conviteParty) : await SERVIDOR.acao(this,'iniciarCombate',batalha);
       if(r.resposta?.sessao){
         salaId=r.resposta.sessao.sala;
@@ -1599,6 +1602,7 @@ class CenaMundo extends Phaser.Scene {
         gm.barraRespBg = this.add.rectangle(pCasa.x, pCasa.y - alturaMonstro(gm.tipo) - 3, 40, 5, 0x111114, 0.9).setStrokeStyle(1, 0x4a5060, 0.9).setDepth(49100);
         gm.barraRespFill = this.add.rectangle(pCasa.x - 19, pCasa.y - alturaMonstro(gm.tipo) - 3, 0, 3, 0x7ac8ff, 0.95).setOrigin(0, 0.5).setDepth(49101);
       }
+      this.atualizarIncursao();
       this.salvarProgresso();
       this.meuNome.setText(`${this.personagem.nome} · Nv ${this.personagem.nivel}`);
       this.atualizarRotulosMonstros();
@@ -2232,13 +2236,14 @@ class CenaMundo extends Phaser.Scene {
   }
 
   abrirPortaDungeon(portal) {
+    if (portal.fimDungeon) { this.abrirFimDungeon(); return; }
     if (!document.getElementById('painel-dungeon')) alternarSeletorDungeon(this, portal.para);
   }
 
   irPara(alvo) {
     if (!dentroDoMapa(alvo.x, alvo.y)) return;
     if (alvo.x === this.pos.x && alvo.y === this.pos.y) {
-      const porta = !this.andando && this.portais?.find((o) => o.x === alvo.x && o.y === alvo.y && ZONAS[o.para]?.dungeon);
+      const porta = !this.andando && this.portais?.find((o) => o.x === alvo.x && o.y === alvo.y && (o.fimDungeon || ZONAS[o.para]?.dungeon));
       if (porta) this.abrirPortaDungeon(porta); // tocar na porta em que está parado abre de novo
       this.fila = []; this.proximoAlvo = null; this.marcasCaminho?.clear(true, true);
       return;
@@ -2273,8 +2278,9 @@ class CenaMundo extends Phaser.Scene {
     const portal = this.portais && this.portais.find((o) => o.x === this.pos.x && o.y === this.pos.y);
     if (portal) {
       // Na porta de uma Dungeon, abre o seletor de Faixas ali mesmo (não entra direto sem escolher)
-      if (!ZONAS[portal.para]?.dungeon) { this.atravessar(portal); return; }
-      if (chegou) {
+      if (!portal.fimDungeon && !ZONAS[portal.para]?.dungeon) { this.atravessar(portal); return; }
+      // A saída da sala do chefe também pergunta antes, e só para quem parou nela (passar por cima não tira ninguém da dungeon)
+      if (chegou && !(portal.fimDungeon && (this.fila.length || this.proximoAlvo))) {
         this.andando = false;
         this.fila = [];
         this.proximoAlvo = null;

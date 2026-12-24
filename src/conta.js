@@ -30,6 +30,10 @@ const CONTA_ANTIGA = '@jogadores.reino'; // e-mail interno de quem criou conta s
 // devolve o que está errado no e-mail, ou '' se estiver bom
 const falhaEmail = (e) => !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || e.length > 254 || e.endsWith(CONTA_ANTIGA) ? 'Digite um e-mail válido, como voce@gmail.com.'
   : /@(gmial|gmai|gamil|gmal|gnail|hotmal|hotmial|homail|outlok|yaho)\.|\.(con|comm|cmo|ocm)$/.test(e) ? 'Esse e-mail parece ter um erro de digitação. Confira o final.' : '';
+// Nick: só letras sem acento, primeira maiúscula e o resto minúsculo. O banco aplica a mesma regra (etapa16.sql).
+const NICK_OK = /^[A-Z][a-z]{4,13}$/;
+const arrumarNick = (t) => { const s = String(t || '').normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 14); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+
 // pergunta secreta: o servidor guarda só o apelido (à esquerda); não mude os apelidos já usados
 const PUBLICO = 'id, nome, classe, nivel, xp, x, y, zona, slot, aparencia, matizes, profissoes'; // o que o navegador pode ler direto
 const PERGUNTAS = {
@@ -42,7 +46,7 @@ const PERGUNTAS = {
 };
 const retrato = (classe, cor, dir = 'S') => `arte/boneco3d/${classe}-${cor}-${dir}.png?v=b17`;
 const VAGAS = 4; // personagens por conta (até 4 classes)
-const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b130" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
+const logo = (sub) => '<div class="logo"><img class="marca-px" src="arte/logo/kromatike.png?v=b131" alt="Kromatike" width="344" height="136"><div class="reino-px">O Reino sem Cores</div><p>'+sub+'</p><span class="beta">beta</span></div>';
 // olho em pixel do campo de senha (aberto mostra, riscado esconde)
 const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v1H1zM11 2h1v1h-1zM0 3h1v3H0zM12 3h1v3h-1zM1 6h1v1H1zM11 6h1v1h-1zM2 7h2v1H2zM9 7h2v1H9zM4 8h5v1H4zM5 3h3v3H5z"/><path class="risco" fill="currentColor" d="M1 8h2v1H1zM3 7h1v1H3zM4 6h1v1H4zM8 2h1v1H8zM9 1h1v1H9zM10 0h2v1h-2z"/></svg>';
 
@@ -399,7 +403,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
         <div class="criacao">
           <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem (visual base sem equipamentos)</small></div>
           <div class="escolhas">
-            <label>Nick<input id="nome" value="${p.nome}" minlength="5" maxlength="12" placeholder="5 a 12 letras/números" required></label>
+            <label>Nick<input id="nome" value="${p.nome}" minlength="5" maxlength="14" placeholder="5 a 14 letras" autocapitalize="words" spellcheck="false" required></label>
             <div class="grupo"><span>Corpo</span><div class="linha"><button type="button" class="opcao" data-sexo="m">Masculino</button><button type="button" class="opcao" data-sexo="f">Feminino</button></div></div>
             <div class="grupo"><span>Pele</span><div class="linha">${amostras('pele', BONECO.PELES)}</div></div>
             <div class="grupo"><span>Cabelo</span><div class="linha quebra">${estilos}</div><div class="linha">${amostras('corcabelo', BONECO.CORES_CABELO)}</div></div>
@@ -437,15 +441,15 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
     tela.querySelectorAll('[data-corcabelo]').forEach((b) => b.onclick = () => { ap.cabelo = { ...ap.cabelo, cor: b.dataset.corcabelo }; atualizar(); });
     document.getElementById('voltar-lobby').onclick = () => mostrarLobby(user, lista);
     document.getElementById('nome')?.addEventListener('input', (ev) => {
-      const limpo = ev.target.value.replace(/[^A-Za-zÀ-ÿ0-9]/g, '');
+      const limpo = arrumarNick(ev.target.value);
       if (ev.target.value !== limpo) ev.target.value = limpo;
     });
     atualizar();
 
     document.getElementById('form-edicao').onsubmit = async (ev) => {
       ev.preventDefault();
-      const nome = document.getElementById('nome').value.trim();
-      if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return erro('Nome com 5 a 12 letras e números (sem espaços ou símbolos).');
+      const nome = arrumarNick(document.getElementById('nome').value);
+      if (!NICK_OK.test(nome)) return erro('O nick tem de 5 a 14 letras, sem números, acentos ou espaços.');
       if (!confirm(`Confirmar alterações em "${nome}"? Esta edição é única e permanente — não será possível editar novamente depois.`)) return;
       erro('Salvando alterações...');
       const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: { ...ap.cabelo }, editado_uma_vez: true };
@@ -484,7 +488,7 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
         <div class="criacao">
           <div class="previa"><img id="previa" alt="Prévia do personagem"><small>gire tocando na imagem</small></div>
           <div class="escolhas">
-            <label>Nome<input id="nome" minlength="5" maxlength="12" placeholder="5 a 12 letras/números" required></label>
+            <label>Nome<input id="nome" minlength="5" maxlength="14" placeholder="5 a 14 letras" autocapitalize="words" spellcheck="false" required></label>
             <div class="grupo"><span>Corpo</span><div class="linha"><button type="button" class="opcao" data-sexo="m">Masculino</button><button type="button" class="opcao" data-sexo="f">Feminino</button></div></div>
             <div class="grupo"><span>Pele</span><div class="linha">${amostras('pele', BONECO.PELES)}</div></div>
             <div class="grupo"><span>Cabelo</span><div class="linha quebra">${estilos}</div><div class="linha">${amostras('corcabelo', BONECO.CORES_CABELO)}</div></div>
@@ -529,14 +533,14 @@ const OLHO = '<svg viewBox="0 0 13 9" width="26" height="18" shape-rendering="cr
     atualizar();
 
     document.getElementById('nome')?.addEventListener('input', (ev) => {
-      const limpo = ev.target.value.replace(/[^A-Za-zÀ-ÿ0-9]/g, '');
+      const limpo = arrumarNick(ev.target.value);
       if (ev.target.value !== limpo) ev.target.value = limpo;
     });
     document.getElementById('form-criacao').addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const nome = document.getElementById('nome').value.trim();
+      const nome = arrumarNick(document.getElementById('nome').value);
       const classe = classeAtual();
-      if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return erro('Nome com 5 a 12 letras e números (sem espaços ou símbolos).');
+      if (!NICK_OK.test(nome)) return erro('O nick tem de 5 a 14 letras, sem números, acentos ou espaços.');
       erro('Criando...');
       const aparencia = { sexo: ap.sexo, pele: ap.pele, cabelo: cabeloAtual(), editado_uma_vez: true };
       let { data, error } = await sb.from('personagens').insert({ nome, classe, slot: vaga, aparencia }).select(PUBLICO).single();

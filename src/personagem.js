@@ -117,6 +117,12 @@ function alternarPainelPontos(cena) {
 // compatibilidade caso algo ainda chame o nome antigo
 function alternarPainelPersonagem(cena) { return alternarPainelPontos(cena); }
 
+// Etapas da prova da subclasse, usadas em Skills e em Missões
+function etapasProvaHtml(st) {
+  if (!st.etapas) return '';
+  return `<ol class="etapas-prova">${st.etapas.map((e, i) => `<li class="${e.feita ? 'ok' : i === st.etapa && st.okNivel ? 'atual' : ''}"><span>${e.feita ? '✓ ' : ''}${e.txt} <b>${e.atual}/${e.meta}</b></span>${i === st.etapa && st.okNivel ? `<small>${e.onde}</small>` : ''}</li>`).join('')}</ol>`;
+}
+
 // ---------- 2. Menu de Skills / Habilidades (tecla K) ----------
 function alternarPainelSkills(cena) {
   const existente = document.getElementById('painel-skills');
@@ -130,6 +136,7 @@ function alternarPainelSkills(cena) {
   marcarBotaoMenuHud('btn-habilidades');
 
   let filtroCor = 'todas';
+  let confirmarRamo = null; // subclasse esperando o "para sempre"
   let ramoAba = cena.personagem?.estado_servidor?.ramo || 'A';
   let skillAberta = null, abrirTodas = false; // consulta das skills na árvore
   let ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
@@ -241,9 +248,11 @@ function alternarPainelSkills(cena) {
     const st2 = m2 ? REGRAS.progressoMissao(p, m2) : null;
     const prova1Feita = !!st1?.feita;
     const prova2Feita = !!st2?.feita;
+    const blocoProva = (m, st, nv, id) => `<div class="sub-missao"><small>${st.okNivel ? '📜' : '🔒'} <b>${m.nome}:</b> ${st.okNivel ? m.desc : `abre no nível ${nv}. O que você derrotar antes não conta.`}</small>${etapasProvaHtml(st)}${st.pronta ? `<button type="button" class="btn-resgatar-sub" data-resgatar-sub="${id}">★ Entregar a prova</button>` : ''}</div>`;
     const bannerProvas = `
-      ${!prova1Feita && m1 && st1 ? `<div class="sub-missao"><small>📜 <b>${m1.nome} (Nv 20):</b> ${m1.desc} (${st1.atual}/${st1.meta}${!st1.okNivel ? ' · falta Nv 20' : ''})</small>${st1.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub1">★ Concluir Prova Nv 20</button>' : ''}</div>` : ''}
-      ${prova1Feita && !prova2Feita && m2 && st2 ? `<div class="sub-missao"><small>📜 <b>${m2.nome} (Nv 50):</b> ${m2.desc} (${st2.atual}/${st2.meta}${!st2.okNivel ? ' · falta Nv 50' : ''})</small>${st2.pronta ? '<button type="button" class="btn-resgatar-sub" data-resgatar-sub="despertar_sub2_nv50">★ Concluir Prova Nv 50</button>' : ''}</div>` : ''}`;
+      ${!prova1Feita && m1 && st1 ? blocoProva(m1, st1, 20, 'despertar_sub1') : ''}
+      ${prova1Feita && !ramoAtual ? '<div class="sub-missao"><small>★ <b>Prova entregue.</b> Compare as duas subclasses abaixo, toque nas skills para ler e escolha uma. A escolha é para sempre.</small></div>' : ''}
+      ${prova1Feita && ramoAtual && !prova2Feita && m2 && st2 ? blocoProva(m2, st2, 50, 'despertar_sub2_nv50') : ''}`;
 
     const abasRamos = ['A', 'B'].map((cod) => {
       const r = ramosClasse[cod];
@@ -262,6 +271,8 @@ function alternarPainelSkills(cena) {
       const ico1 = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(r.sub1.id, 18) : '';
       const ico2 = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(r.sub2.id, 18) : '';
       const podeEscolher = prova1Feita && !ramoAtual;
+      const ficam = REGRAS.PARES[p.classe][cod], saem = REGRAS.MATIZES.filter((c) => !ficam.includes(c)), voltam = saem.reduce((s, c) => s + (p.matizes?.[c] || 0), 0);
+      const cores = (l) => l.map((c) => `<b style="color:${COR_HAB[c]}">${NOME_COR[c]}</b>`).join(' e ');
       const nosTrilha = (ordem) => kit
         .filter(([, , , sub, ramo]) => sub === ordem && ramo === cod)
         .sort((a, b) => a[0] - b[0])
@@ -286,7 +297,12 @@ function alternarPainelSkills(cena) {
           <section><h4>${ico1} ${r.sub1.nome} · Nv 20–49</h4><div class="nos-trilha">${nosTrilha(1)}</div></section>
           <section><h4>${ico2} ${r.sub2.nome} · Nv 50–60</h4><div class="nos-trilha">${nosTrilha(2)}</div></section>
         </div>
-        ${podeEscolher ? `<button type="button" class="btn-escolher-ramo" data-escolher-ramo="${cod}">★ Escolher ${r.sub1.nome}</button>` : ''}
+        ${!podeEscolher ? '' : confirmarRamo !== cod ? `<button type="button" class="btn-escolher-ramo" data-pedir-ramo="${cod}">★ Escolher ${r.sub1.nome}</button>`
+          : `<div class="confirma-ramo" role="alertdialog" aria-label="Confirmar subclasse"><b>${r.sub1.nome} para sempre?</b>
+            <p>Ficam com você: ${cores(ficam)}, as skills de ${r.sub1.nome} agora e as de ${r.sub2.nome} depois da prova do Nv 50.</p>
+            <p>Travam: ${cores(saem)} e todas as skills deles.${voltam ? ` Os ${voltam} pontos que você pôs neles voltam para você distribuir.` : ''}</p>
+            <p>Não dá para trocar depois, nem resetando os pontos na praça.</p>
+            <div><button type="button" data-voltar-ramo>Pensar mais</button><button type="button" class="btn-escolher-ramo" data-escolher-ramo="${cod}">Sim, ser ${r.sub1.nome}</button></div></div>`}
       </div>`;
     })();
     const subclasses = `${bannerProvas}<div class="abas-ramo">${abasRamos}</div>${cardRamoAtivo}`;
@@ -352,10 +368,11 @@ function alternarPainelSkills(cena) {
       }
       desenhar();
     }));
+    painel.querySelectorAll('[data-pedir-ramo]').forEach((b) => b.onclick = () => { confirmarRamo = b.dataset.pedirRamo; desenhar(); painel.querySelector('.confirma-ramo')?.scrollIntoView({ block: 'nearest' }); painel.querySelector('[data-voltar-ramo]')?.focus({ preventScroll: true }); });
+    painel.querySelector('[data-voltar-ramo]')?.addEventListener('click', () => { confirmarRamo = null; desenhar(); });
     painel.querySelectorAll('[data-escolher-ramo]').forEach((b) => {
       b.onclick = async () => {
         const cod = b.dataset.escolherRamo;
-        if (!confirm('Escolher esta subclasse? Você fica com os 2 elementos dela. As skills dos outros 2 travam, e os pontos deles voltam para você. Dá para trocar depois resetando os pontos no NPC da cidade.')) return;
         b.disabled = true;
         const r = await SERVIDOR.acao(cena, 'escolherRamo', { ramo: cod });
         if (r.erro) cena.mostrarAviso(r.erro);

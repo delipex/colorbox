@@ -160,32 +160,32 @@ const ZONAS = {
     veios: { semente: 9633, qtd: 58, tipos: (d, r) => r < 0.48 ? 'cristal' : r < 0.74 ? 'ametista' : 'ambar' },
     saidas: [{ lado: 'oeste', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'arsenal_astral' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
-  fornalha: { nome: 'Fornalha Profunda', faixa: [8, 12], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 4747, dungeon: true, saiPara: 'brasaforte', layout: 'fornalha',
+  fornalha: { nome: 'Fornalha Profunda', faixa: [8, 12], tema: 'brasa', corDungeon: 'rubro', colorida: true, semente: 4747, dungeon: true, saiPara: 'brasaforte', layout: 'fornalha', povo: 'rubro',
     monstros: { semente: 4848,
       porSala: [[], ['salamandra', 'cao_brasa', 'salamandra', 'cao_brasa'], ['cao_brasa', 'golem_brasa', 'salamandra', 'cao_brasa', 'golem_brasa'], ['golem_brasa', 'cao_brasa', 'salamandra', 'golem_brasa'], ['golem_brasa', 'golem_brasa', 'salamandra', 'cao_brasa']],
       chefe: 'senhor_brasa' },
     veios: { semente: 4949, qtd: 14, tipos: (d, r) => r < 0.6 ? 'rubro' : 'cristal' } },
-  cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta',
+  cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta', povo: 'cinza',
     monstros: { semente: 2222,
       porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza', 'lobo_desbotado'], ['grande', 'espectro_tinta', 'borrao', 'lobo_desbotado', 'grande'], ['espectro_tinta', 'lobo_desbotado', 'grande', 'borrao'], ['guardiao_cinza', 'espectro_tinta', 'grande', 'espectro_tinta']],
-      chefe: 'arauto', chefeFaixa: { 2: 'arauto' } }, // na faixa 10–19 da Cripta o chefe é o da casa (a missão do Nv 13 pede ele)
+      chefe: 'arauto' },
     veios: { semente: 3333, qtd: 14, tipos: (d, r) => r < 0.7 ? 'cristal' : 'cobre' } },
-  santuario: { nome: 'Santuário Submerso', faixa: [12, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario',
+  santuario: { nome: 'Santuário Submerso', faixa: [12, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario', povo: 'anil',
     monstros: { semente: 6868,
       porSala: [[], ['espirito', 'caranguejo', 'espirito', 'caranguejo'], ['caranguejo', 'serpente_gelo', 'espirito', 'caranguejo', 'serpente_gelo'], ['serpente_gelo', 'caranguejo', 'espirito', 'serpente_gelo'], ['serpente_gelo', 'serpente_gelo', 'caranguejo', 'espirito']],
       chefe: 'senhora_mare' },
     veios: { semente: 6969, qtd: 14, tipos: (d, r) => r < 0.6 ? 'sal' : 'cristal' } },
-  cidadela_sol: { nome: 'Cidadela do Zênite', faixa: [17, 22], tema: 'sol', corDungeon: 'aureo', colorida: true, semente: 5757, dungeon: true, saiPara: 'solaria', layout: 'fornalha',
+  cidadela_sol: { nome: 'Cidadela do Zênite', faixa: [17, 22], tema: 'sol', corDungeon: 'aureo', colorida: true, semente: 5757, dungeon: true, saiPara: 'solaria', layout: 'fornalha', povo: 'aureo',
     monstros: { semente: 5858,
       porSala: [[], ['falcao_solar', 'sentinela', 'cavaleiro_solar', 'falcao_solar'], ['cavaleiro_solar', 'cavaleiro_solar', 'sentinela', 'falcao_solar', 'cavaleiro_solar'], ['cavaleiro_solar', 'falcao_solar', 'sentinela', 'cavaleiro_solar'], ['grifo_dourado', 'cavaleiro_solar', 'sentinela', 'cavaleiro_solar']],
       chefe: 'arconte_solar' },
     veios: { semente: 5959, qtd: 14, tipos: (d, r) => r < 0.6 ? 'ambar' : 'cristal' } },
-  abismo_vesp: { nome: 'Fenda de Vespéria', faixa: [23, 28], tema: 'vesp', corDungeon: 'violeta', colorida: true, semente: 7757, dungeon: true, saiPara: 'vesperia', layout: 'santuario',
+  abismo_vesp: { nome: 'Fenda de Vespéria', faixa: [23, 28], tema: 'vesp', corDungeon: 'violeta', colorida: true, semente: 7757, dungeon: true, saiPara: 'vesperia', layout: 'santuario', povo: 'violeta',
     monstros: { semente: 7858,
       porSala: [[], ['aranha', 'cogumelo_esporo', 'tecelao_sombrio', 'aranha'], ['tecelao_sombrio', 'tecelao_sombrio', 'aranha', 'cogumelo_esporo', 'tecelao_sombrio'], ['tecelao_sombrio', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio'], ['hidra_esporos', 'tecelao_sombrio', 'aranha', 'tecelao_sombrio']],
       chefe: 'lorde_crepusculo' },
     veios: { semente: 7959, qtd: 14, tipos: (d, r) => r < 0.6 ? 'ametista' : 'cristal' } },
-  nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [40, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta',
+  nucleo_cinzento: { nome: 'Coração do Cinzento', faixa: [40, 50], tema: 'cripta', corDungeon: 'violeta', colorida: false, semente: 9957, dungeon: true, saiPara: 'serra_prisma', layout: 'cripta', povo: 'nucleo', faixaMin: 4,
     monstros: { semente: 9958,
       porSala: [[], ['gargula_prisma', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['gargula_prisma_elite', 'quimera_cores', 'cacador_cinzento', 'tita_cristal', 'gargula_prisma'], ['tita_cristal_elite', 'quimera_cores', 'cacador_cinzento', 'quimera_cores'], ['inquisidor_cinza', 'cacador_cinzento_elite', 'quimera_cores', 'tita_cristal']],
       chefe: 'vigia_nucleo' },
@@ -206,7 +206,7 @@ const ZONAS = {
   arsenal_astral: { nome: 'Arsenal do Eclipse', faixa: [55, 60], tema: 'cripta', corDungeon: 'aureo', colorida: true, semente: 10857, dungeon: true, saiPara: 'fronteira_eclipse', layout: 'cripta',
     focoEquip: 'armas', focoNome: 'Armas de Todas as Classes', faixaMin: 6, faixaNativa: 6,
     monstros: { semente: 10858,
-      porSala: [[], ['executor_cinza', 'espectro_eclipse', 'executor_cinza', 'quimera_astral'], ['executor_cinza', 'draco_crepusculo', 'espectro_eclipse', 'colosso_prisma', 'executor_cinza'], ['draco_crepusculo', 'executor_cinza', 'espectro_eclipse', 'draco_crepusculo'], ['inquisidor_eclipse_elite', 'draco_crepusculo', 'executor_cinza', 'espectro_eclipse']],
+      porSala: [[], ['executor_cinza', 'espectro_eclipse', 'executor_cinza', 'quimera_astral'], ['executor_cinza', 'draco_crepusculo', 'espectro_eclipse', 'colosso_prisma', 'executor_cinza'], ['draco_crepusculo', 'executor_cinza', 'espectro_eclipse', 'draco_crepusculo'], ['espreita_eclipse', 'draco_crepusculo', 'executor_cinza', 'espectro_eclipse']],
       chefe: 'arquiteto_eclipse' },
     veios: { semente: 10859, qtd: 18, tipos: (d, r) => r < 0.6 ? 'cristal' : 'ametista' } },
 };
@@ -448,6 +448,43 @@ const LAYOUTS_DUNGEON = {
   },
 };
 
+// mais três desenhos: dois caminhos até o fim, salão no centro e corredor em zigue-zague (a ordem das salas nunca muda)
+Object.assign(LAYOUTS_DUNGEON, {
+  anel: {
+    salas: [
+      { x: 36, y: 68, w: 12, h: 10, tipo: 'entrada' },
+      { x: 10, y: 50, w: 15, h: 13, tipo: 'ala' },
+      { x: 58, y: 48, w: 16, h: 14, tipo: 'salao' },
+      { x: 8,  y: 24, w: 14, h: 12, tipo: 'tesouro' },
+      { x: 34, y: 28, w: 16, h: 13, tipo: 'guarda' },
+      { x: 55, y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [0, 2], [1, 3], [3, 4], [2, 4], [4, 5]],
+  },
+  cruz: {
+    salas: [
+      { x: 36, y: 68, w: 12, h: 10, tipo: 'entrada' },
+      { x: 8,  y: 40, w: 15, h: 13, tipo: 'ala' },
+      { x: 34, y: 40, w: 16, h: 14, tipo: 'salao' },
+      { x: 62, y: 42, w: 13, h: 12, tipo: 'tesouro' },
+      { x: 9,  y: 12, w: 16, h: 13, tipo: 'guarda' },
+      { x: 46, y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 2], [2, 1], [2, 3], [1, 4], [4, 5]],
+  },
+  zigue: {
+    salas: [
+      { x: 8,  y: 66, w: 12, h: 10, tipo: 'entrada' },
+      { x: 36, y: 62, w: 15, h: 13, tipo: 'ala' },
+      { x: 58, y: 40, w: 16, h: 14, tipo: 'salao' },
+      { x: 62, y: 66, w: 13, h: 11, tipo: 'tesouro' },
+      { x: 28, y: 32, w: 16, h: 13, tipo: 'guarda' },
+      { x: 8,  y: 8,  w: 19, h: 16, tipo: 'chefe' },
+    ],
+    ligacoes: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5]],
+  },
+});
+
 function gerarDungeon(cfg, sementeRun = 0) {
   const seedBase = ((cfg.semente ^ (Math.imul(Number(sementeRun) || 0, 2654435761))) >>> 0) || cfg.semente;
   const rnd = mulberry32(seedBase);
@@ -456,10 +493,10 @@ function gerarDungeon(cfg, sementeRun = 0) {
   const layBase = sementeRun
     ? LAYOUTS_DUNGEON[nomesLay[Math.floor(rnd() * nomesLay.length)]]
     : (LAYOUTS_DUNGEON[cfg.layout] || LAYOUTS_DUNGEON.cripta);
-  const espelharX = sementeRun ? rnd() < 0.5 : false;
-  const salas = layBase.salas.map((s) => espelharX
-    ? { ...s, x: Math.max(2, Math.min(MAP_SIZE - s.w - 2, MAP_SIZE - s.x - s.w)) }
-    : { ...s });
+  const espelharX = sementeRun ? rnd() < 0.5 : false, espelharY = sementeRun ? rnd() < 0.5 : false;
+  const salas = layBase.salas.map((s) => ({ ...s,
+    x: espelharX ? Math.max(2, Math.min(MAP_SIZE - s.w - 2, MAP_SIZE - s.x - s.w)) : s.x,
+    y: espelharY ? Math.max(2, Math.min(MAP_SIZE - s.h - 2, MAP_SIZE - s.y - s.h)) : s.y }));
   const lay = { salas, ligacoes: layBase.ligacoes };
   for (const s of salas) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) mapa[y][x] = T.CHAO;
   const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
@@ -498,6 +535,33 @@ function gerarDungeon(cfg, sementeRun = 0) {
   return { mapa, salas };
 }
 function gerarCripta(cfg) { return gerarDungeon(cfg); }
+
+// Onde aparecem o baú do chefe (no lugar em que ele caiu), a saída da sala dele e o baú da câmara do tesouro
+function pontosDungeon(mapa, salas) {
+  const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) }), c = meio(salas[5]);
+  const perto = (alvo, longeDe) => {
+    let melhor = null;
+    for (let y = alvo.y - 4; y <= alvo.y + 4; y++) for (let x = alvo.x - 4; x <= alvo.x + 4; x++) {
+      const d = hexDist({ x, y }, alvo);
+      if (dentroDoMapa(x, y) && mapa[y][x] === T.CHAO && (!longeDe || hexDist({ x, y }, longeDe) > 1) && (!melhor || d < melhor.d)) melhor = { x, y, d };
+    }
+    return melhor ? { x: melhor.x, y: melhor.y } : { ...alvo };
+  };
+  return { chefe: perto(c), saida: perto({ x: c.x, y: c.y - 3 }, c), tesouro: perto(meio(salas[3])) };
+}
+
+// Acontecimento da incursão: sai da semente, então o grupo inteiro e o servidor veem o mesmo
+const EVENTOS_DUNGEON = {
+  ronda: { nome: 'Ronda dobrada', texto: 'Há um minichefe a mais no salão. O baú do chefe vai render mais.' },
+  cofre: { nome: 'Cofre cheio', texto: 'A câmara do tesouro guarda o dobro de moedas.' },
+};
+function eventoDungeon(sementeRun) {
+  if (!sementeRun) return null;
+  const r = mulberry32((Number(sementeRun) ^ 0x5bd1e995) >>> 0)();
+  return r < 0.28 ? 'ronda' : r < 0.56 ? 'cofre' : null;
+}
+// Muda quando o desenho ou os monstros das dungeons mudam: página antiga não entra em luta trocada
+const DUNGEON_V = 2;
 
 // Gera a região: mapa, portais (saídas) e o ponto de chegada padrão
 function gerarZona(id, sementeRun = 0) {
@@ -574,13 +638,67 @@ function casasAlcancaveis(mapa, inicio) {
 
 // Faixas selecionáveis de nível para Dungeons (reaproveita mapas/sprites com variações de monstros e clima!)
 const FAIXAS_DUNGEON = {
-  1: { id: 1, nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tint: 0xf4f0ea, monstros: ['desbotado', 'corvo_cinza', 'borrao', 'lobo_desbotado', 'grande', 'salamandra', 'cao_brasa'], minichefe: 'guardiao_cinza', chefe: 'senhor_brasa' },
-  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['espirito', 'caranguejo', 'serpente_gelo', 'mariposa', 'falcao_solar', 'sentinela'], minichefe: 'leviata_geada', chefe: 'senhora_mare' },
-  3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
-  4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
-  5: { id: 5, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
-  6: { id: 6, nome: 'Nv 50–60', titulo: 'Lendário',  cor: '#ff9526', tint: 0xfff0c2, monstros: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo'], minichefe: 'inquisidor_eclipse_elite', chefe: 'arquiteto_eclipse' },
+  1: { id: 1, min: 1,  nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tinta: 0xf4f0ea },
+  2: { id: 2, min: 10, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tinta: 0xffdcd0 },
+  3: { id: 3, min: 20, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tinta: 0xe6d6ff },
+  4: { id: 4, min: 30, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tinta: 0xd4ecff },
+  5: { id: 5, min: 40, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tinta: 0xffd2ea },
+  6: { id: 6, min: 50, nome: 'Nv 50–60', titulo: 'Lendário',  cor: '#ff9526', tinta: 0xfff0c2 },
 };
+
+// Quem mora em cada dungeon, faixa por faixa: [comuns do mais fraco ao mais forte, minichefe, chefe].
+// "bicho@25" é o bicho da casa numa versão Nv 25 (regras.js cria), com a força de um monstro comum desse nível.
+// O chefe é sempre o mais forte da dungeon, e nenhum minichefe entra no sorteio dos comuns.
+const POVOS = {
+  rubro: [
+    ['salamandra@3 cao_brasa@4 salamandra cao_brasa golem_brasa', 'colosso_brasa@8', 'senhor_brasa@10'],
+    ['salamandra@10 cao_brasa@12 golem_brasa@12', 'colosso_brasa', 'senhor_brasa'],
+    ['cao_brasa@20 salamandra@21 golem_brasa@23 cao_brasa@25 salamandra@28', 'colosso_brasa@26', 'senhor_brasa@28'],
+    ['salamandra@31 cao_brasa@33 golem_brasa@35 cao_brasa@36', 'colosso_brasa@36', 'senhor_brasa@39'],
+    ['cao_brasa@40 salamandra@42 cao_brasa@43 golem_brasa@45', 'colosso_brasa@44', 'senhor_brasa@45'],
+    ['salamandra@51 colosso_prisma cao_brasa@53 golem_brasa@52 cao_brasa@54', 'colosso_brasa@55', 'senhor_brasa@56']],
+  cinza: [
+    ['corvo_cinza borrao lobo_desbotado grande espectro_tinta', 'guardiao_cinza@8', 'arauto@10'],
+    ['espectro_tinta@10 grande@12 lobo_desbotado@12', 'guardiao_cinza', 'arauto'],
+    ['lobo_desbotado@20 espectro_tinta@21 grande@23 lobo_desbotado@25 corvo_cinza@28', 'guardiao_cinza@26', 'arauto@28'],
+    ['gargula_prisma carneiro_cristal tita_cristal escorpiao_quartzo quimera_cores', 'guardiao_cinza@36', 'arauto@39'],
+    ['cacador_cinzento monge_vazio lobo_desbotado@43 grande@45', 'gargula_prisma_elite', 'arauto@45'],
+    ['espectro_tinta@51 grande@52 lobo_desbotado@53 quimera_astral espectro_tinta@55', 'guardiao_cinza@55', 'arauto@56']],
+  anil: [
+    ['espirito@3 caranguejo@4 espirito@5 serpente_gelo@7', 'leviata_geada@8', 'senhora_mare@10'],
+    ['espirito caranguejo serpente_gelo espirito@15', 'leviata_geada', 'senhora_mare'],
+    ['caranguejo@20 espirito@21 serpente_gelo@23 caranguejo@25 espirito@28', 'leviata_geada@27', 'senhora_mare@28'],
+    ['espirito@31 caranguejo@33 serpente_gelo@36 caranguejo@38', 'leviata_geada@36', 'senhora_mare@39'],
+    ['serpente_gelo@40 espirito@42 lince_neve gigante_nevasca', 'leviata_geada@42', 'senhora_mare@45'],
+    ['arauto_astral caranguejo@52 serpente_astral espirito@55', 'leviata_geada@53', 'senhora_mare@56']],
+  aureo: [
+    ['mariposa@3 sentinela@4 falcao_solar@5 cavaleiro_solar@7', 'guardiao_sol@8', 'arconte_solar@10'],
+    ['falcao_solar@10 cavaleiro_solar@12 mariposa', 'guardiao_sol@15', 'arconte_solar@16'],
+    ['sentinela@20 cavaleiro_solar falcao_solar@21 mariposa@21', 'grifo_dourado', 'arconte_solar'],
+    ['mariposa@31 cavaleiro_solar@33 sentinela@35 cavaleiro_solar@38', 'guardiao_sol@36', 'arconte_solar@39'],
+    ['cavaleiro_solar@40 mariposa@42 cavaleiro_solar@43 sentinela@45', 'grifo_dourado@42', 'arconte_solar@45'],
+    ['falcao_solar@51 sentinela@52 cavaleiro_solar@53 quimera_astral', 'guardiao_sol@55', 'arconte_solar@56']],
+  violeta: [
+    ['sombra@3 cogumelo_esporo@4 sombra@5 aranha@7', 'viuva_eclipse@8', 'lorde_crepusculo@10'],
+    ['sombra@10 cogumelo_esporo@12 aranha@14 sombra@15', 'viuva_eclipse@15', 'lorde_crepusculo@16'],
+    ['sombra cogumelo_esporo aranha tecelao_sombrio', 'hidra_esporos', 'lorde_crepusculo'],
+    ['coruja_penumbra@31 cogumelo_esporo@33 aranha@35 sapo_devorador@38', 'viuva_eclipse@36', 'lorde_crepusculo@39'],
+    ['aranha@40 sombra@42 sapo_devorador@43 cogumelo_esporo@45', 'hidra_esporos@44', 'lorde_crepusculo@45'],
+    ['coruja_penumbra@51 aranha@52 sapo_devorador@53 espectro_eclipse', 'viuva_eclipse@55', 'lorde_crepusculo@56']],
+  nucleo: [null, null, null,
+    ['gargula_prisma carneiro_cristal tita_cristal escorpiao_quartzo quimera_cores', 'gargula_prisma_elite@36', 'inquisidor_cinza@39'],
+    ['cacador_cinzento monge_vazio gigante_nevasca mamute_ancestral cavaleiro_congelado', 'tita_cristal_elite', 'vigia_nucleo'],
+    ['tita_cristal@52 cacador_cinzento@53 monge_vazio@55 executor_cinza', 'tita_cristal_elite@55', 'inquisidor_cinza@56']],
+};
+const idDoPovo = (t) => t.replace('@', '_n');
+// comuns, minichefe e chefe de uma dungeon na faixa escolhida (as três do Nv 50+ têm elenco próprio, sala por sala)
+function povoDaDungeon(id, faixaTier) {
+  const cfg = ZONAS[id] || {}, f = Number(faixaTier) || 0, sala = cfg.monstros?.porSala;
+  const linha = f && cfg.faixaNativa !== f && POVOS[cfg.povo]?.[f - 1];
+  if (linha) return { comuns: linha[0].split(' ').map(idDoPovo), mini: idDoPovo(linha[1]), chefe: idDoPovo(linha[2]) };
+  if (!sala) return null;
+  return { porSala: sala, comuns: [...new Set([...sala.slice(0, 4).flat(), ...sala[4].slice(1)])], mini: sala[4][0], chefe: cfg.monstros.chefe };
+}
 
 // Monstros da região: posição e tipo. Nas dungeons, por sala (ou pela faixa de nível escolhida), com chefe na última.
 function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
@@ -592,26 +710,25 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     const salas = gerarDungeon(cfg, sementeRun).salas;
     const meio = (s) => ({ x: s.x + Math.floor(s.w / 2), y: s.y + Math.floor(s.h / 2) });
     const alc = casasAlcancaveis(mapa, meio(salas[0]));
-    const usarNativo = cfg.faixaNativa && (!faixaTier || Number(faixaTier) === cfg.faixaNativa);
-    const fx = usarNativo ? null : (FAIXAS_DUNGEON[Number(faixaTier) || 0] || null);
-    const porSala = cfg.monstros.porSala || [[], ['grande', 'borrao'], ['grande', 'borrao']];
+    const povo = povoDaDungeon(id, faixaTier), n = povo.comuns.length, f = Number(faixaTier) || 0;
+    // os mais fracos ficam perto da entrada e os mais fortes perto do chefe
+    const TRECHO = { 1: [0, 0.5], 2: [0.2, 0.8], 3: [0.45, 1], 4: [0.6, 1] };
+    const sorteia = (i, q) => Array.from({ length: q }, () => povo.comuns[Math.min(n - 1, Math.floor((TRECHO[i][0] + rnd() * (TRECHO[i][1] - TRECHO[i][0])) * n))]);
+    const ponto = pontosDungeon(mapa, salas), porSala = f >= 4 ? 5 : 4, extra = eventoDungeon(sementeRun) === 'ronda';
     salas.forEach((s, i) => {
-      const qtdSala = fx && fx.id >= 4 ? 5 : 4;
-      const listaSala = fx
-        ? (i === 0 ? [] : i === 4 ? [fx.minichefe, fx.monstros[0], fx.monstros[1 % fx.monstros.length], fx.monstros[2 % fx.monstros.length], ...(fx.id >= 4 ? [fx.monstros[3 % fx.monstros.length]] : [])]
-          : i === 5 ? []
-            : Array.from({ length: qtdSala }, () => fx.monstros[Math.floor(rnd() * fx.monstros.length)]))
-        : (porSala[i] || []);
+      if (i === 0 || i === 5) return;
+      const listaSala = povo.porSala ? [...(povo.porSala[i] || [])] : i === 4 ? [povo.mini, ...sorteia(4, porSala - 1)] : sorteia(i, porSala);
+      if (extra && i === 2) listaSala.unshift(povo.mini);
       for (const tipo of listaSala) {
         for (let t = 0; t < 250; t++) {
           const x = s.x + 2 + Math.floor(rnd() * Math.max(1, s.w - 4)), y = s.y + 2 + Math.floor(rnd() * Math.max(1, s.h - 4));
-          if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
-          lista.push({ x, y, tipo }); break;
+          if (BLOQUEIA.has(mapa[y][x]) || !alc.has(`${x},${y}`) || (i === 3 && x === ponto.tesouro.x && y === ponto.tesouro.y) || lista.some((m) => hexDist(m, { x, y }) < 3)) continue;
+          lista.push({ x, y, tipo, sala: i }); break;
         }
       }
     });
-    const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && (cfg.monstros.chefeFaixa?.[fx.id] || fx.chefe)) || cfg.monstros.chefe || 'arauto' });
+    const chefe = meio(salas[5]);
+    lista.push({ x: chefe.x, y: chefe.y, tipo: povo.chefe, sala: 5 }); // o chefe é sempre o último da lista
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);
@@ -1509,7 +1626,7 @@ const REGRAS = (() => {
     if (ramo !== 'A' && ramo !== 'B') return { erro: 'Ramo inválido.' };
     if ((p.nivel || 1) < 20 || !temMissaoSubclasse(p, 1)) return { erro: 'Conclua a Prova da 1ª Subclasse (Nv 20) primeiro.' };
     const est = p.estado_servidor = p.estado_servidor || {};
-    if (est.ramo && est.ramo !== ramo) return { erro: 'Você já escolheu um ramo. Resete seus pontos no NPC da cidade para trocar de ramo.' };
+    if (est.ramo && RAMOS_SUBCLASSE[p.classe]?.[est.ramo]) return { erro: 'Sua subclasse já foi escolhida, e a escolha é para sempre.' };
     est.ramo = ramo;
     delete est.ativas; // a barra antiga pode ter skills dos elementos que fecharam
     for (const cor of Object.keys(p.matizes || {})) if (!coresPermitidas(p).includes(cor)) { p.pontos_livres = (p.pontos_livres || 0) + (p.matizes[cor] || 0); delete p.matizes[cor]; }
@@ -2028,6 +2145,41 @@ const REGRAS = (() => {
     else if (idM === 'soberano_sol_negro') { m.resCrit = 0.25; m.tenacidade = true; }
   }
 
+  // ---------- Povo das dungeons (POVOS, em mapa.js) ----------
+  // "cao_brasa_n20" = desenho, cor, fraquezas e materiais do Cão de brasa com a força do monstro comum (ou minichefe, ou chefe) Nv 20.
+  // Assim cada dungeon mantém o próprio povo em todas as faixas e nenhum bicho foge da curva do nível dele.
+  {
+    const vezes = (v, f) => v && v.map((n) => Math.round(n * f));
+    const molde = (tipo, nivel, vida, dano) => {
+      const m = MONSTROS[tipo];
+      return { chave: tipo, ouro: vezes(MOEDAS_MONSTRO[tipo], vida), m: { ...m, nivel, vida: Math.round(m.vida * vida), xp: Math.round(m.xp * vida), campo: undefined,
+        ataque: { ...m.ataque, dano: vezes(m.ataque.dano, dano) }, especial: { ...m.especial, dano: vezes(m.especial.dano, dano), escudoSi: m.especial.escudoSi && Math.round(m.especial.escudoSi * vida) } } };
+    };
+    // Vigia do Núcleo (Nv 50): era mais difícil que o chefe do Nv 60. Medido em luta simulada, volta para perto dos vizinhos.
+    { const v = MONSTROS.vigia_nucleo; v.vida = Math.round(v.vida * 0.85); v.ataque.dano = vezes(v.ataque.dano, 0.8); v.especial.dano = vezes(v.especial.dano, 0.8); }
+    // níveis em que o mundo não tinha minichefe ou chefe: Nv 8, 10, 36 e 39; o Nv 56 da casa bate um pouco menos porque o golpe marcado cobre mais chão
+    const MOLDES = { mini: { 8: molde('guardiao_cinza', 8, 0.84, 0.88), 36: molde('andarilho_vidro', 36, 0.72, 0.85) }, chefe: { 10: molde('arauto', 10, 0.78, 0.85), 39: molde('inquisidor_cinza', 39, 0.7, 0.82), 56: molde('soberano_obsidiana', 56, 1, 0.88) } };
+    const naturais = Object.entries(MONSTROS).filter(([, m]) => !m.raid);
+    const classe = (m) => m.chefe ? 'chefe' : m.minichefe ? 'mini' : 'comum';
+    const TITULO = ['Menor', 'Feroz', 'Selvagem', 'Ancestral', 'Imortal', 'Celeste'], COR = [0xe6e2da, 0xffffff, 0xffe2c4, 0xd2e4ff, 0xffcaca, 0xffeaa6];
+    if (typeof POVOS !== 'undefined') for (const faixas of Object.values(POVOS)) faixas.forEach((linha, f) => {
+      for (const alvo of (linha || []).join(' ').split(' ').filter((t) => t.includes('@'))) {
+        const [base, n] = alvo.split('@'), nivel = Number(n), b = MONSTROS[base], cl = classe(b), id = `${base}_n${nivel}`;
+        if (MONSTROS[id]) continue;
+        const iguais = naturais.filter(([, m]) => m.nivel === nivel && classe(m) === cl && !m.variante).concat(naturais.filter(([, m]) => m.nivel === nivel && classe(m) === cl && m.variante));
+        const k = MOLDES[cl]?.[nivel] || (([chave, m]) => ({ chave, m, ouro: MOEDAS_MONSTRO[chave] }))(iguais.find(([, m]) => m.ia === b.ia) || iguais[0]);
+        const { resCrit, tenacidade, imuneFogo, imuneSangue, imuneVeneno, imunePreso, furia, raid, minPartyRaid, tint, escala, focoDrop, variante, campo, ...forca } = k.m;
+        const jeito = Object.fromEntries(['resCrit', 'tenacidade', 'imuneFogo', 'imuneSangue', 'imuneVeneno', 'imunePreso'].filter((c) => b[c] != null).map((c) => [c, b[c]]));
+        MONSTROS[id] = { ...forca, ...jeito, ...(furia ? { furia } : {}), nome: b.nome + ' ' + TITULO[f], cor: b.cor, res: { ...b.res }, chefe: b.chefe, minichefe: b.minichefe,
+          baseTipo: base, conta: nivel >= b.nivel ? base : null, molde: k.chave, tint: COR[f], cresce: 1 + f * 0.04,
+          ataque: { ...k.m.ataque, nome: b.ataque.nome }, especial: k.m.especial && { ...k.m.especial, nome: b.especial?.nome || k.m.especial.nome,
+            // cada chefe continua marcando o chão do jeito dele: círculo, leque, onda, coroa, chuva...
+            ...(cl === 'chefe' && b.especial?.avisado ? { avisado: { ...k.m.especial.avisado, forma: b.especial.avisado.forma, raio: b.especial.avisado.raio, furia: b.especial.avisado.furia } } : {}) } };
+        MOEDAS_MONSTRO[id] = k.ouro;
+      }
+    });
+  }
+
   // ---------- Chefões de raid (os gigantes que nascem de 2 em 2 horas) ----------
   const IRA_TURNO = 12, IRA_PASSO = 0.2;
   // Números finais, já calibrados para 4 jogadores do nível dele: a vida e o dano não mudam com o tamanho do grupo,
@@ -2123,8 +2275,7 @@ const REGRAS = (() => {
     if (moedas < custo) return { erro: `Precisa de ${custo} moedas de ouro para resetar os pontos (você tem ${moedas}).` };
     p.inventario.moedas = moedas - custo;
     p.matizes = {};
-    p.pontos_livres += total;
-    if (p.estado_servidor && p.estado_servidor.ramo) delete p.estado_servidor.ramo;
+    p.pontos_livres += total; // a subclasse fica: os pontos voltam para os 2 elementos dela
     return { custo, devolvidos: total };
   }
 
@@ -2524,6 +2675,7 @@ const REGRAS = (() => {
     matriarca_nevoa: [{ id: 'manto_nevoa', chance: 0.024 }, { id: 'elmo_inquisidor', chance: 0.018, porClasse: 'elmo_inquisidor' }],
     arquiteto_eclipse: [{ id: 'coroa_eclipse', chance: 0.010 }, { id: 'cetro_prisma', chance: 0.008, porClasse: 'arma_prisma' }],
   };
+  for (const [id, m] of Object.entries(MONSTROS)) if (m.molde && DROP_RELIQUIAS[m.molde]) DROP_RELIQUIAS[id] = DROP_RELIQUIAS[m.molde];
   function sortearEquipamentoMonstro(p, tipoMonstro, rnd, bonusSorte = 1, zonaId = null) {
     const mon = MONSTROS[tipoMonstro];
     if (!mon) return null;
@@ -2938,6 +3090,29 @@ const REGRAS = (() => {
     }
     return premio;
   }
+  // Baús da dungeon: o do chefe (aparece onde ele caiu) e o da câmara do tesouro (abre quando os guardas dela caem).
+  // Quem limpou a dungeon inteira tira mais do baú do chefe. Bem abaixo do próprio nível, o baú também rende pouco.
+  const BAU_DUNGEON = { PECA: 0.10, PECA_LIMPO: 0.20, PECA_RONDA: 0.06, RUNA: 0.10, LIMPO: 1.5 };
+  function premioBauDungeon(p, { chefe, qual, limpo, evento, corRuna }, rnd) {
+    const m = MONSTROS[chefe], nv = m.nivel, [lo, hi] = MOEDAS_MONSTRO[chefe], sobra = Math.max(0, p.nivel - nv - 5), fator = Math.max(0.2, 1 - sobra * 0.08);
+    const premio = { moedas: 0, pocoes: 0, item: null, runa: null };
+    if (qual === 'tesouro') {
+      premio.moedas = Math.max(5, Math.round((lo + hi) / 2 * (0.3 + rnd() * 0.2) * (evento === 'cofre' ? 2 : 1) * fator));
+      premio.pocoes = rnd() < 0.5 ? 1 : 0;
+      return premio;
+    }
+    premio.moedas = Math.max(10, Math.round((lo + hi) / 2 * (0.6 + rnd() * 0.3) * (limpo ? BAU_DUNGEON.LIMPO : 1) * (evento === 'ronda' ? 1.25 : 1) * fator));
+    premio.pocoes = 1 + (limpo ? 1 : 0);
+    if (corRuna && rnd() < BAU_DUNGEON.RUNA * fator) premio.runa = 'runa_' + corRuna + (nv >= 40 ? '_grande' : nv >= 20 ? '' : '_pequena');
+    if (rnd() < ((limpo ? BAU_DUNGEON.PECA_LIMPO : BAU_DUNGEON.PECA) + (evento === 'ronda' ? BAU_DUNGEON.PECA_RONDA : 0)) * fator) {
+      const teto = Math.min(nv, p.nivel), sorte = rnd();
+      const raridade = nv >= 40 ? (sorte < 0.02 ? 'mitico' : sorte < 0.10 ? 'lendario' : sorte < 0.40 ? 'epico' : 'raro') : nv >= 30 ? (sorte < 0.25 ? 'epico' : 'raro') : sorte < 0.6 ? 'raro' : 'incomum';
+      const L = ARSENAL.filter((it) => !motivoBloqueioEquip(p, it, true) && it.nivelReq <= teto && (teto < NIVEL_VARIACAO || it.nivelReq >= NIVEL_VARIACAO)), topo = Math.max(...L.map((it) => it.nivelReq));
+      const bons = L.filter((it) => it.nivelReq >= topo - 5);
+      if (bons.length) premio.item = pecaDoArsenal(bons[Math.floor(rnd() * bons.length)], raridade, 'Baú da dungeon', rnd);
+    }
+    return premio;
+  }
   function pecaDoArsenal(base, raridade, origem, rnd, n = 0) {
     const multR = MULT_RARIDADE[raridade] || 1, atributos = {};
     for (const [k, v] of Object.entries(base.atributos || {})) atributos[k] = k === 'energia' || k === 'matiz' ? v : k === 'vida' ? Math.max(1, Math.round(v * multR)) : Math.round(v * multR * 1000) / 1000;
@@ -3286,6 +3461,9 @@ const REGRAS = (() => {
     for (const d of DROPS[tipoMonstro] || DROPS[MONSTROS[tipoMonstro]?.baseTipo] || []) {
       if (rnd() < d.chance) res[d.material] = (res[d.material] || 0) + sortear(rnd, d.qtd);
     }
+    // versão de dungeon: além dos materiais da casa, solta os cristais e afins do monstro que tem a mesma força
+    const molde = MONSTROS[tipoMonstro]?.molde;
+    for (const d of (molde && DROPS[molde]) || []) if (['cristal', 'nucleo', 'essencia'].includes(d.material) && rnd() < d.chance) res[d.material] = (res[d.material] || 0) + sortear(rnd, d.qtd);
     return res;
   }
 
@@ -3559,15 +3737,19 @@ const REGRAS = (() => {
     { id: 'mestre_forja', nv: 5, nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',           tipo: 'aprimorar', meta: 1,  rec: { xp: 210,  moedas: 90 } },
     { id: 'vigias_cinza', nv: 8, nome: 'Os Vigias do Cinza', desc: 'Derrote 2 minichefes que rondam as primeiras regiões: Alfa Cinzento, Corvo Ancião, Espectro da Maré ou Colosso de Brasa (Nv 6–11).', tipo: 'matarTipo', tipos: ['alfa_cinzento', 'corvo_ancio', 'espectro_mare', 'colosso_brasa'], meta: 2, rec: { xp: 240, moedas: 180, pocoes: 3 } },
     { id: 'gelo_mare', nv: 12, nome: 'Gelo que Anda', desc: 'Derrote 8 monstros de Maré Funda ou do Santuário Submerso (Nv 10–15).', tipo: 'matarTipo', tipos: ['espirito', 'caranguejo', 'serpente_gelo', 'leviata_geada'], meta: 8, rec: { xp: 480, moedas: 260, pocoes: 4 } },
-    { id: 'senhor_fornalha', nv: 12, nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte (Nv 12).', tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 750, moedas: 260, pocoes: 4 } },
-    { id: 'arauto_cripta', nv: 13, nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada (Nv 13).', tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 950, moedas: 320, pocoes: 5 } },
-    { id: 'senhora_santuario', nv: 16, nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso (Nv 16).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 1250, moedas: 400, pocoes: 5 } },
+    { id: 'senhor_fornalha', nv: 12, nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte, faixa Nv 10–19 (Nv 12).', tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 750, moedas: 260, pocoes: 4 } },
+    { id: 'arauto_cripta', nv: 13, nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada, faixa Nv 10–19 (Nv 13).', tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 950, moedas: 320, pocoes: 5 } },
+    { id: 'senhora_santuario', nv: 16, nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso, faixa Nv 10–19 (Nv 16).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 1250, moedas: 400, pocoes: 5 } },
     { id: 'sol_solaria', nv: 17, nome: 'Contra o Sol', desc: 'Derrote 10 monstros de Solária ou da Cidadela do Zênite (Nv 15–21).', tipo: 'matarTipo', nivelMin: 14, tipos: ['mariposa', 'falcao_solar', 'sentinela', 'cavaleiro_solar', 'guardiao_sol', 'grifo_dourado'], meta: 10, rec: { xp: 1050, moedas: 450, pocoes: 5 } },
-    { id: 'despertar_sub1', nv: 20, nome: 'Prova da 1ª Subclasse',     desc: 'Alcance o nível 20 e derrote 5 monstros nas cidades das cores ou chefes de dungeon para desbloquear sua 1ª Subclasse.', tipo: 'matarTipo', nivelMin: 20, tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha', 'senhor_brasa', 'arauto', 'senhora_mare', 'arconte_solar', 'lorde_crepusculo'], meta: 5, rec: { xp: 2350, moedas: 500, pocoes: 6 } },
-    { id: 'arconte_zenite', nv: 22, nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 3200, moedas: 600, pocoes: 6 } },
+    { id: 'despertar_sub1', chave: 'prova1_etapas', nv: 20, nome: 'Prova da 1ª Subclasse', desc: 'Três etapas, uma de cada vez. Só conta o que você derrotar a partir do nível 20. No fim, você escolhe sua subclasse, e a escolha é para sempre.', tipo: 'provas', nivelMin: 20, meta: 15, etapas: [
+      { txt: 'Derrote 12 monstros de nível 18 ou maior', onde: 'Solária, Vespéria ou dungeons', meta: 12, vale: (m) => m.nivel >= 18 },
+      { txt: 'Derrote 2 minichefes de nível 15 ou maior', onde: 'Guardião do Sol em Solária, Leviatã de Geada em Maré Funda ou a sala da guarda de uma dungeon', meta: 2, vale: (m) => !!m.minichefe && m.nivel >= 15 },
+      { txt: 'Derrote o chefe de uma dungeon, nível 16 ou maior', onde: 'faixa Nv 10–19 do Santuário, da Cidadela ou da Fenda, ou qualquer faixa acima', meta: 1, vale: (m) => !!m.chefe && !m.raid && m.nivel >= 16 },
+    ], rec: { xp: 2350, moedas: 500, pocoes: 6 } },
+    { id: 'arconte_zenite', nv: 22, nome: 'Queda do Zênite',           desc: 'Derrote o Arconte Solar na Cidadela do Zênite sob Solária, faixa Nv 20–29 (Nv 22).', tipo: 'matarTipo', tipos: ['arconte_solar'], meta: 1, rec: { xp: 3200, moedas: 600, pocoes: 6 } },
     { id: 'noite_vesperia', nv: 23, nome: 'Noite em Vespéria', desc: 'Derrote 10 monstros de Vespéria ou da Fenda (Nv 21–29).', tipo: 'matarTipo', nivelMin: 19, tipos: ['sombra', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio', 'viuva_eclipse', 'coruja_penumbra', 'sapo_devorador', 'hidra_esporos'], meta: 10, rec: { xp: 2050, moedas: 650, pocoes: 6 } },
     { id: 'fundo_terra', nv: 25, nome: 'Fundo da Terra', desc: 'Minere 25 veios de minério em qualquer região.', tipo: 'minerar', nivelMin: 22, meta: 25, rec: { xp: 2300, moedas: 700, pocoes: 4 } },
-    { id: 'lorde_fenda', nv: 28, nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
+    { id: 'lorde_fenda', nv: 28, nome: 'Fim do Crepúsculo',         desc: 'Derrote o Lorde do Crepúsculo na Fenda de Vespéria, faixa Nv 20–29 (Nv 28).',   tipo: 'matarTipo', tipos: ['lorde_crepusculo'], meta: 1, rec: { xp: 4500, moedas: 900, pocoes: 8 } },
     { id: 'conquista_serra', nv: 31, nome: 'Guardiões do Prisma',       desc: 'Derrote 8 monstros de alto nível na Serra do Prisma (Nv 31–42).', tipo: 'matarTipo', nivelMin: 28, tipos: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento', 'carneiro_cristal', 'escorpiao_quartzo', 'monge_vazio'], meta: 8, rec: { xp: 2500, moedas: 1400, pocoes: 8 } },
     { id: 'cristal_vivo', nv: 36, nome: 'Cristal Vivo', desc: 'Derrote 10 criaturas de cristal da Serra do Prisma: Titã, Escorpião de Quartzo, Quimera ou Andarilho de Vidro (Nv 35–41).', tipo: 'matarTipo', nivelMin: 32, tipos: ['tita_cristal', 'escorpiao_quartzo', 'quimera_cores', 'andarilho_vidro'], meta: 10, rec: { xp: 3200, moedas: 1500, pocoes: 8 } },
     { id: 'mao_mestre', nv: 38, nome: 'Mão de Mestre', desc: 'Aprimore equipamentos 6 vezes nas oficinas.', tipo: 'aprimorar', nivelMin: 34, meta: 6, rec: { xp: 3500, moedas: 1600, pocoes: 6 } },
@@ -3575,8 +3757,12 @@ const REGRAS = (() => {
     { id: 'mae_prisma_q', nv: 44, nome: 'A Mãe do Prisma', desc: 'Derrote a Mãe do Prisma na Serra do Prisma (Nv 44).', tipo: 'matarTipo', nivelMin: 40, tipos: ['mae_prisma'], meta: 1, rec: { xp: 6900, moedas: 2000, pocoes: 10 } },
     { id: 'silencio_picos', nv: 45, nome: 'O Som que Sumiu', desc: 'Derrote 10 monstros dos Picos do Silêncio: Linces, Gigantes, Carpideiras ou Mamutes (Nv 43–47).', tipo: 'matarTipo', nivelMin: 40, tipos: ['lince_neve', 'gigante_nevasca', 'carpideira_gelo', 'mamute_ancestral'], meta: 10, rec: { xp: 7600, moedas: 2000, pocoes: 10 } },
     { id: 'forte_congelado', nv: 49, nome: 'O Forte Congelado', desc: 'Derrote 6 Cavaleiros Congelados no Forte Congelado, a nordeste dos Picos do Silêncio (Nv 49).', tipo: 'matarTipo', nivelMin: 45, tipos: ['cavaleiro_congelado'], meta: 6, rec: { xp: 8600, moedas: 2200, pocoes: 10 } },
-    { id: 'despertar_sub2_nv50', nv: 50, nome: 'Prova da 2ª Subclasse',     desc: 'Depois da primeira prova e da escolha do ramo, derrote 6 inimigos de nível 50 ou superior a partir do nível 50. Resgate para desbloquear a evolução, a reação dos seus 2 elementos e as skills do Nv 50 ao 60. A prova antiga do nível 40 não conta.', tipo: 'matarTipo', nivelMin: 50, tipos: Object.keys(MONSTROS).filter(id => MONSTROS[id].nivel >= 50), meta: 6, rec: { xp: 8100, moedas: 2000, pocoes: 10 } },
-    { id: 'vigia_nucleo_q', nv: 50, nome: 'Quem Guarda o Vazio', desc: 'Derrote o Vigia do Núcleo no Coração do Cinzento, sob a Serra do Prisma (Nv 50).', tipo: 'matarTipo', nivelMin: 46, tipos: ['vigia_nucleo'], meta: 1, rec: { xp: 8900, moedas: 2600, pocoes: 10 } },
+    { id: 'despertar_sub2_nv50', chave: 'prova2_etapas', nv: 50, nome: 'Prova da 2ª Subclasse', desc: 'Três etapas, uma de cada vez, a partir do nível 50 e com a 1ª subclasse já escolhida. Libera a evolução da sua subclasse, a reação dos seus 2 elementos e as skills do Nv 50 ao 60.', tipo: 'provas', nivelMin: 50, meta: 16, etapas: [
+      { txt: 'Derrote 12 monstros de nível 50 ou maior', onde: 'Planalto Astral ou Fronteira do Eclipse', meta: 12, vale: (m) => m.nivel >= 50 },
+      { txt: 'Derrote 3 minichefes ou elites de nível 50 ou maior', onde: 'Planalto Astral, Fronteira do Eclipse ou a sala da guarda de uma dungeon', meta: 3, vale: (m) => (!!m.minichefe || !!m.variante) && m.nivel >= 50 },
+      { txt: 'Derrote o chefe de uma dungeon, nível 50 ou maior', onde: 'Coração do Cinzento, Bastilha, Claustro ou Arsenal', meta: 1, vale: (m) => !!m.chefe && !m.raid && m.nivel >= 50 },
+    ], rec: { xp: 8100, moedas: 2000, pocoes: 10 } },
+    { id: 'vigia_nucleo_q', nv: 50, nome: 'Quem Guarda o Vazio', desc: 'Derrote o Vigia do Núcleo no Coração do Cinzento, sob a Serra do Prisma, faixa Nv 40–50 (Nv 50).', tipo: 'matarTipo', nivelMin: 46, tipos: ['vigia_nucleo'], meta: 1, rec: { xp: 8900, moedas: 2600, pocoes: 10 } },
     { id: 'devorador_final', nv: 50, nome: 'O Fim do Cinzento',         desc: 'Derrote O Cinzento Devorador com uma Party de 3 ou 4 jogadores no Planalto Astral (Nv 50).',  tipo: 'matarTipo', nivelMin: 46, tipos: ['cinzento_devorador'], meta: 1, rec: { xp: 10300, moedas: 4000, pocoes: 12 } },
     { id: 'conquista_astral', nv: 51, nome: 'Vanguarda Astral',          desc: 'Derrote 10 monstros Nv 50+ no Planalto Astral ou na Fronteira do Eclipse.', tipo: 'matarTipo', nivelMin: 48, tipos: ['arauto_astral', 'colosso_prisma', 'serpente_astral', 'quimera_astral', 'espectro_eclipse', 'executor_cinza', 'draco_crepusculo', 'ceifador_vazio', 'serafim_caido', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 10, rec: { xp: 8900, moedas: 2600, pocoes: 10 } },
     { id: 'elites_astrais', nv: 55, nome: 'Caçador de Anomalias',      desc: 'Derrote 4 variantes elite raras das fronteiras Nv 55+.', tipo: 'matarTipo', nivelMin: 52, tipos: ['sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 4, rec: { xp: 11600, moedas: 4200, pocoes: 12 } },
@@ -3590,6 +3776,7 @@ const REGRAS = (() => {
   ];
 
   function podeContarProva(p, m) {
+    if (m.id === 'despertar_sub1') return p.nivel >= m.nivelMin;
     if (m.id !== 'despertar_sub2_nv50') return true;
     return p.nivel >= m.nivelMin && temMissaoSubclasse(p, 1)
       && !!RAMOS_SUBCLASSE[p.classe]?.[p.estado_servidor?.ramo];
@@ -3603,10 +3790,14 @@ const REGRAS = (() => {
     let atual = 0;
     if (m.tipo === 'equipados') atual = Object.keys(p.equipados || {}).length;
     else if (m.tipo === 'nivel') atual = p.nivel || 1;
-    else atual = prog[m.id] || 0;
+    else atual = prog[m.chave || m.id] || 0;
     const clamped = Math.min(m.meta, atual);
     const okNivel = !m.nivelMin || (p.nivel || 1) >= m.nivelMin;
-    return { atual: clamped, meta: m.meta, feita, pronta: !feita && clamped >= m.meta && okNivel && podeContarProva(p, m), nivelMin: m.nivelMin || 0, okNivel };
+    // Prova em etapas: um só contador, repartido na ordem. A próxima só começa quando a anterior fecha.
+    let ini = 0;
+    const etapas = m.etapas && m.etapas.map((e) => { const n = feita ? e.meta : Math.max(0, Math.min(e.meta, clamped - ini)); ini += e.meta; return { txt: e.txt, onde: e.onde, atual: n, meta: e.meta, feita: n >= e.meta }; });
+    const etapa = etapas ? etapas.findIndex((e) => !e.feita) : -1;
+    return { etapas, etapa, atual: clamped, meta: m.meta, feita, pronta: !feita && clamped >= m.meta && okNivel && podeContarProva(p, m), nivelMin: m.nivelMin || 0, okNivel };
   }
 
   function registrarProgressoMissao(p, evento, dados = {}) {
@@ -3616,8 +3807,11 @@ const REGRAS = (() => {
     ms.feitas = ms.feitas || {};
     for (const m of MISSOES) {
       if (ms.feitas[m.id] || !podeContarProva(p, m)) continue;
-      if (m.tipo === evento) ms.prog[m.id] = Math.min(m.meta, (ms.prog[m.id] || 0) + 1);
-      else if (evento === 'matar' && m.tipo === 'matarTipo' && m.tipos.includes(dados.tipo)) {
+      if (m.etapas) {
+        const st = progressoMissao(p, m), M = MONSTROS[dados.tipo];
+        if (evento === 'matar' && M && st.etapa >= 0 && m.etapas[st.etapa].vale(M)) ms.prog[m.chave] = st.atual + 1;
+      } else if (m.tipo === evento) ms.prog[m.id] = Math.min(m.meta, (ms.prog[m.id] || 0) + 1);
+      else if (evento === 'matar' && m.tipo === 'matarTipo' && (m.tipos.includes(dados.tipo) || m.tipos.includes(MONSTROS[dados.tipo]?.conta))) {
         ms.prog[m.id] = Math.min(m.meta, (ms.prog[m.id] || 0) + 1);
       }
     }
@@ -3642,7 +3836,8 @@ const REGRAS = (() => {
   // Missão que aparece no canto da tela: a pronta para resgatar; senão, a primeira aberta que ainda combina com o nível
   function missaoEmFoco(p) {
     const abertas = MISSOES.filter((m) => !progressoMissao(p, m).feita), nv = p.nivel || 1;
-    return MISSOES.find((m) => progressoMissao(p, m).pronta) || abertas.find((m) => m.nv >= nv - 6) || abertas[0] || null;
+    // chegou ao nível da prova da subclasse: ela passa à frente das outras
+    return MISSOES.find((m) => progressoMissao(p, m).pronta) || abertas.find((m) => m.etapas && podeContarProva(p, m)) || abertas.find((m) => m.nv >= nv - 6) || abertas[0] || null;
   }
 
   function missoesProntas(p) { return MISSOES.filter((m) => progressoMissao(p, m).pronta).length; }
@@ -5401,7 +5596,7 @@ const REGRAS = (() => {
     PRESENTES, presentesPendentes, itemPresente, receberPresente,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, vagaPerto, premioBau, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, vagaPerto, premioBau, premioBauDungeon, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate,
     fatorElemental, resumoRes,
@@ -5678,11 +5873,30 @@ const ACOES = (() => {
         return { resposta: r };
       }
 
+      // Baús da dungeon: qual = 'chefe' (no lugar em que ele caiu) ou 'tesouro' (depois que os guardas da câmara caem). Um de cada por incursão.
+      case 'abrirBauDungeon': {
+        const run = est.masmorra, qual = dados.qual === 'tesouro' ? 'tesouro' : 'chefe';
+        if (!run || !ZONAS[run.zona]?.dungeon || run.semente !== (Number(dados.sementeDungeon) >>> 0) || run.zona !== dados.zona) return { erro: 'Esse baú ainda está trancado.' };
+        const Z = daZona(ctx, run.zona, run.semente, run.faixa), caiu = (i) => !!est.monstros[Z.chave(i)], ultimo = Z.monstros.length - 1;
+        if (run.baus[qual]) return { erro: 'Você já abriu esse baú.' };
+        if (qual === 'chefe' ? !caiu(ultimo) : !Z.monstros.every((m, i) => m.sala !== 3 || caiu(i))) return { erro: qual === 'chefe' ? 'Derrote o chefe para abrir o baú.' : 'Derrote os guardas desta sala para abrir o baú.' };
+        if (qual === 'chefe' && REGRAS.itensNaMochila(p) >= REGRAS.MAX_MOCHILA) return { erro: 'Libere um espaço na mochila para abrir o baú.' };
+        const limpo = Z.monstros.every((_, i) => caiu(i));
+        const r = REGRAS.premioBauDungeon(p, { chefe: Z.monstros[ultimo].tipo, qual, limpo, evento: eventoDungeon(run.semente), corRuna: ZONAS[run.zona].corDungeon }, ctx.rnd);
+        p.inventario.moedas = (p.inventario.moedas || 0) + r.moedas;
+        p.inventario.pocoes = (p.inventario.pocoes || 0) + r.pocoes;
+        if (r.runa) REGRAS.adicionarMaterial(p, r.runa, 1);
+        if (r.item) (p.inventario.itens ||= []).push(r.item);
+        run.baus[qual] = true;
+        return { resposta: { ...r, qual, limpo } };
+      }
+
       case 'iniciarCombate': {
         const sementeRun = Number(dados.sementeDungeon) >>> 0;
         const faixaTier = Math.max(0, Math.min(6, Math.floor(Number(dados.faixaTier) || 0)));
         const partyTam = ctx.participantes || 1;
         const Z = daZona(ctx, dados.zona, sementeRun, faixaTier);
+        if (Z.dungeon && Number(dados.mapaV) !== DUNGEON_V) return { erro: 'As dungeons mudaram numa atualização. Feche o jogo e abra de novo para entrar nelas.' };
         const indicesBrutos = Array.isArray(dados.monstros) && dados.monstros.length
           ? dados.monstros
           : [dados.monstro];
@@ -5780,6 +5994,11 @@ const ACOES = (() => {
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
+        if (ZONAS[c.zona]?.dungeon) {
+          const semente = c.sementeRun || 0, faixa = c.faixaTier || 0;
+          if (est.masmorra?.zona !== c.zona || est.masmorra.semente !== semente) est.masmorra = { zona: c.zona, semente, faixa, baus: {} };
+          else est.masmorra.faixa = Math.min(est.masmorra.faixa, faixa);
+        }
         // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
         if (ZONAS[c.zona]?.dungeon && c.chefeFinal!==false && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
           const fxFeita = Math.max(1, Number(c.faixaTier) || 1);
@@ -5912,7 +6131,7 @@ async function sessaoPX(admin,p,d,ctx) {
     if(op==='party') {
       const b=d.batalha;
       exigirPX(b && typeof b.zona==='string' && b.zona===p.zona && Array.isArray(b.monstros) && b.monstros.length<=3,'Zona da Party desatualizada.');
-      s.b={zona:b.zona,monstros:b.monstros.map(Number),centro:{x:Number(b.centro?.x),y:Number(b.centro?.y)},sementeDungeon:Number(b.sementeDungeon)||0,faixaTier:Number(b.faixaTier)||0};
+      s.b={zona:b.zona,monstros:b.monstros.map(Number),centro:{x:Number(b.centro?.x),y:Number(b.centro?.y)},sementeDungeon:Number(b.sementeDungeon)||0,faixaTier:Number(b.faixaTier)||0,mapaV:Number(b.mapaV)||0};
       const prova=ACOES.executar(structuredClone(p),'iniciarCombate',s.b,{...ctx,participantes:convites.length});
       exigirPX(!prova.erro,prova.erro);
     }
@@ -5926,6 +6145,7 @@ async function sessaoPX(admin,p,d,ctx) {
     if(!s.membros[u]) {
       exigirPX(op==='entrar' && !s.fim && !s.arena && agora<s.ate,'Convite encerrado.');
       if(s.tipo==='party') exigirPX(s.b.zona===p.zona && s.b.sementeDungeon===(Number(d.sementeDungeon)||0) && s.b.faixaTier===(Number(d.faixaTier)||0),'Entre na mesma zona e faixa da Party.');
+      if(s.tipo==='party' && ZONAS[s.b.zona]?.dungeon) exigirPX(Number(d.mapaV)===DUNGEON_V,'As dungeons mudaram numa atualização. Feche o jogo e abra de novo.');
       s.membros[u]=membro;
     } else gravar=false;
   }
@@ -6214,8 +6434,8 @@ Deno.serve(async (req) => {
       const { data: alvo, error: erroAlvo } = await admin.from('personagens').select('id, nome, aparencia').eq('id', pid).eq('user_id', user.id).maybeSingle();
       if (erroAlvo || !alvo) return responder({ erro: 'Personagem não encontrado.' }, 404);
       if (alvo.aparencia?.editado_uma_vez) return responder({ erro: 'Este personagem já utilizou a edição única.' }, 400);
-      const nome = String(dados?.nome || '').trim();
-      if (!/^[A-Za-zÀ-ÿ0-9]{5,12}$/.test(nome)) return responder({ erro: 'Nome com 5 a 12 letras e números (sem espaços ou símbolos).' }, 400);
+      const cru = String(dados?.nome || '').normalize('NFD').replace(/[^A-Za-z]/g, ''), nome = cru.charAt(0).toUpperCase() + cru.slice(1).toLowerCase();
+      if (!/^[A-Z][a-z]{4,13}$/.test(nome)) return responder({ erro: 'O nick tem de 5 a 14 letras, sem números, acentos ou espaços.' }, 400);
       const apIn = dados?.aparencia || {};
       const sexo = apIn.sexo === 'f' ? 'f' : 'm';
       const pele = typeof apIn.pele === 'string' && /^#[0-9a-fA-F]{6}$/.test(apIn.pele) ? apIn.pele : (alvo.aparencia?.pele || '#e5b896');
@@ -6262,7 +6482,7 @@ Deno.serve(async (req) => {
     await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
-    if (e?.paraJogador) return responder({ erro: 'Erro no servidor: ' + e.message }, 500);
+    if (e?.paraJogador) return responder({ erro: e.message }, 500);
     console.error('erro no servidor', e); // o detalhe fica só no registro do servidor
     return responder({ erro: 'Erro no servidor. Tente de novo.' }, 500);
   }

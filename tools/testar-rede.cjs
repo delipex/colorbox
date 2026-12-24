@@ -78,5 +78,19 @@ const antes=sent.length;assert.equal(await t.enviarChat('olá'),null);assert.equ
 assert.equal(sent.length,antes,'mandou direto pelo navegador');assert.deepEqual(Object.keys(pedidos.find(p=>p[0]==='px_falar')[1]),['quem','texto','onde','matiz']);
 bc.rpc=async()=>{throw 1};assert.match(await t.enviarChat('x'),/internet/);await t.sair();
 }
+// luta em grupo: tocar no corpo do monstro vale a casa dele, e o toque dado enquanto a tela só confere a sala não se perde
+{
+const fs=require('fs'),c={console,structuredClone,TILE_W:64,TILE_H:36,DPR:()=>1,Phaser:{Scene:class{}}};vm.createContext(c);
+vm.runInContext(['mapa','regras','combate'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+';this.C=CenaCombate;this.R=REGRAS',c);
+const p=c.R.normalizar({nome:'x',classe:'lamina',nivel:30,estado_servidor:{}}),plano=Array.from({length:c.gerarZona('serra_prisma').mapa.length},(_,i,a)=>Array(a?.length||80).fill(0));
+const e=c.R.criarCombate(plano,{x:40,y:40},p,['carneiro_cristal'],7,null,2),j=e.atores.jogador,m=e.atores.monstro;j.x=5;j.y=7;m.x=5;m.y=6;j.energia=20;j.habilidades=['corte'];
+const k=Object.create(c.C.prototype),pt=(x,y)=>({x:x*64+(y&1?32:0),y:y*27});k.estado=e;k.tela=pt;k.casa=(x,y)=>{const Y=Math.round(y/27);return{x:Math.round((x-(Y&1?32:0))/64),y:Y}};
+const s=pt(m.x,m.y);k.sprites={monstro:{visible:true,getBounds:()=>({left:s.x-40,right:s.x+40,top:s.y-110,bottom:s.y+8,width:80,height:118,centerX:s.x,centerY:s.y-51})}};k.aliados=new Map();
+k.habSelecionada='corte';for(const dy of [0,-30,-60,-100]){const q=k.casaDoToque(s.x,s.y+dy);assert.equal(q.x+','+q.y,'5,6','tocar no corpo a '+dy+' mirou outra casa')}
+const fila=[],avisos=[];Object.assign(k,{sessaoPX:{},ocupado:false,pxOcupado:true,pxLeitura:true,esperandoAliado:false,mensagem:t=>avisos.push(t),atualizarUi(){},sincronizarPX:x=>fila.push(x)});
+await k.clicouCasa({x:5,y:6});assert.equal(fila.length,1,'o golpe dado durante a conferência se perdeu');
+k.pxLeitura=false;await k.clicouCasa({x:5,y:6});assert.equal(fila.length,1,'mandou dois golpes de uma vez');
+k.pxOcupado=false;m.y=1;await k.clicouCasa({x:5,y:1});assert.match(avisos.at(-1),/está longe: chegue 5 casas/);
+}
 console.log('Rede simulada OK');
 }finally{await a.sair();await b.sair();assert.equal(channels.length,0)}})()

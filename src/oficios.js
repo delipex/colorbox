@@ -43,6 +43,7 @@ Object.assign(CenaMundo.prototype, {
     this.baus = []; this.abrindoBau = false;
     this.atualizarBaus(true);
     this.time.addEvent({ delay: 3000, loop: true, callback: () => this.atualizarBaus() });
+    this.atualizarIncursao(true);
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const t = this.mapa[y][x];
       const p = isoParaTela(x, y);
@@ -177,7 +178,7 @@ Object.assign(CenaMundo.prototype, {
     const vistos = this.personagem?.estado_servidor?.baus?.vistos || {};
     const agora = bausDaZona(this.zona, Date.now()).filter((b) => vistos[this.zona + ':' + b.vaga] !== b.turno);
     this.baus = (this.baus || []).filter((b) => {
-      if (b.aberto || agora.some((n) => n.vaga === b.vaga && n.turno === b.turno)) return true;
+      if (b.aberto || b.masmorra || agora.some((n) => n.vaga === b.vaga && n.turno === b.turno)) return true;
       b.brilho?.destroy();
       this.tweens.add({ targets: b.sprite, alpha: 0, duration: 500, onComplete: () => b.sprite.destroy() });
       return false;
@@ -197,11 +198,90 @@ Object.assign(CenaMundo.prototype, {
     }
   },
 
+  // ---------- Fim da dungeon: baú do chefe, saída na sala dele e baú da câmara do tesouro ----------
+  // Chamada ao entrar e depois de cada vitória. Só olha o que já caiu nesta incursão; quem confere o prêmio é o servidor.
+  atualizarIncursao(primeira = false) {
+    if (!this.salasDungeon) return;
+    const run = this.personagem?.estado_servidor?.masmorra, baus = run?.zona === this.zona && run.semente === (this.sementeDungeon >>> 0) ? run.baus || {} : {};
+    const pt = this.pontosDungeon ||= pontosDungeon(this.mapa, this.salasDungeon), chefe = this.monstros[this.monstros.length - 1];
+    const por = (qual, c) => {
+      const p = isoParaTela(c.x, c.y), o = ARTE_CENARIO.bau, brilho = this.add.ellipse(p.x, p.y + 4, 50, 23, 0xffd86c, 0.26).setDepth(prof(c.x, c.y) - 0.1);
+      const sprite = this.add.image(p.x, p.y + 4, 'c_bau').setOrigin(o.ox, o.oy).setScale(qual === 'chefe' ? 1.35 : 1.1).setDepth(prof(c.x, c.y) + 0.3);
+      const b = { x: c.x, y: c.y, masmorra: qual, sprite, brilho };
+      this.baus.push(b);
+      return b;
+    };
+    let tesouro = this.baus.find((b) => b.masmorra === 'tesouro');
+    if (!tesouro && !baus.tesouro && primeira) tesouro = por('tesouro', pt.tesouro);
+    if (tesouro && !tesouro.aberto) {
+      const livre = !this.monstros.some((m) => m.sala === 3 && m.vivo), antes = tesouro.livre;
+      tesouro.livre = livre;
+      tesouro.brilho.setFillStyle(livre ? 0xffd86c : 0x8a8a96, 0.26).setStrokeStyle(2, livre ? 0xffe9a8 : 0x6c6c78, 0.9);
+      if (livre && !antes) {
+        this.tweens.add({ targets: tesouro.brilho, scaleX: 1.2, scaleY: 1.2, alpha: 0.6, duration: 900, yoyo: true, repeat: -1 });
+        if (!primeira) HUD.sistema('✦ Os guardas caíram: o baú da câmara do tesouro está livre.');
+      }
+    }
+    if (chefe && !chefe.vivo && !this.portais.some((o) => o.fimDungeon)) {
+      if (!baus.chefe) {
+        const b = por('chefe', pt.chefe), py = b.sprite.y;
+        b.brilho.setStrokeStyle(2, 0xffe9a8, 0.9);
+        this.tweens.add({ targets: b.brilho, scaleX: 1.2, scaleY: 1.2, alpha: 0.6, duration: 900, yoyo: true, repeat: -1 });
+        if (!primeira) { b.sprite.setAlpha(0).setY(py - 120); this.tweens.add({ targets: b.sprite, y: py, alpha: 1, duration: 620, ease: 'Bounce.easeOut' }); }
+      }
+      const s = pt.saida, p = isoParaTela(s.x, s.y), casa = ZONAS[ZONAS[this.zona].saiPara] || {}, tom = casa.cidade || 'cinza', op = ARTE_CENARIO['portal_' + tom];
+      this.portais.unshift({ x: s.x, y: s.y, para: ZONAS[this.zona].saiPara, chega: this.portais[0]?.chega, fimDungeon: true });
+      const cor = { rubro: 0xff6e4a, aureo: 0xffdc72, anil: 0x6cc8ff, violeta: 0xc28aff }[tom] || 0xf0d898;
+      const aura = this.add.ellipse(p.x, p.y + 4, 72, 30, cor, 0.26).setStrokeStyle(2, cor, 0.8).setDepth(prof(s.x, s.y) - 0.05);
+      this.tweens.add({ targets: aura, scaleX: 1.12, scaleY: 1.12, alpha: 0.44, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const portal = this.add.image(p.x, p.y + 8, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setScale(1.48).setDepth(prof(s.x, s.y) + 0.2);
+      const nome = this.add.text(p.x, p.y - 114, '✦ Saída', { fontFamily: '"Jersey 15", monospace', fontSize: '20px', color: '#fff2cf', stroke: '#120c06', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+      this.arvores.push(portal); portal.alta = 120; portal.meia = 44; // fica transparente quando alguém passa atrás
+      if (!primeira) {
+        portal.setScale(0.2, 1.48); nome.setAlpha(0);
+        this.tweens.add({ targets: portal, scaleX: 1.48, duration: 520, delay: 380, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: nome, alpha: 1, duration: 400, delay: 800 });
+        const faltam = this.monstros.filter((m) => m.vivo).length;
+        HUD.sistema('☠ Chefe derrotado! Um baú caiu e a saída abriu nesta sala.');
+        if (faltam) HUD.sistema(`Restam ${faltam} ${faltam > 1 ? 'monstros' : 'monstro'}. Limpe a dungeon antes de abrir o baú do chefe e ele rende mais.`);
+      }
+    }
+    this.game.events.emit('hud:pos', this.pos);
+  },
+
+  // Painel da saída: ir embora, repetir com outro mapa ou subir de faixa. Em grupo, os amigos recebem o chamado como na porta.
+  abrirFimDungeon() {
+    if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
+    fecharPaineisLaterais();
+    const Z = ZONAS[this.zona], f = this.faixaDungeon || Z.faixaMin || 1, fx = FAIXAS_DUNGEON[f], prox = FAIXAS_DUNGEON[f + 1], total = this.monstros.length, mortos = this.monstros.filter((m) => !m.vivo).length;
+    const fechado = (q) => this.baus.some((b) => b.masmorra === q && !b.aberto), linha = (nome, q) => `<small><b>${nome}:</b> ${fechado(q) ? 'ainda fechado' : 'aberto'}</small>`;
+    const painel = document.createElement('div');
+    painel.id = 'painel-fim-dungeon'; painel.className = 'painel-lateral';
+    painel.innerHTML = `<div class="cabeca"><div><h2>☠ ${Z.nome}</h2><small>Chefe derrotado · ${fx.nome}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="box-faixa-info" style="border-left:3px solid ${fx.cor}">
+        <small><b>Monstros derrotados:</b> ${mortos} de ${total}${mortos === total ? ' · dungeon limpa' : ''}</small>${linha('Baú do chefe', 'chefe')}${linha('Baú do tesouro', 'tesouro')}
+      </div>
+      <button type="button" class="btn-entrar-dung" data-fim="sair">Sair para ${ZONAS[Z.saiPara].nome}</button>
+      <button type="button" class="btn-entrar-dung" data-fim="${f}" style="margin-top:6px">Nova incursão · ${fx.nome}</button>
+      ${prox && dungeonLiberada(this.personagem, this.zona, f + 1) ? `<button type="button" class="btn-entrar-dung" data-fim="${f + 1}" style="margin-top:6px">Subir para ${prox.nome}</button>` : ''}
+      ${fechado('chefe') ? '<p class="nota">Saindo agora, você perde o baú do chefe.</p>' : ''}`;
+    document.body.appendChild(painel);
+    painel.querySelector('.fechar').onclick = () => painel.remove();
+    painel.querySelectorAll('[data-fim]').forEach((b) => b.onclick = () => {
+      painel.remove();
+      const saida = this.portais.find((o) => o.fimDungeon);
+      if (!saida || this.emCombate || this.iniciandoCombate) return;
+      this.atravessar(b.dataset.fim === 'sair' ? { para: saida.para, chega: saida.chega } : { para: this.zona, faixaTier: Number(b.dataset.fim) });
+    });
+  },
+
   async abrirBau(b) {
     if (!b || b.aberto || this.abrindoBau || this.emCombate || this.iniciandoCombate || this.atravessando) return;
+    if (b.masmorra === 'tesouro' && !b.livre) { this.mostrarAviso('Trancado. Derrote os guardas desta sala para abrir.'); return; }
     this.abrindoBau = true;
     this.tweens.add({ targets: b.sprite, angle: 3, duration: 70, yoyo: true, repeat: 5 });
-    const resp = await SERVIDOR.acao(this, 'abrirBau', { zona: this.zona, vaga: b.vaga, turno: b.turno });
+    const resp = b.masmorra ? await SERVIDOR.acao(this, 'abrirBauDungeon', { zona: this.zona, sementeDungeon: this.sementeDungeon, qual: b.masmorra })
+      : await SERVIDOR.acao(this, 'abrirBau', { zona: this.zona, vaga: b.vaga, turno: b.turno });
     this.abrindoBau = false;
     if (!this.sys?.isActive()) return;
     if (resp.erro) { this.mostrarAviso(resp.erro); this.atualizarBaus(); return; }
@@ -217,8 +297,8 @@ Object.assign(CenaMundo.prototype, {
       const g = this.add.rectangle(p.x, p.y - 14, 4, 4, i % 3 ? 0xffd86c : 0xfff6d0).setDepth(60000), a = Math.random() * Math.PI;
       this.tweens.add({ targets: g, x: p.x + Math.cos(a) * (18 + Math.random() * 30), y: p.y - 24 - Math.sin(a) * (20 + Math.random() * 26), alpha: 0, duration: 520 + Math.random() * 380, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
     }
-    const partes = [r.moedas && `+${r.moedas} moedas`, r.pocoes && `+${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}`, r.item && `${r.item.nome} (${REGRAS.RARIDADES?.[r.item.raridade]?.nome || r.item.raridade})`].filter(Boolean).join(' · ');
-    HUD.sistema('Baú: ' + partes);
+    const partes = [r.moedas && `+${r.moedas} moedas`, r.pocoes && `+${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}`, r.runa && (REGRAS.MATERIAIS[r.runa]?.nome || 'uma runa'), r.item && `${r.item.nome} (${REGRAS.RARIDADES?.[r.item.raridade]?.nome || r.item.raridade})`].filter(Boolean).join(' · ');
+    HUD.sistema((b.masmorra === 'chefe' ? `☠ Baú do chefe${r.limpo ? ' (dungeon limpa)' : ''}: ` : b.masmorra ? 'Baú do tesouro: ' : 'Baú: ') + partes);
     this.mostrarAviso(partes, r.item ? 6000 : 2600);
     if (r.item) { this.cameras.main.flash(450, 255, 225, 140); this.droparLootNoChao(b.x, b.y, '', r.item); }
     this.salvarProgresso();
@@ -414,7 +494,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b130';
+      s.src = 'src/icones-colecoes.js?v=b131';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -537,7 +617,7 @@ function blocoResetPontosHtml(p) {
   const moedas = (p.inventario && p.inventario.moedas) || 0;
   const pode = usados > 0 && moedas >= custo;
   return `<div class="box-reset-pontos">
-    <div><b>🔄 Resetar Pontos de Matiz</b><small>${usados} ponto(s) investido(s) · Custo: <b>${custo} moedas</b></small></div>
+    <div><b>🔄 Resetar Pontos de Matiz</b><small>${usados} ponto(s) investido(s) · Custo: <b>${custo} moedas</b>${p.estado_servidor?.ramo ? ' · a subclasse não muda' : ''}</small></div>
     <button type="button" data-reset-pontos ${pode ? '' : 'disabled'} title="${usados <= 0 ? 'Nenhum ponto investido' : (moedas < custo ? `Precisa de ${custo} moedas` : `Devolver ${usados} pontos por ${custo} moedas`)}">Resetar (${custo} 🪙)</button>
   </div>`;
 }
@@ -1014,6 +1094,12 @@ function alternarTeleporte(cena) {
   desenhar();
 }
 
+// Faixa liberada: nível mínimo e a faixa anterior concluída (a primeira faixa da dungeon não pede a anterior)
+function dungeonLiberada(p, zona, id) {
+  const min = ZONAS[zona]?.faixaMin || 1;
+  return id >= min && !!FAIXAS_DUNGEON[id] && (p?.nivel || 1) >= FAIXAS_DUNGEON[id].min && (id === min || !!p?.estado_servidor?.dungeons_feitas?.[id - 1]);
+}
+
 // ---------- Porta da Dungeon: Seletor de Faixa de Nível (só abre na porta da dungeon; exige nível + concluir faixa anterior) ----------
 function alternarSeletorDungeon(cena, dungeonInicial = null) {
   const antigo = document.getElementById('painel-dungeon');
@@ -1032,14 +1118,8 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
   const zDung = ZONAS[dungeonInicial];
   const nv = (cena.personagem && cena.personagem.nivel) || 1;
   const feitas = (cena.personagem?.estado_servidor?.dungeons_feitas) || {};
-  const NIVEL_MIN_FAIXA = { 1: 1, 2: 10, 3: 20, 4: 30, 5: 40, 6: 50 };
   const faixaMinDung = zDung.faixaMin || 1;
-  const faixaLiberada = (id) => {
-    if (id < faixaMinDung) return false;
-    const reqNv = NIVEL_MIN_FAIXA[id] || 1;
-    const reqAnt = id <= 1 || id === faixaMinDung || !!feitas[id - 1];
-    return nv >= reqNv && reqAnt;
-  };
+  const faixaLiberada = (id) => dungeonLiberada(cena.personagem, dungeonInicial, id);
   let faixaSel = [6, 5, 4, 3, 2, 1].find((id) => faixaLiberada(id)) || faixaMinDung;
   const convidados = new Set();
 
@@ -1066,19 +1146,14 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
     const botoesFaixa = Object.values(FAIXAS_DUNGEON).map((f) => {
       const lib = faixaLiberada(f.id);
       const concluida = !!feitas[f.id];
-      const reqNv = NIVEL_MIN_FAIXA[f.id] || 1;
-      const motivo = !lib ? (f.id < faixaMinDung ? `Masmorra exclusiva Nv ${NIVEL_MIN_FAIXA[faixaMinDung]}+` : nv < reqNv ? `Requer Nv ${reqNv}` : `Conclua a Faixa ${f.id - 1} primeiro`) : '';
+      const reqNv = f.min;
+      const motivo = !lib ? (f.id < faixaMinDung ? `Só a partir do Nv ${FAIXAS_DUNGEON[faixaMinDung].min}` : nv < reqNv ? `Requer Nv ${reqNv}` : `Conclua a Faixa ${f.id - 1} primeiro`) : '';
       return `<button type="button" data-faixa="${f.id}" class="btn-faixa ${f.id === faixaSel ? 'ativa' : ''} ${!lib ? 'bloqueada' : ''}" style="--fc:${f.cor}" ${!lib ? `disabled title="${motivo}"` : ''}>
         <b>${!lib ? '🔒 ' : concluida ? '✓ ' : ''}${f.nome}</b><small>${!lib ? motivo : f.titulo}</small>
       </button>`;
     }).join('');
-    const usarNativo = zDung.faixaNativa && fx.id === zDung.faixaNativa;
-    const monsLista = usarNativo ? (zDung.monstros?.porSala || []).flat() : fx.monstros;
-    const miniId = usarNativo ? ((zDung.monstros?.porSala?.[4] || [])[0] || fx.minichefe) : fx.minichefe;
-    const chefeId = usarNativo ? (zDung.monstros?.chefe || fx.chefe) : (zDung.monstros?.chefeFaixa?.[fx.id] || fx.chefe);
-    const nomesMons = [...new Set(monsLista)].map((id) => REGRAS.MONSTROS[id]?.nome || id).join(', ');
-    const nomeMini = REGRAS.MONSTROS[miniId]?.nome || miniId;
-    const nomeChefe = REGRAS.MONSTROS[chefeId]?.nome || chefeId;
+    const povo = povoDaDungeon(dungeonInicial, fx.id), nvM = (id) => REGRAS.MONSTROS[id].nivel, comNv = (id) => `${REGRAS.MONSTROS[id].nome} (Nv ${nvM(id)})`, niveis = povo.comuns.map(nvM);
+    const nomesMons = [...new Set(povo.comuns.map((id) => REGRAS.MONSTROS[id].nome))].join(', '), nomeMini = comNv(povo.mini), nomeChefe = comNv(povo.chefe);
 
     const membrosHtml = [
       `<div class="dung-mem eu">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(cena.personagem.classe, 14) : ''}<b>${cena.personagem.nome} (Você)</b><small>Nv ${nv} · Líder</small></div>`,
@@ -1107,8 +1182,9 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
       <div class="faixa-pills">${botoesFaixa}</div>
       <div class="box-faixa-info" style="border-left:3px solid ${fx.cor}">
         <b>${fx.nome} · ${fx.titulo}${zDung.focoNome ? ` · 🎯 ${zDung.focoNome}` : ''}</b>
-        <small><b>Monstros:</b> ${nomesMons}</small>
+        <small><b>Monstros Nv ${Math.min(...niveis)}–${Math.max(...niveis)}:</b> ${nomesMons}</small>
         <small><b>Mini-chefe ★:</b> ${nomeMini} · <b>Chefe ☠:</b> ${nomeChefe}</small>
+        <small><b>Baús:</b> um no fim, com o chefe, e um na câmara do tesouro. Limpar a dungeon inteira melhora o do chefe.</small>
         <small class="party-bonus">⚔ Batalha em turnos sequenciais: ${partyN > 1 ? `Grupo (${partyN}/4) entra junto com +${(partyN - 1) * 10}% XP e +${(partyN - 1) * 10}% sorte!` : 'Chame até 3 amigos abaixo para fazer em grupo (4 jogadores)!'}</small>
       </div>
       <h3>Grupo da Dungeon (${partyN}/4)</h3>

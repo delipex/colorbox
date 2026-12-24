@@ -75,7 +75,7 @@ const SOCIAL = {
     const destinos=c.rede.partyLista().filter(m=>m.zona===c.zona&&!m.ausente).map(m=>m.id);
     const ap=typeof VISUAL!=='undefined'?VISUAL.aparenciaDe(c.personagem):c.personagem.aparencia||null;
     const cor=typeof VISUAL!=='undefined'?VISUAL.corPrincipal(c.personagem):'neutro';
-    let r=await this.pedir(c,convite?{op:'entrar',tipo:'party',sala:convite.salaId,sementeDungeon:batalha.sementeDungeon,faixaTier:batalha.faixaTier,aparencia:ap,cor}:{op:'party',destinos,batalha,aparencia:ap,cor});
+    let r=await this.pedir(c,convite?{op:'entrar',tipo:'party',sala:convite.salaId,sementeDungeon:batalha.sementeDungeon,faixaTier:batalha.faixaTier,mapaV:batalha.mapaV,aparencia:ap,cor}:{op:'party',destinos,batalha,aparencia:ap,cor});
     if(!r.erro && !convite) c.rede.convidarCombateParty({salaId:r.sala,zona:c.zona,monstroIdx:batalha.monstro,centro:batalha.centro});
     while(!r.erro && !r.fim && !r.arena && c.sys.isActive()) {
       c.mostrarAviso('Party · '+Object.keys(r.membros).length+' na sala · aguardando convites ('+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s)',1800);
