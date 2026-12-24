@@ -496,7 +496,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b132';
+      s.src = 'src/icones-colecoes.js?v=b133';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -656,7 +656,7 @@ function abrirLoja(cena) {
       <div class="tutorial-npc">
         <div class="tut-topo"><b>📖 Guia da Mercadora</b><button type="button" class="tut-ok" data-fechar-tut>Entendi</button></div>
         <ol class="tut-passos">
-          <li><b>Poções de vida:</b> leve sempre algumas antes de entrar em dungeons ou chefes. Cada poção cura <b>25% da vida</b> na luta (2 EN, até ${REGRAS.POCAO.maxPorLuta} por combate).</li>
+          <li><b>Poções de vida:</b> leve sempre algumas antes de entrar em dungeons ou chefes. Cada poção cura <b>${Math.round(REGRAS.POCAO.cura * 100)}% da vida</b> na luta (2 EN, até ${REGRAS.POCAO.maxPorLuta} por combate).</li>
           <li><b>Vender sobras:</b> minere veios e derrote monstros; venda apenas materiais que não vai usar para construir nas 5 oficinas da praça.</li>
           <li><b>Oficinas ao lado:</b> <b>Ferreiro</b> (espadas, martelos e adagas), <b>Armoreiro Torin</b> (armadura pesada e escudos), <b>Escultor Gael</b> (arcos, cajados e orbes), <b>Artesã Lira</b> (couro, tecido e capas) e <b>Joalheira Vera</b> (anéis e amuletos).</li>
         </ol>
@@ -677,7 +677,7 @@ function abrirLoja(cena) {
       <div class="bolsa"><span class="moeda"></span><b>${inv.moedas || 0}</b> moedas <span class="sep">·</span> <b>${inv.pocoes || 0}</b> poções</div>
       <h4>Comprar</h4>
       <div class="receita"><div><b>${REGRAS.POCAO.nome}</b> <small>${preco} moedas</small></div>
-        <small>Cura 25% da vida, dentro e fora da luta. Gasta ${REGRAS.POCAO.custo} de energia. Até ${REGRAS.POCAO.maxPorLuta} por luta.</small>
+        <small>Cura ${Math.round(REGRAS.POCAO.cura * 100)}% da vida, dentro e fora da luta. Gasta ${REGRAS.POCAO.custo} de energia. Até ${REGRAS.POCAO.maxPorLuta} por luta.</small>
         <div class="botoes-loja">${[1, 5].map((q) => `<button data-comprar="${q}" ${(inv.moedas || 0) < preco * q ? 'disabled' : ''}>Comprar ${q} (${preco * q})</button>`).join('')}</div></div>
       <h4>Vender materiais</h4>
       ${mats.length ? mats.map(([m, q]) => `<div class="receita"><div><b>${REGRAS.MATERIAIS[m].nome}</b> <small>você tem ${q} · ${REGRAS.VENDA[m]} cada</small></div>

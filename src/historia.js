@@ -58,7 +58,7 @@ const HISTORIA = (() => {
     document.body.appendChild(painel);
 
     let aba = abaInicial || 'missoes';
-    let msg = '';
+    let msg = '', filtroMis = 'abertas', pagMis = 0;
     const desenhar = () => {
       const p = cena.personagem;
       const zona = cena.zona || 'clareira';
@@ -69,28 +69,35 @@ const HISTORIA = (() => {
 
       let corpo = '';
       if (aba === 'missoes') {
-        const lista = REGRAS.MISSOES.map((m) => {
-          const st = REGRAS.progressoMissao(p, m);
-          const pct = Math.round((st.atual / st.meta) * 100);
+        const POR_PAG = 5, grupos = REGRAS.missoesPorGrupo(p), daVez = grupos[filtroMis];
+        const totalPag = Math.max(1, Math.ceil(daVez.length / POR_PAG));
+        pagMis = Math.max(0, Math.min(pagMis, totalPag - 1));
+        const cartao = ({ m, st }) => {
           const rec = [
             m.rec.xp ? `+${m.rec.xp} XP` : '',
             m.rec.moedas ? `+${m.rec.moedas} moedas` : '',
             m.rec.pocoes ? `+${m.rec.pocoes} poções` : '',
           ].filter(Boolean).join(' · ');
-          return `<div class="card-missao ${st.feita ? 'feita' : st.pronta ? 'pronta' : ''}">
-            <div class="mis-topo"><b>${m.nome}</b><small>${st.feita ? 'Concluída ✓' : m.etapas && !st.okNivel ? `🔒 Abre no Nv ${m.nv}` : m.etapas ? `Nv ${m.nv} · etapa ${st.pronta ? st.etapas.length : st.etapa + 1} de ${st.etapas.length}` : `Nv ${m.nv} · ${st.atual}/${st.meta}`}</small></div>
+          const estado = st.feita ? 'Concluída ✓' : !st.okNivel ? `🔒 Abre no Nv ${m.nv}` : `Nv ${m.nv} · ${m.etapas ? `etapa ${st.pronta ? st.etapas.length : st.etapa + 1} de ${st.etapas.length}` : `${st.atual}/${st.meta}`}`;
+          return `<div class="card-missao ${st.feita ? 'feita' : !st.okNivel ? 'trancada' : st.pronta ? 'pronta' : ''}">
+            <div class="mis-topo"><b>${m.nome}</b><small>${estado}</small></div>
             <p>${m.desc}</p>${m.etapas && !st.feita ? etapasProvaHtml(st) : ''}
-            <div class="mis-barra"><i style="width:${st.feita ? 100 : pct}%"></i></div>
+            ${st.okNivel && !st.feita ? `<div class="mis-barra"><i style="width:${Math.round((st.atual / st.meta) * 100)}%"></i></div>` : ''}
             <div class="mis-rodape">
               <small class="mis-rec">${rec}</small>
               ${st.pronta ? `<button data-resgatar="${m.id}">Resgatar</button>` : ''}
             </div>
           </div>`;
-        }).join('');
+        };
+        const filtros = [['abertas', 'Disponíveis'], ['trancadas', 'Bloqueadas'], ['feitas', 'Concluídas']];
+        const vazio = { abertas: 'Você fez todas as missões do seu nível. Suba de nível para abrir as próximas.', trancadas: 'Nenhuma missão bloqueada. Você já abriu todas.', feitas: 'Nenhuma missão concluída ainda.' };
+        const nota = { abertas: 'Só conta o que você fizer depois que a missão abrir.', trancadas: 'Estas abrem quando você chegar ao nível indicado. Antes disso, nada conta.', feitas: '' };
         corpo = `
           ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
-          <p class="nota">Complete as Provas de Prisma para ganhar XP, moedas e poções.</p>
-          <div class="lista-missoes">${lista}</div>`;
+          <div class="filtro-missoes" role="group" aria-label="Filtrar missões">${filtros.map(([id, nome]) => `<button type="button" data-filtro-mis="${id}" class="${filtroMis === id ? 'ativa' : ''}" aria-pressed="${filtroMis === id}">${nome}<small>${grupos[id].length}</small></button>`).join('')}</div>
+          ${nota[filtroMis] && daVez.length ? `<p class="nota">${nota[filtroMis]}</p>` : ''}
+          <div class="lista-missoes">${daVez.slice(pagMis * POR_PAG, (pagMis + 1) * POR_PAG).map(cartao).join('') || `<p class="nota">${vazio[filtroMis]}</p>`}</div>
+          ${totalPag > 1 ? `<nav class="pag-missoes" aria-label="Páginas de missões"><button type="button" data-pag-mis="-1" ${pagMis ? '' : 'disabled'}>◀ Anterior</button><span>${pagMis + 1} de ${totalPag}</span><button type="button" data-pag-mis="1" ${pagMis < totalPag - 1 ? '' : 'disabled'}>Próxima ▶</button></nav>` : ''}`;
       } else if (aba === 'plano') {
         const nvAtual = (p && p.nivel) || 1;
         const etapasUp = (REGRAS.PLANO_UP || []).map((u) => {
@@ -266,6 +273,9 @@ const HISTORIA = (() => {
         ${corpo}`;
       painel.querySelector('.fechar').onclick = () => painel.remove();
       painel.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { aba = b.dataset.aba; msg = ''; desenhar(); });
+      const irLista = () => { msg = ''; desenhar(); painel.scrollTop = 0; };
+      painel.querySelectorAll('[data-filtro-mis]').forEach((b) => b.onclick = () => { filtroMis = b.dataset.filtroMis; pagMis = 0; irLista(); });
+      painel.querySelectorAll('[data-pag-mis]').forEach((b) => b.onclick = () => { pagMis += Number(b.dataset.pagMis); irLista(); });
       painel.querySelectorAll('[data-resgatar]').forEach((b) => b.onclick = async () => {
         painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
         const r = await SERVIDOR.acao(cena, 'resgatarMissao', { id: b.dataset.resgatar });

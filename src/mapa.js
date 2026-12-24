@@ -772,10 +772,10 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
 }
 
 // ---------- Chefões de raid ----------
-// Dois chefões gigantes nascem a cada 2 horas (horário de Brasília: 0h, 2h, 4h...) e vão embora 1h30 depois, vencidos ou não.
+// Dois chefões gigantes ficam 30 minutos no mundo e vão embora, vencidos ou não. Dez minutos depois nasce a outra dupla.
 // Cada um tem o seu lugar fixo. Quem é a vez sai só do relógio: servidor e navegadores concordam sem trocar mensagem.
-// As duplas se revezam: Solária + Vespéria (Nv 30 e 50), depois Maré Funda + Brasaforte (Nv 40 e 60). Cada um volta de 4 em 4 horas.
-const CHEFAO = { CICLO_MS: 7200000, DURA_MS: 5400000, FUSO_MS: 10800000 };
+// As duplas se revezam: Solária + Vespéria (Nv 30 e 50), depois Maré Funda + Brasaforte (Nv 40 e 60). Cada um volta de 1h20 em 1h20.
+const CHEFAO = { CICLO_MS: 2400000, DURA_MS: 1800000, FUSO_MS: 10800000 };
 const CHEFOES = [
   { tipo: 'chefao_solaria', zona: 'solaria', x: 40, y: 20 },
   { tipo: 'chefao_mare', zona: 'marefunda', x: 66, y: 38 },

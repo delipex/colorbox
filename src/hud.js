@@ -256,7 +256,7 @@ const HUD = (() => {
       const podeBeber = vidaAtual < a.vidaMax && ((p.inventario && p.inventario.pocoes) || 0) > 0;
       btnPoc.disabled = !podeBeber;
       btnPoc.classList.toggle('pronta', podeBeber);
-      btnPoc.title = podeBeber ? 'Beber Poção de Vida (+25% vida fora de combate)' : (vidaAtual >= a.vidaMax ? 'Vida cheia' : 'Sem poções na bolsa');
+      btnPoc.title = podeBeber ? `Beber Poção de Vida (+${Math.round(REGRAS.POCAO.cura * 100)}% da vida, fora de combate)` : (vidaAtual >= a.vidaMax ? 'Vida cheia' : 'Sem poções na bolsa');
     }
     const prox = REGRAS.xpParaSubir(p.nivel);
     const max = p.nivel >= REGRAS.NIVEL_MAX;
@@ -280,9 +280,9 @@ const HUD = (() => {
         const st = REGRAS.progressoMissao(p, mAtiva);
         pill.hidden = false;
         pill.classList.toggle('pronta', st.pronta);
-        pill.innerHTML = st.pronta
+        pill.innerHTML = !st.okNivel ? `<b>🔒 ${escapar(mAtiva.nome)}</b><small>Abre no Nv ${mAtiva.nv}</small>` : st.pronta
           ? `<b>★ ${escapar(mAtiva.nome)}</b><small>Pronta! Clique para resgatar</small>`
-          : st.etapas ? `<b>${escapar(mAtiva.nome)}</b><small>Etapa ${st.etapa + 1} de 3 · ${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</small>`
+          : st.etapas ? `<b>${escapar(mAtiva.nome)}</b><small>Etapa ${st.etapa + 1} de ${st.etapas.length} · ${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</small>`
             : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
       }
     }
@@ -500,7 +500,7 @@ const HUD = (() => {
         <div class="agenda-chefoes"><h3>Chefões do mundo</h3>${agendaDeChefoes(Date.now()).map((a) => {
           const m = REGRAS.MONSTROS[a.tipo], ja = a.nasce <= Date.now();
           return `<div class="${ja ? 'agora' : ''}"><img src="arte/monstros/${a.tipo}.png?v=b31" alt="" loading="lazy"><span><b>${escapar(m.nome)}</b><small>Nv ${m.nivel} · ${escapar(ZONAS[a.zona].nome)} · ${ja ? `agora, até ${horaDoChefao(a.some)}` : `às ${horaDoChefao(a.nasce)}`}</small></span></div>`;
-        }).join('')}<p class="nota">Dois a cada 2 horas, ficam 1h30. Feitos para 4 jogadores, mas dá para tentar sozinho.</p></div>
+        }).join('')}<p class="nota">Dois por vez, ficam 30 minutos. A outra dupla nasce 10 minutos depois. O prêmio cheio de cada um vale uma vez a cada 4 horas.</p></div>
         <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
           const vistos = new Set(), itensS = [];
           for (const pt of c.portais || []) {

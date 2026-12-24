@@ -187,7 +187,7 @@ class CenaCombate extends Phaser.Scene {
     this.escudos = {
       jogador: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
     };
-    this.aneisInimigos = {};
+    this.aneisInimigos = {}; this.marcasGigante = {};
     for (const mid of this.monstrosIds) {
       const mo = e.atores[mid];
       const escM = escalaMonstro(mo.tipo);
@@ -199,6 +199,7 @@ class CenaCombate extends Phaser.Scene {
       const anel = this.add.ellipse(0, 0, 44 * tamA, 20 * tamA, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
       this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });
       this.aneisInimigos[mid] = anel;
+      if (cfgMo.mundial) this.marcasGigante[mid] = marcaDoGigante(this);
     }
     this.camadaChao = this.add.graphics().setDepth(-9500);
     this.runasVis = [];
@@ -317,6 +318,8 @@ class CenaCombate extends Phaser.Scene {
     // golpe avisado na luta em grupo: se a marca antiga sumiu e o chefe não foi interrompido, ela estourou
     for(const m of Object.values(antes.atores)){
       const g=m.golpeAvisado, novo=r.arena.atores[m.id];
+      if(m.mortal && novo && novo.vida>0 && (!novo.mortal || novo.mortal.vence!==m.mortal.vence))
+        this.animarMortal({ator:m.id,tipoChefe:m.tipo,nome:m.mortal.nome,caem:Object.values(r.arena.atores).filter(a=>a.lado==='jogador'&&a.vida<=0&&antes.atores[a.id]?.vida>0).map(a=>a.id)});
       if(!g || !novo || novo.vida<=0 || m.congelado || m.selado>0 || m.banido || (novo.golpeAvisado && novo.golpeAvisado.vez===g.vez))continue;
       this.animarEstouro({casas:g.casas,ator:m.id,tipoChefe:m.tipo});
     }
@@ -527,6 +530,7 @@ class CenaCombate extends Phaser.Scene {
     if (id === 'jogador' && this.auraJogador && this.auraJogador.scene) {
       this.auraJogador.setPosition(p.x, p.y + 4).setDepth(prof(a.x, a.y) - 0.1);
     }
+    this.marcasGigante?.[id]?.por(p.x, p.y, prof(a.x, a.y));
     if (this.aneisInimigos && this.aneisInimigos[id]) {
       this.aneisInimigos[id].setPosition(p.x, p.y + 4).setDepth(prof(a.x, a.y) - 0.1);
     }
@@ -621,6 +625,7 @@ class CenaCombate extends Phaser.Scene {
         </div>
       </div>
       <div class="barra-ordem-party" data-ordem-party hidden></div>
+      <div class="aviso-mortal" data-mortal role="status" hidden></div>
       <div class="log-combate moldura" data-log-painel hidden>
         <div class="log-topo"><b>Registro &amp; Dados</b><button type="button" data-log-fechar>×</button></div>
         <div class="log-stats" data-log-stats></div>
@@ -629,7 +634,7 @@ class CenaCombate extends Phaser.Scene {
       <div class="base">
         <div class="preview-hab" data-preview hidden></div>
         <div class="energia" data-energia></div>
-        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura 25% da vida (2 de energia, até ${REGRAS.POCAO.maxPorLuta} por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
+        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura ${Math.round(REGRAS.POCAO.cura * 100)}% da vida (${REGRAS.POCAO.custo} de energia, até ${REGRAS.POCAO.maxPorLuta} por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
         <p class="msg" data-msg></p>
       </div>`;
     document.body.appendChild(ui);
@@ -758,7 +763,7 @@ class CenaCombate extends Phaser.Scene {
     if (alvoId === '__pocao') {
       const cura = Math.round(j.vidaMax * REGRAS.POCAO.cura);
       el.hidden = false;
-      el.innerHTML = `<div class="pv-topo"><b>🧪 Poção de Vida</b><span>2 EN · Restam ${j.pocoes || 0}</span></div><div class="pv-nums"><span class="pv-cura">+${cura} Vida (25% Máx)</span></div>`;
+      el.innerHTML = `<div class="pv-topo"><b>🧪 Poção de Vida</b><span>2 EN · Restam ${j.pocoes || 0}</span></div><div class="pv-nums"><span class="pv-cura">+${cura} Vida (${Math.round(REGRAS.POCAO.cura * 100)}% Máx)</span></div>`;
       return;
     }
     const h = REGRAS.HABILIDADES[alvoId];
@@ -815,8 +820,8 @@ class CenaCombate extends Phaser.Scene {
     const e = this.estado, g = e && REGRAS.monstrosVivos(e).find((m) => REGRAS.MONSTROS[m.tipo]?.mundial), s = g && this.sprites?.[g.id];
     if (!s?.scene) return;
     const L = s.displayWidth * 0.42, A = s.displayHeight * 0.86, cobre = (c) => { const p = this.tela(c.x, c.y); return p.y < s.y - 8 && p.y > s.y - A && Math.abs(p.x - s.x) < L; };
-    const gente = Object.values(e.atores).some((a) => a.lado !== 'monstro' && a.vida > 0 && cobre(a)), chao = (g.golpeAvisado?.casas || []).some(cobre) || (this.ultimaCasaHover && cobre(this.ultimaCasaHover));
-    const alvo = this.modoRaioX || gente ? 0.4 : chao ? 0.55 : 1;
+    const gente = Object.values(e.atores).some((a) => a.lado !== 'monstro' && a.vida > 0 && cobre(a)), segura = (g.mortal?.casas || []).some(cobre), chao = (g.golpeAvisado?.casas || []).some(cobre) || (this.ultimaCasaHover && cobre(this.ultimaCasaHover));
+    const alvo = this.modoRaioX || gente || segura ? 0.4 : chao ? 0.55 : 1;
     if (Math.abs(s.alpha - alvo) > 0.01) s.setAlpha(s.alpha + (alvo - s.alpha) * 0.25);
   }
 
@@ -922,7 +927,8 @@ class CenaCombate extends Phaser.Scene {
       if (this.escudos[mid]) this.escudos[mid].setVisible(m.escudo > 0 && m.vida > 0);
       if (this.aneisInimigos && this.aneisInimigos[mid]) {
         const vivo = m.vida > 0 && !e.fim;
-        this.aneisInimigos[mid].setVisible(vivo);
+        this.aneisInimigos[mid].setVisible(vivo && !this.marcasGigante?.[mid]); // no gigante, a casa marcada no chão já diz onde ele está
+        this.marcasGigante?.[mid]?.setVisible(vivo);
         this.aneisInimigos[mid].setStrokeStyle(mid === mo.id ? 2.5 : 1.5, mid === mo.id ? 0xff4444 : 0xd05858, mid === mo.id ? 0.95 : 0.65);
       }
     }
@@ -986,6 +992,14 @@ class CenaCombate extends Phaser.Scene {
         else elIntent.textContent = `⚡ ${esp.nome}`;
       } else elIntent.hidden = true;
     }
+    // golpe mortal do chefão: a tarefa fica na tela até ser cumprida ou estourar
+    const avisoM = ui.querySelector('[data-mortal]'), chefeM = REGRAS.monstrosVivos(e).find((m) => m.mortal), sm = !e.fim && chefeM && j.vida > 0 ? REGRAS.situacaoMortal(e, chefeM, j) : null;
+    avisoM.hidden = !sm;
+    if (sm) {
+      avisoM.classList.toggle('ok', sm.ok);
+      avisoM.innerHTML = `<b>☠ ${sm.nome}<i>${sm.rodadas <= 1 ? 'nesta rodada' : `em ${sm.rodadas} rodadas`}</i></b><span>${sm.txt}</span><em>${sm.ok ? '✔ Você sobrevive' : '✖ Você morre se não cumprir'}</em>`;
+    }
+    if (cfgM.mortal) linhas.push(['Golpe mortal', cfgM.mortal.nome, REGRAS.RESUMO_MORTAL[cfgM.mortal.tipo], 'ruim larga']);
     // fraquezas e resistências do monstro + estado de fúria
     const elRes = ui.querySelector('[data-res]');
     if (elRes && REGRAS.resumoRes) {
@@ -1598,6 +1612,7 @@ class CenaCombate extends Phaser.Scene {
         onUpdate: () => {
           this.escudos[id].setPosition(s.x, s.y - 22);
           if (id === 'jogador' && this.auraJogador && this.auraJogador.scene) this.auraJogador.setPosition(s.x, s.y - 2).setDepth(prof(passo.x, passo.y) - 0.1);
+          if (this.marcasGigante?.[id]) { const pm = this.tela(passo.x, passo.y); this.marcasGigante[id].por(pm.x, pm.y, prof(passo.x, passo.y)); }
           if (this.aneisInimigos && this.aneisInimigos[id]) this.aneisInimigos[id].setPosition(s.x, s.y - 2).setDepth(prof(passo.x, passo.y) - 0.1);
         } });
     }
@@ -1660,6 +1675,15 @@ class CenaCombate extends Phaser.Scene {
       const de = this.sprites[ev.ator];
       this.texto(de, ev.nome, '#ff7a3c', 16, -66);
       await this.animarEstouro(ev);
+    } else if (ev.tipo === 'mortal') {
+      const s = REGRAS.situacaoMortal(this.estado, this.estado.atores[ev.ator], this.estado.atores.jogador);
+      this.texto(this.sprites[ev.ator], '☠ ' + ev.nome, '#ff5a4a', 20, -78);
+      this.registrarLog('mon', `${this.estado.atores[ev.ator]?.nome || 'Chefão'} prepara <b>${ev.nome}</b>, um golpe mortal.${s ? ' ' + s.txt + '.' : ''}`);
+      this.cameras.main.shake(300, 0.004);
+      this.atualizarUi();
+      await this.esperar(700);
+    } else if (ev.tipo === 'mortalFim') {
+      await this.animarMortal(ev);
     } else if (ev.tipo === 'chao') {
       this.desenharChao();
     } else if (ev.tipo === 'empurrao') {
@@ -1811,8 +1835,8 @@ class CenaCombate extends Phaser.Scene {
     return { nome, cores: { fogo: [0xff7a1e, 0xffd060], gelo: [0x8fd4ff, 0xffffff], luz: [0xffd050, 0xfffbe0], peste: [0xa458dc, 0xa8f060], cinza: [0x9a9eac, 0xf0f2f8], eclipse: [0x8a30d8, 0xffd0ff], prisma: [0xffb8e8, 0xffffff] }[nome] };
   }
   limparAvisos() {
-    for (const o of this.avisosVis || []) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
-    this.avisosVis = [];
+    for (const o of [...(this.avisosVis || []), ...(this.setasSeguras || [])]) { this.tweens.killTweensOf(o); if (o.scene) o.destroy(); }
+    this.avisosVis = []; this.setasSeguras = [];
   }
   // casas que o chefe marcou: estouram na próxima vez dele
   desenharAvisos() {
@@ -1822,7 +1846,33 @@ class CenaCombate extends Phaser.Scene {
       const p = this.tela(c.x, c.y), o = this.add.image(p.x, p.y, 'marca_' + this.efeitoGolpe(m.tipo).nome).setDepth(-8940).setAlpha(0.62);
       this.avisosVis.push(o);
     }
+    // casas seguras da maré: douradas e com seta, para não se confundir com as verdes de andar
+    for (const m of REGRAS.monstrosVivos(this.estado)) for (const c of m.mortal?.casas || []) {
+      const p = this.tela(c.x, c.y), g = this.add.graphics().setDepth(-8935).setAlpha(0.8), seta = this.add.graphics({ x: p.x, y: p.y - 30 }).setDepth(64000);
+      g.fillStyle(0xffc21e, 0.95); g.fillPoints(pontosHex(p.x, p.y, 0), true);
+      g.fillStyle(0xfff3b0, 1); g.fillPoints(pontosHex(p.x, p.y, 13), true);
+      g.lineStyle(4, 0x3a2204, 1); g.strokePoints(pontosHex(p.x, p.y, 0), true);
+      seta.fillStyle(0x3a2204, 1); seta.fillTriangle(-14, -14, 14, -14, 0, 8);
+      seta.fillStyle(0xffd23c, 1); seta.fillTriangle(-9, -11, 9, -11, 0, 3);
+      this.avisosVis.push(g); this.setasSeguras.push(seta);
+    }
+    if (this.setasSeguras.length) this.tweens.add({ targets: this.setasSeguras.slice(), y: '-=9', duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     if (this.avisosVis.length) this.tweens.add({ targets: this.avisosVis.slice(), alpha: 1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+  // o golpe mortal estoura: clarão na cor do chefão e uma coluna em cima de quem não cumpriu a tarefa
+  async animarMortal(ev) {
+    this.limparAvisos();
+    const chefe = this.estado.atores[ev.ator], [cor, claro] = this.efeitoGolpe(ev.tipoChefe || chefe?.tipo).cores, c = Phaser.Display.Color.IntegerToRGB(cor);
+    const localizar = (id) => this.sprites[id] || this.aliados?.get(this.estado.atores[id]?.uid)?.sprite;
+    this.texto(this.sprites[ev.ator], '☠ ' + ev.nome, '#ff5a4a', 20, -78);
+    this.registrarLog('sis', ev.caem.length ? `<b>${ev.nome}</b> derrubou quem não cumpriu a tarefa.` : `<b>${ev.nome}</b> não derrubou ninguém!`);
+    this.cameras.main.shake(ev.caem.length ? 480 : 220, ev.caem.length ? 0.012 : 0.005);
+    this.cameras.main.flash(320, c.r, c.g, c.b);
+    await Promise.all(ev.caem.map(localizar).filter(Boolean).map((s) => {
+      const col = this.add.rectangle(s.x, s.y + 6, 30, 220, cor, 0.75).setOrigin(0.5, 1).setStrokeStyle(3, claro).setScale(0.2, 1).setDepth(s.depth + 1);
+      return this.tween({ targets: col, scaleX: 1.2, duration: 160, yoyo: true, hold: 220 }).then(() => col.destroy());
+    }));
+    if (!ev.caem.length) await this.esperar(260);
   }
   async animarEstouro(ev) {
     this.limparAvisos();

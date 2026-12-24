@@ -64,6 +64,23 @@ const COSMETICO = (() => {
   return { vestir, seguir, esconder, valido };
 })();
 
+// Casa do gigante: o hex onde ele pisa, cheio no chão e com o contorno por cima do corpo, para nunca sumir atrás do desenho
+function marcaDoGigante(cena) {
+  const chao = cena.add.graphics(), topo = cena.add.graphics();
+  chao.fillStyle(0xff3524, 0.62); chao.fillPoints(pontosHex(0, 0, 0), true);
+  chao.lineStyle(7, 0x1a0806, 0.9); chao.strokePoints(pontosHex(0, 0, 0), true);
+  topo.fillStyle(0xff3524, 0.55); topo.fillPoints(pontosHex(0, 0, 1), true);
+  topo.lineStyle(5, 0x1a0806, 0.85); topo.strokePoints(pontosHex(0, 0, 1), true);
+  topo.lineStyle(3, 0xffe08a, 1); topo.strokePoints(pontosHex(0, 0, 1), true);
+  topo.lineStyle(2, 0xffffff, 0.95); topo.strokePoints(pontosHex(0, 0, 13), true);
+  cena.tweens.add({ targets: topo, alpha: 0.72, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  return {
+    por(x, y, prof) { chao.setPosition(x, y).setDepth(-8920); topo.setPosition(x, y).setDepth(prof + 0.45); return this; },
+    get visible() { return chao.visible; },
+    setVisible(v) { chao.setVisible(v); topo.setVisible(v); return this; },
+  };
+}
+
 const horaDoChefao = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 Object.assign(CenaMundo.prototype, {
@@ -76,7 +93,7 @@ Object.assign(CenaMundo.prototype, {
       if (aqui && !m.vivo) {
         m.vivo = true;
         const p = isoParaTela(m.casa.x, m.casa.y);
-        for (const o of [m.sprite, m.rotulo, m.aura]) o?.setVisible(true);
+        for (const o of [m.sprite, m.rotulo, m.aura, m.marca]) o?.setVisible(true);
         if (!primeira) {
           m.sprite.setAlpha(0).setY(p.y + 60);
           this.tweens.add({ targets: m.sprite, y: p.y + 4, alpha: 1, duration: 1400, ease: 'Back.easeOut' });
@@ -85,7 +102,7 @@ Object.assign(CenaMundo.prototype, {
       } else if (!aqui && m.vivo) {
         m.vivo = false;
         if (this.alvoCombate === m) { this.alvoCombate = null; this.marcarAlvo(null); }
-        m.rotulo.setVisible(false); m.aura?.setVisible(false);
+        m.rotulo.setVisible(false); m.aura?.setVisible(false); m.marca?.setVisible(false);
         if (primeira) m.sprite.setVisible(false);
         else this.tweens.add({ targets: m.sprite, alpha: 0, duration: 1200, onComplete: () => { if (!m.vivo) m.sprite.setVisible(false).setAlpha(1); } });
       }

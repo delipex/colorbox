@@ -153,6 +153,7 @@ const ACOES = (() => {
         const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
         if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
         est.diarias.pagos.push(tarefa.id);
+        REGRAS.registrarProgressoMissao(p, 'contrato');
         p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
 
         REGRAS.ganharXp(p,tarefa.xp);
@@ -256,6 +257,7 @@ const ACOES = (() => {
         p.inventario.pocoes = (p.inventario.pocoes || 0) + r.pocoes;
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         est.baus.vistos[k] = bau.turno; est.baus.n += 1;
+        REGRAS.registrarProgressoMissao(p, 'bau');
         return { resposta: r };
       }
 
@@ -274,6 +276,7 @@ const ACOES = (() => {
         if (r.runa) REGRAS.adicionarMaterial(p, r.runa, 1);
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         run.baus[qual] = true;
+        REGRAS.registrarProgressoMissao(p, 'bauDungeon');
         return { resposta: { ...r, qual, limpo } };
       }
 
@@ -367,8 +370,9 @@ const ACOES = (() => {
         // Chefão de raid: cada personagem ganha uma vez por aparição. Depois disso pode voltar só para ajudar os amigos.
         const ajuda = c.chefao != null && est.chefoes?.[c.tipo] === c.chefao;
         const {xpBase, moedas, reliquias, drops, perdidos, cosmetico, faixa}=ajuda ? {xpBase:0,moedas:0,reliquias:[],drops:{},perdidos:0,faixa:'ajuda'}
-          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null);
+          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null, c.chefao != null && ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS);
         if (c.chefao != null) (est.chefoes ||= {})[c.tipo] = c.chefao;
+        if (faixa === 'cheio' || (faixa === 'veterano' && !(ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS))) (est.chefoesCheio ||= {})[c.tipo] = ctx.agora;
         if (cosmetico) { const cs = est.cosmeticos ||= { tem: [], usa: {} }; (cs.tem ||= []).push(cosmetico); }
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});

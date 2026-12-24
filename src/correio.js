@@ -10,6 +10,15 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n6', data: '24/12/2026', titulo: 'Missões, poções e chefões mortais', itens: [
+      'São 114 missões do nível 1 ao 60. Muitas agora têm duas ou três etapas: caçar, minerar, abrir baús e enfrentar chefes.',
+      'Cada missão abre no nível dela. Antes disso, nada conta e não dá para resgatar.',
+      'As metas crescem com o nível. Quem já tinha cumprido a meta antiga não perde o que fez.',
+      'O menu separa disponíveis, bloqueadas e concluídas, com páginas.',
+      'A poção de vida passou a curar 15% da vida, e o limite agora é de 4 por luta.',
+      'Os chefões do mundo têm mais vida e um golpe mortal. O aviso diz o que fazer para sobreviver: ferir, correr para a casa dourada ou manter a vida alta.',
+      'Eles ficam 30 minutos e a outra dupla nasce 10 minutos depois. O prêmio cheio de cada um vale uma vez a cada 4 horas; nas outras vitórias, 30%.',
+    ] },
     { id: 'n5', data: '24/12/2026', titulo: 'Natal, chefões em dupla e dungeons', itens: [
       'Quem entrar até 25/12 às 23:59 ganha a Capa do Papai Noel e 5 Poções Natalinas. O presente está na aba Cartas.',
       'Cada Poção Natalina dá +20% de experiência nas lutas por 30 minutos. Use pela Bolsa.',

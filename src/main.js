@@ -1254,7 +1254,8 @@ class CenaMundo extends Phaser.Scene {
       fontFamily: 'system-ui, sans-serif', fontSize: info.mundial ? '14px' : '11px', color: corRotulo, align: 'center',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
-    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, rotuloOriginal: rotuloTxt, aura, tipo, vivo: true, respawnInicio: 0, respawnFim: 0 };
+    const marca = info.mundial ? marcaDoGigante(this).por(p.x, p.y, prof(x, y)) : null; // onde ele pisa, sempre à vista
+    return { casa: { x, y }, pos: { x, y }, sprite, rotulo, rotuloOriginal: rotuloTxt, aura, marca, tipo, vivo: true, respawnInicio: 0, respawnFim: 0 };
   }
 
   // Monstro bem acima do seu nível fica com o número em vermelho (mantém cor de chefes e mini-chefes)
@@ -1489,10 +1490,10 @@ class CenaMundo extends Phaser.Scene {
     this.cameras.main.removeBounds();
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(false);
     for (const s of [this.jogador, ...[...this.outros.values()].map((o) => o.sprite)]) COSMETICO.esconder(s); // voltam sozinhos quando o mapa volta a andar
-    for (const gm of grupo) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(false);
+    for (const gm of grupo) for (const o of [gm.sprite, gm.rotulo, gm.aura, gm.marca]) if (o) o.setVisible(false);
     // O fundo da arena compartilha a cena do mapa. Ocultar rótulos, monstros e outros jogadores fora da luta.
     this.rotulosDaPraca=this.children.list.filter(o=>o.type==='Text' && o.visible);
-    for(const m of this.monstros)for(const o of [m.sprite,m.aura])if(o?.visible)this.rotulosDaPraca.push(o);
+    for(const m of this.monstros)for(const o of [m.sprite,m.aura,m.marca])if(o?.visible)this.rotulosDaPraca.push(o);
     for(const op of this.outros.values())for(const o of [op.sprite,op.aura,op.nome])if(o?.visible)this.rotulosDaPraca.push(o);
     if(this.baloes)for(const b of this.baloes.values())if(b.cont?.visible)this.rotulosDaPraca.push(b.cont);
     for(const txt of this.rotulosDaPraca)txt.setVisible(false);
@@ -1548,7 +1549,7 @@ class CenaMundo extends Phaser.Scene {
     for (const o of [this.jogador, this.meuNome]) if (o) o.setVisible(true);
     // Não reexibe imediatamente os monstros derrotados antes do servidor confirmar (evita flicker e re-aggro!)
     if (resultado.fim !== 'vitoria') {
-      for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
+      for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura, gm.marca]) if (o) o.setVisible(true);
     }
     this.cameras.main.setZoom(this.zoomMundo || this.cameras.main.zoom);
     this.cameras.main.startFollow(this.jogador, true, 0.12, 0.12);
@@ -1566,7 +1567,7 @@ class CenaMundo extends Phaser.Scene {
     // mudou de região enquanto o servidor respondia: a ficha já veio atualizada, o mapa da luta não existe mais
     if (this.monstros !== monstrosDaRegiao) { this.atualizarHud(); if (r?.resposta?.xp) this.mostrarAviso(`Vitória! +${r.resposta.xp} XP`); return; }
     if (!r || r.erro) {
-      for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura]) if (o) o.setVisible(true);
+      for (const gm of lista) for (const o of [gm.sprite, gm.rotulo, gm.aura, gm.marca]) if (o) o.setVisible(true);
       this.atualizarHud();
       this.mostrarAviso('Erro ao registrar a luta: ' + ((r && r.erro) || 'falha de rede'));
       return;
@@ -1576,7 +1577,7 @@ class CenaMundo extends Phaser.Scene {
     if (res.fim === 'vitoria') {
       const ehDung = !!ZONAS[this.zona]?.dungeon;
       for (const gm of lista) {
-        if (gm === this.chefao) { for (const o of [gm.sprite, gm.rotulo, gm.aura]) o?.setVisible(gm.vivo); continue; } // fica até a hora dele, para os outros grupos
+        if (gm === this.chefao) { for (const o of [gm.sprite, gm.rotulo, gm.aura, gm.marca]) o?.setVisible(gm.vivo); continue; } // fica até a hora dele, para os outros grupos
         gm.vivo = false;
         gm.alertado = false;
         if (ehDung) {
@@ -1622,7 +1623,7 @@ class CenaMundo extends Phaser.Scene {
         const rar = REGRAS.RARIDADES?.[it.raridade]?.nome || it.raridade || 'Item';
         HUD.sistema(`★ Drop [${rar}]: ${it.nome}${it.nivel ? ` (Nv ${it.nivel})` : ''}`);
       }
-      const TXT_CHEFAO = { carona: 'Você ganhou pouco: estava mais de 8 níveis abaixo do chefão ou agiu menos de 4 vezes na luta.', veterano: 'Prêmio reduzido: havia alguém no grupo mais de 9 níveis acima do chefão.', ajuda: 'Você já tinha ganhado o prêmio desta aparição. Valeu a ajuda!' };
+      const TXT_CHEFAO = { carona: 'Você ganhou pouco: estava mais de 8 níveis abaixo do chefão ou agiu menos de 4 vezes na luta.', veterano: 'Prêmio reduzido: havia alguém no grupo mais de 9 níveis acima do chefão.', repetido: 'Prêmio de 30%: o prêmio cheio deste chefão vale uma vez a cada 4 horas.', ajuda: 'Você já tinha ganhado o prêmio desta aparição. Valeu a ajuda!' };
       if (TXT_CHEFAO[res.chefao]) HUD.sistema(`⚔ ${TXT_CHEFAO[res.chefao]}`);
       const cosm = REGRAS.COSMETICOS[res.cosmetico];
       if (cosm) {
