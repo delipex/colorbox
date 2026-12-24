@@ -43,7 +43,7 @@ const REGRAS = (() => {
   };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
   const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2, sal: 4, perola: 5, quitina: 2, ametista: 4, seda: 3, essencia: 5 }; // a mercadora compra
-  const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
+  const POCAO = { nome: 'Poção de vida', cura: 0.25, custo: 2, maxPorLuta: 5 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
     if (!Object.hasOwn(PRECOS, item) || !(qtd >= 1 && qtd <= 20)) return { erro: 'Compra inválida.' };
@@ -3805,7 +3805,7 @@ const REGRAS = (() => {
     }
   }
 
-  // poção de vida: cura parte da vida e gasta energia; até 3 por luta (as que você tem na bolsa)
+  // poção de vida: cura parte da vida e gasta energia; até POCAO.maxPorLuta por luta (as que você tem na bolsa)
   function usarPocao(estado, atorId) {
     const ator = estado.atores[atorId];
     if (estado.fim || estado.vez !== ator.lado) return { erro: 'Não é sua vez.' };
@@ -3857,7 +3857,7 @@ const REGRAS = (() => {
 
     ator.energia -= h.custo;
     if (h.recarga) ator.recargas[habId] = h.recarga;
-    const eventos = [{ tipo: 'uso', ator: atorId, hab: habId, x: alvoPos.x, y: alvoPos.y }];
+    const eventos = [{ tipo: 'uso', ator: atorId, hab: habId, x: alvoPos.x, y: alvoPos.y, alvo: atorEm(estado, alvoPos.x, alvoPos.y)?.id }]; // o alvo vai junto: um empurrão tira ele da casa antes da animação
     if (h.custoVida) aplicarDano(estado, ator, h.custoVida, eventos, { custo: true });
     if (h.vidaPct) aplicarDano(estado, ator, Math.round(ator.vidaMax * h.vidaPct), eventos, { custo: true });
     ator.buffs = ator.buffs || {};
@@ -4591,7 +4591,7 @@ const REGRAS = (() => {
             eventos.push({ tipo: 'aviso', ator: mid, nome: esp.nome, casas });
             continue;
           }
-          eventos.push({ tipo: 'uso', ator: mid, hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, distancia: esp.alcance[1] > 1 });
+          eventos.push({ tipo: 'uso', ator: mid, hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, alvo: j.id, distancia: esp.alcance[1] > 1 });
           let dano = 0;
           if (esp.dano && esp.dano[1] > 0) {
             dano = causarDano(estado, m, j, esp.dano, rnd, eventos, { perto: esp.alcance[1] <= 1, distancia: esp.alcance[1] > 1, ignoraEscudo: !!esp.ignoraEscudo });
@@ -4624,7 +4624,7 @@ const REGRAS = (() => {
         if (!m.atacou && podeUsar(atq) && m.energia >= atq.custo) {
           m.energia -= atq.custo;
           m.atacou = true;
-          eventos.push({ tipo: 'uso', ator: mid, hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, distancia: atq.alcance[1] > 1 });
+          eventos.push({ tipo: 'uso', ator: mid, hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, alvo: j.id, distancia: atq.alcance[1] > 1 });
           causarDano(estado, m, j, atq.dano, rnd, eventos, { perto: atq.alcance[1] <= 1, distancia: atq.alcance[1] > 1 });
           verificarFim(estado);
           continue;

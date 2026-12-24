@@ -373,6 +373,7 @@ class CenaCombate extends Phaser.Scene {
         o.nome.setPosition(pt.x,pt.y-88).setText(a.nome+' · '+a.vida+'/'+a.vidaMax).setVisible(a.vida>0);
       }
     }
+    this.encararPX(antes && antes!==r.arena?r.efeitos:null);
     if(antes && antes!==r.arena)this.efeitosPartyPX(r,antes);
     this.desenharChao();
     this.atualizarUi();
@@ -528,6 +529,37 @@ class CenaCombate extends Phaser.Scene {
     else if (o.x !== s.x) virarMonstro(s, o.x > s.x); // sprites de monstros olham para a esquerda por padrão
   }
 
+  // Vira o ator para uma casa da arena (habilidade em casa vazia, armadilha, totem, área)
+  virarParaCasa(id, x, y) {
+    const a = this.estado.atores[id], s = this.sprites?.[id] || this.aliados?.get(a?.uid)?.sprite;
+    if (!a || !s || (a.x === x && a.y === y)) return;
+    const de = this.tela(a.x, a.y), p = this.tela(x, y);
+    if (s.visual) VISUAL.virar(s, p.x - de.x, p.y - de.y);
+    else if (p.x !== de.x) virarMonstro(s, p.x > de.x);
+  }
+
+  // Depois de um movimento: o jogador olha para quem ele está atacando (ou para o monstro focado) e os monstros olham para ele
+  encarar() {
+    const ultimo = this.estado.atores[this.olharId];
+    this.virarPara('jogador', ultimo && ultimo.vida > 0 ? ultimo.id : this.monstroFoco().id);
+    for (const mid of this.monstrosIds) this.virarPara(mid, 'jogador');
+  }
+
+  // Luta em grupo: cada um olha para o último alvo que atacou; sem alvo, para o inimigo mais perto
+  encararPX(efeitos) {
+    const todos = Object.values(this.estado.atores), vivos = todos.filter((a) => a.vida > 0), mem = this.olharPX ||= new Map();
+    for (const f of efeitos || []) {
+      const a = todos.find((o) => o.uid === f.de || o.id === f.de);
+      if (a && (a.x !== f.x || a.y !== f.y)) mem.set(a.uid || a.id, { x: f.x, y: f.y, turno: this.estado.turno });
+    }
+    for (const a of vivos) {
+      const m = mem.get(a.uid || a.id);
+      if (m && this.estado.turno - m.turno <= 1) { this.virarParaCasa(a.id, m.x, m.y); continue; }
+      const perto = vivos.filter((o) => o.lado !== a.lado).sort((p, q) => hexDist(a, p) - hexDist(a, q))[0];
+      if (perto) this.virarParaCasa(a.id, perto.x, perto.y);
+    }
+  }
+
   // ---------- Interface HTML ----------
 
   criarUi() {
@@ -586,7 +618,7 @@ class CenaCombate extends Phaser.Scene {
       <div class="base">
         <div class="preview-hab" data-preview hidden></div>
         <div class="energia" data-energia></div>
-        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura 35% da vida (2 de energia, até 3 por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
+        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura 25% da vida (2 de energia, até ${REGRAS.POCAO.maxPorLuta} por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
         <p class="msg" data-msg></p>
       </div>`;
     document.body.appendChild(ui);
@@ -715,7 +747,7 @@ class CenaCombate extends Phaser.Scene {
     if (alvoId === '__pocao') {
       const cura = Math.round(j.vidaMax * REGRAS.POCAO.cura);
       el.hidden = false;
-      el.innerHTML = `<div class="pv-topo"><b>🧪 Poção de Vida</b><span>2 EN · Restam ${j.pocoes || 0}</span></div><div class="pv-nums"><span class="pv-cura">+${cura} Vida (35% Máx)</span></div>`;
+      el.innerHTML = `<div class="pv-topo"><b>🧪 Poção de Vida</b><span>2 EN · Restam ${j.pocoes || 0}</span></div><div class="pv-nums"><span class="pv-cura">+${cura} Vida (25% Máx)</span></div>`;
       return;
     }
     const h = REGRAS.HABILIDADES[alvoId];
@@ -1503,11 +1535,12 @@ class CenaCombate extends Phaser.Scene {
     return prim ? REGRAS.INFO_MATIZ[prim].cor : CORES_CLASSE[a.classe].corpo;
   }
 
-  async andarPor(id, passos, dur) {
+  async andarPor(id, passos, dur, empurrado = false) {
     const s = this.sprites[id];
     for (const passo of passos) {
       const p = this.tela(passo.x, passo.y);
-      if (s.visual) VISUAL.andar(s, p.x - s.x, p.y - s.y);
+      if (empurrado) { /* foi empurrado ou puxado: desliza sem virar as costas */ }
+      else if (s.visual) VISUAL.andar(s, p.x - s.x, p.y - s.y);
       else if (p.x !== s.x) virarMonstro(s, p.x > s.x);
       s.setDepth(prof(passo.x, passo.y) + 0.5);
       this.escudos[id].setDepth(prof(passo.x, passo.y) + 0.6);
@@ -1519,8 +1552,7 @@ class CenaCombate extends Phaser.Scene {
         } });
     }
     if (s.visual) VISUAL.parar(s);
-    this.virarPara('jogador', this.monstroFoco().id);
-    for (const mid of this.monstrosIds) this.virarPara(mid, 'jogador');
+    this.encarar();
   }
 
   async animarTodos(eventos) {
@@ -1532,6 +1564,7 @@ class CenaCombate extends Phaser.Scene {
     if (!this.sys || !this.sys.isActive()) return;
     if (ev.tipo === 'mover') {
       if (!ev.passos || !ev.passos.length) return;
+      if (ev.ator === 'jogador') this.olharId = null; // andou por conta própria: volta a olhar para o monstro focado
       await this.andarPor(ev.ator, ev.passos, 150);
     } else if (ev.tipo === 'salto') {
       if (!ev.passos || !ev.passos.length) return;
@@ -1545,15 +1578,13 @@ class CenaCombate extends Phaser.Scene {
       s.setPosition(p.x, p.y + 6).setDepth(prof(fim.x, fim.y) + 0.5);
       this.escudos[ev.ator].setPosition(s.x, s.y - 22);
       await this.tween({ targets: s, alpha: 1, duration: 160 });
-      this.virarPara('jogador', 'monstro');
-      this.virarPara('monstro', 'jogador');
+      this.encarar();
     } else if (ev.tipo === 'troca') {
       const a = this.estado.atores[ev.a], b = this.estado.atores[ev.b];
       const sa = this.sprites[ev.a], sb = this.sprites[ev.b], pa = this.tela(a.x, a.y), pb = this.tela(b.x, b.y);
       await Promise.all([this.tween({ targets: sa, x: pa.x, y: pa.y + 6, duration: 220 }), this.tween({ targets: sb, x: pb.x, y: pb.y + 6, duration: 220 })]);
       sa.setDepth(prof(a.x, a.y) + 0.5); sb.setDepth(prof(b.x, b.y) + 0.5);
-      this.virarPara('jogador', 'monstro');
-      this.virarPara('monstro', 'jogador');
+      this.encarar();
     } else if (ev.tipo === 'tiroInvocacao') {
       const alvoS = this.sprites[ev.alvo];
       if (!alvoS || !ev.de) return;
@@ -1583,21 +1614,20 @@ class CenaCombate extends Phaser.Scene {
       this.desenharChao();
     } else if (ev.tipo === 'empurrao') {
       if (!ev.passos || !ev.passos.length) return;
-      await this.andarPor(ev.alvo, ev.passos, 90);
+      await this.andarPor(ev.alvo, ev.passos, 90, true);
     } else if (ev.tipo === 'uso') {
       const de = this.sprites[ev.ator];
       const h = REGRAS.HABILIDADES[ev.hab];
-      let alvoAtor = Object.values(this.estado.atores).find((a) => a.x === ev.x && a.y === ev.y && a.id !== ev.ator);
-      if (!alvoAtor && (!h || h.alvo === 'inimigo')) {
-        alvoAtor = Object.values(this.estado.atores).find((a) => a.id !== ev.ator);
-      }
-      if (alvoAtor) this.virarPara(ev.ator, alvoAtor.id);
+      // o alvo vem no evento: procurar pela casa errava quando a habilidade empurrava, puxava ou matava o monstro
+      const alvoAtor = ev.alvo && ev.alvo !== ev.ator ? this.estado.atores[ev.alvo] : null;
+      if (alvoAtor) { this.virarPara(ev.ator, alvoAtor.id); if (ev.ator === 'jogador') this.olharId = alvoAtor.id; }
+      else this.virarParaCasa(ev.ator, ev.x, ev.y);
       if (h) {
         this.texto(de, h.nome, '#e8e8ee', 13, -62);
-        this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} usou <b>${h.nome}</b>.`);
+        this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores[ev.ator]?.nome} usou <b>${h.nome}</b>.`);
       } else if (ev.nome) {
         this.texto(de, ev.especial ? `⚡ ${ev.nome}` : ev.nome, ev.especial ? '#ffd166' : '#e8d6c0', ev.especial ? 16 : 13, -66);
-        this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} usou <b>${ev.nome}</b>${ev.especial ? ' ⚡' : ''}.`);
+        this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores[ev.ator]?.nome} usou <b>${ev.nome}</b>${ev.especial ? ' ⚡' : ''}.`);
         if (ev.hab === 'defender') {
           const anel = this.add.circle(de.x, de.y - 16, 10, 0x7da6d8, 0.25).setStrokeStyle(3, 0x9fd3ff).setDepth(60000);
           this.tweens.add({ targets: anel, radius: 46, alpha: 0, duration: 300, onComplete: () => anel.destroy() });
@@ -1607,7 +1637,7 @@ class CenaCombate extends Phaser.Scene {
           this.tweens.add({ targets: anel, radius: 52, alpha: 0, duration: 280, onComplete: () => anel.destroy() });
         }
       }
-      const distancia = ev.distancia || (h && (h.visao || (h.alvo === 'inimigo' && h.alcance && h.alcance[1] > 1 && !h.teleAdj && !h.avancar)));
+      const distancia = ev.distancia || (h && (h.visao || h.alvo === 'zona' || (h.alvo === 'inimigo' && h.alcance && h.alcance[1] > 1 && !h.teleAdj && !h.avancar)));
       const corUso = (h && h.cor && h.cor !== 'neutra' && REGRAS.INFO_MATIZ[h.cor]) ? REGRAS.INFO_MATIZ[h.cor].cor : h && h.cor === 'neutra' ? 0xd8d4cc : this.corDoAtor(ev.ator);
       if (alvoAtor && distancia) {
         const para = this.sprites[alvoAtor.id];
@@ -1654,7 +1684,7 @@ class CenaCombate extends Phaser.Scene {
         + (ev.sangue ? ' sangue' : '') + (ev.batida ? ' batida' : '');
       const corDano = ev.critico ? '#ffd166' : ev.elem === 'fraqueza' ? '#8ef09a' : ev.elem === 'resistido' ? '#b8bcc8' : '#ff6b6b';
       this.texto(s, txt, corDano, ev.critico ? 22 : 20, -48);
-      this.registrarLog(ev.alvo === 'monstro' ? 'dano-m' : 'dano-j', `${ev.alvo === 'monstro' ? this.estado.atores.monstro.nome : 'Você'} sofreu <b>${txt}</b>.`);
+      this.registrarLog(ev.alvo === 'jogador' ? 'dano-j' : 'dano-m', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores[ev.alvo]?.nome} sofreu <b>${txt}</b>.`);
       if (ev.critico) this.cameras.main.shake(120, 0.005);
       // quem apanha acende em volta e treme no lugar: dourado no crítico, verde na fraqueza, cinza quando resiste, vermelho no resto
       this.contorno(s, Phaser.Display.Color.HexStringToColor(corDano).color, ev.critico ? 420 : 320, ev.critico ? 3 : 2);
@@ -1669,7 +1699,7 @@ class CenaCombate extends Phaser.Scene {
       await this.esperar(300);
     } else if (ev.tipo === 'cura') {
       this.texto(this.sprites[ev.alvo], '+' + ev.valor, '#7ee08a', 20, -48);
-      this.registrarLog('cura', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} curou <b>+${ev.valor}</b>.`);
+      this.registrarLog('cura', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores[ev.alvo]?.nome} curou <b>+${ev.valor}</b>.`);
       this.atualizarUi();
       await this.esperar(280);
     } else if (ev.tipo === 'escudo') {
@@ -1701,7 +1731,7 @@ class CenaCombate extends Phaser.Scene {
         }
         this.texto(s, '✦ ' + ev.texto, '#fff0a8', 16, -74);
       }
-      this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome} ativou <b>${ev.texto}</b>.`);
+      this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores[ev.alvo]?.nome} ativou <b>${ev.texto}</b>.`);
       this.atualizarUi();
       await this.esperar(280);
     } else if (ev.tipo === 'ressonancia') {
@@ -1718,7 +1748,7 @@ class CenaCombate extends Phaser.Scene {
       await this.esperar(260);
     } else if (ev.tipo === 'status') {
       this.texto(this.sprites[ev.alvo], ev.texto, '#c9a7ff', 15, -66);
-      this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores.monstro.nome}: ${ev.texto}`);
+      this.registrarLog('sis', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores[ev.alvo]?.nome}: ${ev.texto}`);
       this.atualizarUi();
       await this.esperar(240);
     }

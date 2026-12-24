@@ -163,7 +163,7 @@ const ZONAS = {
   cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta',
     monstros: { semente: 2222,
       porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza', 'lobo_desbotado'], ['grande', 'espectro_tinta', 'borrao', 'lobo_desbotado', 'grande'], ['espectro_tinta', 'lobo_desbotado', 'grande', 'borrao'], ['guardiao_cinza', 'espectro_tinta', 'grande', 'espectro_tinta']],
-      chefe: 'arauto' },
+      chefe: 'arauto', chefeFaixa: { 2: 'arauto' } }, // na faixa 10–19 da Cripta o chefe é o da casa (a missão do Nv 13 pede ele)
     veios: { semente: 3333, qtd: 14, tipos: (d, r) => r < 0.7 ? 'cristal' : 'cobre' } },
   santuario: { nome: 'Santuário Submerso', faixa: [12, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario',
     monstros: { semente: 6868,
@@ -570,7 +570,7 @@ function casasAlcancaveis(mapa, inicio) {
 // Faixas selecionáveis de nível para Dungeons (reaproveita mapas/sprites com variações de monstros e clima!)
 const FAIXAS_DUNGEON = {
   1: { id: 1, nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tint: 0xf4f0ea, monstros: ['desbotado', 'corvo_cinza', 'borrao', 'lobo_desbotado', 'grande', 'salamandra', 'cao_brasa'], minichefe: 'guardiao_cinza', chefe: 'senhor_brasa' },
-  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
+  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['espirito', 'caranguejo', 'serpente_gelo', 'mariposa', 'falcao_solar', 'sentinela'], minichefe: 'leviata_geada', chefe: 'senhora_mare' },
   3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
   4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
   5: { id: 5, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
@@ -606,7 +606,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
       }
     });
     const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && fx.chefe) || cfg.monstros.chefe || 'arauto' });
+    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && (cfg.monstros.chefeFaixa?.[fx.id] || fx.chefe)) || cfg.monstros.chefe || 'arauto' });
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);

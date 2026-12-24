@@ -255,7 +255,7 @@ const HUD = (() => {
       const podeBeber = vidaAtual < a.vidaMax && ((p.inventario && p.inventario.pocoes) || 0) > 0;
       btnPoc.disabled = !podeBeber;
       btnPoc.classList.toggle('pronta', podeBeber);
-      btnPoc.title = podeBeber ? 'Beber Poção de Vida (+35% vida fora de combate)' : (vidaAtual >= a.vidaMax ? 'Vida cheia' : 'Sem poções na bolsa');
+      btnPoc.title = podeBeber ? 'Beber Poção de Vida (+25% vida fora de combate)' : (vidaAtual >= a.vidaMax ? 'Vida cheia' : 'Sem poções na bolsa');
     }
     const prox = REGRAS.xpParaSubir(p.nivel);
     const max = p.nivel >= REGRAS.NIVEL_MAX;
@@ -488,7 +488,7 @@ const HUD = (() => {
     div.id = 'mapa-grande';
     const loreZona = (typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[c.zona]) || '';
     div.innerHTML = `<div class="janela moldura">
-      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}${ZONAS[c.zona].faixa ? ` <small class="faixa-zona">Nv ${ZONAS[c.zona].faixa[0]}–${ZONAS[c.zona].faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><div class="abas-mapa"><button type="button" data-aba="regiao" class="ativa">Região</button><button type="button" data-aba="mundo">Mundo</button></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}${ZONAS[c.zona].faixa && !ZONAS[c.zona].dungeon ? ` <small class="faixa-zona">Nv ${ZONAS[c.zona].faixa[0]}–${ZONAS[c.zona].faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><div class="abas-mapa"><button type="button" data-aba="regiao" class="ativa">Região</button><button type="button" data-aba="mundo">Mundo</button></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="mundo-inteiro" hidden><div class="rolagem">${mundoHtml(c.zona, c.personagem?.nivel || 1, true)}</div><p class="ficha-reg"></p></div>
       <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
       <div class="lado">
@@ -504,7 +504,7 @@ const HUD = (() => {
             vistos.add(pt.para);
             const zD = ZONAS[pt.para] || {};
             const corD = zD.dungeon ? '#d69cff' : '#ffe7a0';
-            const fx = zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
+            const fx = zD.dungeon ? (zD.faixaMin ? ' (Nv 50+)' : ' (escolha o nível)') : zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
             itensS.push(`<button type="button" data-ir-portal="${pt.x},${pt.y}" style="display:flex;align-items:center;gap:6px;padding:4px 7px;background:#1c1610;border:1px solid #5a4628;color:${corD};font-size:12px;cursor:pointer;text-align:left">${zD.dungeon ? '☠' : '✦'} ${escapar(zD.nome || pt.para)}${escapar(fx)}</button>`);
           }
           return itensS.join('') || '<small>Nenhuma saída marcada.</small>';
@@ -519,7 +519,7 @@ const HUD = (() => {
       const Z = ZONAS[z]; if (!Z) return;
       div.querySelectorAll('[data-reg]').forEach((b) => b.classList.toggle('escolhida', b.dataset.reg === z));
       const vizinhas = (Z.saidas || []).map((s) => ZONAS[s.para]?.nome).filter(Boolean).join(', ');
-      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? '☠ dungeon · ' : ''}Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
+      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? 'Nv 50+' : 'escolha o nível na porta'}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
     };
     const aba = (nome) => {
       const mundo = nome === 'mundo';

@@ -168,7 +168,7 @@ const ZONAS = {
   cripta: { nome: 'Cripta Desbotada', faixa: [9, 14], tema: 'cripta', semente: 1111, dungeon: true, saiPara: 'bosque', layout: 'cripta',
     monstros: { semente: 2222,
       porSala: [[], ['lobo_desbotado', 'borrao', 'corvo_cinza', 'lobo_desbotado'], ['grande', 'espectro_tinta', 'borrao', 'lobo_desbotado', 'grande'], ['espectro_tinta', 'lobo_desbotado', 'grande', 'borrao'], ['guardiao_cinza', 'espectro_tinta', 'grande', 'espectro_tinta']],
-      chefe: 'arauto' },
+      chefe: 'arauto', chefeFaixa: { 2: 'arauto' } }, // na faixa 10–19 da Cripta o chefe é o da casa (a missão do Nv 13 pede ele)
     veios: { semente: 3333, qtd: 14, tipos: (d, r) => r < 0.7 ? 'cristal' : 'cobre' } },
   santuario: { nome: 'Santuário Submerso', faixa: [12, 16], tema: 'mar', corDungeon: 'anil', colorida: true, semente: 6767, dungeon: true, saiPara: 'marefunda', layout: 'santuario',
     monstros: { semente: 6868,
@@ -575,7 +575,7 @@ function casasAlcancaveis(mapa, inicio) {
 // Faixas selecionáveis de nível para Dungeons (reaproveita mapas/sprites com variações de monstros e clima!)
 const FAIXAS_DUNGEON = {
   1: { id: 1, nome: 'Nv 1–10',  titulo: 'Iniciante', cor: '#b8b2a8', tint: 0xf4f0ea, monstros: ['desbotado', 'corvo_cinza', 'borrao', 'lobo_desbotado', 'grande', 'salamandra', 'cao_brasa'], minichefe: 'guardiao_cinza', chefe: 'senhor_brasa' },
-  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['golem_brasa', 'serpente_gelo', 'espectro_tinta', 'sentinela', 'aranha', 'cavaleiro_solar'], minichefe: 'grifo_dourado', chefe: 'senhora_mare' },
+  2: { id: 2, nome: 'Nv 10–19', titulo: 'Veterano',  cor: '#e0503c', tint: 0xffdcd0, monstros: ['espirito', 'caranguejo', 'serpente_gelo', 'mariposa', 'falcao_solar', 'sentinela'], minichefe: 'leviata_geada', chefe: 'senhora_mare' },
   3: { id: 3, nome: 'Nv 20–29', titulo: 'Campeão',   cor: '#be96e6', tint: 0xe6d6ff, monstros: ['cavaleiro_solar', 'tecelao_sombrio', 'grifo_dourado', 'hidra_esporos'], minichefe: 'arconte_solar', chefe: 'lorde_crepusculo' },
   4: { id: 4, nome: 'Nv 30–39', titulo: 'Mestre',    cor: '#7ec8ff', tint: 0xd4ecff, monstros: ['gargula_prisma', 'tita_cristal', 'quimera_cores', 'cacador_cinzento'], minichefe: 'cacador_cinzento', chefe: 'inquisidor_cinza' },
   5: { id: 5, nome: 'Nv 40–50', titulo: 'Mítico',    cor: '#ff4d4d', tint: 0xffd2ea, monstros: ['tita_cristal', 'quimera_cores', 'cacador_cinzento', 'gargula_prisma_elite', 'tita_cristal_elite'], minichefe: 'cacador_cinzento_elite', chefe: 'vigia_nucleo' },
@@ -611,7 +611,7 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
       }
     });
     const chefe = meio(salas[salas.length - 1]);
-    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && fx.chefe) || cfg.monstros.chefe || 'arauto' });
+    lista.push({ x: chefe.x, y: chefe.y, tipo: (fx && (cfg.monstros.chefeFaixa?.[fx.id] || fx.chefe)) || cfg.monstros.chefe || 'arauto' });
     return lista;
   }
   const c = Math.floor(MAP_SIZE / 2);
@@ -781,7 +781,7 @@ const REGRAS = (() => {
   };
   const PRECOS = { pocao: 12 };                                   // a mercadora vende
   const VENDA = { ferro: 2, cobre: 3, cristal: 6, po: 1, tinta: 2, nucleo: 5, rubro: 4, escama: 3, carvao: 2, ambar: 4, po_luz: 3, lasca: 2, sal: 4, perola: 5, quitina: 2, ametista: 4, seda: 3, essencia: 5 }; // a mercadora compra
-  const POCAO = { nome: 'Poção de vida', cura: 0.35, custo: 2, maxPorLuta: 3 };
+  const POCAO = { nome: 'Poção de vida', cura: 0.25, custo: 2, maxPorLuta: 5 };
   function comprar(p, item, qtd) {
     qtd = Math.floor(qtd);
     if (!Object.hasOwn(PRECOS, item) || !(qtd >= 1 && qtd <= 20)) return { erro: 'Compra inválida.' };
@@ -4543,7 +4543,7 @@ const REGRAS = (() => {
     }
   }
 
-  // poção de vida: cura parte da vida e gasta energia; até 3 por luta (as que você tem na bolsa)
+  // poção de vida: cura parte da vida e gasta energia; até POCAO.maxPorLuta por luta (as que você tem na bolsa)
   function usarPocao(estado, atorId) {
     const ator = estado.atores[atorId];
     if (estado.fim || estado.vez !== ator.lado) return { erro: 'Não é sua vez.' };
@@ -4595,7 +4595,7 @@ const REGRAS = (() => {
 
     ator.energia -= h.custo;
     if (h.recarga) ator.recargas[habId] = h.recarga;
-    const eventos = [{ tipo: 'uso', ator: atorId, hab: habId, x: alvoPos.x, y: alvoPos.y }];
+    const eventos = [{ tipo: 'uso', ator: atorId, hab: habId, x: alvoPos.x, y: alvoPos.y, alvo: atorEm(estado, alvoPos.x, alvoPos.y)?.id }]; // o alvo vai junto: um empurrão tira ele da casa antes da animação
     if (h.custoVida) aplicarDano(estado, ator, h.custoVida, eventos, { custo: true });
     if (h.vidaPct) aplicarDano(estado, ator, Math.round(ator.vidaMax * h.vidaPct), eventos, { custo: true });
     ator.buffs = ator.buffs || {};
@@ -5329,7 +5329,7 @@ const REGRAS = (() => {
             eventos.push({ tipo: 'aviso', ator: mid, nome: esp.nome, casas });
             continue;
           }
-          eventos.push({ tipo: 'uso', ator: mid, hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, distancia: esp.alcance[1] > 1 });
+          eventos.push({ tipo: 'uso', ator: mid, hab: 'especial', nome: esp.nome, especial: true, x: j.x, y: j.y, alvo: j.id, distancia: esp.alcance[1] > 1 });
           let dano = 0;
           if (esp.dano && esp.dano[1] > 0) {
             dano = causarDano(estado, m, j, esp.dano, rnd, eventos, { perto: esp.alcance[1] <= 1, distancia: esp.alcance[1] > 1, ignoraEscudo: !!esp.ignoraEscudo });
@@ -5362,7 +5362,7 @@ const REGRAS = (() => {
         if (!m.atacou && podeUsar(atq) && m.energia >= atq.custo) {
           m.energia -= atq.custo;
           m.atacou = true;
-          eventos.push({ tipo: 'uso', ator: mid, hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, distancia: atq.alcance[1] > 1 });
+          eventos.push({ tipo: 'uso', ator: mid, hab: 'ataque', nome: atq.nome, x: j.x, y: j.y, alvo: j.id, distancia: atq.alcance[1] > 1 });
           causarDano(estado, m, j, atq.dano, rnd, eventos, { perto: atq.alcance[1] <= 1, distancia: atq.alcance[1] > 1 });
           verificarFim(estado);
           continue;

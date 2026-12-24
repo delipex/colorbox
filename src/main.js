@@ -792,7 +792,7 @@ class CenaMundo extends Phaser.Scene {
             this.add.image(p.x, p.y + 8, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setScale(1.48).setDepth(prof(x, y) + 0.2);
             const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#fff2cf';
             const prefDest = dest.dungeon ? '☠ ' : '✦ ';
-            const faixaDest = dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
+            const faixaDest = dest.dungeon ? (dest.faixaMin ? ' · Nv 50+' : ' · escolha o nível') : dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
             this.add.text(p.x, p.y - 114, prefDest + (dest.nome || '') + faixaDest, {
               fontFamily: '"Jersey 15", monospace', fontSize: '20px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);

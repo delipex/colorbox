@@ -462,5 +462,10 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   }
   console.log('Chefões de raid OK');
 }
+{ // dungeon Nv 10–19 só com monstros dessa faixa, e a Cripta com o Arauto da missão; o alvo do golpe vai no evento
+  const D=vm.runInContext('({gerarZona,listaMonstros})',ctx);
+  for(const z of ['fornalha','cripta','santuario','cidadela_sol','abismo_vesp'])for(let s=1;s<=8;s++){const l=D.listaMonstros(D.gerarZona(z,s).mapa,z,s,2);for(const m of l){const n=R.MONSTROS[m.tipo].nivel;assert.ok(n>=10&&n<=19,z+' '+m.tipo+' '+n)}assert.equal(l[l.length-1].tipo,z==='cripta'?'arauto':'senhora_mare')}
+  console.log('Faixa 10–19 da dungeon OK');
+}
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})
