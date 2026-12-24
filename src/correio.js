@@ -10,6 +10,14 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n5', data: '24/12/2026', titulo: 'Natal, chefões em dupla e dungeons', itens: [
+      'Quem entrar até 25/12 às 23:59 ganha a Capa do Papai Noel e 5 Poções Natalinas. O presente está na aba Cartas.',
+      'Cada Poção Natalina dá +20% de experiência nas lutas por 30 minutos. Use pela Bolsa.',
+      'Agora nascem dois chefões do mundo a cada 2 horas, em regiões diferentes. Cada um volta de 4 em 4 horas.',
+      'Nas dungeons, o chefe derrotado deixa um baú e abre a saída na sala dele. Os monstros seguem o nível da dungeon.',
+      'A prova da subclasse começa no nível 20, em três etapas, e a escolha é para sempre.',
+      'Nas lutas, tocar no corpo do monstro agora acerta ele, e o toque não se perde mais nas lutas em grupo.',
+    ] },
     { id: 'n4', data: '23/12/2026', titulo: 'Chefões gigantes no mundo', itens: [
       'A cada 2 horas um chefão gigante aparece em uma região e fica 1h30: Solária (Nv 30), Maré Funda (Nv 40), Vespéria (Nv 50) e Brasaforte (Nv 60).',
       'Eles foram feitos para 4 jogadores. Quem quiser pode tentar sozinho.',
@@ -55,11 +63,42 @@ const CORREIO = (() => {
     b.setAttribute('aria-label', n ? `Correio, ${n} ${n === 1 ? 'nova' : 'novas'}` : 'Correio');
   }
 
+  const anexosHtml = (c, k) => `
+        <div class="carta-anexo"><i class="anexo-cosm" style="background-image:url(arte/cosmeticos/${c.cosmetico}.png?v=b1)"></i><div><b>${k.nome}</b><small class="carta-raridade">Cosmético</small><span>${k.desc}</span></div></div>
+        ${Object.entries(c.materiais || {}).map(([m, q]) => `<div class="carta-anexo">${iconeMaterialHtml(m)}<div><b>${q}x ${REGRAS.MATERIAIS[m].nome}</b><span>Use pela Bolsa. O tempo soma se usar mais de uma.</span></div></div>`).join('')}`;
+  const textoRecebido = (r) => `Feliz Natal! ${REGRAS.COSMETICOS[r.cosmetico]?.nome || 'Presente'} já vestida. As poções estão na Bolsa.`;
+
+  // Presente de Natal: abre sozinho ao entrar, uma vez por sessão (quem fechar encontra no Correio)
+  let natalVisto = null;
+  function abrirNatal(cena) {
+    const id = 'natal_2026', p = cena.personagem, quem = p?.id || p?.nome;
+    if (!p || natalVisto === quem || cena.emCombate || cena.iniciandoCombate || !cena.scene?.isActive() || !REGRAS.presentesPendentes(p).includes(id)) return;
+    if (document.getElementById('modal-prologo') || document.querySelector('.painel-lateral, #mapa-grande')) { cena.time.delayedCall(1500, () => abrirNatal(cena)); return; }
+    natalVisto = quem;
+    const c = REGRAS.PRESENTES[id], m = document.createElement('div');
+    m.id = 'modal-natal';
+    m.innerHTML = `<div class="prologo-caixa moldura" role="dialog" aria-label="${c.titulo}">
+        <h2>${c.titulo}</h2><p>${c.texto}</p>${anexosHtml(c, REGRAS.COSMETICOS[c.cosmetico])}
+        <p class="msg-painel" role="status"></p>
+        <div class="prologo-acoes"><button type="button" data-depois>Depois</button><button type="button" class="btn-prologo-ir" data-abrir>Receber presente</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-depois]').onclick = () => m.remove();
+    m.querySelector('[data-abrir]').onclick = async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = 'Recebendo...';
+      const r = await SERVIDOR.acao(cena, 'receberPresente', { id });
+      if (r.erro) { m.querySelector('.msg-painel').textContent = r.erro; ev.target.disabled = false; ev.target.textContent = 'Tentar de novo'; return; }
+      m.remove();
+      cena.salvarProgresso(); cena.atualizarHud(); atualizarBotao(cena.personagem);
+      cena.mostrarAviso?.('🎁 ' + textoRecebido(r.resposta), 5200);
+    };
+  }
+
   // Ao entrar: só um recado curto; quem quiser abre o Correio.
   let avisado = null;
   function avisarAoEntrar(cena) {
     const p = cena.personagem, quem = p?.id || p?.nome;
     atualizarBotao(p);
+    abrirNatal(cena);
     if (!p || avisado === quem) return;
     avisado = quem;
     const n = cartasNovas(p);
@@ -78,7 +117,16 @@ const CORREIO = (() => {
     let aba = abaInicial || (!cartasNovas(cena.personagem) && novas().length ? 'novidades' : 'cartas'), msg = '', erro = false;
     let ineditas = novas().map((n) => n.id);
 
+    const cartaDeEvento = (id, c) => {
+      const recebida = !!cena.personagem.estado_servidor?.presentes?.[id], k = REGRAS.COSMETICOS[c.cosmetico];
+      return `<article class="carta ${recebida ? 'lida' : 'nova'}" style="--rc:#e0333f">
+        <header><b>${c.titulo}</b><small>${c.de} · ${c.data}</small></header>
+        <p>${c.texto}</p>${anexosHtml(c, k)}
+        <button type="button" class="${recebida ? '' : 'destaque'}" data-receber="${id}" ${recebida ? 'disabled' : ''}>${recebida ? '✓ Recebido' : 'Receber'}</button>
+      </article>`;
+    };
     const carta = (id) => {
+      if (!REGRAS.PRESENTES[id].item) return cartaDeEvento(id, REGRAS.PRESENTES[id]);
       const c = REGRAS.PRESENTES[id], item = REGRAS.itemPresente(id), rar = REGRAS.RARIDADES[item.raridade];
       const recebida = !!cena.personagem.estado_servidor?.presentes?.[id];
       return `<article class="carta ${recebida ? 'lida' : 'nova'}" style="--rc:${rar.cor}">
@@ -93,7 +141,7 @@ const CORREIO = (() => {
     const desenhar = () => {
       const nCartas = cartasNovas(cena.personagem), nNov = novas().length;
       const corpo = aba === 'cartas'
-        ? Object.keys(REGRAS.PRESENTES).reverse().map(carta).join('')
+        ? Object.keys(REGRAS.PRESENTES).filter((id) => cena.personagem.estado_servidor?.presentes?.[id] || REGRAS.presenteAberto(cena.personagem, id, Date.now())).reverse().map(carta).join('')
         : NOVIDADES.map((n) => `<article class="carta ${ineditas.includes(n.id) ? 'nova' : 'lida'}">
             <header><b>${n.titulo}</b><small>${n.data}</small></header><ul>${n.itens.map((i) => `<li>${i}</li>`).join('')}</ul></article>`).join('');
       painel.innerHTML = `
@@ -111,7 +159,7 @@ const CORREIO = (() => {
         b.disabled = true; b.textContent = 'Recebendo...';
         const r = await SERVIDOR.acao(cena, 'receberPresente', { id: b.dataset.receber });
         erro = !!r.erro;
-        msg = r.erro || `${r.resposta.item.nome} ${r.resposta.equipado ? 'recebido e já equipado!' : 'recebido! Está na sua mochila.'}`;
+        msg = r.erro || (!r.resposta.item && textoRecebido(r.resposta)) || `${r.resposta.item.nome} ${r.resposta.equipado ? 'recebido e já equipado!' : 'recebido! Está na sua mochila.'}`;
         if (!r.erro) { cena.salvarProgresso(); cena.atualizarHud(); }
         if (document.body.contains(painel)) desenhar();
       });

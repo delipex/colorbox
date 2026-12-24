@@ -500,7 +500,7 @@ const HUD = (() => {
         <div class="agenda-chefoes"><h3>Chefões do mundo</h3>${agendaDeChefoes(Date.now()).map((a) => {
           const m = REGRAS.MONSTROS[a.tipo], ja = a.nasce <= Date.now();
           return `<div class="${ja ? 'agora' : ''}"><img src="arte/monstros/${a.tipo}.png?v=b31" alt="" loading="lazy"><span><b>${escapar(m.nome)}</b><small>Nv ${m.nivel} · ${escapar(ZONAS[a.zona].nome)} · ${ja ? `agora, até ${horaDoChefao(a.some)}` : `às ${horaDoChefao(a.nasce)}`}</small></span></div>`;
-        }).join('')}<p class="nota">Um a cada 2 horas, fica 1h30. Feitos para 4 jogadores, mas dá para tentar sozinho.</p></div>
+        }).join('')}<p class="nota">Dois a cada 2 horas, ficam 1h30. Feitos para 4 jogadores, mas dá para tentar sozinho.</p></div>
         <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
           const vistos = new Set(), itensS = [];
           for (const pt of c.portais || []) {

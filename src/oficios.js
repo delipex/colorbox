@@ -381,6 +381,8 @@ function iconeClasseHtml(id, tamanho = 16) {
 
 // Ícones SVG detalhados para todos os espólios e materiais (substitui quadrados simples)
 const SVG_MATERIAIS = {
+  elixir_xp_3h:   { c1: '#ffd166', c2: '#8a5a14', s: '<path d="M9 3h6v5l4 8a4 4 0 0 1-4 5H9a4 4 0 0 1-4-5l4-8z" fill="#cfe6f2" stroke="#1b2028" stroke-width="1.3"/><path d="M7 14h10l1.5 3a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3z" fill="currentColor"/>' },
+  pocao_xp_natal: { c1: '#e0333f', c2: '#7d1420', s: '<path d="M9 3h6v5l4 8a4 4 0 0 1-4 5H9a4 4 0 0 1-4-5l4-8z" fill="#f2eee6" stroke="#2a0a06" stroke-width="1.3"/><path d="M7 13h10l1.5 4a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M8 7h8v2.4H8z" fill="#3c996c"/><circle cx="12" cy="8.2" r="1.5" fill="#e8bc4a"/><circle cx="10" cy="17" r="1" fill="#fff"/><circle cx="14" cy="15.6" r="1" fill="#fff"/>' },
   ferro:    { c1: '#dce2ea', c2: '#7a8494', s: '<polygon points="4,15 8,7 19,7 21,15 17,19 6,19" fill="currentColor" stroke="#1b2028" stroke-width="1.3"/><polygon points="8,7 19,7 16,12 6,12" fill="#fff" opacity="0.38"/>' },
   cobre:    { c1: '#e6975e', c2: '#8c4420', s: '<polygon points="4,16 9,6 18,8 21,15 15,20 7,19" fill="currentColor" stroke="#2c160a" stroke-width="1.3"/><polygon points="9,6 18,8 14,13 8,12" fill="#ffd9b3" opacity="0.45"/>' },
   cristal:  { c1: '#9ce6ff', c2: '#3a86b8', s: '<polygon points="12,2 18,9 15,21 9,21 6,9" fill="currentColor" stroke="#163248" stroke-width="1.2"/><polygon points="12,2 18,9 12,13 9,8" fill="#ffffff" opacity="0.5"/>' },
@@ -494,7 +496,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b131';
+      s.src = 'src/icones-colecoes.js?v=b132';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);

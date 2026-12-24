@@ -114,13 +114,8 @@ const ACOES = (() => {
       }
 
       case 'usarElixirXp': {
-        const qtd = (p.inventario?.materiais?.elixir_xp_3h) || 0;
-        if (qtd < 1) return { erro: 'Você não possui Elixir de Experiência na bolsa.' };
-        p.inventario.materiais.elixir_xp_3h = qtd - 1;
-        if (p.inventario.materiais.elixir_xp_3h <= 0) delete p.inventario.materiais.elixir_xp_3h;
-        const base = Math.max(Number(est.xp_boost_ate) || 0, ctx.agora);
-        est.xp_boost_ate = base + 3 * 3600 * 1000;
-        return { resposta: { xp_boost_ate: est.xp_boost_ate, restante: p.inventario.materiais.elixir_xp_3h || 0 } };
+        const r = REGRAS.usarPocaoXp(p, String(dados?.id || 'elixir_xp_3h'), ctx.agora);
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'descobrirTeleporte': {
@@ -215,7 +210,7 @@ const ACOES = (() => {
 
       case 'receberPresente': {
         delete est.combate; // só aparece fora da luta; o que houver aqui é luta abandonada
-        const r = REGRAS.receberPresente(p, dados.id);
+        const r = REGRAS.receberPresente(p, dados.id, ctx.agora);
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
       case 'resgatarMissao': {
@@ -305,8 +300,8 @@ const ACOES = (() => {
           const cfgMonstro = REGRAS.MONSTROS[m.tipo];
           if (cfgMonstro?.mundial) {
             // só existe no horário dele, e a luta é só com ele
-            const vez = chefaoAgora(ctx.agora, 60000);
-            if (vez?.tipo !== m.tipo) return { erro: 'Este chefão já foi embora. Veja o próximo horário no mapa.' };
+            const vez = chefoesAgora(ctx.agora, 60000).find((v) => v.tipo === m.tipo);
+            if (!vez) return { erro: 'Este chefão já foi embora. Veja o próximo horário no mapa.' };
             if (selecionados.length) continue;
             chefao = vez.turno;
             selecionados.push({ indice: idx, chave: k, tipo: m.tipo, x: m.x, y: m.y });
@@ -379,7 +374,7 @@ const ACOES = (() => {
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         const reliquia = reliquias[0] || null;
-        const multElixir = ((Number(est.xp_boost_ate) || 0) > ctx.agora ? 1.10 : 1) + REGRAS.atributos(p).xpPct; // elixir e anel somam
+        const multElixir = 1 + REGRAS.bonusPocaoXp(est, ctx.agora) + REGRAS.atributos(p).xpPct; // poção e anel somam
         const xp = Math.round(xpBase * multGrupo * multParty * multElixir);
         const subiu = REGRAS.ganharXp(p, xp);
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);

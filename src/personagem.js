@@ -411,11 +411,12 @@ function alternarPainelSkills(cena) {
 
 // ---------- Bolsa: moedas e poções, equipamento vestido, mochila e materiais ----------
 const COR_MATERIAL = {
+  elixir_xp_3h: '#ffd166', pocao_xp_natal: '#ff5c5c',
   ferro: '#b9b2a6', cobre: '#c07a48', cristal: '#9fd0e8', po: '#a8a29a', tinta: '#4a4652', nucleo: '#8a7a9a',
   rubro: '#e0503c', escama: '#e88a40', carvao: '#7a2a22', ambar: '#f0a830', po_luz: '#f2e2a0', lasca: '#c8b48a',
   sal: '#d8f0ff', perola: '#eef6ff', quitina: '#5a7a9a', ametista: '#b070e8', seda: '#6a4a8a', essencia: '#d0a0ff',
 };
-const ORIGEM_MATERIAL = { rubro: 'Brasaforte', escama: 'Brasaforte', carvao: 'Brasaforte', ambar: 'Solária', po_luz: 'Solária', lasca: 'Solária',
+const ORIGEM_MATERIAL = { elixir_xp_3h: 'use na Bolsa', pocao_xp_natal: 'presente de Natal', rubro: 'Brasaforte', escama: 'Brasaforte', carvao: 'Brasaforte', ambar: 'Solária', po_luz: 'Solária', lasca: 'Solária',
   sal: 'Maré Funda', perola: 'Maré Funda', quitina: 'Maré Funda', ametista: 'Vespéria', seda: 'Vespéria', essencia: 'Vespéria' };
 
 function alternarBolsa(cena) {
@@ -596,18 +597,19 @@ function alternarBolsa(cena) {
     const cosm = p.estado_servidor?.cosmeticos || {}, meusCosm = (cosm.tem || []).filter((id) => REGRAS.COSMETICOS[id]);
     const blocoCosmeticos = meusCosm.length ? `<h3>Cosméticos <small>só mudam a aparência</small></h3><div class="cosmeticos">${meusCosm.map((id) => {
       const k = REGRAS.COSMETICOS[id], em = cosm.usa?.[k.tipo] === id;
-      return `<button type="button" data-cosm="${id}" aria-pressed="${em}" title="${k.desc}"><i class="${k.tipo}" style="background-image:url(arte/cosmeticos/${id}.png?v=b1)"></i><span>${k.nome}<small>${em ? 'Em uso · toque para tirar' : k.tipo === 'mascote' ? 'Mascote' : 'Marca no chão'}</small></span></button>`;
+      return `<button type="button" data-cosm="${id}" aria-pressed="${em}" title="${k.desc}"><i class="${k.tipo}" style="background-image:url(arte/cosmeticos/${id}.png?v=b1)"></i><span>${k.nome}<small>${em ? 'Em uso · toque para tirar' : { mascote: 'Mascote', aura: 'Marca no chão', capa: 'Capa' }[k.tipo]}</small></span></button>`;
     }).join('')}</div>` : '';
 
     const vidaAtual = REGRAS.vidaAtual ? REGRAS.vidaAtual(p) : REGRAS.atributos(p).vidaMax;
     const vidaMax = REGRAS.atributos(p).vidaMax;
     const podeBeberBolsa = vidaAtual < vidaMax && (inv.pocoes || 0) > 0;
-    const qtdElixir = (inv.materiais && inv.materiais.elixir_xp_3h) || 0;
-    const boostMs = Math.max(0, (Number(p.estado_servidor?.xp_boost_ate) || 0) - Date.now());
-    const boostTxt = boostMs > 0 ? `${Math.floor(boostMs / 3600000)}h ${Math.ceil((boostMs % 3600000) / 60000)}m` : '';
-    const blocoElixir = (qtdElixir > 0 || boostMs > 0)
-      ? `<div style="margin:6px 0;padding:6px 8px;background:#231b10;border:1px solid #8a6b35;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#ffe6a0"><span>🧪 ${boostMs > 0 ? `<b>+10% XP ativo</b> (${boostTxt})` : `Elixir +10% XP (3h)`}${qtdElixir > 0 ? ` · <b>${qtdElixir}x</b>` : ''}</span>${qtdElixir > 0 ? '<button type="button" class="btn-beber-bolsa" data-usar-elixir>Usar (+3h)</button>' : ''}</div>`
-      : '';
+    const NOME_POCAO_XP = { elixir_xp_3h: ['🧪 Elixir', '+3h'], pocao_xp_natal: ['🎄 Poção Natalina', '+30 min'] };
+    const blocoElixir = Object.entries(REGRAS.POCOES_XP).map(([id, c]) => {
+      const qtd = inv.materiais?.[id] || 0, falta = Math.max(0, (Number(p.estado_servidor?.[c.campo]) || 0) - Date.now()), min = Math.ceil(falta / 60000);
+      if (!qtd && !falta) return '';
+      const [nome, mais] = NOME_POCAO_XP[id], tempo = min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}min` : `${min} min`;
+      return `<div class="linha-xp"><span>${nome} ${falta ? `<b>+${c.pct * 100}% XP ativo</b> (${tempo})` : `+${c.pct * 100}% XP das lutas`}${qtd ? ` · <b>${qtd}x</b>` : ''}</span>${qtd ? `<button type="button" class="btn-beber-bolsa" data-usar-xp="${id}">Usar (${mais})</button>` : ''}</div>`;
+    }).join('');
 
     painel.innerHTML = `
       <div class="cabeca"><div><h2>Bolsa</h2><small class="linha-ico-cl">${icoClB} ${p.nome} · ${subAtualB ? subAtualB.nome : (REGRAS.CLASSES[p.classe]?.nome || p.classe)} · Nv ${p.nivel}</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-abrir-compendio>📚 Compêndio</button><button class="fechar" aria-label="Fechar">×</button></div></div>
@@ -644,7 +646,7 @@ function alternarBolsa(cena) {
       <div class="grade-mats">${mats}</div>`;
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelector('[data-abrir-compendio]').onclick = () => abrirCompendio(cena);
-    painel.querySelector('[data-usar-elixir]')?.addEventListener('click', () => pedir('usarElixirXp', {}));
+    painel.querySelectorAll('[data-usar-xp]').forEach((b) => { b.onclick = () => { b.disabled = true; pedir('usarElixirXp', { id: b.dataset.usarXp }); }; });
     painel.querySelectorAll('[data-mpag]').forEach((b) => {
       b.onclick = () => { pagMochila = Math.max(0, Math.min(totalPagsMochila - 1, pagMochila + Number(b.dataset.mpag))); desenhar(); };
     });

@@ -19,7 +19,7 @@ async function entrarMundo(admin, user, pid, dados) {
     const fichas = (error ? [] : data || []).map((l) => REGRAS.normalizar(l)), p = fichas.find((f) => f.id === pid);
     if (error) return responder({ erro: 'Falha de conexão. Tente de novo.' }, 500);
     if (!p) return responder({ erro: 'Personagem não encontrado.' }, 404);
-    for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); }
+    for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); REGRAS.anotarPresenca(f, Date.now()); }
     try { await salvarPX(admin, null, 0, null, fichas); } catch (_) { continue; } // o outro lugar gravou no meio: lê de novo
     return responder({ resposta: { ids: fichas.map((f) => f.id), aparelho: await aparelhoPX(user.id) }, personagem: dadosPX(p, true) });
   }

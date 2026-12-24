@@ -1360,7 +1360,7 @@ const REGRAS = (() => {
     return Math.max(...todos) > mon.nivel + CHEFAO_ACIMA ? 'veterano' : 'cheio';
   }
 
-  // Cosméticos: só aparência, sem atributo nenhum. Saem apenas dos chefões de raid.
+  // Cosméticos: só aparência, sem atributo nenhum. Mascotes e marcas saem dos chefões de raid; capas vêm de eventos.
   const COSMETICOS = {
     mascote_solaria: { nome: 'Zenkarinho', tipo: 'mascote', chefao: 'chefao_solaria', cor: 'aureo', desc: 'Um filhote de escaravelho que rola um solzinho atrás de você.' },
     aura_solaria: { nome: 'Marca do Meio-Dia', tipo: 'aura', chefao: 'chefao_solaria', cor: 'aureo', desc: 'Um relógio de sol dourado gira no chão aos seus pés.' },
@@ -1370,6 +1370,8 @@ const REGRAS = (() => {
     aura_vesperia: { nome: 'Marca das Almas', tipo: 'aura', chefao: 'chefao_vesperia', cor: 'violeta', desc: 'Um selo violeta com almas acesas aos seus pés.' },
     mascote_brasa: { nome: 'Brasinha', tipo: 'mascote', chefao: 'chefao_brasa', cor: 'rubro', desc: 'Um titãzinho de magma que anda atrás de você.' },
     aura_brasa: { nome: 'Marca da Fornalha', tipo: 'aura', chefao: 'chefao_brasa', cor: 'rubro', desc: 'O chão racha em brasa aos seus pés.' },
+    // presente de Natal: cobre só o desenho da capa equipada; os atributos dela continuam valendo
+    capa_noel: { nome: 'Capa do Papai Noel', tipo: 'capa', veste: 'capaNoel', cor: 'rubro', desc: 'Vermelha, com gola de pele branca e guizo dourado. Presente do Natal de 2026.' },
   };
   const CHANCE_MASCOTE = 0.04, CHANCE_AURA = 0.06;
   function sortearCosmetico(p, tipo, rnd, fator = 1) {
@@ -1380,7 +1382,7 @@ const REGRAS = (() => {
     return falta.find((k) => COSMETICOS[k].tipo === quer) || falta[0] || null; // já tem este? vem o outro dele
   }
   function usarCosmetico(p, tipo, id) {
-    if (!['mascote', 'aura'].includes(tipo)) return { erro: 'Cosmético inválido.' };
+    if (!['mascote', 'aura', 'capa'].includes(tipo)) return { erro: 'Cosmético inválido.' };
     const c = p.estado_servidor.cosmeticos ||= { tem: [], usa: {} };
     c.usa ||= {};
     if (!id) delete c.usa[tipo];
@@ -1526,6 +1528,7 @@ const REGRAS = (() => {
     ametista: { nome: 'Ametista' },
     seda:    { nome: 'Seda de sombra' },
     elixir_xp_3h: { nome: 'Elixir de Experiência (+10% XP · 3h)' },
+    pocao_xp_natal: { nome: 'Poção Natalina (+20% XP · 30 min)' },
     essencia: { nome: 'Essência do vazio' },
   };
 
@@ -2779,6 +2782,10 @@ const REGRAS = (() => {
     return { nome: item.nome, materiais: mats };
   }
 
+  // ---------- Natal de 2026: do dia 24 até 25/12 às 23:59, no horário de Brasília ----------
+  const NATAL = { inicio: Date.UTC(2026, 11, 24, 3), fim: Date.UTC(2026, 11, 26, 3) - 1 };
+  const ehNatal = (agora = Date.now()) => agora >= NATAL.inicio && agora <= NATAL.fim;
+
   // ---------- Presentes: um por personagem, entregues pela aba Cartas do Correio (src/correio.js) ----------
   // O anel é fixo: não troca, não vende, não desmonta, não aprimora e não recebe runa. Raridade 'mitico' é o Lendário.
   const PRESENTES = {
@@ -2788,13 +2795,50 @@ const REGRAS = (() => {
       item: { nome: 'Anel das Primeiras Cores', slot: 'anel', tipoEquip: 'livre', nivelReq: 1, raridade: 'mitico', oficina: 'joalheiro', base: 'cristal',
         atributos: { xpPct: 0.05, vidaPct: 0.05 }, aprimoramento: 0, vinculado: true, origem: 'Presente do beta' },
     },
+    natal_2026: {
+      titulo: 'Feliz Natal, Portador!', de: 'Equipe KROMATIKE', data: '24/12/2026', inicio: NATAL.inicio, fim: NATAL.fim,
+      texto: 'As cores também voltam no Natal. Obrigado por jogar com a gente!',
+      cosmetico: 'capa_noel', materiais: { pocao_xp_natal: 5 },
+    },
   };
-  const presentesPendentes = (p) => Object.keys(PRESENTES).filter((id) => !p?.estado_servidor?.presentes?.[id]);
+  // Presente com data: vale para quem entrar no jogo dentro do prazo (o servidor anota), mesmo que só abra a carta depois.
+  const presenteAberto = (p, id, agora) => { const c = PRESENTES[id]; return !c.fim || (agora >= c.inicio && agora <= c.fim) || !!p?.estado_servidor?.direitos?.[id]; };
+  const presentesPendentes = (p, agora = Date.now()) => Object.keys(PRESENTES).filter((id) => !p?.estado_servidor?.presentes?.[id] && presenteAberto(p, id, agora));
+  function anotarPresenca(p, agora) {
+    const est = p.estado_servidor = p.estado_servidor || {};
+    for (const [id, c] of Object.entries(PRESENTES)) if (c.fim && agora >= c.inicio && agora <= c.fim && !est.presentes?.[id]) est.direitos = { ...est.direitos, [id]: true };
+  }
   const itemPresente = (id) => ({ id: 'presente_' + id, presente: id, ...PRESENTES[id].item, atributos: { ...PRESENTES[id].item.atributos } });
-  function receberPresente(p, id) {
+  // Poções de XP: o tempo soma ao usar outra igual; com as duas ativas vale a maior.
+  const POCOES_XP = {
+    elixir_xp_3h: { pct: 0.10, ms: 3 * 3600000, campo: 'xp_boost_ate' },
+    pocao_xp_natal: { pct: 0.20, ms: 30 * 60000, campo: 'xp_natal_ate' },
+  };
+  const bonusPocaoXp = (est, agora) => Math.max(0, ...Object.values(POCOES_XP).map((c) => ((Number(est?.[c.campo]) || 0) > agora ? c.pct : 0)));
+  function usarPocaoXp(p, id, agora) {
+    const c = Object.hasOwn(POCOES_XP, id) ? POCOES_XP[id] : null, mats = p.inventario?.materiais || {}, qtd = c ? mats[id] || 0 : 0;
+    if (qtd < 1) return { erro: 'Você não tem essa poção na bolsa.' };
+    if (qtd > 1) mats[id] = qtd - 1; else delete mats[id];
+    const est = p.estado_servidor;
+    est[c.campo] = Math.max(Number(est[c.campo]) || 0, agora) + c.ms;
+    return { [c.campo]: est[c.campo], restante: qtd - 1 };
+  }
+  function receberPresente(p, id, agora = Date.now()) {
     if (typeof id !== 'string' || !Object.hasOwn(PRESENTES, id)) return { erro: 'Presente desconhecido.' };
     const est = p.estado_servidor = p.estado_servidor || {};
     if (est.presentes?.[id]) return { erro: 'Você já recebeu este presente.' };
+    if (!presenteAberto(p, id, agora)) return { erro: 'O prazo deste presente já passou.' };
+    const c = PRESENTES[id];
+    if (!c.item) {
+      if (c.cosmetico) {
+        const cs = est.cosmeticos ||= { tem: [], usa: {} };
+        if (!(cs.tem ||= []).includes(c.cosmetico)) cs.tem.push(c.cosmetico);
+        usarCosmetico(p, COSMETICOS[c.cosmetico].tipo, c.cosmetico);
+      }
+      for (const [m, q] of Object.entries(c.materiais || {})) adicionarMaterial(p, m, q);
+      est.presentes = { ...est.presentes, [id]: true };
+      return { cosmetico: c.cosmetico || null, materiais: { ...c.materiais } };
+    }
     const item = itemPresente(id), livre = ['anel', 'anel2'].find((s) => !p.equipados?.[s]);
     if (!livre && itensNaMochila(p) >= MAX_MOCHILA) return { erro: 'Sua mochila está cheia. Libere um espaço e tente de novo.' };
     p.inventario.itens.push(item);
@@ -4738,7 +4782,7 @@ const REGRAS = (() => {
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, missaoEmFoco, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
-    PRESENTES, presentesPendentes, itemPresente, receberPresente,
+    NATAL, ehNatal, POCOES_XP, bonusPocaoXp, usarPocaoXp, PRESENTES, presenteAberto, presentesPendentes, anotarPresenca, itemPresente, receberPresente,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, vagaPerto, premioBau, premioBauDungeon, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,

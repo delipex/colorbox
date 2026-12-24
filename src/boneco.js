@@ -635,6 +635,30 @@ const BONECO = (() => {
       } },
     },
     capa: {
+      capaNoel: { nome: 'Capa do Papai Noel', nivel: 'cosmético', f: (a, M, ctx = {}) => {
+        const F = !!ctx.F, k = F ? 0.88 : 1;
+        const verm = material('#c0202c', { tipo: 'pano' }), forro = material('#7d1420', { tipo: 'pano' }), pele = material('#f2eee6', { luz: '#ffffff', sombra: '#b9b6c4' }), ouro = material('#e8bc4a', { tipo: 'metal', brilho: '#fff2a4' });
+        a('x', verm, p => sdEllipsoid(p, v(0, 30.6, -0.75), F ? v(4.35, 1.7, 3.7) : v(5.0, 1.85, 4.05)));
+        a('x', verm, caixa(v(0, 30.0, -3.4), v(0, 10.4, -5.9), F ? 4.05 : 4.5, 0.3, 0.27, [0, 0, 1]));
+        a('x', forro, caixa(v(0, 28.6, -3.0), v(0, 10.6, -5.35), F ? 3.75 : 4.2, 0.16, 0.12, [0, 0, 1]));
+        // barra e beiradas de pele branca
+        const bolinhas = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => v(i * 1.08 * k, 9.9 + (i & 1 ? 0.12 : -0.12), -5.95));
+        a('x', pele, p => {
+          if (p[2] > 0) return p[2] + 2; // longe das costas: distância mínima, sem a conta toda
+          let d = Math.min(sdRoundCone(p, v(-4.35 * k, 28.4, -3.7), v(-4.6 * k, 10.6, -5.95), 0.62, 0.72), sdRoundCone(p, v(4.35 * k, 28.4, -3.7), v(4.6 * k, 10.6, -5.95), 0.62, 0.72));
+          if (p[1] < 14) for (const b of bolinhas) d = Math.min(d, sdEllipsoid(p, b, v(1.0, 1.25, 0.95)));
+          return d;
+        });
+        // gola fofa, fechada na frente por um guizo dourado
+        const gola = [[-4.1, 31.7, 1.2], [4.1, 31.7, 1.2], [-4.2, 32.1, -1.4], [4.2, 32.1, -1.4], [-2.4, 32.3, -3.4], [2.4, 32.3, -3.4], [0, 32.4, -4.0], [-2.5, 30.9, 2.9], [2.5, 30.9, 2.9]].map(([x, y, z]) => v(x * k, y, z * k)), rg = F ? v(1.35, 1.15, 1.3) : v(1.55, 1.3, 1.5);
+        a('x', pele, p => {
+          if (p[1] < 27) return 28.5 - p[1];
+          if (p[1] > 36) return p[1] - 34;
+          let d = 99; for (const g of gola) d = Math.min(d, sdEllipsoid(p, g, rg));
+          return d;
+        });
+        a('x', ouro, p => sdEllipsoid(p, v(0, 29.9, F ? 3.5 : 3.8), v(0.95, 1.0, 0.85)));
+      } },
       capaLonga: { nome: 'Capa longa', nivel: 'comum', f: (a, M, ctx = {}) => {
         const F = !!ctx.F;
         a('x', M.pano, p => sdEllipsoid(p, v(0, 30.6, -0.75), F ? v(4.15, 1.55, 3.55) : v(4.8, 1.7, 3.95)));

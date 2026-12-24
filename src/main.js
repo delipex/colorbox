@@ -1478,6 +1478,7 @@ class CenaMundo extends Phaser.Scene {
     document.getElementById('convite-dungeon')?.remove();
     document.querySelectorAll('.painel-lateral, .modal-detalhe-item:not(.outro-lugar)').forEach((p) => p.remove());
     document.getElementById('modal-prologo')?.remove();
+    document.getElementById('modal-natal')?.remove();
     document.getElementById('ui-combate')?.remove();
     this.scene.sleep('hud');
     // a luta acontece aqui mesmo: some o boneco e os monstros engajados do mapa (a luta desenha os seus)
@@ -2067,6 +2068,7 @@ class CenaMundo extends Phaser.Scene {
   // O texto fica numa cena separada, para não sofrer com o zoom da câmera.
   criarHud() {
     this.scene.launch('hud');
+    ligarNatal(this);
     this.time.delayedCall(0, () => this.atualizarHud());
   }
 
@@ -2364,7 +2366,7 @@ function iniciarJogo(personagem, rede) {
     pixelArt: true,
     // desenha na resolução real da tela (ver ajustarTela), para os pixels ficarem iguais
     scale: { mode: Phaser.Scale.NONE, width: Math.round(window.innerWidth * DPR()), height: Math.round(window.innerHeight * DPR()) },
-    scene: [CenaMundo, CenaHud, CenaCombate],
+    scene: [CenaMundo, CenaHud, CenaCombate, CenaNatal],
     callbacks: {
       preBoot: (game) => {
         game.registry.set('personagem', personagem);

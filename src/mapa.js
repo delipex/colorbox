@@ -772,9 +772,9 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
 }
 
 // ---------- Chefões de raid ----------
-// Um chefão gigante nasce a cada 2 horas (horário de Brasília: 0h, 2h, 4h...) e vai embora 1h30 depois, vencido ou não.
+// Dois chefões gigantes nascem a cada 2 horas (horário de Brasília: 0h, 2h, 4h...) e vão embora 1h30 depois, vencidos ou não.
 // Cada um tem o seu lugar fixo. Quem é a vez sai só do relógio: servidor e navegadores concordam sem trocar mensagem.
-// O rodízio anda uma posição por dia, para o mesmo chefão não cair sempre no mesmo horário.
+// As duplas se revezam: Solária + Vespéria (Nv 30 e 50), depois Maré Funda + Brasaforte (Nv 40 e 60). Cada um volta de 4 em 4 horas.
 const CHEFAO = { CICLO_MS: 7200000, DURA_MS: 5400000, FUSO_MS: 10800000 };
 const CHEFOES = [
   { tipo: 'chefao_solaria', zona: 'solaria', x: 40, y: 20 },
@@ -782,22 +782,20 @@ const CHEFOES = [
   { tipo: 'chefao_vesperia', zona: 'vesperia', x: 43, y: 21 },
   { tipo: 'chefao_brasa', zona: 'brasaforte', x: 39, y: 14 },
 ];
-function chefaoDoTurno(turno) {
-  const nasce = turno * CHEFAO.CICLO_MS + CHEFAO.FUSO_MS, dia = Math.floor(turno / 12);
-  return { ...CHEFOES[(((turno % 12) + dia) % 4 + 4) % 4], turno, nasce, some: nasce + CHEFAO.DURA_MS };
+function chefoesDoTurno(turno) {
+  const nasce = turno * CHEFAO.CICLO_MS + CHEFAO.FUSO_MS, par = Math.abs(turno % 2);
+  return [CHEFOES[par], CHEFOES[par + 2]].map((c) => ({ ...c, turno, nasce, some: nasce + CHEFAO.DURA_MS }));
 }
 const turnoDeChefao = (agora) => Math.floor((agora - CHEFAO.FUSO_MS) / CHEFAO.CICLO_MS);
-// O chefão que está no mundo agora, ou null. "folga" aceita o pedido que viajou enquanto ele ia embora.
-function chefaoAgora(agora, folga = 0) {
-  const c = chefaoDoTurno(turnoDeChefao(agora));
-  return agora < c.some + folga ? c : null;
+// Os chefões que estão no mundo agora (ou lista vazia). "folga" aceita o pedido que viajou enquanto eles iam embora.
+function chefoesAgora(agora, folga = 0) {
+  return chefoesDoTurno(turnoDeChefao(agora)).filter((c) => agora < c.some + folga);
 }
 // Próxima aparição de cada chefão (a que está acontecendo conta), na ordem do relógio
 function agendaDeChefoes(agora) {
   const lista = [];
   for (let t = turnoDeChefao(agora); lista.length < CHEFOES.length; t++) {
-    const c = chefaoDoTurno(t);
-    if (c.some > agora && !lista.some((o) => o.tipo === c.tipo)) lista.push(c);
+    for (const c of chefoesDoTurno(t)) if (c.some > agora && !lista.some((o) => o.tipo === c.tipo)) lista.push(c);
   }
   return lista;
 }

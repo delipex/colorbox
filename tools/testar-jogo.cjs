@@ -213,8 +213,8 @@ console.log('Party rodada',r.arena.turno,'jogadores',r.inicio.ordem.length,'alvo
 opts.agora+=46000; await enviar(0,'ler');assert.equal(r.ativo,ids[2]);
 opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
 { // quatro contas contra o chefão, pelo servidor inteiro: convite, turnos, vitória e prêmio de cada um
-  const guarda=opts.agora,antes=new Map([...rows].map(([k,v])=>[k,copy(v)])),M=vm.runInContext('({chefaoAgora,CHEFAO})',ctx);
-  let t=Math.floor(opts.agora/72e5)*72e5+108e5;while(t+36e5>opts.agora||M.chefaoAgora(t)?.zona!=='solaria')t-=72e5;opts.agora=t+6e4;
+  const guarda=opts.agora,antes=new Map([...rows].map(([k,v])=>[k,copy(v)])),M=vm.runInContext('({chefoesAgora,CHEFAO})',ctx);
+  let t=Math.floor(opts.agora/72e5)*72e5+108e5;while(t+36e5>opts.agora||!M.chefoesAgora(t).some(c=>c.zona==='solaria'))t-=72e5;opts.agora=t+6e4;
   const i=ctx.z.solaria.monstros.findIndex(m=>m.tipo==='chefao_solaria');
   ids.forEach((id,n)=>Object.assign(rows.get(id),{zona:'solaria',nivel:n===3?15:30}));
   for(const id of ids)rows.get(id).estado_servidor={};
@@ -373,7 +373,7 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
 {
   const novo=()=>R.normalizar({nome:'Teste',classe:'guardiao',nivel:20,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{}}),ID='primeiras_cores';
   const p=novo(),antes=R.atributos(p).vidaMax,op={agora:1e12,rnd:()=>.5};
-  assert.equal(R.presentesPendentes(p).length,1);
+  assert.equal(R.presentesPendentes(p,1e12).length,1);
   const r=ctx.ac.executar(p,'receberPresente',{id:ID},op);
   assert.ok(r.resposta?.equipado,'não equipou');assert.equal(p.inventario.itens.length,1);
   assert.equal(R.atributos(p).vidaMax,Math.round(antes*1.05));assert.equal(R.atributos(p).xpPct,.05);
@@ -384,11 +384,30 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   const v=R.normalizar(JSON.parse(JSON.stringify(p)));assert.deepEqual(JSON.parse(JSON.stringify(v.inventario.itens)),JSON.parse(JSON.stringify(p.inventario.itens)),'mudou ao recarregar');
   v.equipados={};assert.ok(R.venderItem(v,it.id).erro&&R.desmontarItem(v,it.id).erro);assert.equal(v.inventario.itens.length,1);
   const cheio=novo();cheio.equipados={};for(let i=0;i<R.MAX_MOCHILA+2;i++)cheio.inventario.itens.push({id:'a'+i,nome:'x',slot:'anel',tipoEquip:'livre',nivelReq:1,atributos:{vida:1},aprimoramento:0});
-  cheio.equipados={anel:'a0',anel2:'a1'};assert.ok(ctx.ac.executar(cheio,'receberPresente',{id:ID},op).erro);assert.equal(R.presentesPendentes(cheio).length,1,'perdeu o presente');
+  cheio.equipados={anel:'a0',anel2:'a1'};assert.ok(ctx.ac.executar(cheio,'receberPresente',{id:ID},op).erro);assert.equal(R.presentesPendentes(cheio,1e12).length,1,'perdeu o presente');
   const luta=(com)=>{const q=novo();if(com)R.receberPresente(q,ID);q.estado_servidor.combate={tipo:'borrao',tipos:['borrao'],monstro:'0',monstros:['0'],zona:'clareira',semente:1};
     const c={...op,resultadoParty:{estado:{fim:'vitoria',atores:{jogador:{vida:10}}},rnd:()=>.99}};q.nivel=1;return ctx.ac.executar(q,'finalizarCombate',{},c).resposta.xp;};
   const sem=luta(false),com=luta(true);assert.ok(sem>0&&com===Math.round(sem*1.05),'XP '+sem+' -> '+com);
   console.log('Presente do Correio OK · XP',sem,'->',com);
+}
+{ // Natal: capa cosmética e poções para quem entrou até 25/12 às 23:59 (Brasília), uma vez, mesmo abrindo a carta depois
+  const novo=()=>R.normalizar({nome:'Teste',classe:'guardiao',nivel:20,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{}}),ID='natal_2026',N=R.NATAL,A=ctx.ac;
+  assert.equal(new Date(N.inicio).toISOString(),'2026-12-24T03:00:00.000Z');assert.equal(new Date(N.fim).toISOString(),'2026-12-26T02:59:59.999Z');
+  const abre=(p,agora)=>A.executar(p,'receberPresente',{id:ID},{agora,rnd:()=>.5});
+  for(const t of [N.inicio-1,N.fim+1]){const p=novo();R.anotarPresenca(p,t);assert.ok(abre(p,t).erro);assert.ok(!R.presentesPendentes(p,t).includes(ID));assert.ok(!p.inventario.materiais?.pocao_xp_natal)}
+  const p=novo();R.anotarPresenca(p,N.fim);const volta=R.normalizar(JSON.parse(JSON.stringify(p)));assert.ok(!abre(volta,N.fim+864e5).erro,'entrou no prazo e perdeu');
+  assert.ok(R.presentesPendentes(p,N.inicio).includes(ID));assert.ok(!abre(p,N.inicio).erro);assert.ok(abre(p,N.inicio).erro,'recebeu duas vezes');
+  assert.equal(p.inventario.materiais.pocao_xp_natal,5);assert.deepEqual([...p.estado_servidor.cosmeticos.tem],['capa_noel']);assert.equal(p.estado_servidor.cosmeticos.usa.capa,'capa_noel');
+  assert.equal(R.atributos(p).vidaMax,R.atributos(novo()).vidaMax,'capa só muda a aparência');
+  assert.ok(!A.executar(p,'cosmetico',{tipo:'capa',id:null},{agora:1}).erro);assert.ok(!p.estado_servidor.cosmeticos.usa.capa);assert.ok(A.executar(novo(),'cosmetico',{tipo:'capa',id:'capa_noel'},{agora:1}).erro);
+  const usa=(q,id,agora)=>A.executar(q,'usarElixirXp',id?{id}:{},{agora}),T=N.fim+5e9;
+  assert.ok(!usa(p,'pocao_xp_natal',T).erro);usa(p,'pocao_xp_natal',T+1000);assert.equal(p.estado_servidor.xp_natal_ate,T+36e5);assert.equal(p.inventario.materiais.pocao_xp_natal,3);
+  assert.equal(R.bonusPocaoXp(p.estado_servidor,T+36e5-1),.2);assert.equal(R.bonusPocaoXp(p.estado_servidor,T+36e5+1),0);
+  p.inventario.materiais.elixir_xp_3h=1;assert.ok(!usa(p,null,T).erro);assert.equal(R.bonusPocaoXp(p.estado_servidor,T+1),.2,'vale a maior');assert.equal(R.bonusPocaoXp(p.estado_servidor,T+2*36e5),.1);
+  for(const ruim of ['ferro','__proto__','constructor','elixir_xp_3h'])assert.ok(usa(p,ruim,T).erro);
+  const luta=(com)=>{const q=novo();if(com)q.estado_servidor.xp_natal_ate=2e12;q.estado_servidor.combate={tipo:'borrao',tipos:['borrao'],monstro:'0',monstros:['0'],zona:'clareira',semente:1};q.nivel=1;
+    return A.executar(q,'finalizarCombate',{},{agora:1e12,rnd:()=>.5,resultadoParty:{estado:{fim:'vitoria',atores:{jogador:{vida:10}}},rnd:()=>.99}}).resposta.xp};
+  assert.equal(luta(true),Math.round(luta(false)*1.2));console.log('Natal OK');
 }
 { // prova da subclasse: só conta do Nv 20 em diante, uma etapa por vez, e a escolha é para sempre
   const M=R.MISSOES,ids=Object.keys(R.MONSTROS),q=R.normalizar({nome:'x',classe:'lamina',nivel:19,matizes:{rubro:10,aureo:10,anil:10,violeta:10},pontos_livres:0,inventario:{itens:[],materiais:{},pocoes:0,moedas:9000},equipados:{},estado_servidor:{missoes:{prog:{despertar_sub1:5},feitas:{}}}});
@@ -460,12 +479,12 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   console.log('Revisão geral OK');
 }
 { // chefões de raid: relógio, sozinho ou em grupo, um prêmio por aparição, carona e cosméticos
-  const M=vm.runInContext('({chefaoAgora,agendaDeChefoes,CHEFOES,CHEFAO})',ctx),H=36e5,base=Math.floor(1.8e12/(2*H))*2*H+3*H;
-  const vistos=[];for(let n=0;n<24;n++){const c=M.chefaoAgora(base+n*2*H);vistos.push(c.tipo);assert.equal(c.some-c.nasce,1.5*H);assert.equal(M.chefaoAgora(base+n*2*H+1.6*H),null);if(n)assert.notEqual(c.tipo,vistos[n-1])}
-  assert.equal(new Set(vistos.slice(0,4)).size,4);assert.equal(M.agendaDeChefoes(base).length,4);
+  const M=vm.runInContext('({chefoesAgora,agendaDeChefoes,CHEFOES,CHEFAO})',ctx),H=36e5,base=Math.floor(1.8e12/(2*H))*2*H+3*H;
+  const vistos=[];for(let n=0;n<24;n++){const cs=M.chefoesAgora(base+n*2*H);assert.equal(cs.length,2,'dois por vez');assert.notEqual(cs[0].zona,cs[1].zona);for(const c of cs){assert.equal(c.some-c.nasce,1.5*H);if(n)assert.ok(!vistos[n-1].includes(c.tipo))}vistos.push(cs.map(c=>c.tipo));assert.equal(M.chefoesAgora(base+n*2*H+1.6*H).length,0)}
+  assert.equal(new Set(vistos.slice(0,2).flat()).size,4,'cada um volta de 4 em 4 horas');assert.equal(M.agendaDeChefoes(base).length,4);
   const A=ctx.ac,novo=(nivel,x={})=>R.normalizar({nome:'T',classe:'guardiao',nivel,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{},...x});
   for(const c of M.CHEFOES){
-    const agora=base+vistos.indexOf(c.tipo)*2*H+6e4,nv=R.MONSTROS[c.tipo].nivel,ms=ctx.z[c.zona].monstros,i=ms.findIndex(m=>m.tipo===c.tipo),o={agora,zonas:ctx.z,novaSemente:()=>7,rnd:()=>.5};
+    const agora=base+vistos.findIndex(v=>v.includes(c.tipo))*2*H+6e4,nv=R.MONSTROS[c.tipo].nivel,ms=ctx.z[c.zona].monstros,i=ms.findIndex(m=>m.tipo===c.tipo),o={agora,zonas:ctx.z,novaSemente:()=>7,rnd:()=>.5};
     assert.equal(i,ms.length-1,'fica por último, para não mudar o número dos outros');
     const p=novo(nv),r=A.executar(p,'iniciarCombate',{zona:c.zona,monstros:[i,0]},o);assert.ok(!r.erro,r.erro);assert.deepEqual([...p.estado_servidor.combate.tipos],[c.tipo]);
     assert.match(A.executar(novo(nv),'iniciarCombate',{zona:c.zona,monstro:i},{...o,agora:agora+1.7*H}).erro,/já foi embora/);

@@ -21,7 +21,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b131');
+      worker = new Worker('src/boneco-worker.js?v=b132');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -284,6 +284,9 @@ const VISUAL = (() => {
       const vis = item && (item.visual || (typeof REGRAS !== 'undefined' && REGRAS.RECEITAS[item.receita]?.visual));
       if (vis) equip[slotBoneco] = { id: vis.id, cor: corPorAtributos(item, vis.cor || 'neutro'), rar: item.raridade || '', apr: item.aprimoramento || 0, runa: corDaRuna(item) };
     }
+    // capa cosmética: troca só o desenho; vai junto na aparência, então todo mundo vê
+    const capaCosm = REGRAS.COSMETICOS?.[p.estado_servidor?.cosmeticos?.usa?.capa];
+    if (capaCosm?.veste) equip.capa = { id: capaCosm.veste, cor: capaCosm.cor, rar: '', apr: 0, runa: '' };
     if (Object.keys(equip).length) ap.equip = equip;
     if (equip.arma) ap.arma = equip.arma;
     if (elmoOculto(p)) ap.ocultarElmo = true;

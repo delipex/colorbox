@@ -70,9 +70,9 @@ Object.assign(CenaMundo.prototype, {
   // Mostra ou guarda o chefão desta região conforme o relógio, e avisa quando um deles aparece no mundo
   atualizarChefoes(primeira = false) {
     if (!this.monstros) return;
-    const agora = Date.now(), vez = chefaoAgora(agora), m = this.chefao;
+    const agora = Date.now(), vezes = chefoesAgora(agora), m = this.chefao;
     if (m) {
-      const aqui = vez?.tipo === m.tipo;
+      const vez = vezes.find((v) => v.tipo === m.tipo), aqui = !!vez;
       if (aqui && !m.vivo) {
         m.vivo = true;
         const p = isoParaTela(m.casa.x, m.casa.y);
@@ -92,16 +92,18 @@ Object.assign(CenaMundo.prototype, {
       if (m.vivo) m.rotulo.setText(`${m.rotuloOriginal}\nvai embora às ${horaDoChefao(vez.some)}`);
     }
     const anterior = this.registry.get('avisoChefao');
-    const marca = vez ? vez.turno : -1;
+    const marca = vezes.length ? vezes[0].turno : -1;
     if (anterior !== marca) {
       this.registry.set('avisoChefao', marca);
-      if (vez) {
-        const info = REGRAS.MONSTROS[vez.tipo], onde = ZONAS[vez.zona].nome;
-        HUD.sistema(`⚔ ${info.nome} (Nv ${info.nivel}) está em ${onde} até ${horaDoChefao(vez.some)}. Feito para 4 jogadores.`);
-        this.mostrarAviso(`⚔ ${info.nome} apareceu em ${onde}!`);
+      if (vezes.length) {
+        for (const v of vezes) {
+          const info = REGRAS.MONSTROS[v.tipo];
+          HUD.sistema(`⚔ ${info.nome} (Nv ${info.nivel}) está em ${ZONAS[v.zona].nome} até ${horaDoChefao(v.some)}. Feito para 4 jogadores.`);
+        }
+        this.mostrarAviso(`⚔ Chefões em ${vezes.map((v) => ZONAS[v.zona].nome).join(' e ')}!`);
       } else if (anterior !== undefined) {
-        const [prox] = agendaDeChefoes(agora);
-        HUD.sistema(`O chefão foi embora. Próximo: ${REGRAS.MONSTROS[prox.tipo].nome}, em ${ZONAS[prox.zona].nome}, às ${horaDoChefao(prox.nasce)}.`);
+        const prox = agendaDeChefoes(agora).slice(0, 2);
+        HUD.sistema(`Os chefões foram embora. Próximos: ${prox.map((v) => `${REGRAS.MONSTROS[v.tipo].nome}, em ${ZONAS[v.zona].nome}`).join('; ')}, às ${horaDoChefao(prox[0].nasce)}.`);
       }
     }
   },
