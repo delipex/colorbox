@@ -2066,13 +2066,21 @@ class CenaMundo extends Phaser.Scene {
 
     // pinça com dois dedos: afasta e aproxima o mapa
     this.input.addPointer(1);
+    // Celular: se o aviso de "dedo saiu" se perdeu, o próximo toque (dedo único) solta os que ficaram presos
+    const tela = this.game.canvas;
+    const soltarDedos = (ev) => {
+      if (ev.touches.length !== 1) return;
+      for (const d of this.input.manager.pointers) if (d !== this.input.mousePointer && (d.isDown || d.active)) { d.reset(); d.active = false; }
+    };
+    tela.addEventListener('touchstart', soltarDedos, { capture: true, passive: true });
+    this.events.once('shutdown', () => tela.removeEventListener('touchstart', soltarDedos, { capture: true }));
     let pinca = null;
     this.input.on('pointermove', () => {
       const a = this.input.pointer1, b = this.input.pointer2;
       if (!(a && b && a.isDown && b.isDown)) { pinca = null; return; }
       const d = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
-      this.pincaEm = this.time.now;
       if (!pinca) { pinca = d; return; }
+      if (Math.abs(d - pinca) > 10 * DPR()) this.pincaEm = this.time.now; // dedo parado na tela não anula o toque do outro
       if (d / pinca > 1.3) { this.mudarZoom(+1); pinca = d; }
       else if (d / pinca < 0.77) { this.mudarZoom(-1); pinca = d; }
     });
@@ -2148,8 +2156,29 @@ class CenaMundo extends Phaser.Scene {
     };
   }
 
+  // Rede de segurança: um passo dura STEP_MS. Se passou muito disso e o boneco não saiu do lugar, solta o jogador na casa em que ele está.
+  soltarSePreso() {
+    if (!this.andando) { this.presoDesde = 0; return; }
+    const casa = this.pos.x + ',' + this.pos.y, p = this.jogador;
+    if (this.presoCasa !== casa || this.presoX !== p.x || this.presoY !== p.y || !this.presoDesde) {
+      this.presoCasa = casa; this.presoX = p.x; this.presoY = p.y; this.presoDesde = this.time.now;
+      return;
+    }
+    if (this.time.now - this.presoDesde < 1500) return;
+    console.warn('Passo preso em', casa, 'e solto.');
+    this.presoDesde = 0;
+    this.tweens.killTweensOf(p);
+    const c = isoParaTela(this.pos.x, this.pos.y);
+    p.setPosition(c.x, c.y + 6).setAlpha(1);
+    this.andando = false; this.fila = []; this.proximoAlvo = null;
+    this.marcasCaminho?.clear(true, true);
+    VISUAL.parar(p);
+    this.rede?.parou(this.pos.x, this.pos.y);
+  }
+
   // Chamado a cada quadro: se há tecla segurada e o boneco está parado, dá mais um passo.
   andarPeloTeclado() {
+    this.soltarSePreso();
     if (this.viagemPendente && !this.emCombate && !this.iniciandoCombate && !this.atravessando) { this.atravessar(this.viagemPendente); return; }
     if (this.pararPendente && !this.andando && !this.teclas?.size) {
       this.pararPendente = false;
