@@ -68,6 +68,12 @@ const ACOES = (() => {
 
   // ctx: { zonas: { id: { mapa, monstros, veios } }, agora, rnd, novaSemente }
   function executar(p, acao, dados, ctx) {
+    const r = agir(p, acao, dados, ctx);
+    if (!r.erro) REGRAS.avaliarConquistas(p, ctx.agora);
+    return r;
+  }
+
+  function agir(p, acao, dados, ctx) {
     const est = p.estado_servidor = p.estado_servidor || {};
     est.monstros = est.monstros || {};
     est.veios = est.veios || {};
@@ -150,14 +156,16 @@ const ACOES = (() => {
 
       case 'contrato': {
         if(est.combate) return {erro:'Termine o combate primeiro.'};
-        const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
-        if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
-        est.diarias.pagos.push(tarefa.id);
-        REGRAS.registrarProgressoMissao(p, 'contrato');
-        p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
-
-        REGRAS.ganharXp(p,tarefa.xp);
-        return {resposta:{mensagem:'Contrato entregue · +'+tarefa.xp+' XP · +'+tarefa.moedas+' moedas'}};
+        const r=REGRAS.receberContrato(p,dados.id,dados.dia,ctx.agora);
+        return r.erro?{erro:r.erro}:{resposta:r};
+      }
+      case 'trocarGotas': {
+        const r=REGRAS.trocarGotas(p,String(dados.id||''));
+        return r.erro?{erro:r.erro}:{resposta:r};
+      }
+      case 'titulo': {
+        const r=REGRAS.usarTitulo(p,dados.id?String(dados.id):null);
+        return r.erro?{erro:r.erro}:{resposta:r};
       }
       case 'engastar': {
         if (est.combate) return {erro:'Termine o combate antes de engastar.'};
@@ -258,6 +266,7 @@ const ACOES = (() => {
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         est.baus.vistos[k] = bau.turno; est.baus.n += 1;
         REGRAS.registrarProgressoMissao(p, 'bau');
+        REGRAS.contratos(p, ctx.agora, 'bau');
         return { resposta: r };
       }
 
@@ -277,6 +286,7 @@ const ACOES = (() => {
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         run.baus[qual] = true;
         REGRAS.registrarProgressoMissao(p, 'bauDungeon');
+        REGRAS.contratos(p, ctx.agora, 'bau');
         return { resposta: { ...r, qual, limpo } };
       }
 
@@ -353,6 +363,8 @@ const ACOES = (() => {
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
+        const tiposLuta = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo], eu = estado.atores.jogador;
+        if (estado.fim === 'vitoria' || estado.fim === 'derrota') REGRAS.contarConquistas(p, 'luta', { venceu: estado.fim === 'vitoria', tipos: tiposLuta, semPocao: !usadas, grupo: Number(c.partyTam) || (c.emDupla ? 2 : 1), vida: eu.vida / (eu.vidaMax || 1) });
         if (estado.fim !== 'vitoria') {
           const vMax = REGRAS.atributos(p).vidaMax;
           // fugir não cura: fica com o que restava, até 40%
@@ -377,6 +389,7 @@ const ACOES = (() => {
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
+        if (tipos.length > 1) REGRAS.contratos(p, ctx.agora, 'grupo');
         const reliquia = reliquias[0] || null;
         const multElixir = 1 + REGRAS.bonusPocaoXp(est, ctx.agora) + REGRAS.atributos(p).xpPct; // poção e anel somam
         const xp = Math.round(xpBase * multGrupo * multParty * multElixir);

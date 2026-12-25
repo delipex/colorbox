@@ -833,7 +833,7 @@ async function abrirInspecaoJogador(d, cena = null) {
     const podeParty = cena?.rede && d.id && String(d.id) !== String(cena.rede.userId);
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2 class="linha-ico-cl">${icoCl} <span class="insp-nome"></span></h2><small>${subAt ? `${subAt.nome} (${REGRAS.CLASSES[classe].nome})` : REGRAS.CLASSES[classe].nome} · Nível ${pReal?.nivel || d.nivel || 1} · ${nomeCor}</small></div>
+        <div><h2 class="linha-ico-cl">${icoCl} <span class="insp-nome"></span></h2><small>${subAt ? `${subAt.nome} (${REGRAS.CLASSES[classe].nome})` : REGRAS.CLASSES[classe].nome} · Nível ${pReal?.nivel || d.nivel || 1} · ${nomeCor}</small>${REGRAS.tituloTexto(d.aparencia?.titulo) ? `<small class="insp-titulo">${REGRAS.tituloTexto(d.aparencia.titulo)}</small>` : ''}</div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
       <div class="insp-hero">

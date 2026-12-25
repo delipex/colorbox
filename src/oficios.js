@@ -496,7 +496,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b136';
+      s.src = 'src/icones-colecoes.js?v=b137';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -671,7 +671,7 @@ function abrirLoja(cena) {
       </div>
       <section class="px-contratos">
 
-        ${p.nivel>=30?'<b>Contratos diários</b><small>Automáticos · renovam à meia-noite de Brasília</small>'+REGRAS.contratos(p).map(t=>'<div>'+t.nome+' · '+t.feito+'/'+t.meta+'<small>'+t.xp+' XP · '+t.moedas+' moedas'+'</small><button data-dia="'+t.dia+'" data-tarefa="'+t.id+'" '+(t.pago||t.feito<t.meta?'disabled':'')+'>'+(t.pago?'Entregue':t.feito===t.meta?'Receber':'Em curso')+'</button></div>').join(''):'<small>Contratos diários a partir do Nv 30</small>'}
+        ${'<b>Missões do dia</b><small>Contam sozinhas · trocam à meia-noite de Brasília · também em Missões</small>'+REGRAS.contratos(p).map(t=>'<div>'+t.nome+' · '+t.feito+'/'+t.meta+'<small>'+t.moedas+' moedas · 1 gota de cor · '+t.xp+' XP</small><button data-dia="'+t.dia+'" data-tarefa="'+t.id+'" '+(t.pago||t.feito<t.meta?'disabled':'')+'>'+(t.pago?'Entregue':t.feito===t.meta?'Receber':'Em curso')+'</button></div>').join('')}
       </section>
       ${blocoTut}
       <div class="bolsa"><span class="moeda"></span><b>${inv.moedas || 0}</b> moedas <span class="sep">·</span> <b>${inv.pocoes || 0}</b> poções</div>

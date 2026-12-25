@@ -47,6 +47,22 @@ const HISTORIA = (() => {
       farma: 'Ametista, seda de sombra, essência do vazio', monstros: 'Cogumelos Errantes, Sombras, Aranhas de veneno' },
   ];
 
+  const COR_CONQ = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#be96e6' };
+  // Missões do dia e, logo abaixo, o que as gotas de cor compram
+  function painelDoDia(p, lista) {
+    const est = p.estado_servidor || {}, gotas = est.gotas || 0, tem = est.cosmeticos?.tem || [];
+    const falta = 86400000 - ((Date.now() - 10800000) % 86400000), h = Math.floor(falta / 3600000), min = Math.max(1, Math.floor((falta % 3600000) / 60000));
+    return `<p class="nota">Contam sozinhas enquanto você joga. Trocam em ${h ? h + 'h ' : ''}${min}min. Fazer as três dá mais 2 gotas.</p>
+      <div class="lista-missoes">${lista.map((t) => `<div class="card-missao ${t.pago ? 'feita' : t.feito >= t.meta ? 'pronta' : ''}">
+        <div class="mis-topo"><b>${t.nome}</b><small>${t.pago ? 'Recebida ✓' : `${t.feito}/${t.meta}`}</small></div>
+        <div class="mis-barra"><i style="width:${Math.round((t.feito / t.meta) * 100)}%"></i></div>
+        <div class="mis-rodape"><small class="mis-rec">+${t.moedas} moedas · +${t.xp} XP · <span class="gota-txt">+1 <i class="gota"></i><span class="so-leitor">gota de cor</span></span></small>${t.pago || t.feito < t.meta ? '' : `<button type="button" data-do-dia="${t.id}" data-dia="${t.dia}">Receber</button>`}</div>
+      </div>`).join('')}</div>
+      <div class="gotas-topo"><b>Ateliê das cores</b><span><i class="gota"></i>${gotas} ${gotas === 1 ? 'gota' : 'gotas'}</span></div>
+      <p class="nota">As gotas compram só aparência.</p>
+      <div class="gotas-loja">${Object.entries(REGRAS.COSMETICOS).filter(([, k]) => k.gotas).map(([id, k]) => `<div class="gota-item" style="--c:${COR_CONQ[k.cor]}"><i style="background-image:url(arte/cosmeticos/${id}.png?v=b1)"></i><b>${k.nome}</b><small>${k.desc}</small>${tem.includes(id) ? '<span class="ja-tem">Já é seu ✓</span>' : `<button type="button" data-gotas="${id}" ${gotas < k.gotas ? 'disabled' : ''}><i class="gota"></i>${k.gotas}</button>`}</div>`).join('')}</div>`;
+  }
+
   function abrir(cena, abaInicial) {
     const antigo = document.getElementById('painel-historia');
     document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
@@ -58,18 +74,21 @@ const HISTORIA = (() => {
     document.body.appendChild(painel);
 
     let aba = abaInicial || 'missoes';
-    let msg = '', filtroMis = 'abertas', pagMis = 0;
+    const deHoje = (p) => REGRAS.contratos(p).filter((t) => !t.pago && t.feito >= t.meta).length;
+    let msg = '', filtroMis = cena.personagem && !REGRAS.missoesProntas(cena.personagem) && deHoje(cena.personagem) ? 'dia' : 'abertas', pagMis = 0, filtroConq = 'abertas', pagConq = 0;
     const desenhar = () => {
       const p = cena.personagem;
       const zona = cena.zona || 'clareira';
       const desbloqueouVirada = (p && p.nivel >= 9) || zona === 'cripta';
       const corPrim = p ? REGRAS.atributos(p).primaria : null;
       const nomeCor = corPrim ? REGRAS.INFO_MATIZ[corPrim].nome : 'ainda sem cor definida';
-      const prontas = p ? REGRAS.missoesProntas(p) : 0;
+      const est = p?.estado_servidor || {}, hoje = p ? deHoje(p) : 0;
+      const prontas = p ? REGRAS.missoesProntas(p) + hoje : 0;
+      const paginas = (n, total, chave, rotulo) => total > 1 ? `<nav class="pag-missoes" aria-label="${rotulo}"><button type="button" data-${chave}="-1" ${n ? '' : 'disabled'}>◀ Anterior</button><span>${n + 1} de ${total}</span><button type="button" data-${chave}="1" ${n < total - 1 ? '' : 'disabled'}>Próxima ▶</button></nav>` : '';
 
       let corpo = '';
       if (aba === 'missoes') {
-        const POR_PAG = 5, grupos = REGRAS.missoesPorGrupo(p), daVez = grupos[filtroMis];
+        const POR_PAG = 5, grupos = REGRAS.missoesPorGrupo(p), doDia = REGRAS.contratos(p), daVez = grupos[filtroMis] || [];
         const totalPag = Math.max(1, Math.ceil(daVez.length / POR_PAG));
         pagMis = Math.max(0, Math.min(pagMis, totalPag - 1));
         const cartao = ({ m, st }) => {
@@ -89,15 +108,32 @@ const HISTORIA = (() => {
             </div>
           </div>`;
         };
-        const filtros = [['abertas', 'Disponíveis'], ['trancadas', 'Bloqueadas'], ['feitas', 'Concluídas']];
+        const filtros = [['dia', 'Do dia'], ['abertas', 'Disponíveis'], ['trancadas', 'Bloqueadas'], ['feitas', 'Concluídas']];
         const vazio = { abertas: 'Você fez todas as missões do seu nível. Suba de nível para abrir as próximas.', trancadas: 'Nenhuma missão bloqueada. Você já abriu todas.', feitas: 'Nenhuma missão concluída ainda.' };
         const nota = { abertas: 'Só conta o que você fizer depois que a missão abrir.', trancadas: 'Estas abrem quando você chegar ao nível indicado. Antes disso, nada conta.', feitas: '' };
         corpo = `
           ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
-          <div class="filtro-missoes" role="group" aria-label="Filtrar missões">${filtros.map(([id, nome]) => `<button type="button" data-filtro-mis="${id}" class="${filtroMis === id ? 'ativa' : ''}" aria-pressed="${filtroMis === id}">${nome}<small>${grupos[id].length}</small></button>`).join('')}</div>
-          ${nota[filtroMis] && daVez.length ? `<p class="nota">${nota[filtroMis]}</p>` : ''}
-          <div class="lista-missoes">${daVez.slice(pagMis * POR_PAG, (pagMis + 1) * POR_PAG).map(cartao).join('') || `<p class="nota">${vazio[filtroMis]}</p>`}</div>
+          <div class="filtro-missoes" role="group" aria-label="Filtrar missões">${filtros.map(([id, nome]) => `<button type="button" data-filtro-mis="${id}" class="${filtroMis === id ? 'ativa' : ''}" aria-pressed="${filtroMis === id}">${nome}<small>${id === 'dia' ? `${doDia.filter((t) => t.pago).length}/3` : grupos[id].length}</small></button>`).join('')}</div>
+          ${filtroMis === 'dia' ? painelDoDia(p, doDia) : ''}${nota[filtroMis] && daVez.length ? `<p class="nota">${nota[filtroMis]}</p>` : ''}
+          ${filtroMis === 'dia' ? '' : `<div class="lista-missoes">${daVez.slice(pagMis * POR_PAG, (pagMis + 1) * POR_PAG).map(cartao).join('') || `<p class="nota">${vazio[filtroMis]}</p>`}</div>`}
           ${totalPag > 1 ? `<nav class="pag-missoes" aria-label="Páginas de missões"><button type="button" data-pag-mis="-1" ${pagMis ? '' : 'disabled'}>◀ Anterior</button><span>${pagMis + 1} de ${totalPag}</span><button type="button" data-pag-mis="1" ${pagMis < totalPag - 1 ? '' : 'disabled'}>Próxima ▶</button></nav>` : ''}`;
+      } else if (aba === 'conquistas') {
+        const POR_PAG = 5, todas = REGRAS.CONQUISTAS.map((k) => ({ k, st: REGRAS.progressoConquista(p, k) }));
+        const listas = { abertas: todas.filter((c) => !c.st.feita && (!c.k.antes || est.conquistas?.feitas?.[c.k.antes])).sort((a, b) => b.st.atual / b.st.meta - a.st.atual / a.st.meta), feitas: todas.filter((c) => c.st.feita).reverse() };
+        const lista = listas[filtroConq], total = Math.max(1, Math.ceil(lista.length / POR_PAG)), emUso = est.titulo;
+        pagConq = Math.max(0, Math.min(pagConq, total - 1));
+        const num = (n) => n.toLocaleString('pt-BR');
+        corpo = `
+          ${msg ? `<p class="msg-painel" role="status">${msg}</p>` : ''}
+          <div class="titulo-uso"><div><small>Embaixo do seu nome</small><b>${REGRAS.tituloTexto(emUso) || 'Nenhum título em uso'}</b></div>${emUso ? '<button type="button" data-titulo="">Tirar</button>' : ''}</div>
+          <div class="filtro-missoes dois" role="group" aria-label="Filtrar conquistas">${[['abertas', 'Em andamento'], ['feitas', 'Conquistadas']].map(([id, nome]) => `<button type="button" data-filtro-conq="${id}" class="${filtroConq === id ? 'ativa' : ''}" aria-pressed="${filtroConq === id}">${nome}<small>${id === 'feitas' ? `${listas.feitas.length} de ${todas.length}` : listas[id].length}</small></button>`).join('')}</div>
+          <p class="nota">${filtroConq === 'feitas' ? 'Escolha um título para todo mundo ver.' : 'Cada conquista dá um título e 3 gotas de cor. Não muda a sua força.'}</p>
+          <div class="lista-missoes">${lista.slice(pagConq * POR_PAG, (pagConq + 1) * POR_PAG).map(({ k, st }) => `<div class="card-missao card-conq ${st.feita ? 'ganha' : ''}" style="--c:${COR_CONQ[k.cor] || '#c8a35a'}">
+            <div class="mis-topo"><b>${k.nome}</b><small>${st.feita ? '✓' : `${num(st.atual)}/${num(st.meta)}`}</small></div>
+            <p>${k.desc}</p>${st.feita ? '' : `<div class="mis-barra"><i style="width:${Math.floor((st.atual / st.meta) * 100)}%"></i></div>`}
+            <div class="mis-rodape"><small class="conq-titulo">${k.titulo}</small>${st.feita ? `<button type="button" data-titulo="${k.id}" ${emUso === k.id ? 'disabled' : ''}>${emUso === k.id ? 'Em uso' : 'Usar título'}</button>` : ''}</div>
+          </div>`).join('') || `<p class="nota">${filtroConq === 'feitas' ? 'Nenhuma ainda. As primeiras vêm logo: derrote 25 monstros.' : 'Você ganhou todas as conquistas.'}</p>`}</div>
+          ${paginas(pagConq, total, 'pag-conq', 'Páginas de conquistas')}`;
       } else if (aba === 'plano') {
         const nvAtual = (p && p.nivel) || 1;
         const etapasUp = (REGRAS.PLANO_UP || []).map((u) => {
@@ -263,6 +299,7 @@ const HISTORIA = (() => {
         </div>
         <div class="abas-historia abas-hist7">
           <button data-aba="missoes" class="${aba === 'missoes' ? 'ativa' : ''}">Missões${prontas ? ` (${prontas})` : ''}</button>
+          <button data-aba="conquistas" class="${aba === 'conquistas' ? 'ativa' : ''}">Conquistas</button>
           <button data-aba="plano" class="${aba === 'plano' ? 'ativa' : ''}">Plano Up</button>
           <button data-aba="notas" class="${aba === 'notas' ? 'ativa' : ''}">Notas/Drops</button>
           <button data-aba="caixa" class="${aba === 'caixa' ? 'ativa' : ''}">A Caixa</button>
@@ -276,6 +313,18 @@ const HISTORIA = (() => {
       const irLista = () => { msg = ''; desenhar(); painel.scrollTop = 0; };
       painel.querySelectorAll('[data-filtro-mis]').forEach((b) => b.onclick = () => { filtroMis = b.dataset.filtroMis; pagMis = 0; irLista(); });
       painel.querySelectorAll('[data-pag-mis]').forEach((b) => b.onclick = () => { pagMis += Number(b.dataset.pagMis); irLista(); });
+      painel.querySelectorAll('[data-filtro-conq]').forEach((b) => b.onclick = () => { filtroConq = b.dataset.filtroConq; pagConq = 0; irLista(); });
+      painel.querySelectorAll('[data-pag-conq]').forEach((b) => b.onclick = () => { pagConq += Number(b.dataset.pagConq); irLista(); });
+      const pedir = async (acao, dados, texto) => {
+        painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
+        const r = await SERVIDOR.acao(cena, acao, dados);
+        msg = r.erro || texto(r.resposta);
+        if (!r.erro) { if (acao === 'contrato') HUD.sistema('◆ ' + msg + (r.resposta.subiu ? ` · Subiu para Nv ${cena.personagem.nivel}!` : '')); cena.salvarProgresso(); cena.atualizarHud(); }
+        if (document.body.contains(painel)) desenhar();
+      };
+      painel.querySelectorAll('[data-do-dia]').forEach((b) => b.onclick = () => pedir('contrato', { id: Number(b.dataset.doDia), dia: b.dataset.dia }, (d) => d.mensagem));
+      painel.querySelectorAll('[data-gotas]').forEach((b) => b.onclick = () => pedir('trocarGotas', { id: b.dataset.gotas }, (d) => `${d.nome} já está vestido. Para trocar ou tirar, abra a Bolsa.`));
+      painel.querySelectorAll('[data-titulo]').forEach((b) => b.onclick = () => pedir('titulo', { id: b.dataset.titulo || null }, (d) => d.titulo ? `Título em uso: ${REGRAS.tituloTexto(d.titulo)}` : 'Título tirado.'));
       painel.querySelectorAll('[data-resgatar]').forEach((b) => b.onclick = async () => {
         painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
         const r = await SERVIDOR.acao(cena, 'resgatarMissao', { id: b.dataset.resgatar });

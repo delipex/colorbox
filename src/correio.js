@@ -10,6 +10,13 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n7', data: '25/12/2026', titulo: 'Missões do dia, conquistas e títulos', itens: [
+      'Três missões do dia para todos os níveis, no livro de Missões. Contam sozinhas e trocam à meia-noite.',
+      'São ' + REGRAS.CONQUISTAS.length + ' conquistas. Cada uma dá um título, que aparece embaixo do seu nome para todo mundo.',
+      'O que a sua ficha já prova vale desde já: nível, cidades visitadas, peça +5 e outras.',
+      'Missões do dia e conquistas dão gotas de cor, que compram quatro mantos novos. Só mudam a aparência.',
+      'Duelista, Atirador de Elite e Invocador ficaram mais resistentes.',
+    ] },
     { id: 'n6', data: '24/12/2026', titulo: 'Missões, poções e chefões mortais', itens: [
       'São 114 missões do nível 1 ao 60. Muitas agora têm duas ou três etapas: caçar, minerar, abrir baús e enfrentar chefes.',
       'Cada missão abre no nível dela. Antes disso, nada conta e não dá para resgatar.',

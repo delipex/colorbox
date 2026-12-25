@@ -138,5 +138,6 @@ Object.assign(CenaMundo.prototype, {
 
   atualizarCosmeticos() {
     if (this.jogador) COSMETICO.vestir(this, this.jogador, this.personagem?.estado_servidor?.cosmeticos?.usa);
+    this.porTitulo(this.meuNome, this.personagem?.estado_servidor?.titulo);
   },
 });

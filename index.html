@@ -13,9 +13,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/phaser@3.80.1/ https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' data: blob: https://niqeaknmnnagyoyetrij.supabase.co wss://niqeaknmnnagyoyetrij.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>KROMATIKE - MMORPG</title>
-  <link rel="manifest" href="manifest.webmanifest?v=b136">
-  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b136">
-  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b136">
+  <link rel="manifest" href="manifest.webmanifest?v=b137">
+  <link rel="icon" type="image/png" href="arte/logo/app-192.png?v=b137">
+  <link rel="apple-touch-icon" href="arte/logo/app-180.png?v=b137">
   <meta name="theme-color" content="#1c1c1f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -234,7 +234,7 @@
     .hud-menu button { width: var(--btn); height: var(--btn); border: 6px solid transparent; border-image: url(arte/ui/botao.png?v=b16) 3 fill / 6px stretch; image-rendering: pixelated; background: none;
       color: var(--ouro-claro); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0; position: relative; filter: drop-shadow(0 2px 3px #000a); }
     .hud-menu button:hover, .hud-menu button.ativo { border-image-source: url(arte/ui/botao-ativo.png?v=b16); }
-    .ico-menu { width: 28px; height: 28px; flex: none; background: url(arte/ui/menu.png?v=b136) calc(var(--i) * -28px) 0 no-repeat; image-rendering: pixelated; }
+    .ico-menu { width: 28px; height: 28px; flex: none; background: url(arte/ui/menu.png?v=b137) calc(var(--i) * -28px) 0 no-repeat; image-rendering: pixelated; }
     /* símbolo do elemento: chama, sol, gelo, lua com veneno, cristal cinza */
     .ico-el { --i: 4; --t: 12px; display: inline-block; width: var(--t); height: var(--t); flex: none; vertical-align: -1px; background: url(arte/ui/elementos.png?v=b31) calc(var(--i) * -12px) -24px no-repeat; image-rendering: pixelated; }
     .ico-el.g { --t: 24px; background-position: calc(var(--i) * -24px) 0; }
@@ -753,7 +753,7 @@
     .icone-equip img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
     .icone-equip svg { width: 24px; height: 24px; }
     /* miniatura tirada do modelo do personagem: folha com 5 cores e 52 modelos */
-    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b136) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
+    .icone-equip.peca i { display: block; width: 100%; height: 100%; background: url(arte/ui/itens.png?v=b137) 0 0 / 500% auto no-repeat; image-rendering: pixelated; }
     .icone-equip.vazio { --c: transparent; }
     .icone-equip.vazio svg { width: 20px; height: 20px; fill: #5e4f3b; color: #5e4f3b; opacity: .7; }
     .receita.com-icone { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
@@ -898,6 +898,36 @@
     .card-missao.feita .mis-barra i { background: #64a86e; }
     .mis-rodape { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
     .mis-rec { color: #d8c39a !important; font-size: 11px; }
+    #painel-historia .filtro-missoes { grid-template-columns: repeat(4, 1fr); } #painel-historia .filtro-missoes.dois { grid-template-columns: repeat(2, 1fr); }
+    #painel-historia .filtro-missoes button { min-width: 0; }
+    @media (max-width: 480px) { #painel-historia .filtro-missoes:not(.dois) button { font-size: 13px !important; } }
+    .gota-txt { white-space: nowrap; } .gota-txt .gota { width: 9px; height: 9px; margin: 0 2px 0 3px; } .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* gota de cor: as quatro cores do reino num pingo */
+    .gota { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); background: conic-gradient(#e0503c 0 25%, #f2dc96 0 50%, #7da6d8 0 75%, #be96e6 0); box-shadow: 0 0 0 1px #120c06; }
+    .gotas-topo { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid #443522; }
+    .gotas-topo b { font: 400 20px/1 'Jersey 15', monospace; color: #ffe7a8; }
+    .gotas-topo span { display: inline-flex; align-items: center; gap: 8px; font: 400 18px/1 'Jersey 15', monospace; color: #fff3c4; }
+    .gotas-loja { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .gota-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 8px; text-align: center; background: radial-gradient(circle at 50% 34px, color-mix(in srgb, var(--c) 26%, #1a1510), #1a1510 62%); box-shadow: inset 0 0 0 1px #443522; }
+    .gota-item > i { width: 61px; height: 61px; background: center / contain no-repeat; image-rendering: pixelated; }
+    .gota-item b { font: 400 17px/1.05 'Jersey 15', monospace; color: #ffe7a8; }
+    .gota-item small { flex: 1; font-size: 11.5px; line-height: 1.35; color: #c9bb9b; }
+    .gota-item button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; }
+    .gota-item .ja-tem { min-height: 40px; display: grid; place-items: center; font-size: 12px; color: #9fd8a8; }
+    .titulo-uso { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1a1510; box-shadow: inset 0 0 0 1px #5a4628; padding: 8px 10px; margin-bottom: 8px; }
+    .titulo-uso small { display: block; font-size: 11px; color: #a3988a; } .titulo-uso b { font: italic 600 15px/1.3 system-ui, sans-serif; color: #ffd98a; }
+    .card-conq .mis-topo small { white-space: nowrap; }
+    .card-conq.ganha { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 15%, #1a1510), #1a1510 60%); }
+    .card-conq .conq-titulo { font-style: italic; font-size: 12.5px; color: #ffd98a !important; }
+    .card-conq .mis-rodape { min-height: 24px; } .card-conq button:disabled { opacity: .6; }
+    .insp-titulo { display: block; font-style: italic; color: #ffd98a !important; }
+    #conquista-nova { position: fixed; left: 50%; top: 84px; z-index: 60; transform: translateX(-50%); width: max-content; max-width: min(320px, calc(100vw - 32px)); box-sizing: border-box; padding: 10px 22px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; pointer-events: none;
+      background: #1a140ff2; border: 2px solid #c8a35a; box-shadow: 0 0 0 2px #120c06, 0 8px 24px #0009; animation: conquista 5.2s ease-out both; }
+    #conquista-nova::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #e0503c 25%, #f2dc96 0 50%, #7da6d8 0 75%, #be96e6 0); }
+    #conquista-nova small { font-size: 12px; color: #c9bb9b; } #conquista-nova b { font: 400 24px/1.05 'Jersey 15', monospace; color: #ffe7a8; } #conquista-nova span { font-size: 13px; font-style: italic; color: #ffd98a; }
+    @keyframes conquista { 0% { opacity: 0; transform: translate(-50%, -14px); } 7%, 90% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+    @media (max-width: 720px) { #conquista-nova { top: auto; bottom: 118px; } }
+    @media (prefers-reduced-motion: reduce) { #conquista-nova { animation: none; } }
 
     .hud-missao {
       position: absolute; left: var(--seguro-e); top: calc(var(--seguro-c) + 112px);
@@ -910,7 +940,7 @@
     }
     .hud-missao b { font: 400 15px/1.05 'Jersey 15', monospace; color: var(--ouro-claro); text-shadow: 0 1px 0 #000; }
     .hud-missao small { font-size: 11px; color: var(--suave); }
-    .hud-missao::before { content: ''; position: absolute; left: 0; top: 50%; width: 28px; height: 28px; margin-top: -14px; background: url(arte/ui/menu.png?v=b136) -84px 0 no-repeat; }
+    .hud-missao::before { content: ''; position: absolute; left: 0; top: 50%; width: 28px; height: 28px; margin-top: -14px; background: url(arte/ui/menu.png?v=b137) -84px 0 no-repeat; }
     .hud-missao.pronta { filter: drop-shadow(0 0 5px #f2c14e); }
     .hud-missao.pronta small { color: #ffe7a8; }
     #btn-historia.pronta::after, #btn-personagem.pronta::after { content: '!'; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; background: #f2c14e; color: #1a1208; font: 700 11px/14px 'Jersey 15', monospace; text-align: center; box-shadow: 0 0 0 1px #120c06; }
@@ -1054,7 +1084,7 @@
     .on-dupla { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; margin-bottom: 3px; background: #1e2836; border: 1px solid #568ec8; font-size: 11px; color: #bfe4ff; }
     .on-dupla button, .btn-dupla { padding: 1px 5px !important; font-size: var(--miudo) !important; background: #263547; border: 1px solid #6ba6e0; color: #e2f2ff; cursor: pointer; }
     /* Ícones de Classe e Subclasse */
-    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b136) no-repeat; image-rendering: pixelated; }
+    .ico-classe { display: inline-block; flex: none; vertical-align: middle; background: url(arte/ui/classes.png?v=b137) no-repeat; image-rendering: pixelated; }
     .linha-ico-cl, .sub-linha-ico { display: inline-flex; align-items: center; gap: 5px; }
     /* Mochila limpa em grade de slots + brilho de raridade (Épico, Lendário, Mítico) */
     .mochila-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 4px 0 8px; }
@@ -1434,7 +1464,7 @@
     .msg .tag-chat-party { font-style: normal; font-weight: 700; color: #7ef5b5; font-size: var(--miudo); margin-right: 3px; }
   </style>
 <style>.engaste-px{display:grid;gap:6px;margin:10px 0;padding:12px;background:#151726;border:1px solid #685584;border-radius:8px;color:#f2dfb1}.engaste-px button{text-align:left;white-space:normal;height:auto;padding:7px}.engaste-px button:disabled{opacity:.52}.compendio-filtros{flex-wrap:wrap}</style><style>#px-troca{width:min(480px,86vw);max-height:80vh;overflow:auto;background:#181724;color:#f9ecd4;border:1px solid #ac875a;border-radius:14px;padding:20px;font:14px system-ui}#px-troca::backdrop{background:#090913ad}#px-troca section{max-height:27vh;overflow:auto;margin:12px 0}#px-troca label,#px-troca output{display:block;padding:7px}#px-troca button{color:#ffeac2;background:#423454;padding:9px;border:1px solid #997cae;border-radius:6px;margin:3px;cursor:pointer}#px-troca button:disabled{opacity:.45}#px-troca input{margin-right:8px}</style><link rel="icon" type="image/svg+xml" href="arte/logo/prisma.svg">
-<link rel="stylesheet" href="src/identidade.css?v=b136">
+<link rel="stylesheet" href="src/identidade.css?v=b137">
 </head>
 <body>
   <div id="jogo"></div>
@@ -1506,31 +1536,31 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js" integrity="sha384-Fi7F0CYQBHYa+s2vvYJeiqvOQf3tuZ28vafRGXvMt7ijxNTVf3+eXPkNRIUi9JD2" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-  <script src="src/preferencias.js?v=b136"></script>
+  <script src="src/preferencias.js?v=b137"></script>
   <script src="config.js"></script>
-  <script src="src/mapa.js?v=b136"></script>
-  <script src="src/regras.js?v=b136"></script>
-  <script src="src/boneco.js?v=b136"></script>
-  <script src="src/colecoes.js?v=b136"></script>
-  <script src="src/visual.js?v=b136"></script>
-  <script src="src/acoes.js?v=b136"></script>
-  <script src="src/servidor.js?v=b136"></script>
-  <script src="src/historia.js?v=b136"></script>
-  <script src="src/correio.js?v=b136"></script>
-  <script src="src/hud.js?v=b136"></script>
-  <script src="src/monstros-arte.js?v=b136"></script>
-  <script src="src/classes-arte.js?v=b136"></script>
-  <script src="src/cenario-arte.js?v=b136"></script>
-<script src="src/mundo-arte.js?v=b136"></script>
-  <script src="src/social.js?v=b136"></script>
-  <script src="src/main.js?v=b136"></script>
-  <script src="src/chefoes.js?v=b136"></script>
-  <script src="src/natal.js?v=b136"></script>
-  <script src="src/combate.js?v=b136"></script>
-  <script src="src/personagem.js?v=b136"></script>
-  <script src="src/itens-arte.js?v=b136"></script>
-  <script src="src/oficios.js?v=b136"></script>
-  <script src="src/rede.js?v=b136"></script>
-  <script src="src/conta.js?v=b136"></script>
+  <script src="src/mapa.js?v=b137"></script>
+  <script src="src/regras.js?v=b137"></script>
+  <script src="src/boneco.js?v=b137"></script>
+  <script src="src/colecoes.js?v=b137"></script>
+  <script src="src/visual.js?v=b137"></script>
+  <script src="src/acoes.js?v=b137"></script>
+  <script src="src/servidor.js?v=b137"></script>
+  <script src="src/historia.js?v=b137"></script>
+  <script src="src/correio.js?v=b137"></script>
+  <script src="src/hud.js?v=b137"></script>
+  <script src="src/monstros-arte.js?v=b137"></script>
+  <script src="src/classes-arte.js?v=b137"></script>
+  <script src="src/cenario-arte.js?v=b137"></script>
+<script src="src/mundo-arte.js?v=b137"></script>
+  <script src="src/social.js?v=b137"></script>
+  <script src="src/main.js?v=b137"></script>
+  <script src="src/chefoes.js?v=b137"></script>
+  <script src="src/natal.js?v=b137"></script>
+  <script src="src/combate.js?v=b137"></script>
+  <script src="src/personagem.js?v=b137"></script>
+  <script src="src/itens-arte.js?v=b137"></script>
+  <script src="src/oficios.js?v=b137"></script>
+  <script src="src/rede.js?v=b137"></script>
+  <script src="src/conta.js?v=b137"></script>
 </body>
 </html>

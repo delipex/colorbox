@@ -286,12 +286,13 @@ const HUD = (() => {
             : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
       }
     }
-    if(pill&&p.nivel>=30){
+    avisarConquistas(p);
+    if(pill){
       const diarias=REGRAS.contratos(p),receber=diarias.filter(t=>t.feito===t.meta&&!t.pago).length;
       if(pill.hidden){pill.innerHTML='';pill.hidden=false;}
       const d=document.createElement('small');
       d.className='px-diarias';
-      d.textContent=receber?'◆ '+receber+' com Ilsa':'◆ Diárias '+diarias.filter(t=>t.pago).length+'/3';
+      d.textContent=receber?'◆ '+receber+(receber>1?' do dia prontas':' do dia pronta'):'◆ Do dia '+diarias.filter(t=>t.pago).length+'/3';
       pill.append(d);
     }
     // barra das 6 habilidades ativas (só refaz quando a lista muda: antes era a cada passo)
@@ -305,6 +306,23 @@ const HUD = (() => {
     }).join('') + '<button class="slot editar" title="Escolher habilidades" aria-label="Escolher habilidades">+</button>';
     document.querySelectorAll('#hud-slots .slot:not(.editar)').forEach((b) => b.onclick = () => aviso(b.dataset.dica, 5000));
     document.querySelector('#hud-slots .editar').onclick = () => $('btn-habilidades').click();
+  }
+
+  // Conquista nova: faixa curta no alto da tela, que não recebe toque, e o registro no chat
+  let conqDe = null, conqVistas = null, timerConq = null;
+  function avisarConquistas(p) {
+    const feitas = Object.keys(p.estado_servidor?.conquistas?.feitas || {}), dono = String(p.id || p.nome);
+    if (conqDe !== dono) { conqDe = dono; conqVistas = new Set(feitas); return; }
+    const novas = feitas.filter((id) => !conqVistas.has(id)).map((id) => REGRAS.CONQUISTAS.find((k) => k.id === id)).filter(Boolean);
+    if (!novas.length) return;
+    for (const k of novas) { conqVistas.add(k.id); sistema(`🏆 Conquista: ${k.nome}. Novo título: ${k.titulo}`); }
+    document.getElementById('conquista-nova')?.remove();
+    const el = document.createElement('div');
+    el.id = 'conquista-nova'; el.setAttribute('role', 'status');
+    el.innerHTML = novas.length > 1 ? `<small>${novas.length} conquistas</small><b>${novas.slice(0, 2).map((k) => k.nome).join(' e ')}${novas.length > 2 ? ` e mais ${novas.length - 2}` : ''}</b><span>Veja os títulos em Missões</span>`
+      : `<small>Conquista</small><b>${novas[0].nome}</b><span>Novo título: ${novas[0].titulo}</span>`;
+    document.body.appendChild(el);
+    clearTimeout(timerConq); timerConq = setTimeout(() => el.remove(), 5200);
   }
 
   function aviso(txt, ms) {

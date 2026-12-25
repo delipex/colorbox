@@ -2245,6 +2245,11 @@ const REGRAS = (() => {
     mascote_brasa: { nome: 'Brasinha', tipo: 'mascote', chefao: 'chefao_brasa', cor: 'rubro', desc: 'Um titãzinho de magma que anda atrás de você.' },
     aura_brasa: { nome: 'Marca da Fornalha', tipo: 'aura', chefao: 'chefao_brasa', cor: 'rubro', desc: 'O chão racha em brasa aos seus pés.' },
     // presente de Natal: cobre só o desenho da capa equipada; os atributos dela continuam valendo
+    // trocadas por gotas de cor (missões do dia e conquistas)
+    capa_brasa: { nome: 'Manto da Fornalha', tipo: 'capa', veste: 'capaBrasa', cor: 'rubro', gotas: 40, desc: 'Pano de carvão com labaredas acesas subindo da barra.' },
+    capa_mare: { nome: 'Manto da Maré', tipo: 'capa', veste: 'capaMare', cor: 'anil', gotas: 40, desc: 'Azul profundo, com ondas de espuma e fecho de pérola.' },
+    capa_solaria: { nome: 'Manto do Meio-Dia', tipo: 'capa', veste: 'capaSolaria', cor: 'aureo', gotas: 40, desc: 'Linho claro com um sol dourado bordado nas costas.' },
+    capa_vesperia: { nome: 'Manto do Crepúsculo', tipo: 'capa', veste: 'capaVesperia', cor: 'violeta', gotas: 40, desc: 'Violeta escuro, com lua e estrelas de prata.' },
     capa_noel: { nome: 'Capa do Papai Noel', tipo: 'capa', veste: 'capaNoel', cor: 'rubro', desc: 'Vermelha, com gola de pele branca e guizo dourado. Presente do Natal de 2026.' },
   };
   const CHANCE_MASCOTE = 0.04, CHANCE_AURA = 0.06;
@@ -3073,25 +3078,132 @@ const REGRAS = (() => {
     return aplicarRuna(it,item.runa);
   }
 
+  // Missões do dia: três por dia, em todos os níveis. Contam sozinhas e renovam à meia-noite de Brasília.
+  // Evento: tipo do monstro vencido, 'minerar', 'bau' ou 'grupo' (venceu uma luta contra 2 ou mais).
+  const GOTA_TAREFA = 1, GOTA_TODAS = 2, GOTA_CONQUISTA = 3;
   function contratos(p,agora=Date.now(),evento=null) {
     const dia=new Date(agora-10800000).toISOString().slice(0,10);
-    const est=p.estado_servidor, indice=Math.floor((agora-10800000)/86400000);
-    const d=est.diarias?.dia===dia?est.diarias:{dia,min:Math.max(22,p.nivel-8),cacadas:0,veios:0,tipos:[],pagos:[]};
-    if(p.nivel<30) return [];
+    const est=p.estado_servidor ||= {}, indice=Math.floor((agora-10800000)/86400000), nivel=p.nivel||1;
+    const d=est.diarias?.dia===dia?est.diarias:{dia,nv:nivel,min:nivel<30?Math.max(1,nivel-5):Math.max(22,nivel-8),cacadas:0,veios:0,tipos:[],pagos:[]};
     if(evento) {
       est.diarias=d;
+      const M=MONSTROS[evento];
       if(evento==='minerar') d.veios=Math.min(5,d.veios+1);
-      else if(MONSTROS[evento]?.nivel>=d.min) {
+      else if(evento==='bau') d.baus=Math.min(2,(d.baus||0)+1);
+      else if(evento==='grupo') d.grupos=Math.min(3,(d.grupos||0)+1);
+      else if(M?.nivel>=d.min) {
         d.cacadas=Math.min(12,d.cacadas+1);
         if(!d.tipos.includes(evento)&&d.tipos.length<4) d.tipos.push(evento);
+        if(M.chefe||M.minichefe) d.chefes=Math.min(2,(d.chefes||0)+1);
       }
     }
-    return [['Ronda · Nv '+d.min+'+',d.cacadas,8+indice%5],
-      ['Extraia minérios',d.veios,3+indice%3],
-      ['Espécies diferentes · Nv '+d.min+'+',d.tipos.length,3+indice%2]]
+    // o nível do dia fica guardado: subir de nível no meio não troca a tarefa
+    const nv=d.nv??nivel, cedo=nv<9;
+    const segunda=!cedo&&indice%2?['Abra baús no mapa ou em dungeons',d.baus||0,2]:['Extraia minérios',d.veios,3+indice%3];
+    const terceira=!cedo&&indice%3===1?['Vença lutas contra 2 ou mais monstros',d.grupos||0,3]
+      :!cedo&&indice%3===2?['Derrote minichefes ou chefes · Nv '+d.min+'+',d.chefes||0,nv<30?1:2]
+      :['Espécies diferentes · Nv '+d.min+'+',d.tipos.length,cedo?3:3+indice%2];
+    return [['Derrote monstros · Nv '+d.min+'+',d.cacadas,8+indice%5],segunda,terceira]
       .map(([nome,feito,meta],id)=>({nome,feito:Math.min(meta,feito),meta,id,dia,pago:d.pagos.includes(id),
-        xp:Math.round(xpParaSubir(p.nivel)*[.08,.04,.1][id]),moedas:p.nivel*(id+3),
+        xp:Math.round(xpParaSubir(nivel)*(nivel<30?[.04,.02,.05]:[.08,.04,.1])[id]),moedas:nivel*(id+3),
         }));
+  }
+  function receberContrato(p,id,dia,agora) {
+    const t=contratos(p,agora).find((q)=>q.id===id&&q.dia===dia), est=p.estado_servidor;
+    if(!t||t.pago||t.feito<t.meta) return {erro:'Essa missão do dia não está pronta.'};
+    est.diarias.pagos.push(t.id);
+    const gotas=GOTA_TAREFA+(est.diarias.pagos.length===3?GOTA_TODAS:0);
+    est.gotas=(est.gotas||0)+gotas;
+    p.inventario.moedas=(p.inventario.moedas||0)+t.moedas;
+    registrarProgressoMissao(p,'contrato');
+    const subiu=ganharXp(p,t.xp);
+    return {mensagem:'Missão do dia entregue · +'+t.xp+' XP · +'+t.moedas+' moedas · +'+gotas+(gotas>1?' gotas de cor':' gota de cor'),xp:t.xp,moedas:t.moedas,gotas,subiu};
+  }
+  // Gotas de cor: vêm das missões do dia e das conquistas e só compram aparência.
+  function trocarGotas(p,id) {
+    const k=Object.hasOwn(COSMETICOS,id)?COSMETICOS[id]:null, est=p.estado_servidor ||= {}, c=est.cosmeticos ||= {tem:[],usa:{}};
+    if(!k?.gotas) return {erro:'Esse visual não está à venda.'};
+    if((c.tem ||= []).includes(id)) return {erro:'Você já tem esse visual.'};
+    if((est.gotas||0)<k.gotas) return {erro:'Faltam '+(k.gotas-(est.gotas||0))+' gotas de cor.'};
+    est.gotas-=k.gotas; c.tem.push(id); usarCosmetico(p,k.tipo,id);
+    return {id,nome:k.nome};
+  }
+
+  // ---------- Conquistas: cada uma dá um título e 3 gotas de cor. Nada aqui muda a força do personagem. ----------
+  // conta(ev, d, p): quanto somar em cada acontecimento. valor(p): lido direto da ficha, então vale para trás.
+  const chefeComum = (M) => !!M?.chefe && !M.raid, temItem = (p, f) => ((p.inventario?.itens || []).some(f) ? 1 : 0), zonas = (p) => p.estado_servidor?.tps_desbloqueados || {};
+  const matar = (f = () => true) => (ev, d) => (ev === 'matar' && f(MONSTROS[d.tipo] || {}) ? 1 : 0), acao = (...evs) => (ev) => (evs.includes(ev) ? 1 : 0), vitoria = (f) => (ev, d, p) => (ev === 'luta' && d.venceu && f(d, p) ? 1 : 0);
+  const noNivel = (d, p, folga) => d.tipos.some((t) => MONSTROS[t]?.chefe && MONSTROS[t].nivel >= (p.nivel || 1) - folga);
+  // antes: na tela, só aparece depois da anterior; a contagem corre desde o começo.
+  const CONQUISTAS = [
+    { id: 'mata1', nome: 'Primeiras pinceladas', desc: 'Derrote 25 monstros.', meta: 25, titulo: 'Primeira Cor', conta: matar() },
+    { id: 'mata2', antes: 'mata1', nome: 'Limpando a tela', desc: 'Derrote 500 monstros.', meta: 500, titulo: 'Contra o Cinza', conta: matar() },
+    { id: 'mata3', antes: 'mata2', nome: 'O cinza recua', desc: 'Derrote 2.500 monstros.', meta: 2500, titulo: 'Terror do Cinza', conta: matar() },
+    { id: 'mata4', antes: 'mata3', nome: 'Tela limpa', desc: 'Derrote 8.000 monstros.', meta: 8000, titulo: 'Fim do Cinza', conta: matar() },
+    { id: 'rubro', nome: 'Brincando com fogo', desc: 'Derrote 300 monstros de Rubro.', meta: 300, titulo: 'Chama Viva', cor: 'rubro', conta: matar((M) => M.cor === 'rubro') },
+    { id: 'aureo', nome: 'Contra a luz', desc: 'Derrote 300 monstros de Áureo.', meta: 300, titulo: 'Luz do Meio-Dia', cor: 'aureo', conta: matar((M) => M.cor === 'aureo') },
+    { id: 'anil', nome: 'Água fria', desc: 'Derrote 300 monstros de Anil.', meta: 300, titulo: 'Maré Alta', cor: 'anil', conta: matar((M) => M.cor === 'anil') },
+    { id: 'violeta', nome: 'Antídoto', desc: 'Derrote 300 monstros de Violeta.', meta: 300, titulo: 'Veneno da Noite', cor: 'violeta', conta: matar((M) => M.cor === 'violeta') },
+    { id: 'chefe1', nome: 'O dono da sala', desc: 'Derrote um chefe.', meta: 1, titulo: 'De Volta do Fundo', conta: matar(chefeComum) },
+    { id: 'chefe2', antes: 'chefe1', nome: 'Porta por porta', desc: 'Derrote 25 chefes.', meta: 25, titulo: 'Lenda das Masmorras', conta: matar(chefeComum) },
+    { id: 'chefe3', antes: 'chefe2', nome: 'Eles que se escondam', desc: 'Derrote 100 chefes.', meta: 100, titulo: 'Pesadelo dos Chefes', conta: matar(chefeComum) },
+    { id: 'seco', nome: 'A seco', desc: 'Vença um chefe do seu nível sem usar poção.', meta: 1, titulo: 'Sem Uma Gota', conta: vitoria((d, p) => d.semPocao && noNivel(d, p, 3)) },
+    { id: 'so', nome: 'Grupo de um', desc: 'Sem nenhum aliado, vença um chefe do seu nível ou maior.', meta: 1, titulo: 'Vale por Quatro', conta: vitoria((d, p) => d.grupo === 1 && noNivel(d, p, 0)) },
+    { id: 'fio', nome: 'Essa foi perto', desc: 'Vença uma luta com menos de 5% da vida.', meta: 1, titulo: 'Por Um Fio', conta: vitoria((d) => d.vida > 0 && d.vida < 0.05) },
+    { id: 'teima', nome: 'De novo!', desc: 'Perca 20 lutas e continue tentando.', meta: 20, titulo: 'Teimosia Pura', conta: (ev, d) => (ev === 'luta' && !d.venceu ? 1 : 0) },
+    { id: 'cidades', nome: 'As quatro cores', desc: 'Visite Brasaforte, Maré Funda, Solária e Vespéria.', meta: 4, titulo: 'Pé na Estrada', valor: (p) => ['brasaforte', 'marefunda', 'solaria', 'vesperia'].filter((z) => zonas(p)[z]).length },
+    { id: 'faixas', nome: 'Do raso ao fundo', desc: 'Vença o chefe das 6 faixas de nível das dungeons.', meta: 6, titulo: 'Mapa na Memória', valor: (p) => Object.keys(p.estado_servidor?.dungeons_feitas || {}).length },
+    { id: 'bau1', nome: 'O que tem aqui?', desc: 'Abra 30 baús.', meta: 30, titulo: 'Faro de Tesouro', conta: acao('bau', 'bauDungeon') },
+    { id: 'bau2', antes: 'bau1', nome: 'Nem a poeira sobra', desc: 'Abra 200 baús.', meta: 200, titulo: 'Nada Escapa', conta: acao('bau', 'bauDungeon') },
+    { id: 'nv20', nome: 'A cor desperta', desc: 'Chegue ao nível 20.', meta: 20, titulo: 'Cor Desperta', valor: (p) => p.nivel || 1 },
+    { id: 'nv40', antes: 'nv20', nome: 'A cor se firma', desc: 'Chegue ao nível 40.', meta: 40, titulo: 'Cor Profunda', valor: (p) => p.nivel || 1 },
+    { id: 'nv60', antes: 'nv40', nome: 'O topo do reino', desc: 'Chegue ao nível 60.', meta: 60, titulo: 'Coração de Prisma', valor: (p) => p.nivel || 1 },
+    { id: 'dias1', nome: 'Voltei', desc: 'Jogue em 7 dias diferentes. Não precisam ser seguidos.', meta: 7, titulo: 'Rosto Conhecido', valor: (p) => p.estado_servidor?.dias?.n || 0 },
+    { id: 'dias2', antes: 'dias1', nome: 'Em casa', desc: 'Jogue em 30 dias diferentes. Não precisam ser seguidos.', meta: 30, titulo: 'Parte do Reino', valor: (p) => p.estado_servidor?.dias?.n || 0 },
+    { id: 'mina1', nome: 'Primeira pedra', desc: 'Minere 100 veios.', meta: 100, titulo: 'Mão de Pedra', conta: acao('minerar') },
+    { id: 'mina2', antes: 'mina1', nome: 'Mais fundo', desc: 'Minere 600 veios.', meta: 600, titulo: 'Coração da Montanha', conta: acao('minerar') },
+    { id: 'forja1', nome: 'Cheiro de carvão', desc: 'Fabrique 15 peças.', meta: 15, titulo: 'Mão de Ferro', conta: acao('forjar') },
+    { id: 'forja2', antes: 'forja1', nome: 'Fogo que não apaga', desc: 'Fabrique 60 peças.', meta: 60, titulo: 'Martelo de Prisma', conta: acao('forjar') },
+    { id: 'mais5', nome: 'Até brilhar', desc: 'Tenha uma peça +5.', meta: 1, titulo: 'Brilho Próprio', valor: (p) => temItem(p, (i) => (i.aprimoramento || 0) >= 5) },
+    { id: 'runa', nome: 'Encaixe perfeito', desc: 'Engaste uma runa em uma peça.', meta: 1, titulo: 'Alma de Runa', valor: (p) => temItem(p, (i) => !!i.runa) },
+    { id: 'dia1', nome: 'Tarefa feita', desc: 'Receba 10 missões do dia.', meta: 10, titulo: 'Palavra Dada', conta: acao('contrato') },
+    { id: 'dia2', antes: 'dia1', nome: 'Pode contar comigo', desc: 'Receba 60 missões do dia.', meta: 60, titulo: 'Palavra Cumprida', conta: acao('contrato') },
+    { id: 'grupo1', nome: 'Mais gente, mais cor', desc: 'Vença 10 lutas em grupo.', meta: 10, titulo: 'Boa Companhia', conta: vitoria((d) => d.grupo > 1) },
+    { id: 'grupo2', antes: 'grupo1', nome: 'Sempre juntos', desc: 'Vença 150 lutas em grupo.', meta: 150, titulo: 'Nunca a Sós', conta: vitoria((d) => d.grupo > 1) },
+    { id: 'amigos', nome: 'Lista cheia', desc: 'Tenha 5 amigos na lista.', meta: 5, titulo: 'Rosto Amigo', valor: (p) => (p.estado_servidor?.amigos || []).length },
+    { id: 'raid1', nome: 'Porta arrombada', desc: 'Vença uma raid.', meta: 1, titulo: 'Quebra-Raid', valor: (p) => Object.keys(p.estado_servidor?.conquistas?.raids || {}).length },
+    { id: 'raid2', antes: 'raid1', nome: 'As quatro quedas', desc: 'Vença as quatro raids.', meta: 4, titulo: 'Coleção de Coroas', valor: (p) => Object.keys(p.estado_servidor?.conquistas?.raids || {}).length },
+    { id: 'mundo1', nome: 'Olha o tamanho disso', desc: 'Vença um chefão do mundo.', meta: 1, titulo: 'Terra de Gigantes', valor: (p) => Object.keys(p.estado_servidor?.chefoes || {}).length },
+    { id: 'mundo2', antes: 'mundo1', nome: 'Um por região', desc: 'Vença os quatro chefões do mundo.', meta: 4, titulo: 'Derruba-Gigantes', valor: (p) => Object.keys(p.estado_servidor?.chefoes || {}).length },
+  ];
+  const conquistasDe = (p) => (p.estado_servidor ||= {}).conquistas ||= { n: {}, feitas: {} };
+  function contarConquistas(p, evento, d = {}) {
+    const c = conquistasDe(p); c.n ||= {}; c.feitas ||= {};
+    if (evento === 'luta' && d.venceu) for (const t of d.tipos) if (MONSTROS[t]?.raid && !MONSTROS[t].mundial) (c.raids ||= {})[t] = 1;
+    for (const k of CONQUISTAS) if (k.conta && !c.feitas[k.id]) { const n = k.conta(evento, d, p); if (n) c.n[k.id] = Math.min(k.meta, (c.n[k.id] || 0) + n); }
+  }
+  function progressoConquista(p, k) {
+    const c = p.estado_servidor?.conquistas, feita = !!c?.feitas?.[k.id];
+    return { feita, atual: feita ? k.meta : Math.min(k.meta, k.valor ? k.valor(p) : c?.n?.[k.id] || 0), meta: k.meta };
+  }
+  // Roda depois de cada ação: conta o dia de jogo e entrega o que ficou pronto.
+  function avaliarConquistas(p, agora = Date.now()) {
+    const est = p.estado_servidor ||= {}, dia = new Date(agora - 10800000).toISOString().slice(0, 10), novas = [];
+    if (est.dias?.dia !== dia) est.dias = { dia, n: (est.dias?.n || 0) + 1 };
+    const c = conquistasDe(p); c.feitas ||= {};
+    for (const k of CONQUISTAS) if (!c.feitas[k.id] && progressoConquista(p, k).atual >= k.meta) {
+      c.feitas[k.id] = dia; if (c.n) delete c.n[k.id];
+      est.gotas = (est.gotas || 0) + GOTA_CONQUISTA; novas.push(k.id);
+    }
+    return novas;
+  }
+  const tituloTexto = (id) => (typeof id === 'string' && CONQUISTAS.find((k) => k.id === id)?.titulo) || '';
+  function usarTitulo(p, id) {
+    const est = p.estado_servidor ||= {};
+    if (!id) { delete est.titulo; return { titulo: null }; }
+    if (!tituloTexto(id) || !est.conquistas?.feitas?.[id]) return { erro: 'Você ainda não ganhou esse título.' };
+    est.titulo = id;
+    return { titulo: id };
   }
   // Baú perdido: moedas e poções. Equipamento só nos mapas de nível alto e com chance mínima, sempre épico ou mítico.
   // O ganho acompanha o menor entre o nível do mapa e o do jogador (+5): correr até o fim do mundo no Nv 1 não rende.
@@ -3906,7 +4018,7 @@ const REGRAS = (() => {
       { txt: 'Derrote 2 chefes de dungeon de nível 20 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 2, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 20 },
     ], rec: { xp: 1050, moedas: 430, pocoes: 2 } },
     { id: 'zenkar_q', nv: 30, nome: 'O Escaravelho do Sol', desc: 'Derrote o chefão Zenkar em Solária. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_solaria'], meta: 1, rec: { xp: 1700, moedas: 630, pocoes: 4 } },
-    { id: 'contratos_ilsa', nv: 30, nome: 'Palavra de Ilsa', desc: 'Entregue 5 contratos diários para a Mercadora Ilsa.', tipo: 'contrato', meta: 5, rec: { xp: 1150, moedas: 450, pocoes: 4 } },
+    { id: 'contratos_ilsa', nv: 30, nome: 'Palavra de Ilsa', desc: 'Receba o prêmio de 5 missões do dia.', tipo: 'contrato', meta: 5, rec: { xp: 1150, moedas: 450, pocoes: 4 } },
     { id: 'conquista_serra', nv: 31, nome: 'Guardiões do Prisma', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'conquista_serra_et', antes: ['conquista_serra', 8], meta: 23, etapas: [
       { txt: 'Derrote 18 monstros da Serra do Prisma', onde: 'Serra do Prisma', meta: 18, tipos: ['gargula_prisma', 'carneiro_cristal', 'tita_cristal', 'escorpiao_quartzo', 'quimera_cores'] },
       { txt: 'Abra 3 baús de dungeon', onde: 'a câmara do tesouro e o chefe deixam um cada', meta: 3, tipo: 'bauDungeon' },
@@ -3988,7 +4100,7 @@ const REGRAS = (() => {
       { txt: 'Derrote 2 chefes de dungeon de nível 45 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 2, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 45 },
     ], rec: { xp: 1800, moedas: 940, pocoes: 5 } },
     { id: 'tronos_altos', nv: 48, nome: 'Tronos Altos', desc: 'Derrote 6 chefes de dungeon de nível 45 ou maior.', tipo: 'matarVale', vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 45, meta: 6, rec: { xp: 2950, moedas: 1370, pocoes: 5 } },
-    { id: 'dez_contratos', nv: 48, nome: 'A Confiança de Ilsa', desc: 'Entregue 12 contratos diários para a Mercadora Ilsa.', tipo: 'contrato', meta: 12, rec: { xp: 1950, moedas: 980, pocoes: 5 } },
+    { id: 'dez_contratos', nv: 48, nome: 'A Confiança de Ilsa', desc: 'Receba o prêmio de 12 missões do dia.', tipo: 'contrato', meta: 12, rec: { xp: 1950, moedas: 980, pocoes: 5 } },
     { id: 'forte_congelado', nv: 49, nome: 'O Forte Congelado', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'forte_congelado_et', antes: ['forte_congelado', 6], meta: 44, etapas: [
       { txt: 'Derrote 30 Cavaleiros Congelados', onde: 'Forte Congelado, a nordeste dos Picos do Silêncio', meta: 30, tipos: ['cavaleiro_congelado'] },
       { txt: 'Derrote 12 Mamutes Ancestrais', onde: 'Picos do Silêncio', meta: 12, tipos: ['mamute_ancestral'] },
@@ -4129,6 +4241,7 @@ const REGRAS = (() => {
     const ms = est.missoes = est.missoes || { prog: {}, feitas: {} };
     ms.prog = ms.prog || {};
     ms.feitas = ms.feitas || {};
+    contarConquistas(p, evento, dados);
     for (const m of MISSOES) {
       if (ms.feitas[m.id] || !podeContarMissao(p, m)) continue;
       const st = progressoMissao(p, m), alvo = m.etapas ? m.etapas[st.etapa] : m;
@@ -6022,7 +6135,7 @@ const REGRAS = (() => {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, situacaoMortal, RESUMO_MORTAL, CHEFAO_CHEIO_MS, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
-    COSMETICOS, usarCosmetico, faixaDoChefao, CHEFAO_ABAIXO, CHEFAO_ACIMA, ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
+    COSMETICOS, usarCosmetico, faixaDoChefao, CHEFAO_ABAIXO, CHEFAO_ACIMA, ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, receberContrato, trocarGotas, CONQUISTAS, contarConquistas, progressoConquista, avaliarConquistas, tituloTexto, usarTitulo, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, missaoEmFoco, missoesPorGrupo, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
@@ -6110,6 +6223,12 @@ const ACOES = (() => {
 
   // ctx: { zonas: { id: { mapa, monstros, veios } }, agora, rnd, novaSemente }
   function executar(p, acao, dados, ctx) {
+    const r = agir(p, acao, dados, ctx);
+    if (!r.erro) REGRAS.avaliarConquistas(p, ctx.agora);
+    return r;
+  }
+
+  function agir(p, acao, dados, ctx) {
     const est = p.estado_servidor = p.estado_servidor || {};
     est.monstros = est.monstros || {};
     est.veios = est.veios || {};
@@ -6192,14 +6311,16 @@ const ACOES = (() => {
 
       case 'contrato': {
         if(est.combate) return {erro:'Termine o combate primeiro.'};
-        const tarefa=REGRAS.contratos(p,ctx.agora).find(t=>t.id===dados.id && t.dia===dados.dia);
-        if(!tarefa || tarefa.pago || tarefa.feito<tarefa.meta) return {erro:'Contrato indisponível.'};
-        est.diarias.pagos.push(tarefa.id);
-        REGRAS.registrarProgressoMissao(p, 'contrato');
-        p.inventario.moedas=(p.inventario.moedas||0)+tarefa.moedas;
-
-        REGRAS.ganharXp(p,tarefa.xp);
-        return {resposta:{mensagem:'Contrato entregue · +'+tarefa.xp+' XP · +'+tarefa.moedas+' moedas'}};
+        const r=REGRAS.receberContrato(p,dados.id,dados.dia,ctx.agora);
+        return r.erro?{erro:r.erro}:{resposta:r};
+      }
+      case 'trocarGotas': {
+        const r=REGRAS.trocarGotas(p,String(dados.id||''));
+        return r.erro?{erro:r.erro}:{resposta:r};
+      }
+      case 'titulo': {
+        const r=REGRAS.usarTitulo(p,dados.id?String(dados.id):null);
+        return r.erro?{erro:r.erro}:{resposta:r};
       }
       case 'engastar': {
         if (est.combate) return {erro:'Termine o combate antes de engastar.'};
@@ -6300,6 +6421,7 @@ const ACOES = (() => {
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         est.baus.vistos[k] = bau.turno; est.baus.n += 1;
         REGRAS.registrarProgressoMissao(p, 'bau');
+        REGRAS.contratos(p, ctx.agora, 'bau');
         return { resposta: r };
       }
 
@@ -6319,6 +6441,7 @@ const ACOES = (() => {
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         run.baus[qual] = true;
         REGRAS.registrarProgressoMissao(p, 'bauDungeon');
+        REGRAS.contratos(p, ctx.agora, 'bau');
         return { resposta: { ...r, qual, limpo } };
       }
 
@@ -6395,6 +6518,8 @@ const ACOES = (() => {
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
+        const tiposLuta = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo], eu = estado.atores.jogador;
+        if (estado.fim === 'vitoria' || estado.fim === 'derrota') REGRAS.contarConquistas(p, 'luta', { venceu: estado.fim === 'vitoria', tipos: tiposLuta, semPocao: !usadas, grupo: Number(c.partyTam) || (c.emDupla ? 2 : 1), vida: eu.vida / (eu.vidaMax || 1) });
         if (estado.fim !== 'vitoria') {
           const vMax = REGRAS.atributos(p).vidaMax;
           // fugir não cura: fica com o que restava, até 40%
@@ -6419,6 +6544,7 @@ const ACOES = (() => {
         (p.inventario.itens ||= []).push(...reliquias);
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
+        if (tipos.length > 1) REGRAS.contratos(p, ctx.agora, 'grupo');
         const reliquia = reliquias[0] || null;
         const multElixir = 1 + REGRAS.bonusPocaoXp(est, ctx.agora) + REGRAS.atributos(p).xpPct; // poção e anel somam
         const xp = Math.round(xpBase * multGrupo * multParty * multElixir);

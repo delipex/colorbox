@@ -59,6 +59,22 @@ const BONECO = (() => {
     const base = caixa(a, b, larg, esp, 0.12, dica);
     return p => { const t = Math.max(0, Math.min(1, dot(sub(p, a), u) / L)); return base(p) + (t > 0.7 ? (t - 0.7) * larg * 2.6 : 0); };
   }
+  // Manto comum das capas de visual: ombros, pano, forro, beirada bordada e fecho. Devolve a inclinação das costas para o bordado acompanhar.
+  function mantoBase(a, ctx, c) {
+    const F = !!ctx.F, k = F ? 0.88 : 1, z = (y) => -3.4 - (30 - y) * 0.1276 - 0.27;
+    const pano = material(c.pano, { tipo: 'pano' }), forro = material(c.forro, { tipo: 'pano' }), borda = material(c.borda, { tipo: 'pano' }), fecho = material(c.fecho, { tipo: 'metal', brilho: '#ffffff' });
+    // longe das costas não vale a conta: devolve só a distância até lá
+    const faixa = (f) => (p) => (p[2] > -1.5 ? p[2] + 2.6 : p[1] > 30 ? p[1] - 28.5 : f(p));
+    a('x', pano, p => sdEllipsoid(p, v(0, 30.6, -0.75), F ? v(4.35, 1.7, 3.7) : v(5.0, 1.85, 4.05)));
+    a('x', pano, caixa(v(0, 30.0, -3.4), v(0, 10.4, -5.9), F ? 4.05 : 4.5, 0.3, 0.27, [0, 0, 1]));
+    a('x', forro, caixa(v(0, 28.6, -3.0), v(0, 10.6, -5.35), F ? 3.75 : 4.2, 0.16, 0.12, [0, 0, 1]));
+    a('x', borda, faixa(p => Math.min(
+      sdRoundCone(p, v(-4.35 * k, 28.4, z(28.4) + 0.1), v(-4.6 * k, 10.6, z(10.6) + 0.1), 0.42, 0.48), sdRoundCone(p, v(4.35 * k, 28.4, z(28.4) + 0.1), v(4.6 * k, 10.6, z(10.6) + 0.1), 0.42, 0.48),
+      sdRoundCone(p, v(-4.6 * k, 10.4, z(10.4) + 0.1), v(4.6 * k, 10.4, z(10.4) + 0.1), 0.5, 0.5))));
+    for (const s of [-1, 1]) a('x', borda, p => sdRoundCone(p, v(s * 4.3 * k, 31.3, 0.4), v(s * 1.2 * k, 30.2, F ? 3.2 : 3.5), 0.55, 0.42));
+    a('x', fecho, p => sdEllipsoid(p, v(0, 29.9, F ? 3.5 : 3.8), v(0.9, 0.9, 0.7)));
+    return { k, z, faixa };
+  }
   const casca = (c, r, e) => p => Math.max(sdEllipsoid(p, c, r), -sdEllipsoid(p, c, [r[0] - e, r[1] - e, r[2] - e]));
 
   // ---------- materiais ----------
@@ -635,6 +651,36 @@ const BONECO = (() => {
       } },
     },
     capa: {
+      // mantos trocados por gotas de cor: mesma base, cada um com o bordado da sua cidade
+      capaBrasa: { nome: 'Manto da Fornalha', nivel: 'cosmético', f: (a, M, ctx = {}) => {
+        const { k, z, faixa } = mantoBase(a, ctx, { pano: '#3a2a2c', forro: '#8c2f1c', fecho: '#ffb347', borda: '#6b3a2a' });
+        const lar = material('#e2571e', { luz: '#ff8a3c', sombra: '#a8331a' }), ama = material('#ffb52e', { luz: '#ffe07a', sombra: '#e07a1c' });
+        for (const [x, topo, r] of [[-3.7, 17.5, 1.05], [-1.9, 21.5, 1.2], [0, 18.2, 1.05], [1.9, 23.0, 1.2], [3.7, 18.6, 1.05]]) a('x', lar, faixa(p => sdRoundCone(p, v(x * k, 11.2, z(11.2) - 0.1), v((x + 0.35) * k, topo, z(topo) - 0.1), r, 0.22)));
+        for (const [x, topo] of [[-2.8, 14.0], [-1.0, 15.4], [0.95, 14.2], [2.85, 15.6]]) a('x', ama, faixa(p => sdRoundCone(p, v(x * k, 10.9, z(10.9) - 0.42), v((x + 0.2) * k, topo, z(topo) - 0.42), 0.82, 0.2)));
+        for (const [x, y] of [[-2.6, 25.0], [0.4, 26.4], [3.0, 25.6]]) a('x', ama, faixa(p => sdEllipsoid(p, v(x * k, y, z(y) - 0.3), v(0.34, 0.42, 0.24))));
+      } },
+      capaMare: { nome: 'Manto da Maré', nivel: 'cosmético', f: (a, M, ctx = {}) => {
+        const { k, z, faixa } = mantoBase(a, ctx, { pano: '#24507e', forro: '#16304f', fecho: '#eef4ff', borda: '#8fc4e0' });
+        const onda = material('#4f9ac4', { luz: '#8fd0ea', sombra: '#2f6f9c' }), espuma = material('#e6f4fa', { luz: '#ffffff', sombra: '#a9cbdc' });
+        const crista = (y, i, h) => p => { const t = y + Math.sin((p[0] / k + i) * 1.12) * 0.85; return Math.max(Math.abs(p[1] - t) - h, Math.abs(p[0]) - 4.25 * k, Math.abs(p[2] - z(p[1]) + 0.22) - 0.24) * 0.7; };
+        a('x', onda, faixa(crista(13.2, 0, 1.5))); a('x', espuma, faixa(crista(14.9, 0, 0.42)));
+        a('x', onda, faixa(crista(19.6, 1.7, 0.85))); a('x', espuma, faixa(crista(20.7, 1.7, 0.36)));
+        a('x', espuma, faixa(crista(25.2, 0.6, 0.3)));
+      } },
+      capaSolaria: { nome: 'Manto do Meio-Dia', nivel: 'cosmético', f: (a, M, ctx = {}) => {
+        const { k, z, faixa } = mantoBase(a, ctx, { pano: '#e6d9b8', forro: '#b98a3a', fecho: '#ffd75a', borda: '#cf9f3e' });
+        const ouro = material('#dba03a', { tipo: 'metal', luz: '#ffd974', sombra: '#a36d20', brilho: '#fff2a4' }), miolo = material('#f6c445', { luz: '#ffe89a', sombra: '#d08f2a' }), cy = 20.4;
+        for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6, l = i % 2 ? 3.35 : 4.0, x = Math.cos(an), y = Math.sin(an); a('x', ouro, faixa(p => sdRoundCone(p, v(x * 2.0 * k, cy + y * 2.0, z(cy + y * 2.0) - 0.2), v(x * l * k, cy + y * l, z(cy + y * l) - 0.2), 0.52, 0.2))); }
+        a('x', miolo, faixa(p => sdEllipsoid(p, v(0, cy, z(cy) - 0.25), v(1.95 * k, 1.95, 0.5))));
+        a('x', ouro, faixa(caixa(v(-4.0 * k, 12.6, z(12.6) - 0.2), v(4.0 * k, 12.6, z(12.6) - 0.2), 0.32, 0.2, 0.1, [0, 1, 0])));
+      } },
+      capaVesperia: { nome: 'Manto do Crepúsculo', nivel: 'cosmético', f: (a, M, ctx = {}) => {
+        const { k, z, faixa } = mantoBase(a, ctx, { pano: '#4a3070', forro: '#2a1b42', fecho: '#e4ddf6', borda: '#9a8cc0' });
+        const prata = material('#dcd6ee', { luz: '#ffffff', sombra: '#9d93bd' }), nevoa = material('#7c56a8', { tipo: 'pano', luz: '#a27fcb', sombra: '#5a3b82' }), cy = 21.2;
+        a('x', nevoa, faixa(p => { const t = 14.2 + Math.sin(p[0] / k * 1.15 + 0.6) * 1.1; return Math.max(p[1] - t, 10.6 - p[1], Math.abs(p[0]) - 4.2 * k, Math.abs(p[2] - z(p[1]) + 0.18) - 0.22) * 0.6; }));
+        a('x', prata, faixa(p => Math.max(sdEllipsoid(p, v(-0.3 * k, cy, z(cy) - 0.25), v(2.75 * k, 2.75, 0.5)), -sdEllipsoid(p, v(1.05 * k, cy + 0.7, z(cy) - 0.25), v(2.35 * k, 2.35, 2)))));
+        for (const [x, y, r] of [[2.7, 25.6, 0.5], [-3.0, 26.0, 0.4], [3.1, 17.6, 0.42], [-2.9, 16.0, 0.46], [0.9, 13.2, 0.36], [1.7, 21.8, 0.5]]) a('x', prata, faixa(p => sdEllipsoid(p, v(x * k, y, z(y) - 0.3), v(r, r * 1.35, 0.25))));
+      } },
       capaNoel: { nome: 'Capa do Papai Noel', nivel: 'cosmético', f: (a, M, ctx = {}) => {
         const F = !!ctx.F, k = F ? 0.88 : 1;
         const verm = material('#c0202c', { tipo: 'pano' }), forro = material('#7d1420', { tipo: 'pano' }), pele = material('#f2eee6', { luz: '#ffffff', sombra: '#b9b6c4' }), ouro = material('#e8bc4a', { tipo: 'metal', brilho: '#fff2a4' });

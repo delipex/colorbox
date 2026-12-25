@@ -942,12 +942,14 @@ class CenaMundo extends Phaser.Scene {
       }
     }
     this.meuNome.setPosition(this.jogador.x, this.jogador.y - 94);
+    this.meuNome.titulo?.setPosition(this.meuNome.x, this.meuNome.y).setVisible(this.meuNome.visible);
     if (this.auraRaridade && this.auraRaridade.cont && this.auraRaridade.cont.scene) {
       this.auraRaridade.cont.setPosition(this.jogador.x, this.jogador.y - 2).setDepth(this.jogador.depth - 0.2).setVisible(this.jogador.visible);
     }
     if (this.haloImune && this.haloImune.scene) this.haloImune.setPosition(this.jogador.x, this.jogador.y - 2);
     for (const o of this.outros.values()) {
       o.nome.setPosition(o.sprite.x, o.sprite.y - 94);
+      o.nome.titulo?.setPosition(o.nome.x, o.nome.y).setVisible(o.nome.visible);
       if (o.aura) o.aura.setPosition(o.sprite.x, o.sprite.y - 2);
       COSMETICO.seguir(o.sprite, tempo, dt);
     }
@@ -1061,6 +1063,19 @@ class CenaMundo extends Phaser.Scene {
       fontFamily: 'system-ui, sans-serif', fontSize: '12px',
       color: eu ? '#ffffff' : '#b8ecff', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(50000).setResolution(2);
+  }
+
+  // Título de conquista: linha dourada logo abaixo do nome. O nome sobe só o espaço dela.
+  porTitulo(rotulo, id) {
+    const txt = REGRAS.tituloTexto(id);
+    if (!rotulo?.scene || (rotulo.titulo?.text || '') === txt) return;
+    rotulo.titulo?.destroy(); rotulo.titulo = null;
+    rotulo.setOrigin(0.5, txt ? 1 + 13 / rotulo.height : 1);
+    if (!txt) return;
+    rotulo.titulo = this.add.text(rotulo.x, rotulo.y, txt, {
+      fontFamily: 'system-ui, sans-serif', fontSize: '11px', fontStyle: 'italic', color: '#ffd98a', stroke: '#111114', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(50000).setResolution(2).setVisible(rotulo.visible);
+    if (!rotulo.tituloLigado) { rotulo.tituloLigado = true; rotulo.once('destroy', () => rotulo.titulo?.destroy()); }
   }
 
   criarJogador() {
@@ -1929,6 +1944,7 @@ class CenaMundo extends Phaser.Scene {
     const naParty = this.estaNaParty(id);
     o.nome.setText((naParty ? '🤝 ' : '◆ ') + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
     o.nome.setColor(naParty ? '#7ef5b5' : '#b8ecff');
+    this.porTitulo(o.nome, d.aparencia?.titulo);
     if (o.aura && o.aura.scene && !d.aparencia?.raridadeTopo) {
       o.aura.setFillStyle(naParty ? 0x4ae092 : 0x78d8ff, naParty ? 0.30 : 0.22);
       o.aura.setStrokeStyle(1.6, naParty ? 0x8ef8c0 : 0x78d8ff, 0.9);

@@ -24,10 +24,11 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   const chamar=dados=>ctx.ac.executar(q,'contrato',dados,opts);
   const ini={id:'inicial',runa:'runa_anil'};
   assert.ok(chamar(ini).erro);
+  const optsAntes=opts;opts={...opts,agora:Math.floor(Date.now()/172800000)*172800000+15*36e5};if(!R.contratos(q,opts.agora)[1].nome.includes('minério'))opts.agora+=864e5; // num dia de minério
   for(let n=0;n<5;n++)R.contratos(q,opts.agora,'minerar');
   const t=R.contratos(q,opts.agora)[1];
   assert.ok(chamar(t).resposta);assert.ok(chamar(t).erro);
-  assert.equal(R.contratos(q,opts.agora+86400000)[1].feito,0);
+  assert.equal(R.contratos(q,opts.agora+86400000)[1].feito,0);opts=optsAntes;
   assert.ok(ctx.z.planalto_astral.monstros.some(m=>m.tipo==='cinzento_devorador'));
   assert.ok(vm.runInContext("Object.keys(ZONAS).filter(k=>ZONAS[k].dungeon).every(k=>[0,1,2,3,4,5,6].every(f=>listaMonstros(gerarZona(k,342).mapa,k,342,f).every(m=>!REGRAS.MONSTROS[m.tipo].raid)))",ctx));
   let seed=12;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -586,6 +587,67 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.ok(peca/N>.16&&peca/N<.24);assert.ok(ouro/N<hi*1.3);
   assert.ok(R.premioBauDungeon({...novo(),nivel:60},{chefe:'senhor_brasa_n10',qual:'chefe',limpo:true},()=>.5).moedas<20);
   console.log('Dungeons por povo, faixa e baús OK',casos,'mapas');
+}
+{ // missões do dia, conquistas, títulos e gotas de cor
+  const A=ctx.ac,M=R.MONSTROS,D0=Math.floor(Date.now()/864e5)*864e5+15*36e5,op=(d=0)=>({...opts,agora:D0+d*864e5});
+  const novo=(nivel,mais={})=>R.normalizar({id:crypto.randomUUID(),nome:'QA',classe:'lamina',nivel,matizes:{},inventario:{itens:[],materiais:{},pocoes:0,moedas:0},estado_servidor:{},...mais});
+  const noMapa=new Set(Object.values(ctx.z).flatMap(z=>z.monstros.map(m=>m.tipo)));
+  // todo nível, 12 dias seguidos: três tarefas possíveis perto do nível, sem peso demais na experiência
+  let tarefas=new Set();
+  for(let nv=1;nv<=60;nv++)for(let d=0;d<12;d++){
+    const q=novo(nv),l=R.contratos(q,D0+d*864e5);assert.equal(l.length,3);
+    const min=nv<30?Math.max(1,nv-5):Math.max(22,nv-8),perto=[...noMapa].filter(t=>M[t].nivel>=min&&M[t].nivel<=nv+4&&!M[t].raid);
+    assert.ok(perto.filter(t=>!M[t].chefe&&!M[t].minichefe).length>=l[2].meta||!l[2].nome.includes('Espécies'),'espécies Nv '+nv);
+    const xp=l.reduce((s,t)=>s+t.xp,0)/R.xpParaSubir(nv);assert.ok(xp<=(nv<30?.13:.23),nv+' '+xp);
+    for(const t of l){tarefas.add(t.nome.replace(/ · .*/,''));assert.ok(t.meta>=1&&t.moedas>0&&t.feito===0)}
+  }
+  assert.equal(tarefas.size,6);
+  // cumprir e receber: uma vez só, 5 gotas no dia, e subir de nível não troca as tarefas
+  for(let d=0;d<6;d++){
+    const q=novo(24),o=op(d),nomes=R.contratos(q,o.agora).map(t=>t.nome).join();
+    for(const t of [...noMapa].filter(t=>M[t].nivel>=19&&M[t].nivel<=30))for(let i=0;i<4;i++)R.contratos(q,o.agora,t);
+    for(let i=0;i<6;i++)for(const e of ['minerar','bau','grupo'])R.contratos(q,o.agora,e);
+    const l=R.contratos(q,o.agora);assert.ok(l.every(t=>t.feito===t.meta),JSON.stringify(l));
+    assert.ok(A.executar(q,'contrato',{id:l[0].id,dia:'2020-01-01'},o).erro);
+    let g=0;for(const t of l){const r=A.executar(q,'contrato',{id:t.id,dia:t.dia},o);g+=r.resposta.gotas;assert.ok(A.executar(q,'contrato',{id:t.id,dia:t.dia},o).erro)}
+    assert.equal(g,5);assert.equal(q.estado_servidor.gotas,5+3*Object.keys(q.estado_servidor.conquistas.feitas).length);q.nivel=31;assert.equal(R.contratos(q,o.agora).map(t=>t.nome).join(),nomes);
+    assert.equal(R.contratos(q,o.agora+864e5).filter(t=>t.feito||t.pago).length,0);
+  }
+  { // quem estava no meio do dia quando o jogo atualizou não quebra
+    const q=novo(40),o=op();q.estado_servidor.diarias={dia:R.contratos(q,o.agora)[0].dia,min:32,cacadas:5,veios:2,tipos:['lobo'],pagos:[1]};
+    const l=R.contratos(q,o.agora);assert.ok(l[1].pago&&l[0].feito===5);R.contratos(q,o.agora,'bau');R.contratos(q,o.agora,'grupo');
+  }
+  // gotas só compram o que está à venda, uma vez, com saldo
+  { const q=novo(10),o=op(),compra=id=>A.executar(q,'trocarGotas',{id},o);q.estado_servidor.gotas=90;
+    for(const ruim of ['mascote_brasa','capa_noel','nada','__proto__',''])assert.ok(compra(ruim).erro,ruim);
+    assert.ok(compra('capa_mare').resposta);assert.ok(compra('capa_mare').erro);assert.equal(q.estado_servidor.gotas,50);assert.equal(q.estado_servidor.cosmeticos.usa.capa,'capa_mare');
+    assert.ok(compra('capa_brasa').resposta);assert.ok(compra('capa_solaria').erro);assert.equal(q.estado_servidor.gotas,10);assert.ok(A.executar(q,'cosmetico',{tipo:'capa',id:null},o).resposta);
+    const ant=JSON.stringify(R.atributos(novo(10)));assert.equal(JSON.stringify(R.atributos(q)),ant);for(const [id,k] of Object.entries(R.COSMETICOS))if(k.gotas)assert.ok(fs.existsSync('arte/cosmeticos/'+id+'.png')&&read('src/boneco.js').includes(k.veste+': {'),id);
+  }
+  // conquistas: catálogo sem repetição, título só depois de ganhar, prêmio uma vez só
+  const C=R.CONQUISTAS;assert.equal(new Set(C.map(k=>k.id)).size,C.length);assert.equal(new Set(C.map(k=>k.titulo)).size,C.length);
+  for(const k of C){assert.ok(!!k.conta!==!!k.valor,k.id);if(k.antes)assert.ok(C.find(a=>a.id===k.antes)?.meta<k.meta,k.id);for(const n of Object.values(R.RAMOS_SUBCLASSE).flatMap(r=>[r.A,r.B]).flatMap(r=>[r.sub1.nome,r.sub2.nome]))assert.ok(!k.titulo.includes(n),k.titulo)}
+  { const q=novo(30),o=op(),luta=(tipo,{fim='vitoria',vida=500,pocoes=0,party=1}={})=>{q.estado_servidor.combate={zona:'clareira',tipo,tipos:[].concat(tipo),monstro:'x',monstros:['x'],semente:1,partyTam:party,inicio:o.agora};
+      return A.executar(q,'finalizarCombate',{semente:1},{...o,rnd:()=>.99,resultadoParty:{rnd:()=>.99,estado:{fim,atores:{jogador:{vida,vidaMax:1000,pocoesUsadas:pocoes,agiu:9}}}}})},tem=id=>!!q.estado_servidor.conquistas.feitas[id];
+    assert.ok(A.executar(q,'titulo',{id:'seco'},o).erro);
+    luta('desbotado');assert.ok(tem('nv20')&&!tem('nv40')&&!tem('seco'));const g0=q.estado_servidor.gotas;
+    luta('lorde_crepusculo',{pocoes:1,party:2});assert.ok(tem('chefe1')&&!tem('seco')&&!tem('so'));q.nivel=40;luta('lorde_crepusculo');assert.ok(!tem('seco'));q.nivel=28;
+    luta('lorde_crepusculo',{vida:40});assert.ok(tem('seco')&&tem('so')&&tem('fio'));
+    luta('mae_prisma',{party:4});assert.ok(tem('raid1')&&!tem('raid2'));for(const t of ['cinzento_devorador','leviata_celeste','sol_negro'])luta(t,{party:4});assert.ok(tem('raid2'));
+    for(let i=0;i<20;i++)luta('sombra',{fim:'derrota',vida:0});assert.ok(tem('teima'));luta('sombra',{fim:'fuga'});
+    for(let i=0;i<25;i++)luta(['sombra','aranha']);assert.ok(tem('mata1')&&tem('grupo1')===false);assert.ok(q.estado_servidor.conquistas.n.violeta>=50);
+    const feitas=Object.keys(q.estado_servidor.conquistas.feitas).length,g=q.estado_servidor.gotas;A.executar(q,'titulo',{id:'seco'},o);assert.equal(q.estado_servidor.gotas,g);assert.ok(g>g0);
+    assert.equal(q.estado_servidor.titulo,'seco');assert.equal(R.tituloTexto('seco'),'Sem Uma Gota');for(const ruim of ['mata4','x','__proto__',{a:1}])assert.ok(A.executar(q,'titulo',{id:ruim},o).erro);
+    A.executar(q,'titulo',{id:null},o);assert.equal(q.estado_servidor.titulo,undefined);
+    // dias de jogo: um por dia, sem precisar ser seguido
+    for(const d of [1,1,2,5,9,12,20])A.executar(q,'titulo',{id:null},op(d));assert.equal(q.estado_servidor.dias.n,7);assert.ok(tem('dias1'));
+  }
+  { // vale para trás: ficha antiga ganha o que a ficha já prova
+    const q=novo(60,{estado_servidor:{tps_desbloqueados:{clareira:1,brasaforte:1,marefunda:1,solaria:1,vesperia:1},dungeons_feitas:{1:1,2:1,3:1,4:1,5:1,6:1},chefoes:{chefao_brasa:1}},inventario:{itens:[{id:'a',nome:'x',slot:'anel',aprimoramento:5,runa:'runa_anil',atributos:{}}],materiais:{},pocoes:0,moedas:0}});
+    A.executar(q,'titulo',{id:null},op());const f=Object.keys(q.estado_servidor.conquistas.feitas).sort().join();assert.equal(f,'cidades,faixas,mais5,mundo1,nv20,nv40,nv60,runa');assert.equal(q.estado_servidor.gotas,24);
+    assert.equal(JSON.stringify(R.normalizar(structuredClone(q)).estado_servidor),JSON.stringify(q.estado_servidor));console.log('Tamanho das conquistas na ficha',JSON.stringify(q.estado_servidor.conquistas).length,'letras');
+  }
+  console.log('Missões do dia, conquistas e gotas OK',C.length,'conquistas');
 }
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})
