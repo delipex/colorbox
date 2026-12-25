@@ -158,6 +158,7 @@ const ACOES = (() => {
       case 'contrato': {
         if(est.combate) return {erro:'Termine o combate primeiro.'};
         const r=REGRAS.receberContrato(p,dados.id,dados.dia,ctx.agora);
+        if(!r.erro) r.pinceladas=REGRAS.pincelar(p,REGRAS.REINO.VALE.missao,ctx.agora);
         return r.erro?{erro:r.erro}:{resposta:r};
       }
       case 'trocarGotas': {
@@ -365,7 +366,11 @@ const ACOES = (() => {
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
         const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, c.torre ? null : daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
-        if (c.torre) return fechar(REGRAS.fimDoAndar(p, c.torre, estado, ctx.agora));
+        if (c.torre) {
+          const r = REGRAS.fimDoAndar(p, c.torre, estado, ctx.agora);
+          if (r.torre?.recorde === true) r.pinceladas = REGRAS.pincelar(p, REGRAS.REINO.VALE.andar, ctx.agora);
+          return fechar(r);
+        }
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
@@ -399,6 +404,8 @@ const ACOES = (() => {
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         if (tipos.length > 1) REGRAS.contratos(p, ctx.agora, 'grupo');
+        // o reino recupera a cor: contado pelo nível de antes de a luta dar experiência
+        const pinceladas = ajuda || faixa === 'carona' ? 0 : REGRAS.pincelar(p, REGRAS.pinceladasDaLuta(p, tipos), ctx.agora);
         const reliquia = reliquias[0] || null;
         const multElixir = 1 + REGRAS.bonusPocaoXp(est, ctx.agora) + REGRAS.atributos(p).xpPct; // poção e anel somam
         const xp = Math.round(xpBase * multGrupo * multParty * multElixir);
@@ -423,7 +430,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(vez ? { dungeon: { cheio: vez.restam > 0, feitos: Math.min(vez.total, vez.feitos + 1), total: vez.total, doDia: vez.doDia } } : {}), ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, pinceladas, ...(vez ? { dungeon: { cheio: vez.restam > 0, feitos: Math.min(vez.total, vez.feitos + 1), total: vez.total, doDia: vez.doDia } } : {}), ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
       }
 
       // Torre do Prisma: subir (começa ou continua), largar a subida e receber o prêmio do pódio da semana passada
@@ -432,6 +439,14 @@ const ACOES = (() => {
         if (dados.op === 'largar') { const t = REGRAS.torreDe(p, ctx.agora); delete t.subida; if (est.combate?.torre) delete est.combate; return { resposta: { recorde: t.recorde } }; }
         if (ZONAS[p.zona]?.dungeon) return { erro: 'Saia da dungeon antes de subir a torre.' };
         const r = REGRAS.subirTorre(p, dados.escolha ? String(dados.escolha) : null, ctx.agora, ctx.novaSemente);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      // O reino recupera a cor: receber os prêmios (ctx.reino é a conta da semana, lida pelo servidor). Sem "premio", só manda as pinceladas guardadas.
+      case 'reino': {
+        if (dados.op !== 'premio') return { resposta: {} };
+        if (!ctx.reino) return { erro: 'Não consegui ler a conta do reino agora.' };
+        const r = REGRAS.premiarReino(p, ctx.reino, ctx.agora, ctx.rnd);
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 

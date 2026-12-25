@@ -15,6 +15,7 @@ const HUD = (() => {
   const COR_MINI = { 0: '#6f7468', 1: '#8d8a84', 2: '#4f5a50', 3: '#1e4b72', 4: '#c07a48', 5: '#d8b48a', 6: '#f2c14e', 7: '#e2c77e', 8: '#9a3a2c', 9: '#8ab8e6', 10: '#d49ce8', 11: '#ff9a76', 12: '#ffe494' };
   const CHAO_TEMA = { campo: '#6f7468', bosque: '#60655c', margem: '#83827a', cripta: '#4a4752', brasa: '#3d3532', sol: '#b49a52', mar: '#e2e8ee', vesp: '#423d4e', prisma: '#5a5e78' };
   const corCasa = (c, t, x, y) => {
+    if (c.parteCor && t !== 1 && t < 4) { const estrada = t === 0 && estradaDoCampo(x, y, ZONAS[c.zona]); if (!c.sufixoEm(x, y)) return estrada ? '#a08555' : t === 3 ? '#2c6a9c' : REINO_COR.corMapa(c.tema, t === 2) || COR_MINI[t]; }
     if (t === 0 && typeof estradaDoCampo === 'function' && estradaDoCampo(x, y, ZONAS[c.zona])) return '#8b8374';
     if (t === 1 && ZONAS[c.zona]?.dungeon) return { brasa: '#2a1a16', mar: '#223a54', sol: '#6c5424', vesp: '#221632' }[c.tema] || '#2a2830';
     return (t === 0 ? CHAO_TEMA[c.tema] || COR_MINI[0] : t === 3 && c.tema === 'brasa' ? '#d44c1c' : t === 2 && c.tema === 'brasa' ? '#5a3a2c' : t === 2 && c.tema === 'sol' ? '#c8a03a' : t === 8 && c.tema === 'sol' ? '#e6dcc4' : t === 3 && c.tema === 'mar' ? '#1e5078' : t === 2 && c.tema === 'mar' ? '#2f4a44' : t === 8 && c.tema === 'mar' ? '#3a4e6e' : t === 3 && c.tema === 'vesp' ? '#211938' : t === 2 && c.tema === 'vesp' ? '#6a3a7a' : t === 8 && c.tema === 'vesp' ? '#4a2e5e' : t === 3 && c.tema === 'prisma' ? '#1a2038' : COR_MINI[t] || COR_MINI[0]);
@@ -268,7 +269,7 @@ const HUD = (() => {
     pontos.textContent = `+${p.pontos_livres}`;
     $('btn-personagem')?.classList.toggle('pronta', p.pontos_livres > 0);
     // rastreador de missão ativa + alerta dourado quando pronta para resgatar
-    const prontas = REGRAS.missoesProntas(p);
+    const prontas = REGRAS.missoesProntas(p) + (REINO_COR.premios(p).length ? 1 : 0);
     $('btn-historia')?.classList.toggle('pronta', prontas > 0);
     CORREIO.atualizarBotao(p);
     const pill = $('hud-missao');
@@ -338,7 +339,7 @@ const HUD = (() => {
   // minimapa otimizado: pré-renderiza o terreno estático da zona em canvas offscreen (1x por zona) e só desenha pontos móveis
   let cacheMini = { chave: '', canvas: null, escala: 4 };
   function garantirCacheMinimapa(c) {
-    const chave = `${c.zona}:${c.sementeDungeon || 0}:${c.tema}`;
+    const chave = `${c.zona}:${c.sementeDungeon || 0}:${c.tema}:${c.parteCor || 0}`;
     if (cacheMini.chave === chave && cacheMini.canvas) return cacheMini;
     const N = c.mapa.length, esc = 4;
     const off = document.createElement('canvas');
@@ -523,9 +524,11 @@ const HUD = (() => {
       const eu = z === aqui ? '<i class="eu" aria-hidden="true"></i>' : '';
       if (!inteiro) return `<span class="reg aqui" style="left:${x}%;top:${y}%">${eu}</span>`;
       const risco = fx[0] > nivel + 4 ? 'alto' : fx[1] < nivel - 5 ? 'baixo' : 'bom';
-      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? `${z === dungeonDoDia(Date.now()) ? '<u title="Dungeon do dia">✦ do dia</u> ' : ''}☠ Nv ${fx[0]}+` : `Nv ${fx[0]}–${fx[1]}`}</small></button>`;
+      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? `${z === dungeonDoDia(Date.now()) ? '<u title="Dungeon do dia">✦ do dia</u> ' : ''}☠ Nv ${fx[0]}+` : `Nv ${fx[0]}–${fx[1]}${z === REINO_COR.regiao() ? ` <u title="A região desta semana">✦ ${REINO_COR.pct(REINO_COR.parte(z))}% da cor</u>` : ''}`}</small></button>`;
     }).join('');
-    return `<div class="mundo-arte"><img src="arte/ui/mapa-mundo.png?v=b27" alt="Mapa do mundo" draggable="false">${pinos}</div>`;
+    // o que já recuperou a cor aparece por cima do desenho cinza, abrindo a partir do meio da região
+    const cores = REGRAS.REINO.REGIOES.map((z) => { const f = REINO_COR.parte(z), [x, y] = MAPA_MUNDO[z] || []; if (!f || x == null) return ''; const r = Math.sqrt(f) * 25, m = f >= 1 ? '' : `mask-image:radial-gradient(circle at ${x}% ${y}%, #000 ${r}%, transparent ${r + 2}%)`; return `<img class="mundo-cor" src="arte/ui/mundo-cor-${z}.png?v=b1" alt="" draggable="false" style="${m && `-webkit-${m};${m}`}">`; }).join('');
+    return `<div class="mundo-arte"><img src="arte/ui/mapa-mundo.png?v=b27" alt="Mapa do mundo" draggable="false">${cores}${pinos}</div>`;
   }
   let timerMapa = null;
   function alternarMapa() {
@@ -567,7 +570,8 @@ const HUD = (() => {
       const Z = ZONAS[z]; if (!Z) return;
       div.querySelectorAll('[data-reg]').forEach((b) => b.classList.toggle('escolhida', b.dataset.reg === z));
       const vizinhas = (Z.saidas || []).map((s) => ZONAS[s.para]?.nome).filter(Boolean).join(', ');
-      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível na porta'}${z === dungeonDoDia(Date.now()) ? ' · <em>✦ dungeon do dia</em>' : ''}${c.personagem ? ` · prêmio cheio hoje: ${((h) => h.restam ? `${h.restam === 1 ? 'resta 1' : 'restam ' + h.restam} de ${h.total}` : 'acabou')(REGRAS.premiosDeHoje(c.personagem, z, Date.now()))}` : ''}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
+      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível na porta'}${z === dungeonDoDia(Date.now()) ? ' · <em>✦ dungeon do dia</em>' : ''}${c.personagem ? ` · prêmio cheio hoje: ${((h) => h.restam ? `${h.restam === 1 ? 'resta 1' : 'restam ' + h.restam} de ${h.total}` : 'acabou')(REGRAS.premiosDeHoje(c.personagem, z, Date.now()))}` : ''}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}${REINO_COR.parte(z) == null ? '' : `<br><em>${z === REINO_COR.regiao() ? 'Região desta semana' : 'Recupera a cor'}: ${REINO_COR.pct(REINO_COR.parte(z))}%.</em> <button type="button" class="ver-reino">Ver a meta do reino</button>`}`;
+      const vr = div.querySelector('.ver-reino'); if (vr) vr.onclick = () => { fecharMapa(); REINO_COR.abrir(c); };
     };
     const aba = (nome) => {
       const mundo = nome === 'mundo';

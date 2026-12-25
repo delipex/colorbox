@@ -1,6 +1,7 @@
 // KROMATIKE: mapa do mundo ilustrado, montado com as peças do próprio cenário em miniatura.
 // Cidades e regiões das cores aparecem coloridas; o resto do reino, desbotado.
 // Uso: node arte/mapa-mundo.js  → arte/ui/mapa-mundo.png (480 x 320) e src/mundo-arte.js (lugar de cada região)
+// Também grava arte/ui/mundo-cor-<região>.png: só o que muda quando uma região cinza recupera a cor, para o jogo pôr por cima.
 const fs = require('fs');
 const path = require('path');
 const B = require('../src/boneco');
@@ -54,7 +55,7 @@ function peca(nome, esc) {
   return (mini[k] = L);
 }
 
-const chao = new Array(W * H), dono = new Array(W * H).fill(null), out = new Img(W, H), nomes = Object.keys(REG);
+const chao = new Array(W * H), dono = new Array(W * H).fill(null), nomes = Object.keys(REG);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const n = (fractal(x, y, 46, 3) - 0.5) * 46, jx = (fractal(x, y, 26, 21) - 0.5) * 30, jy = (fractal(x, y, 26, 40) - 0.5) * 30;
   let melhor = null, md = 1e9, terra = -1e9;
@@ -67,6 +68,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   for (const [lx, ly, lr] of [[196, 192, 9], [274, 238, 8], [366, 224, 7]]) terra = Math.min(terra, Math.hypot(x - lx, (y - ly) * 1.6) - lr + n * 0.25);
   chao[y * W + x] = terra; dono[y * W + x] = terra > 0 ? melhor : null;
 }
+function pintar(recuperada) {
+const out = new Img(W, H), temCor = (k) => !!REG[k].cor || k === recuperada;
 const base = new Img(W, H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const i = y * W + x, k = dono[i], t = chao[i]; let c;
@@ -83,7 +86,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     // divisa entre regiões e praia
     if ((x < W - 1 && dono[i + 1] && dono[i + 1] !== k) || (y < H - 1 && dono[i + W] && dono[i + W] !== k)) c = mix(c, [18, 14, 20], (x + y) % 4 < 2 ? 0.5 : 0.15);
     if (t < 2) c = r.cor && r.tema === 'neve' ? [240, 246, 250] : [206, 190, 148]; else if (t < 3.4) c = mix(c, [206, 190, 148], 0.45);
-    if (!r.cor) { const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = [c[0] + (l - c[0]) * 0.62, c[1] + (l - c[1]) * 0.62, c[2] + (l - c[2]) * 0.62 + 4].map(Math.round); }
+    if (!temCor(k)) { const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = [c[0] + (l - c[0]) * 0.62, c[1] + (l - c[1]) * 0.62, c[2] + (l - c[2]) * 0.62 + 4].map(Math.round); }
   }
   // costa: linha escura do lado do mar, embaixo da terra
   if (!k && y > 0 && dono[i - W]) c = [70, 58, 52]; else if (!k && y > 1 && dono[i - 2 * W]) c = [44, 42, 52];
@@ -121,7 +124,7 @@ for (let n = 0; n < 9000; n++) {
   if (ocupado.some(([a, b, r]) => Math.hypot(x - a, (y - b) * 1.35) < (r + raio) * 0.86)) continue;
   // não esconder o nome escrito embaixo de cada lugar
   if ([...Object.values(REG), ...Object.values(DUNG)].some((l) => Math.abs(x - l.x) < 30 && y - l.y > 6 && y - l.y < 26)) continue;
-  por(x, y, nome, esc, !!REG[k].cor, raio);
+  por(x, y, nome, esc, temCor(k), raio);
 }
 itens.sort((a, b) => a.y - b.y);
 for (const o of itens) {
@@ -140,6 +143,10 @@ for (let y = -15; y <= 15; y++) for (let x = -15; x <= 15; x++) {
 }
 // vinheta nas bordas
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.min(x, y, W - 1 - x, H - 1 - y); if (d < 9) { const p = out.p[y * W + x], t = (9 - d) / 9 * 0.55; out.p[y * W + x] = [...mix(p.slice(0, 3), [12, 14, 26], t), 255]; } }
-salvar(out, 1, 'mapa-mundo', path.join(__dirname, 'ui'));
+return out;
+}
+const mundo = pintar();
+salvar(mundo, 1, 'mapa-mundo', path.join(__dirname, 'ui'));
+for (const k of nomes) if (!REG[k].cor) { const o = pintar(k); o.p = o.p.map((p, i) => (p.some((c, j) => Math.round(c) !== Math.round(mundo.p[i][j])) ? p : null)); salvar(o, 1, 'mundo-cor-' + k, path.join(__dirname, 'ui')); }
 const pos = {}; for (const [k, l] of [...Object.entries(REG), ...Object.entries(DUNG)]) { const [x, y] = l.nome || [l.x, l.y]; pos[k] = [+(x / W * 100).toFixed(1), +(y / H * 100).toFixed(1)]; };
 fs.writeFileSync(path.join(__dirname, '..', 'src', 'mundo-arte.js'), `// gerado por arte/mapa-mundo.js: lugar de cada região no mapa do mundo, em % da imagem\nconst MAPA_MUNDO = ${JSON.stringify(pos)};\n`);

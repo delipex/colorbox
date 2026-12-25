@@ -10,6 +10,13 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n10', data: '25/12/2026', titulo: 'O reino recupera a cor', itens: [
+      'Toda semana uma região cinza volta a ter cor, com a ajuda de todos os jogadores juntos. A primeira é a Clareira Cinzenta, até 3 de janeiro.',
+      'Vencer lutas em qualquer lugar, entregar missões do dia e subir na Torre dá pinceladas. Monstro muito abaixo do seu nível não conta.',
+      'A cor nasce na praça e se espalha pelo mapa conforme a barra enche.',
+      'Há prêmio em 25%, 50%, 75% e 100% para quem deu pelo menos ' + REGRAS.REINO.AJUDA + ' pinceladas na semana: moedas, poções, gotas de cor e uma runa.',
+      'O painel fica em Missões, na parte Do dia, e no mapa do mundo.',
+    ] },
     { id: 'n9', data: '25/12/2026', titulo: 'Dungeon do dia e prêmio cheio', itens: [
       'Cada dungeon dá prêmio cheio ' + REGRAS.BAU_DUNGEON.CHEIOS + ' vezes por dia, contadas quando o chefe cai. Trocou de dungeon, a conta é outra.',
       'Depois disso o chefe e o baú dele dão só moedas e material. Experiência, monstros e baú do tesouro continuam iguais.',

@@ -94,7 +94,7 @@ const SERVIDOR = {
     if (this.perdeuPosse) return { erro: 'Sua conta entrou em outro lugar.' };
     if (!cena.rede) {
       if(acao==='engastar')Object.assign(cena.personagem,{zona:cena.zona,x:cena.pos.x,y:cena.pos.y});
-      const r = ACOES.executar(cena.personagem, acao, dados, this.contextoLocal(cena));
+      const r = ACOES.executar(cena.personagem, acao, dados, { ...this.contextoLocal(cena), ...(acao === 'reino' ? { reino: REINO_COR.contaDeTeste(cena.personagem) } : {}) });
       if (!r.erro) this.sincronizarPersonagem(cena, nivelAntes);
       return r.erro ? { erro: r.erro } : { resposta: r.resposta };
     }
@@ -112,6 +112,7 @@ const SERVIDOR = {
       if (data?.erro) return { erro: data.erro };
       const { zona, x, y, ...ficha } = data.personagem; // quem sabe onde o boneco está é o mapa
       Object.assign(cena.personagem, REGRAS.normalizar({ ...cena.personagem, ...ficha }));
+      if (data.resposta?.reino) REINO_COR.receber(data.resposta.reino);
       this.sincronizarPersonagem(cena, nivelAntes);
       return { resposta: data.resposta };
     } catch (e) {

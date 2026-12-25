@@ -37,7 +37,7 @@ Object.assign(CenaMundo.prototype, {
       const p = isoParaTela(v.x, v.y);
       const o = ARTE_CENARIO['veio_' + v.tipo] || ARTE_CENARIO.veio_ferro;
       const jaEsgotado = !!(veiosUsadosRun && veiosUsadosRun[`${tagDungV}:${i}`]);
-      const sprite = this.add.image(p.x, p.y + 4, (jaEsgotado ? 'c_veio_vazio' : 'c_veio_' + v.tipo) + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y)).setAlpha(jaEsgotado ? 0.5 : 1);
+      const sprite = this.add.image(p.x, p.y + 4, (jaEsgotado ? 'c_veio_vazio' : 'c_veio_' + v.tipo) + this.sufixoEm(v.x, v.y)).setOrigin(o.ox, o.oy).setDepth(prof(v.x, v.y)).setAlpha(jaEsgotado ? 0.5 : 1);
       return { ...v, indice: i, sprite, cheio: !jaEsgotado };
     });
     this.baus = []; this.abrindoBau = false;
@@ -355,11 +355,11 @@ Object.assign(CenaMundo.prototype, {
       if (resp.erro) { this.mostrarAviso(resp.erro); return; }
       const r = resp.resposta;
       v.cheio = false;
-      if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_vazio' + this.sufixo).setAlpha(0.5);
+      if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_vazio' + this.sufixoEm(v.x, v.y)).setAlpha(0.5);
       if (!ZONAS[this.zona]?.dungeon) {
         this.time.delayedCall(ACOES.RECARGA_VEIO_MS, () => {
           v.cheio = true;
-          if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixo).setAlpha(1);
+          if (v.sprite && v.sprite.scene) v.sprite.setTexture('c_veio_' + v.tipo + this.sufixoEm(v.x, v.y)).setAlpha(1);
         });
       }
       this.salvarProgresso();
@@ -497,7 +497,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b139';
+      s.src = 'src/icones-colecoes.js?v=b140';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);

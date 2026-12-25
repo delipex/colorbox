@@ -129,7 +129,7 @@ const TORRE_PRISMA = (() => {
     const el = document.createElement('div');
     el.className = 'fim-combate fim-torre';
     if (vitoria && s?.escolher) {
-      const ganhos = [r.xp ? `+${r.xp} XP` : '', x.gotas ? `+${gotas(x.gotas)}` : '', x.recorde ? 'recorde da semana' : ''].filter(Boolean).join(' · ');
+      const ganhos = [r.xp ? `+${r.xp} XP` : '', x.gotas ? `+${gotas(x.gotas)}` : '', x.recorde ? 'recorde da semana' : '', r.pinceladas ? `+${r.pinceladas} pinceladas` : ''].filter(Boolean).join(' · ');
       el.innerHTML = `<h2>Andar ${andar} vencido</h2><p>${ganhos}</p>${x.manto ? '<p class="torre-manto"><img src="arte/cosmeticos/capa_torre.png?v=b1" alt=""><b>Manto do Prisma é seu! Vista pela Bolsa.</b></p>' : ''}
         ${barraVida(s.vida)}${Object.keys(s.bencaos).length ? `<div class="torre-tem">${listaBencaos(s.bencaos)}</div>` : ''}
         <p class="torre-pede">Escolha uma bênção e suba ao andar ${s.andar}</p>${botoesBencao(t.semana, andar, s.bencaos)}

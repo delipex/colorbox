@@ -752,4 +752,48 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   console.log('Torre do Prisma OK · 15 andares no Nv 20 dão',Math.round(xp/R.xpParaSubir(20)*100)+'% do nível');
 }
 console.log('Raid, fuga e prazos OK');
+{ // O reino recupera a cor: rodízio, pinceladas, limite do dia, virada da semana e prêmios
+  const A=ctx.ac,K=R.REINO,J=JSON.stringify,D=864e5,seg=Date.parse('2026-12-28T03:00:00Z'),W=K.INICIO; // segunda-feira, 0h de Brasília
+  const novo=(nivel,mais={})=>R.normalizar({id:crypto.randomUUID(),nome:'QA',classe:'lamina',nivel,matizes:{},inventario:{itens:[],materiais:{},pocoes:3,moedas:0},estado_servidor:{},...mais});
+  const conta=(o)=>({semana:W,semanas:Object.fromEntries(Object.entries(o).map(([s,t])=>[s,{t,p:1,meta:1000}])),top:[]});
+  assert.equal(R.semanaDaTorre(seg),W,'a primeira semana é a de 28/12');assert.equal(R.semanaDoReino(seg-3*D),W,'o que vier antes já conta para ela');assert.equal(R.semanaDoReino(seg+7*D-1),W);assert.equal(R.semanaDoReino(seg+7*D),W+1);
+  assert.equal(R.fimDaSemanaReino(seg-3*D),seg+7*D);assert.equal(R.fimDaSemanaReino(seg+7*D),seg+14*D);
+  assert.equal(J([0,1,2,3,4].map(i=>R.regiaoDoReino(W+i))),J(['clareira','bosque','margem','clareira','bosque']));for(const z of K.REGIOES)assert.ok(ctx.z[z]&&!ctx.z[z].colorida&&!ctx.z[z].cidade,z);
+  // a região guarda a cor até a vez dela voltar
+  {const c=conta({[W]:420,[W+1]:1500,[W+2]:90,[W+3]:0}),cor=(z,s)=>R.corDaRegiao(c,z,seg+s*7*D);
+    assert.equal(cor('clareira',0),.42);assert.equal(cor('bosque',0),0);assert.equal(cor('clareira',2),.42);assert.equal(cor('clareira',3),0,'na volta dela o cinza toma tudo');assert.equal(cor('bosque',3),1,'nunca passa de 100%');assert.equal(cor('margem',3),.09);assert.equal(cor('solaria',0),null);assert.equal(R.corDaRegiao(null,'clareira',seg),0);}
+  // quanto vale cada bicho
+  {const M=Object.entries(R.MONSTROS),um=f=>M.find(([,m])=>f(m))[0],p=novo(60),vale=(t,nv=1)=>R.pinceladasDaLuta(p,[t],nv);
+    assert.equal(vale(um(m=>!m.chefe&&!m.minichefe&&!m.variante&&!m.raid&&!m.mundial)),K.VALE.monstro);assert.equal(vale(um(m=>m.minichefe)),K.VALE.forte);assert.equal(vale(um(m=>m.chefe&&!m.variante&&!m.raid&&!m.mundial)),K.VALE.chefe);
+    assert.equal(vale(um(m=>m.mundial)),K.VALE.gigante);assert.equal(vale(um(m=>m.raid)),K.VALE.gigante);
+    assert.equal(vale('desbotado',R.MONSTROS.desbotado.nivel+K.ABAIXO),1);assert.equal(vale('desbotado',R.MONSTROS.desbotado.nivel+K.ABAIXO+1),0,'bicho muito fraco não vale');assert.equal(R.pinceladasDaLuta(p,['desbotado','desbotado','nada'],1),2);}
+  // limite do dia, que volta à meia-noite, e envio em lotes de 10
+  const p=novo(20);assert.equal(R.pincelar(p,9,seg),9);assert.equal(J(R.enviarReino(p,seg)),'[]');assert.equal(R.pincelar(p,1,seg),1);
+  assert.equal(J(R.enviarReino(p,seg)),J([{semana:W,pontos:10}]));assert.equal(J(R.enviarReino(p,seg,true)),'[]','nada novo para mandar');
+  assert.equal(R.pincelar(p,500,seg+1e6),K.DIA-10);assert.equal(J(R.enviarReino(p,seg+1e6)),J([{semana:W,pontos:K.DIA}]));assert.equal(R.pincelar(p,5,seg+D-1),0);assert.equal(R.pinceladasDeHoje(p,seg+D-1),K.DIA);assert.equal(R.pinceladasDeHoje(p,seg+D),0);assert.equal(R.pincelar(p,5,seg+D),5);
+  assert.equal(J(R.enviarReino(p,seg+D)),'[]','menos de um lote espera');assert.equal(J(R.enviarReino(p,seg+D,true)),J([{semana:W,pontos:155}]),'manda o total, não a diferença');
+  // prêmio: só o que a região já alcançou, uma vez, e só para quem ajudou
+  const op=(d,c,rnd=()=>0)=>({agora:seg+d,zonas:ctx.z,rnd,reino:c}),pega=(q,d,c)=>A.executar(q,'reino',{op:'premio'},op(d,c));
+  assert.ok(pega(novo(20),0,conta({[W]:1000})).erro,'quem não ajudou não recebe');assert.ok(pega(p,D,null).erro);assert.ok(pega(p,D,conta({[W]:249})).erro);assert.equal(J(A.executar(p,'reino',{},op(D)).resposta),'{}');
+  {const q=novo(20);R.pincelar(q,K.AJUDA-1,seg);assert.ok(pega(q,0,conta({[W]:1000})).erro);R.pincelar(q,1,seg);assert.ok(pega(q,0,conta({[W]:1000})).resposta);}
+  const xp=p.xp;let r=pega(p,D,conta({[W]:500})).resposta;assert.equal(J([r.moedas,r.pocoes,r.gotas,r.runas,r.completas]),J([1000,2,0,[],[]]));assert.equal(p.inventario.moedas,1000);assert.equal(p.inventario.pocoes,5);
+  assert.ok(pega(p,D,conta({[W]:749})).erro,'não paga de novo');r=pega(p,D,conta({[W]:1200})).resposta;assert.equal(J([r.moedas,r.gotas,r.completas]),J([0,8,['clareira']]));assert.ok(p.estado_servidor.conquistas.feitas.reino1);assert.equal(p.estado_servidor.gotas,8+3*Object.keys(p.estado_servidor.conquistas.feitas).length);assert.equal(p.inventario.materiais[r.runas[0]],1);assert.equal(p.xp,xp,'não dá experiência');
+  assert.ok(pega(p,2*D,conta({[W]:5000})).erro);for(const [nv,fim] of [[5,'_pequena'],[25,''],[45,'_grande']]){const q=novo(nv);R.pincelar(q,30,seg);const id=pega(q,0,conta({[W]:1000})).resposta.runas[0];assert.ok(id.endsWith(fim)&&R.MATERIAIS[id],id);if(!fim)assert.ok(!/_(pequena|grande)$/.test(id));}
+  // conquistas
+  for(const id of ['reino1','reino2'])assert.ok(R.CONQUISTAS.some(c=>c.id===id),id);
+  // virada: o que faltava mandar vai na semana certa e o prêmio da semana passada espera a pessoa
+  const v=novo(10);R.pincelar(v,40,seg);R.enviarReino(v,seg);R.pincelar(v,4,seg+D);const L=seg+8*D;
+  assert.equal(J(R.enviarReino(v,L)),J([{semana:W,pontos:44}]),'o resto da semana velha não se perde');assert.equal(v.estado_servidor.reino.total,0);assert.equal(R.pincelar(v,12,L),12);assert.equal(J(R.enviarReino(v,L)),J([{semana:W+1,pontos:12}]));
+  const c2=conta({[W]:1000,[W+1]:900});assert.equal(R.premiosDoReino(v,c2,L).length,4,'só a semana passada: nesta ainda faltam pinceladas');r=pega(v,8*D,c2).resposta;assert.equal(J([r.moedas,r.pocoes,r.gotas,r.completas]),J([500,2,8,['clareira']]));assert.ok(pega(v,8*D,c2).erro);
+  R.pincelar(v,30,L);assert.equal(R.premiosDoReino(v,c2,L).length,3);R.reinoDe(v,seg+22*D);assert.equal(v.estado_servidor.reino.semana,W+3);assert.equal(v.estado_servidor.reino.antes.semana,W+1,'semana sem jogar não apaga o prêmio antigo');
+  // dentro do jogo: vitória, missão do dia e ficha aceita pelo servidor
+  assert.ok(A.CAMPOS.includes('estado_servidor'));
+  {const q=novo(3),Z=ctx.z.clareira,iM=Z.monstros.findIndex(m=>m.tipo==='desbotado'),luta=(d,fim,mais={},nivel=3)=>{q.nivel=nivel;const o={...op(d),novaSemente:()=>5,participantes:mais.party||1};assert.ok(!A.executar(q,'iniciarCombate',{zona:'clareira',monstro:iM},o).erro);const sem=q.estado_servidor.combate.semente;if(mais.niveis)q.estado_servidor.combate.niveis=mais.niveis;
+      return A.executar(q,'finalizarCombate',{semente:sem},{...o,resultadoParty:{rnd:()=>.99,estado:{fim,atores:{jogador:{vida:50,vidaMax:100,agiu:mais.agiu??9}},stats:{}}}}).resposta};
+    assert.equal(luta(0,'vitoria').pinceladas,1);assert.equal(q.estado_servidor.reino.total,1);assert.ok(!luta(1e6,'derrota').pinceladas);assert.equal(q.estado_servidor.reino.total,1);
+    assert.equal(luta(2e6,'vitoria',{},40).pinceladas,0,'bicho fraco no nível 40');const x=luta(3e6,'vitoria',{party:2,niveis:[3,3]});assert.equal(x.pinceladas,1,'em grupo cada um pinta a sua');
+    q.nivel=20;const t=q.estado_servidor.reino.total;A.executar(q,'torre',{op:'subir'},{...op(4e6),novaSemente:()=>9});const f=A.executar(q,'finalizarCombate',{semente:q.estado_servidor.combate.semente,jogadas:[]},{...op(4e6+1e5),resultadoParty:{rnd:()=>.5,estado:{fim:'vitoria',atores:{jogador:{vida:80,vidaMax:100}},stats:{}}}}).resposta;assert.equal(f.pinceladas,K.VALE.andar);assert.equal(q.estado_servidor.reino.total,t+5);
+    for(const ev of ['minerar','bau','grupo','mae_prisma','desbotado','lobo_desbotado','borrao'])for(let i=0;i<12;i++)R.contratos(q,seg+5e6,ev);const pronta=R.contratos(q,seg+5e6).find(c=>!c.pago&&c.feito>=c.meta);assert.ok(pronta);const e=A.executar(q,'contrato',{id:pronta.id,dia:pronta.dia},op(5e6)),depois=q.estado_servidor.reino.total;assert.equal(e.resposta.pinceladas,K.VALE.missao);assert.ok(A.executar(q,'contrato',{id:pronta.id,dia:pronta.dia},op(5e6)).erro);assert.equal(q.estado_servidor.reino.total,depois);}
+  console.log('O reino recupera a cor OK');
+}
 })().catch(e=>{console.error(e);process.exitCode=1})

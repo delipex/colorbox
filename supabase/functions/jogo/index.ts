@@ -3249,6 +3249,8 @@ const REGRAS = (() => {
     { id: 'torre2', antes: 'torre1', nome: 'Sem olhar para baixo', desc: 'Vença o andar 15 da Torre do Prisma.', meta: 15, titulo: 'Acima das Nuvens', valor: (p) => p.estado_servidor?.torre?.melhor || 0 },
     { id: 'torre3', antes: 'torre2', nome: 'Onde a cor nasce', desc: 'Vença o andar 25 da Torre do Prisma.', meta: 25, titulo: 'Topo do Prisma', valor: (p) => p.estado_servidor?.torre?.melhor || 0 },
     { id: 'torre_rei', nome: 'A semana foi sua', desc: 'Termine uma semana em primeiro no ranking da Torre.', meta: 1, titulo: 'Coroa da Torre', valor: (p) => p.estado_servidor?.torre?.coroas || 0 },
+    { id: 'reino1', nome: 'Mão na tinta', desc: 'Ajude a devolver toda a cor a uma região cinza e receba o prêmio.', meta: 1, titulo: 'Pincel do Reino', valor: (p) => Object.keys(p.estado_servidor?.reino?.regioes || {}).length },
+    { id: 'reino2', antes: 'reino1', nome: 'O cinza perdeu', desc: 'Ajude a devolver toda a cor às três regiões cinzas.', meta: 3, titulo: 'Cor de Volta', valor: (p) => Object.keys(p.estado_servidor?.reino?.regioes || {}).length },
     { id: 'mundo1', nome: 'Olha o tamanho disso', desc: 'Vença um chefão do mundo.', meta: 1, titulo: 'Terra de Gigantes', valor: (p) => Object.keys(p.estado_servidor?.chefoes || {}).length },
     { id: 'mundo2', antes: 'mundo1', nome: 'Um por região', desc: 'Vença os quatro chefões do mundo.', meta: 4, titulo: 'Derruba-Gigantes', valor: (p) => Object.keys(p.estado_servidor?.chefoes || {}).length },
   ];
@@ -4820,6 +4822,80 @@ const REGRAS = (() => {
     if (gotas) est.gotas = (est.gotas || 0) + gotas;
     if (lugar === 1) t.coroas = (t.coroas || 0) + 1;
     return { lugar: gotas ? lugar : 0, gotas };
+  }
+
+  // ---------- O reino recupera a cor: meta da semana de todos os jogadores juntos ----------
+  // Uma região cinza por semana. O que cada um vence, em qualquer lugar e nível, vira pinceladas; a cor nasce na praça e se espalha pela região.
+  // A região guarda a cor que ganhou até a vez dela voltar. O tamanho da meta é decidido no banco (supabase/etapa18.sql, px_reino_meta).
+  const REINO = {
+    INICIO: 2974, // semana de 28/12/2026. O que vier antes já conta para ela.
+    REGIOES: ['clareira', 'bosque', 'margem'],
+    AJUDA: 30, DIA: 150, ABAIXO: 10, LOTE: 10, MINIMO: 1000,
+    VALE: { monstro: 1, forte: 3, chefe: 10, gigante: 25, missao: 10, andar: 5 },
+    // o que se ganha quando a região chega a cada parte da cor. Sem experiência e sem equipamento: não acelera ninguém.
+    MARCOS: [{ parte: 0.25, moedas: 25 }, { parte: 0.5, moedas: 25, pocoes: 2 }, { parte: 0.75, gotas: 3 }, { parte: 1, gotas: 5, runa: true }],
+  };
+  const semanaDoReino = (agora = Date.now()) => Math.max(REINO.INICIO, semanaDaTorre(agora));
+  const fimDaSemanaReino = (agora = Date.now()) => ((semanaDoReino(agora) + 1) * 7 - 3) * 864e5 + 10800000;
+  const regiaoDoReino = (semana) => REINO.REGIOES[(((semana - REINO.INICIO) % 3) + 3) % 3];
+  const parteDoReino = (resumo, semana) => { const s = resumo?.semanas?.[semana]; return s ? Math.min(1, (Number(s.t) || 0) / Math.max(1, Number(s.meta) || REINO.MINIMO)) : 0; };
+  // Quanto de cor a região tem agora (0 a 1). As que não são do rodízio devolvem null.
+  function corDaRegiao(resumo, zona, agora = Date.now()) {
+    if (!REINO.REGIOES.includes(zona)) return null;
+    for (let s = semanaDoReino(agora), i = 0; i < 3; i++, s--) if (s >= REINO.INICIO && regiaoDoReino(s) === zona) return parteDoReino(resumo, s);
+    return 0;
+  }
+  // Ficha da semana: total vale para o banco, "enviado" é o que já foi para lá. Na virada, a semana que passou fica guardada até o prêmio sair.
+  function reinoDe(p, agora = Date.now()) {
+    const est = p.estado_servidor ||= {}, semana = semanaDoReino(agora), v = est.reino;
+    if (v?.semana !== semana) est.reino = { semana, total: 0, enviado: 0, pego: 0, regioes: v?.regioes || {}, ...(v?.total ? { antes: { semana: v.semana, total: v.total, enviado: v.enviado || 0, pego: v.pego || 0 } } : v?.antes ? { antes: v.antes } : {}) };
+    return est.reino;
+  }
+  const pinceladasDeHoje = (p, agora = Date.now()) => { const h = p.estado_servidor?.reino?.hoje; return h?.dia === new Date(agora - 10800000).toISOString().slice(0, 10) ? h.n : 0; };
+  function pincelar(p, n, agora) {
+    const r = reinoDe(p, agora), ja = pinceladasDeHoje(p, agora), ganho = Math.max(0, Math.min(REINO.DIA - ja, Math.round(n)));
+    if (!ganho) return 0;
+    r.hoje = { dia: new Date(agora - 10800000).toISOString().slice(0, 10), n: ja + ganho }; r.total += ganho;
+    return ganho;
+  }
+  // Bicho mais de 10 níveis abaixo de quem luta não vale nada: não adianta varrer a primeira região no nível 60.
+  function pinceladasDaLuta(p, tipos, nivel = p.nivel || 1) {
+    return tipos.reduce((s, t) => {
+      const m = MONSTROS[t]; if (!m || m.nivel < nivel - REINO.ABAIXO) return s;
+      return s + (m.raid || m.mundial ? REINO.VALE.gigante : m.chefe && !m.variante ? REINO.VALE.chefe : m.chefe || m.minichefe || m.variante ? REINO.VALE.forte : REINO.VALE.monstro);
+    }, 0);
+  }
+  // O que falta mandar para o banco. Vai em lotes, para não gravar a cada luta; quem abre o painel ou entra no jogo manda tudo.
+  function enviarReino(p, agora, tudo = false) {
+    if (!p.estado_servidor?.reino) return [];
+    const r = reinoDe(p, agora), envios = [];
+    if (r.antes && r.antes.total > r.antes.enviado) { r.antes.enviado = r.antes.total; envios.push({ semana: r.antes.semana, pontos: r.antes.total }); }
+    if (r.total - r.enviado >= (tudo ? 1 : REINO.LOTE)) { r.enviado = r.total; envios.push({ semana: r.semana, pontos: r.total }); }
+    return envios;
+  }
+  // Prêmios que já dá para receber, desta semana e da última em que a pessoa ajudou
+  function premiosDoReino(p, resumo, agora = Date.now()) {
+    if (!resumo?.semanas) return [];
+    const r = reinoDe(p, agora), L = [];
+    for (const f of [r.antes, r]) if (f && f.total >= REINO.AJUDA && resumo.semanas[f.semana]) {
+      const parte = parteDoReino(resumo, f.semana);
+      REINO.MARCOS.forEach((m, i) => { if (i >= f.pego && parte >= m.parte) L.push({ semana: f.semana, i, ...m }); });
+    }
+    return L;
+  }
+  function premiarReino(p, resumo, agora, rnd) {
+    const L = premiosDoReino(p, resumo, agora), r = reinoDe(p, agora), g = { moedas: 0, pocoes: 0, gotas: 0, runas: [], completas: [] };
+    if (!L.length) return { erro: 'Ainda não há prêmio para receber.' };
+    for (const m of L) {
+      const f = m.semana === r.semana ? r : r.antes;
+      f.pego = m.i + 1;
+      g.moedas += (m.moedas || 0) * (p.nivel || 1); g.pocoes += m.pocoes || 0; g.gotas += m.gotas || 0;
+      if (m.runa) { const nv = p.nivel || 1, id = 'runa_' + MATIZES[Math.floor(rnd() * MATIZES.length)] + (nv >= 40 ? '_grande' : nv >= 20 ? '' : '_pequena'); adicionarMaterial(p, id, 1); g.runas.push(id); }
+      if (m.parte >= 1) { const z = regiaoDoReino(m.semana); r.regioes[z] = 1; g.completas.push(z); }
+    }
+    p.inventario.moedas = (p.inventario.moedas || 0) + g.moedas; p.inventario.pocoes = (p.inventario.pocoes || 0) + g.pocoes;
+    const est = p.estado_servidor; est.gotas = (est.gotas || 0) + g.gotas;
+    return g;
   }
 
   // ---------- Movimento e visão ----------
@@ -6417,6 +6493,7 @@ const REGRAS = (() => {
     ARENA, TEMPO_TURNO, MAX_ARMADILHAS, NIVEL_MAX, MATIZES, INFO_MATIZ, HABILIDADES, CLASSES, MONSTROS,
     ORDEM_RARIDADES,
     MOEDAS_MONSTRO, PRECOS, VENDA, POCAO, DEFESA, RUNAS_INFO, comprar, vender, valorVendaItem, materiaisDesmonte, venderItem, desmontarItem, situacaoMortal, RESUMO_MORTAL, CHEFAO_CHEIO_MS, usarPocao, usarPocaoMundo, vidaAtual, usarDefesa,
+    REINO, semanaDoReino, fimDaSemanaReino, regiaoDoReino, parteDoReino, corDaRegiao, reinoDe, pinceladasDeHoje, pincelar, pinceladasDaLuta, enviarReino, premiosDoReino, premiarReino,
     TORRE, BENCAOS, semanaDaTorre, fimDaSemanaTorre, andarDaTorre, mapaDaTorre, bencaosDoAndar, criarLutaTorre, torreDe, subirTorre, fimDoAndar, premiarTorre,
     COSMETICOS, usarCosmetico, faixaDoChefao, CHEFAO_ABAIXO, CHEFAO_ACIMA, ARSENAL, GENERALISTAS, RUNAS_ITEM, contratos, receberContrato, trocarGotas, CONQUISTAS, contarConquistas, progressoConquista, avaliarConquistas, tituloTexto, usarTitulo, engastar, aplicarRuna, parearItem, premios, MATERIAIS, VEIOS, DROPS, RARIDADES, RELIQUIAS, DROP_RELIQUIAS, sortearReliquia, MAX_MOCHILA, itensNaMochila,
     TIPOS_EQUIP, PROFICIENCIA_CLASSE, tipoEquipDe, classesDoTipo, nivelRequeridoEquip, emUso, NIVEL_VARIACAO, motivoBloqueioEquip, podeEquipar,
@@ -6596,6 +6673,7 @@ const ACOES = (() => {
       case 'contrato': {
         if(est.combate) return {erro:'Termine o combate primeiro.'};
         const r=REGRAS.receberContrato(p,dados.id,dados.dia,ctx.agora);
+        if(!r.erro) r.pinceladas=REGRAS.pincelar(p,REGRAS.REINO.VALE.missao,ctx.agora);
         return r.erro?{erro:r.erro}:{resposta:r};
       }
       case 'trocarGotas': {
@@ -6803,7 +6881,11 @@ const ACOES = (() => {
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
         const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, c.torre ? null : daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
-        if (c.torre) return fechar(REGRAS.fimDoAndar(p, c.torre, estado, ctx.agora));
+        if (c.torre) {
+          const r = REGRAS.fimDoAndar(p, c.torre, estado, ctx.agora);
+          if (r.torre?.recorde === true) r.pinceladas = REGRAS.pincelar(p, REGRAS.REINO.VALE.andar, ctx.agora);
+          return fechar(r);
+        }
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
@@ -6837,6 +6919,8 @@ const ACOES = (() => {
         for (const tipo of tipos) REGRAS.registrarProgressoMissao(p,'matar',{tipo});
         for(const tipo of tipos) REGRAS.contratos(p,ctx.agora,tipo);
         if (tipos.length > 1) REGRAS.contratos(p, ctx.agora, 'grupo');
+        // o reino recupera a cor: contado pelo nível de antes de a luta dar experiência
+        const pinceladas = ajuda || faixa === 'carona' ? 0 : REGRAS.pincelar(p, REGRAS.pinceladasDaLuta(p, tipos), ctx.agora);
         const reliquia = reliquias[0] || null;
         const multElixir = 1 + REGRAS.bonusPocaoXp(est, ctx.agora) + REGRAS.atributos(p).xpPct; // poção e anel somam
         const xp = Math.round(xpBase * multGrupo * multParty * multElixir);
@@ -6861,7 +6945,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(vez ? { dungeon: { cheio: vez.restam > 0, feitos: Math.min(vez.total, vez.feitos + 1), total: vez.total, doDia: vez.doDia } } : {}), ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, pinceladas, ...(vez ? { dungeon: { cheio: vez.restam > 0, feitos: Math.min(vez.total, vez.feitos + 1), total: vez.total, doDia: vez.doDia } } : {}), ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
       }
 
       // Torre do Prisma: subir (começa ou continua), largar a subida e receber o prêmio do pódio da semana passada
@@ -6870,6 +6954,14 @@ const ACOES = (() => {
         if (dados.op === 'largar') { const t = REGRAS.torreDe(p, ctx.agora); delete t.subida; if (est.combate?.torre) delete est.combate; return { resposta: { recorde: t.recorde } }; }
         if (ZONAS[p.zona]?.dungeon) return { erro: 'Saia da dungeon antes de subir a torre.' };
         const r = REGRAS.subirTorre(p, dados.escolha ? String(dados.escolha) : null, ctx.agora, ctx.novaSemente);
+        return r.erro ? { erro: r.erro } : { resposta: r };
+      }
+
+      // O reino recupera a cor: receber os prêmios (ctx.reino é a conta da semana, lida pelo servidor). Sem "premio", só manda as pinceladas guardadas.
+      case 'reino': {
+        if (dados.op !== 'premio') return { resposta: {} };
+        if (!ctx.reino) return { erro: 'Não consegui ler a conta do reino agora.' };
+        const r = REGRAS.premiarReino(p, ctx.reino, ctx.agora, ctx.rnd);
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
@@ -6920,9 +7012,11 @@ async function entrarMundo(admin, user, pid, dados) {
     const fichas = (error ? [] : data || []).map((l) => REGRAS.normalizar(l)), p = fichas.find((f) => f.id === pid);
     if (error) return responder({ erro: 'Falha de conexão. Tente de novo.' }, 500);
     if (!p) return responder({ erro: 'Personagem não encontrado.' }, 404);
+    const agora = Date.now(), envios = REGRAS.enviarReino(p, agora, true);
     for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); REGRAS.anotarPresenca(f, Date.now()); }
     try { await salvarPX(admin, null, 0, null, fichas); } catch (_) { continue; } // o outro lugar gravou no meio: lê de novo
-    return responder({ resposta: { ids: fichas.map((f) => f.id), aparelho: await aparelhoPX(user.id) }, personagem: dadosPX(p, true) });
+    const [aparelho, reino] = await Promise.all([aparelhoPX(user.id), reinoPX(admin, p.id, envios, agora).catch(() => null)]);
+    return responder({ resposta: { ids: fichas.map((f) => f.id), aparelho, reino }, personagem: dadosPX(p, true) });
   }
   return responder({ erro: 'Não consegui entrar agora. Tente de novo.' }, 409);
 }
@@ -6949,6 +7043,18 @@ async function anotarTorrePX(admin, p) {
 async function podioTorrePX(admin, semana) {
   const { data } = await admin.from('torre').select('personagem').eq('semana', semana).order('andar', { ascending: false }).order('em').limit(3);
   return data && data.map((l) => l.personagem);
+}
+
+// O reino recupera a cor: uma linha por personagem e por semana, com o total de pinceladas dele. Mandar de novo não conta duas vezes.
+async function reinoPX(admin, quem, envios, agora) {
+  const s = REGRAS.semanaDoReino(agora);
+  let r = null;
+  for (const e of envios) for (let i = 0; i < 2; i++) {
+    const { data, error } = await admin.rpc('px_reino_somar', { s: e.semana, quem, n: e.pontos, atual: s });
+    if (!error) { r = data; break; }
+    console.error('pinceladas não gravadas', error.message);
+  }
+  return r || (await admin.rpc('px_reino', { s })).data || null;
 }
 
 // Sessões privadas. O cliente envia apenas intenção e versão observada.
@@ -7345,6 +7451,8 @@ Deno.serve(async (req) => {
     };
     if(acao==='sessaoPX') return await sessaoPX(admin,p,dados||{},ctx);
     if(acao==='torre' && dados?.op==='premio') ctx.podioTorre=await podioTorrePX(admin,REGRAS.semanaDaTorre(ctx.agora)-1);
+    // o prêmio do reino depende da conta de todos: manda as pinceladas desta pessoa e lê o total antes
+    if(acao==='reino') ctx.reino=await reinoPX(admin,p.id,REGRAS.enviarReino(p,ctx.agora,true),ctx.agora);
     const luta=p.estado_servidor.combate;
     if(luta?.sala) {
       if(luta.inicio>ctx.agora-1800000) return responder({erro:'Batalha de Party em andamento.'},400);
@@ -7353,11 +7461,12 @@ Deno.serve(async (req) => {
     const r = ACOES.executar(p, acao, dados || {}, ctx);
     if (r.erro) return responder({ erro: r.erro }, 400);
 
-    const atualizar = {};
+    const envios = REGRAS.enviarReino(p, ctx.agora), atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
     await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     if (r.resposta?.torre?.recorde === true) await anotarTorrePX(admin, p);
-    return responder({ personagem: atualizar, resposta: r.resposta });
+    const reino = ctx.reino || (envios.length ? await reinoPX(admin, p.id, envios, ctx.agora).catch(() => null) : null);
+    return responder({ personagem: atualizar, resposta: reino ? { ...r.resposta, reino } : r.resposta });
   } catch (e) {
     if (e?.paraJogador) return responder({ erro: e.message }, 500);
     console.error('erro no servidor', e); // o detalhe fica só no registro do servidor

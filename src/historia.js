@@ -67,6 +67,7 @@ const HISTORIA = (() => {
         <div class="mis-rodape"><small class="mis-rec">+${t.moedas} moedas · +${t.xp} XP · <span class="gota-txt">+1 <i class="gota"></i><span class="so-leitor">gota de cor</span></span></small>${t.pago || t.feito < t.meta ? '' : `<button type="button" data-do-dia="${t.id}" data-dia="${t.dia}">Receber</button>`}</div>
       </div>`).join('')}</div>
       ${dungeonDoDiaHtml(p)}
+      ${REINO_COR.cartao(p)}
       <div class="gotas-topo"><b>Ateliê das cores</b><span><i class="gota"></i>${gotas} ${gotas === 1 ? 'gota' : 'gotas'}</span></div>
       <p class="nota">As gotas compram só aparência.</p>
       <div class="gotas-loja">${Object.entries(REGRAS.COSMETICOS).filter(([, k]) => k.gotas).map(([id, k]) => `<div class="gota-item" style="--c:${COR_CONQ[k.cor]}"><i style="background-image:url(arte/cosmeticos/${id}.png?v=b1)"></i><b>${k.nome}</b><small>${k.desc}</small>${tem.includes(id) ? '<span class="ja-tem">Já é seu ✓</span>' : `<button type="button" data-gotas="${id}" ${gotas < k.gotas ? 'disabled' : ''}><i class="gota"></i>${k.gotas}</button>`}</div>`).join('')}</div>`;
@@ -83,7 +84,7 @@ const HISTORIA = (() => {
     document.body.appendChild(painel);
 
     let aba = abaInicial || 'missoes';
-    const deHoje = (p) => REGRAS.contratos(p).filter((t) => !t.pago && t.feito >= t.meta).length;
+    const deHoje = (p) => REGRAS.contratos(p).filter((t) => !t.pago && t.feito >= t.meta).length + (REINO_COR.premios(p).length ? 1 : 0);
     let msg = '', filtroMis = cena.personagem && !REGRAS.missoesProntas(cena.personagem) && deHoje(cena.personagem) ? 'dia' : 'abertas', pagMis = 0, filtroConq = 'abertas', pagConq = 0;
     const desenhar = () => {
       const p = cena.personagem;
@@ -331,7 +332,8 @@ const HISTORIA = (() => {
         if (!r.erro) { if (acao === 'contrato') HUD.sistema('◆ ' + msg + (r.resposta.subiu ? ` · Subiu para Nv ${cena.personagem.nivel}!` : '')); cena.salvarProgresso(); cena.atualizarHud(); }
         if (document.body.contains(painel)) desenhar();
       };
-      painel.querySelectorAll('[data-do-dia]').forEach((b) => b.onclick = () => pedir('contrato', { id: Number(b.dataset.doDia), dia: b.dataset.dia }, (d) => d.mensagem));
+      painel.querySelectorAll('[data-do-dia]').forEach((b) => b.onclick = () => pedir('contrato', { id: Number(b.dataset.doDia), dia: b.dataset.dia }, (d) => d.mensagem + (d.pinceladas ? ` · +${d.pinceladas} pinceladas` : '')));
+      painel.querySelectorAll('[data-reino]').forEach((b) => b.onclick = () => REINO_COR.abrir(cena));
       painel.querySelectorAll('[data-gotas]').forEach((b) => b.onclick = () => pedir('trocarGotas', { id: b.dataset.gotas }, (d) => `${d.nome} já está vestido. Para trocar ou tirar, abra a Bolsa.`));
       painel.querySelectorAll('[data-titulo]').forEach((b) => b.onclick = () => pedir('titulo', { id: b.dataset.titulo || null }, (d) => d.titulo ? `Título em uso: ${REGRAS.tituloTexto(d.titulo)}` : 'Título tirado.'));
       painel.querySelectorAll('[data-resgatar]').forEach((b) => b.onclick = async () => {

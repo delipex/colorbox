@@ -136,7 +136,7 @@ class CenaCombate extends Phaser.Scene {
       a.setAlpha(0);
       const c = this.casa(a.x, a.y - 4);
       // um terço das árvores vira toco, arbusto ou pedra; o resto fica só com o chão escuro, para não encher a arena
-      const s1 = sorteCasa(c.x + e.origem.x, c.y + e.origem.y, 9), n = temaA ? temaA.pedra[0] : s1 < 0.13 ? 'toco' : s1 < 0.27 ? 'arbusto' : 'pedra_b', oA = ARTE_CENARIO[n], texA = 'c_' + n + (this.mundo.sufixo || '');
+      const s1 = sorteCasa(c.x + e.origem.x, c.y + e.origem.y, 9), n = temaA ? temaA.pedra[0] : s1 < 0.13 ? 'toco' : s1 < 0.27 ? 'arbusto' : 'pedra_b', oA = ARTE_CENARIO[n], texA = 'c_' + n + this.mundo.sufixoEm(c.x + e.origem.x, c.y + e.origem.y);
       if (s1 > 0.36 || !this.textures.exists(texA) || !e.casas[c.y] || !BLOQUEIA.has(e.casas[c.y][c.x])) continue;
       const q = this.tela(c.x, c.y);
       this.add.image(q.x, q.y + 4, texA).setOrigin(oA.ox, oA.oy).setDepth(prof(c.x, c.y)).setFlipX(s1 * 100 % 2 < 1).setScale(1 + (s1 * 37 % 1) * 0.3);
@@ -2112,7 +2112,7 @@ class CenaCombate extends Phaser.Scene {
       return true;
     }
     if (this.dados.torre) { TORRE_PRISMA.fimDeLuta(this, vitoria, gravacao); return true; }
-    const {xp=0,moedas=0,drops={},reliquias=[],perdidos=0}=gravacao?.resposta||{};
+    const {xp=0,moedas=0,drops={},reliquias=[],perdidos=0,pinceladas=0}=gravacao?.resposta||{};
     const textoDrops=Object.entries(drops).map(([m,q])=>q+'x '+REGRAS.MATERIAIS[m].nome).join(', ');
     const relHtml=reliquias.map(it=>{
       const rar=REGRAS.RARIDADES[it.raridade];
@@ -2133,7 +2133,7 @@ class CenaCombate extends Phaser.Scene {
     const painel = document.createElement('div');
     painel.className = 'fim-combate';
     painel.innerHTML = `<div class="fim-topo"><h2>${vitoria ? 'Vitória!' : 'Derrota'}</h2>${rankHtml}</div>
-      <p>${vitoria ? `+${xp} XP · +${moedas} moedas${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao começo da região, sem perder nada.'}</p>
+      <p>${vitoria ? `+${xp} XP · +${moedas} moedas${pinceladas ? ` · +${pinceladas} ${pinceladas === 1 ? 'pincelada' : 'pinceladas'}` : ''}${textoDrops ? `<br>Pegou: ${textoDrops}` : ''}` : 'Você volta ao começo da região, sem perder nada.'}</p>
       ${statsHtml}
       ${relHtml}
       ${perdidos ? `<p><b>Mochila cheia:</b> ${perdidos === 1 ? 'uma peça caiu e ficou' : perdidos + ' peças caíram e ficaram'} para trás.</p>` : ''}

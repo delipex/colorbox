@@ -296,7 +296,7 @@ const CORES_CLASSE = {
 // Imagens que uma região usa: [chave, endereço]. O jogo carrega por aqui, e o lobby adianta a mesma lista.
 function imagensDaRegiao(zona) {
     const lista = new Map(), p = { zona };
-    const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], suf = (cfg.cidade || cfg.colorida) ? '' : '_cinza', T = ARTE_TEMAS[cfg.tema];
+    const cfg = ZONAS[p.zona] || ZONAS[ZONA_INICIAL], sufs = REINO_COR.sufixos(ZONAS[p.zona] ? p.zona : ZONA_INICIAL), T = ARTE_TEMAS[cfg.tema];
     const V = '?v=b31';
     const carregar = (k, url) => { if (!lista.has(k)) lista.set(k, url); };
     if(cfg.bigorna)for(const classe of ['guardiao','escultor','artesa','tecelao','vendedor','ferreiro'])carregar('praca_'+classe,'arte/boneco3d/praca-'+classe+'.png?v=b64');
@@ -306,12 +306,12 @@ function imagensDaRegiao(zona) {
     if (cfg.cidadeNova) { pecas.push(...new Set([...T.cidade.casas, ...['_e', '_se', '_so'].map((d) => T.cidade.muro + d), T.cidade.torre, ...CIDADES_NOVAS[p.zona].lotes.filter((l) => typeof l[2] === 'string').map((l) => l[2]), ...CIDADES_NOVAS[p.zona].enfeites.map((e) => T.cidade[e[2]] || e[2])])); carregar('c_piso_cidade_' + p.zona, `arte/cenario/${T.cidade.piso}.png${V}`); }
     if (cfg.dungeon) { const t = PISO_DUNGEON[cfg.tema] || 'cripta'; carregar('dg_piso_' + t, `arte/dungeon/piso_${t}.png${V}`); carregar('dg_parede_' + t, `arte/dungeon/parede_${t}.png${V}`); carregar('dg_selo', 'arte/dungeon/selo.png' + V); for (const n of ['coluna', 'coluna_quebrada', 'ossos', 'caveira', 'entulho', 'tocha', 'chama']) carregar('c_' + n, `arte/cenario/${n}.png${V}`); }
     pecas.push('veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
-    for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
+    for (const suf of sufs) for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
     for (const t of ['rubro', 'aureo', 'anil', 'violeta', 'cinza', 'cripta']) carregar('c_portal_' + t, `arte/cenario/portal_${t}.png${V}`);
     const chaos = T ? [T.chao, T.agua, T.rua] : [cfg.tema, 'terra', 'agua'];
     // chão das regiões vizinhas, para a borda do mapa continuar na terra ao lado
-    if (!cfg.dungeon) for (const s of cfg.saidas || []) { const z = ZONAS[s.para] || {}, t = ARTE_TEMAS[z.tema]?.chao || z.tema, sv = (z.cidade || z.colorida) ? '' : '_cinza'; for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${sv}`, `arte/cenario/chao_${t}_${i}${sv}.png${V}`); }
-    for (const t of chaos) for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${suf}`, `arte/cenario/chao_${t}_${i}${suf}.png${V}`);
+    if (!cfg.dungeon) for (const s of cfg.saidas || []) { const z = ZONAS[s.para] || {}, t = ARTE_TEMAS[z.tema]?.chao || z.tema, sv = REINO_COR.vizinha(s.para); for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${sv}`, `arte/cenario/chao_${t}_${i}${sv}.png${V}`); }
+    for (const suf of sufs) for (const t of chaos) for (let i = 0; i < 3; i++) carregar(`c_chao_${t}_${i}${suf}`, `arte/cenario/chao_${t}_${i}${suf}.png${V}`);
     return [...lista];
 }
 // Antes de jogar (login, lobby e criação), deixa as imagens guardadas no navegador, poucas por vez.
@@ -378,6 +378,10 @@ class CenaMundo extends Phaser.Scene {
     this.tema = zona.cfg.tema;
     // só as cidades das cores (e suas dungeons) têm cor; o resto do mundo é desbotado
     this.sufixo = (zona.cfg.cidade || zona.cfg.colorida) ? '' : '_cinza';
+    // as regiões cinzas do rodízio recuperam a cor aos poucos (src/reino.js): cada casa sabe se já tem cor
+    this.parteCor = (this.sufixo && REINO_COR.parte(this.zona, this.personagem)) || 0;
+    this.sufixoEm = (x, y) => (this.sufixo && REINO_COR.pintada(this.zona, x, y, this.parteCor) ? '' : this.sufixo);
+    this.pecasCor = []; this.rtsChao = [];
     this.atravessando = false;
     this.emCombate = false;
     this.iniciandoCombate = false;
@@ -413,6 +417,8 @@ class CenaMundo extends Phaser.Scene {
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
     this.time.delayedCall(1800, () => CORREIO.avisarAoEntrar(this));
     this.time.delayedCall(4000, () => TORRE_PRISMA.receberPremio(this));
+    this.time.delayedCall(2600, () => REINO_COR.aoEntrar(this));
+    this.time.addEvent({ delay: 4000, loop: true, callback: () => REINO_COR.vigiar(this) });
     const evento = ehDung && EVENTOS_DUNGEON[eventoDungeon(this.sementeDungeon)];
     if (evento && this.monstros.every((m) => m.vivo)) this.time.delayedCall(2200, () => { this.mostrarAviso(`☠ ${evento.nome}: ${evento.texto}`, 5000); HUD.sistema(`☠ ${evento.nome}: ${evento.texto}`); });
     // Descobre automaticamente o ponto de Teleporte ao visitar uma cidade pela primeira vez
@@ -574,7 +580,7 @@ class CenaMundo extends Phaser.Scene {
       for (const [x, y] of [[20, 14], [96, 40], [150, 78], [48, 96], [118, 130], [8, 144]]) for (const [a, b] of [[2, 0], [4, 0], [10, 0], [12, 0], [0, 2], [6, 2], [8, 2], [14, 2]]) g.fillRect(x + a, y + b, 2, 2);
     });
     this.add.tileSprite(x0 - F, y0 - F, totalW + 2 * F, totalH + 2 * F, mar).setOrigin(0, 0).setDepth(-10005);
-    const lados = Object.fromEntries((cfg.saidas || []).map((s) => [s.lado, ZONAS[s.para]])), g = this.add.graphics().setDepth(-10004);
+    const lados = Object.fromEntries((cfg.saidas || []).map((s) => [s.lado, { ...ZONAS[s.para], id: s.para }])), g = this.add.graphics().setDepth(-10004);
     // praia e águas rasas nos lados que dão para o mar; sobem pelas quinas
     const casas = [];
     for (let i = 0; i < MAP_SIZE; i++) { if (!lados.norte) casas.push([i, 0]); if (!lados.sul) casas.push([i, MAP_SIZE - 1]); if (!lados.oeste) casas.push([0, i]); if (!lados.leste) casas.push([MAP_SIZE - 1, i]); }
@@ -584,7 +590,7 @@ class CenaMundo extends Phaser.Scene {
     // terra vizinha: mesmo ladrilho da região ao lado, escurecendo para longe
     const nevoa = this.add.graphics().setDepth(-10002);
     for (const [lado, z] of Object.entries(lados)) {
-      const tema = ARTE_TEMAS[z.tema]?.chao || z.tema, suf = (z.cidade || z.colorida) ? '' : '_cinza', nome = `c_chao_${tema}_`;
+      const tema = ARTE_TEMAS[z.tema]?.chao || z.tema, suf = REINO_COR.vizinha(z.id), nome = `c_chao_${tema}_`;
       if (!this.textures.exists(nome + 0 + suf)) continue;
       const k = padrao('borda_' + tema + suf, (c) => { for (let l = -1; l <= 6; l++) for (let q = -1; q <= 3; q++) c.drawImage(this.textures.get(nome + (((q + 3) % 3 + (l + 6) * 2) % 3) + suf).getSourceImage(), q * TILE_W + ((l & 1) ? TILE_W / 2 : 0), l * LINHA_H); });
       const nx = Math.ceil(F / PX) * PX, ny = Math.ceil(F / PY) * PY;
@@ -745,7 +751,8 @@ class CenaMundo extends Phaser.Scene {
       sol:[0xfff5be,0xffbd54,0xaa542d]})[this.tema]||[0xcefff3,0x75d2be,0x3b7692];
     for (let y = 0; y < MAP_SIZE; y++) {
       for (let x = 0; x < MAP_SIZE; x++) {
-        const tipo = this.mapa[y][x];
+        const tipo = this.mapa[y][x], suf = this.sufixoEm(x, y);
+        const guardar = (img, nome) => { if (this.sufixo) this.pecasCor.push({ img, nome, x, y }); return img; };
         const p = isoParaTela(x, y);
         const variante = (x * 7 + y * 13) % 3;
         const emEstrada = !ehCidade && !cfgZona.dungeon && estradaDoCampo(x, y, cfgZona);
@@ -766,11 +773,11 @@ class CenaMundo extends Phaser.Scene {
         }else if(tipo===T.AGUA && lote%6===0){
           reflexos.fillStyle(luz,.38).fillRect(p.x-9,p.y,7,1).fillRect(p.x+1,p.y-2,4,1);
         }
-        const textura = `c_chao_${tema}_${variante}${this.sufixo}`;
+        const base = `c_chao_${tema}_${variante}`;
         const wx = p.x - TILE_W / 2, wy = p.y - TILE_H / 2;
         if (cfgZona.dungeon && tipo !== T.AGUA) { if (!paredeVisivel || paredeVisivel[y][x]) tilesChao.push({ tex: texPiso, quadro: `${((wx % 512) + 512) % 512}_${(y * LINHA_H) % 432}`, wx, wy }); }
-        else tilesChao.push({ tex: textura, wx, wy });
-        if (!ehCidade && !cfgZona.dungeon && ehTerra(x, y)) { const viz = hexVizinhos({ x, y }); if (viz.some((q) => dentroDoMapa(q.x, q.y) && !ehTerra(q.x, q.y)) && !viz.some((q) => dentroDoMapa(q.x, q.y) && this.mapa[q.y][q.x] === T.AGUA)) franjas.push({ tex: franja(textura), wx: Math.round(p.x - 64), wy: Math.round(p.y - 36) }); }
+        else tilesChao.push({ base, x, y, wx, wy });
+        if (!ehCidade && !cfgZona.dungeon && ehTerra(x, y)) { const viz = hexVizinhos({ x, y }); if (viz.some((q) => dentroDoMapa(q.x, q.y) && !ehTerra(q.x, q.y)) && !viz.some((q) => dentroDoMapa(q.x, q.y) && this.mapa[q.y][q.x] === T.AGUA)) franjas.push({ base, x, y, wx: Math.round(p.x - 64), wy: Math.round(p.y - 36) }); }
         const sorte = rnd();
         if (tipo === T.PEDRA && cfgZona.dungeon) {
           if (paredeVisivel && !paredeVisivel[y][x]) continue;
@@ -811,24 +818,24 @@ class CenaMundo extends Phaser.Scene {
           const lista = ARTE_TEMA ? ARTE_TEMA.casa : ['casa_a', 'casa_b'];
           const ehTemplo = !!(templo && x === templo.x && y === templo.y);
           const n = ehTemplo ? ARTE_TEMA.templo : lista[sorte < 0.55 ? 0 : 1], o = ARTE_CENARIO[n];
-          const casa = this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.38 : 1.24).setFlipX(sorte < 0.3);
+          const casa = guardar(this.add.image(p.x, p.y + 6, 'c_' + n + suf), 'c_' + n).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(ehTemplo ? 1.38 : 1.24).setFlipX(sorte < 0.3);
           this.arvores.push(casa);
         } else if (tipo === T.PEDRA) {
           const n = ARTE_TEMA ? ARTE_TEMA.pedra[sorte < 0.46 ? 0 : sorte < 0.78 ? 1 : 2] : sorte < 0.36 ? 'pedra_a' : sorte < 0.74 ? 'pedra_b' : 'rocha_ponta', o = ARTE_CENARIO[n];
-          this.add.image(p.x, p.y + 4, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(0.95 + sorteCasa(x, y, 5) * 0.6).setFlipX(sorteCasa(x, y, 6) < 0.5).setTint(ARTE_TEMA && COMUNS.has(n) ? TOM_COMUM[this.tema] : 0xffffff);
+          guardar(this.add.image(p.x, p.y + 4, 'c_' + n + suf), 'c_' + n).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(0.95 + sorteCasa(x, y, 5) * 0.6).setFlipX(sorteCasa(x, y, 6) < 0.5).setTint(ARTE_TEMA && COMUNS.has(n) ? TOM_COMUM[this.tema] : 0xffffff);
         } else if (tipo === T.ARVORE && ARTE_TEMA?.relevo && sorte > 0.62) {
           // montanhas onde a mata é fechada, cristais grandes no resto: só muda o desenho, a casa continua bloqueada igual
           const cheia = hexVizinhos({ x, y }).filter((q) => dentroDoMapa(q.x, q.y) && BLOQUEIA.has(this.mapa[q.y][q.x])).length >= 2;
           const n = ARTE_TEMA.relevo[cheia || sorte > 0.86 ? 0 : 1], o = ARTE_CENARIO[n];
-          this.arvores.push(this.add.image(p.x, p.y + 6, 'c_' + n + this.sufixo).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(((x * 5 + y * 3) & 3) < 2).setScale(0.75 + sorteCasa(x, y, 7) * 0.6).setTint(n === 'cristais' ? 0xffffff : [0xb4b4dc, 0xa8a4c8, 0xc4bce0][Math.floor(sorteCasa(x, y, 8) * 3)]));
+          this.arvores.push(guardar(this.add.image(p.x, p.y + 6, 'c_' + n + suf), 'c_' + n).setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setFlipX(((x * 5 + y * 3) & 3) < 2).setScale(0.75 + sorteCasa(x, y, 7) * 0.6).setTint(n === 'cristais' ? 0xffffff : [0xb4b4dc, 0xa8a4c8, 0xc4bce0][Math.floor(sorteCasa(x, y, 8) * 3)]));
         } else if (tipo === T.ARVORE) {
           const mata = pecaDaMata(MATA[this.tema] || MATA.campo, x, y), n = mata[0], o = ARTE_CENARIO[n];
-          const arv = this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + this.sufixo)
+          const arv = guardar(this.add.image(p.x + Math.round((rnd() - 0.5) * 4), p.y + 4, 'c_' + n + suf), 'c_' + n)
             .setOrigin(o.ox, o.oy).setDepth(prof(x, y)).setScale(1.42 + rnd() * 0.22).setFlipX(rnd() < 0.5);
           if (mata) { arv.setScale(mata[2] + sorteCasa(x, y, 3) * mata[3]).setTint(ARTE_TEMA && COMUNS.has(n) ? TOM_COMUM[this.tema] : [0xffffff, 0xe9efe6, 0xd6dfdc, 0xf4ecdc][Math.floor(sorteCasa(x, y, 4) * 4)]); arv.baixa = BAIXAS.has(n); }
           this.arvores.push(arv);
         } else if (tipo === T.CHAO && !emEstrada && !(nova && Math.hypot(x - centroMapa, y - centroMapa) < 14) && sorte < (cfgZona.dungeon ? (this.tema === 'vesp' ? 0.03 : 0) : this.tema === 'prisma' ? 0.04 : this.tema === 'vesp' ? 0.06 : 0.12) && this.tema !== 'cripta' && !(ARTE_TEMA && !ARTE_TEMA.tufo) && !(ARTE_TEMA && rua(x, y))) {
-          gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10]);
+          gramas.push([p.x + (rnd() - 0.5) * 26, p.y + (rnd() - 0.5) * 10, x, y]);
         }
       }
     }
@@ -836,43 +843,54 @@ class CenaMundo extends Phaser.Scene {
     if (nova) this.desenharCidade(centroMapa, centroMapa, ARTE_TEMA.cidade);
     // Renderiza cada bloco do chão isoladamente (beginDraw → tiles + tufos → endDraw) para nunca falhar em WebGL
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
-    const texTufo = 'c_' + tufo + this.sufixo;
-    const tufosPos = gramas.map(([gx, gy]) => ({ wx: Math.round(gx - og.w * og.ox), wy: Math.round(gy - og.h * og.oy) }));
+    const tufosPos = gramas.map(([gx, gy, x, y]) => ({ x, y, wx: Math.round(gx - og.w * og.ox), wy: Math.round(gy - og.h * og.oy) }));
     const temBorda = !cfgZona.dungeon;
     if (temBorda) this.desenharBorda(cfgZona, totalW, totalH, corFundo);
     const manchas = this.manchasDoChao(cfgZona);
+    // na beira da cor, o ladrilho colorido desmancha em pontinhos por cima do cinza
+    const beiraDaCor = () => (!(this.parteCor > 0 && this.parteCor < 1) ? [] : tilesChao.filter((t) => {
+      if (!t.base || this.sufixoEm(t.x, t.y)) return false;
+      const viz = hexVizinhos(t).filter((q) => dentroDoMapa(q.x, q.y)), agua = this.mapa[t.y][t.x] === T.AGUA;
+      return viz.some((q) => this.sufixoEm(q.x, q.y)) && viz.every((q) => (this.mapa[q.y][q.x] === T.AGUA) === agua);
+    }).map((t) => ({ ...t, wx: t.wx - 32, wy: t.wy - 18 })));
+    // desenha o chão inteiro; quando a cor avança com o mapa aberto, roda de novo nos mesmos blocos
+    this.pintarChao = () => {
+    const nome = (t) => t.tex || t.base + this.sufixoEm(t.x, t.y), chaoDaVez = tilesChao.map((t) => ({ ...t, tex: nome(t) }));
+    const beiras = [...beiraDaCor(), ...franjas].map((f) => ({ tex: franja(nome(f)), wx: f.wx, wy: f.wy })), tufosDaVez = tufosPos.map((t) => ({ ...t, tex: 'c_' + tufo + this.sufixoEm(t.x, t.y) }));
     for (let ly = 0; ly < linsRT; ly++) for (let cx = 0; cx < colsRT; cx++) {
       const bx = Math.floor(minX + cx * cw), by = Math.floor(minY + ly * ch);
       const w = Math.min(cw, totalW - cx * cw) + 2, h = Math.min(ch, totalH - ly * ch) + 2;
-      const rt = this.add.renderTexture(bx, by, w, h).setOrigin(0, 0).setDepth(-10000);
+      const n = ly * colsRT + cx, rt = this.rtsChao[n] ? this.rtsChao[n].clear() : (this.rtsChao[n] = this.add.renderTexture(bx, by, w, h).setOrigin(0, 0).setDepth(-10000));
       if (!temBorda) rt.fill(corFundo);
       rt.beginDraw();
-      for (let i = 0; i < tilesChao.length; i++) {
-        const t = tilesChao[i];
+      for (let i = 0; i < chaoDaVez.length; i++) {
+        const t = chaoDaVez[i];
         if (t.wx + TILE_W <= bx || t.wy + TILE_H <= by || t.wx >= bx + w || t.wy >= by + h) continue;
         if (t.quadro) rt.batchDrawFrame(t.tex, t.quadro, Math.round(t.wx - bx), Math.round(t.wy - by)); else rt.batchDraw(t.tex, Math.round(t.wx - bx), Math.round(t.wy - by));
       }
-      for (const f of franjas) if (f.wx + 128 > bx && f.wy + 72 > by && f.wx < bx + w && f.wy < by + h) rt.batchDraw(f.tex, f.wx - bx, f.wy - by);
+      for (const f of beiras) if (f.wx + 128 > bx && f.wy + 72 > by && f.wx < bx + w && f.wy < by + h) rt.batchDraw(f.tex, f.wx - bx, f.wy - by);
       for (const m of manchas) if (m.wx + 240 > bx && m.wy + 116 > by && m.wx < bx + w && m.wy < by + h) rt.batchDraw(m.tex, m.wx - bx, m.wy - by, m.alfa, m.cor);
-      for (let i = 0; i < tufosPos.length; i++) {
-        const g = tufosPos[i];
+      for (let i = 0; i < tufosDaVez.length; i++) {
+        const g = tufosDaVez[i];
         if (g.wx + og.w <= bx || g.wy + og.h <= by || g.wx >= bx + w || g.wy >= by + h) continue;
-        rt.batchDraw(texTufo, g.wx - bx, g.wy - by);
+        rt.batchDraw(g.tex, g.wx - bx, g.wy - by);
       }
       rt.endDraw();
       const tintaChao = cfgZona.dungeon && this.faixaDungeon && typeof FAIXAS_DUNGEON !== 'undefined' && FAIXAS_DUNGEON[this.faixaDungeon]?.tinta;
       if (tintaChao && tintaChao !== 0xffffff) rt.setTint(tintaChao);
     }
+    };
+    this.pintarChao();
 
     // Margens bem definidas entre terra e água/mar/lava/pântano (para nunca confundir mar com chão)
     const gMargem = this.add.graphics().setDepth(-9900);
     const corBordaEsc = { brasa: 0x2a0c06, mar: 0x0d2842, vesp: 0x120a24, prisma: 0x0d1228 }[this.tema] || 0x162430;
-    const corEspuma   = { brasa: 0xffaa44, mar: 0xd8f4ff, vesp: 0x9a70e0, prisma: 0x8cc8ff }[this.tema] || (this.sufixo ? 0xaabac6 : 0xb8e4ff);
+    const espumaDoTema = { brasa: 0xffaa44, mar: 0xd8f4ff, vesp: 0x9a70e0, prisma: 0x8cc8ff }[this.tema];
     // Índice da aresta do hexágono correspondente a cada direção em HEX_DIRS: [E, NE, NW, W, SW, SE]
     const ARESTA_DIR = [[1, 2], [0, 1], [5, 0], [4, 5], [3, 4], [2, 3]];
-    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+    this.pintarMargens = () => { gMargem.clear(); for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       if (this.mapa[y][x] !== T.AGUA) continue;
-      const p = isoParaTela(x, y);
+      const p = isoParaTela(x, y), corEspuma = espumaDoTema || (this.sufixoEm(x, y) ? 0xaabac6 : 0xb8e4ff);
       const pts = pontosHex(p.x, p.y, 0.5);
       const ptsIn = pontosHex(p.x, p.y, 3.2);
       const viz = hexVizinhos({ x, y });
@@ -885,7 +903,8 @@ class CenaMundo extends Phaser.Scene {
         gMargem.lineStyle(1.6, corEspuma, 0.78);
         gMargem.lineBetween(ptsIn[i0].x, ptsIn[i0].y, ptsIn[i1].x, ptsIn[i1].y);
       }
-    }
+    } };
+    this.pintarMargens();
 
     // Placas de direção perto da praça central: busca uma casa livre sem árvore/casa na frente ou atrás
     const dPlaca = cfgZona.cidade ? 14 : 6;
@@ -923,6 +942,26 @@ class CenaMundo extends Phaser.Scene {
       this.add.text(pp.x, pp.y - 34, `${o.seta} ${dest.nome || s.para}`, {
         fontFamily: '"Jersey 15", monospace', fontSize: '15px', color: corTxt, stroke: '#120c06', strokeThickness: 3,
       }).setOrigin(0.5, 1).setDepth(48500).setResolution(2);
+    }
+  }
+
+  // O reino recupera a cor: com o mapa aberto, o pedaço novo ganha cor ali mesmo, com pingos de tinta onde ela acabou de chegar.
+  avancarCor(parte) {
+    const antes = this.parteCor; this.parteCor = parte;
+    const cam = this.cameras.main.worldView, cores = [0xe0503c, 0xf2dc96, 0x7da6d8, 0xbe96e6], calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.pintarChao(); this.pintarMargens();
+    for (const p of this.pecasCor) { const k = p.nome + this.sufixoEm(p.x, p.y); if (p.img.scene && p.img.texture.key !== k) p.img.setTexture(k); }
+    for (const v of this.veios || []) { const k = (v.cheio ? 'c_veio_' + v.tipo : 'c_veio_vazio') + this.sufixoEm(v.x, v.y); if (v.sprite?.scene && v.sprite.texture.key !== k) v.sprite.setTexture(k); }
+    if (calmo) return;
+    const novas = [];
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+      const p = isoParaTela(x, y);
+      if (cam.contains(p.x, p.y) && !this.sufixoEm(x, y) && !REINO_COR.pintada(this.zona, x, y, antes)) novas.push({ x, y, p });
+    }
+    // no máximo 90 pingos, espalhados pela tela toda
+    for (const { x, y, p } of novas.filter((c) => sorteCasa(c.x, c.y, 78) < 90 / novas.length)) {
+      const g = this.add.image(p.x, p.y, 'passo').setTint(cores[(x * 7 + y * 3) & 3]).setDepth(-9860).setScale(0.6).setAlpha(0);
+      this.tweens.add({ targets: g, scale: 4.4, alpha: { from: 0.85, to: 0 }, delay: sorteCasa(x, y, 77) * 700, duration: 900, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
     }
   }
 
@@ -1633,7 +1672,7 @@ class CenaMundo extends Phaser.Scene {
       const todosDrops=res.reliquias||[res.reliquia].filter(Boolean);
       const relTxt=todosDrops.map(i=>' · ★ '+i.nome).join('');
       const grpTxt=lista.length>1?' ('+lista.length+' monstros)':'';
-      HUD.sistema(`Vitória${grpTxt}: +${res.xp} XP${res.moedas ? ` · +${res.moedas} moedas` : ''}${res.subiu ? ` · Subiu para Nv ${this.personagem.nivel}!` : ''}`);
+      HUD.sistema(`Vitória${grpTxt}: +${res.xp} XP${res.moedas ? ` · +${res.moedas} moedas` : ''}${res.pinceladas ? ` · +${res.pinceladas} ${res.pinceladas === 1 ? 'pincelada' : 'pinceladas'}` : ''}${res.subiu ? ` · Subiu para Nv ${this.personagem.nivel}!` : ''}`);
       HUD.registrarCombateLoot?.({
         monstros: lista.map((gm) => REGRAS.MONSTROS[gm.tipo]?.nome || gm.tipo),
         xp: res.xp || 0, moedas: res.moedas || 0, reliquias: todosDrops, drops: res.drops || {},

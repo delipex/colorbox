@@ -19,9 +19,11 @@ async function entrarMundo(admin, user, pid, dados) {
     const fichas = (error ? [] : data || []).map((l) => REGRAS.normalizar(l)), p = fichas.find((f) => f.id === pid);
     if (error) return responder({ erro: 'Falha de conexão. Tente de novo.' }, 500);
     if (!p) return responder({ erro: 'Personagem não encontrado.' }, 404);
+    const agora = Date.now(), envios = REGRAS.enviarReino(p, agora, true);
     for (const f of fichas) { f.estado_servidor.sessao = sessao; ACOES.encerrarAbandonada(f, Date.now()); REGRAS.anotarPresenca(f, Date.now()); }
     try { await salvarPX(admin, null, 0, null, fichas); } catch (_) { continue; } // o outro lugar gravou no meio: lê de novo
-    return responder({ resposta: { ids: fichas.map((f) => f.id), aparelho: await aparelhoPX(user.id) }, personagem: dadosPX(p, true) });
+    const [aparelho, reino] = await Promise.all([aparelhoPX(user.id), reinoPX(admin, p.id, envios, agora).catch(() => null)]);
+    return responder({ resposta: { ids: fichas.map((f) => f.id), aparelho, reino }, personagem: dadosPX(p, true) });
   }
   return responder({ erro: 'Não consegui entrar agora. Tente de novo.' }, 409);
 }
@@ -48,6 +50,18 @@ async function anotarTorrePX(admin, p) {
 async function podioTorrePX(admin, semana) {
   const { data } = await admin.from('torre').select('personagem').eq('semana', semana).order('andar', { ascending: false }).order('em').limit(3);
   return data && data.map((l) => l.personagem);
+}
+
+// O reino recupera a cor: uma linha por personagem e por semana, com o total de pinceladas dele. Mandar de novo não conta duas vezes.
+async function reinoPX(admin, quem, envios, agora) {
+  const s = REGRAS.semanaDoReino(agora);
+  let r = null;
+  for (const e of envios) for (let i = 0; i < 2; i++) {
+    const { data, error } = await admin.rpc('px_reino_somar', { s: e.semana, quem, n: e.pontos, atual: s });
+    if (!error) { r = data; break; }
+    console.error('pinceladas não gravadas', error.message);
+  }
+  return r || (await admin.rpc('px_reino', { s })).data || null;
 }
 
 // Sessões privadas. O cliente envia apenas intenção e versão observada.
@@ -444,6 +458,8 @@ Deno.serve(async (req) => {
     };
     if(acao==='sessaoPX') return await sessaoPX(admin,p,dados||{},ctx);
     if(acao==='torre' && dados?.op==='premio') ctx.podioTorre=await podioTorrePX(admin,REGRAS.semanaDaTorre(ctx.agora)-1);
+    // o prêmio do reino depende da conta de todos: manda as pinceladas desta pessoa e lê o total antes
+    if(acao==='reino') ctx.reino=await reinoPX(admin,p.id,REGRAS.enviarReino(p,ctx.agora,true),ctx.agora);
     const luta=p.estado_servidor.combate;
     if(luta?.sala) {
       if(luta.inicio>ctx.agora-1800000) return responder({erro:'Batalha de Party em andamento.'},400);
@@ -452,11 +468,12 @@ Deno.serve(async (req) => {
     const r = ACOES.executar(p, acao, dados || {}, ctx);
     if (r.erro) return responder({ erro: r.erro }, 400);
 
-    const atualizar = {};
+    const envios = REGRAS.enviarReino(p, ctx.agora), atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
     await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
     if (r.resposta?.torre?.recorde === true) await anotarTorrePX(admin, p);
-    return responder({ personagem: atualizar, resposta: r.resposta });
+    const reino = ctx.reino || (envios.length ? await reinoPX(admin, p.id, envios, ctx.agora).catch(() => null) : null);
+    return responder({ personagem: atualizar, resposta: reino ? { ...r.resposta, reino } : r.resposta });
   } catch (e) {
     if (e?.paraJogador) return responder({ erro: e.message }, 500);
     console.error('erro no servidor', e); // o detalhe fica só no registro do servidor

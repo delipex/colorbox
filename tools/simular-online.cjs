@@ -11,6 +11,7 @@ for(let u=1;u<5;u++)['lamina','tecelao'].forEach((classe,i)=>T.personagens.push(
 function consulta({tabela,op='select',filtros=[],dados,limite}){
   const t=T[tabela]||(T[tabela]=[]);
   let l=t.filter(x=>filtros.every(([o,k,v])=>o==='eq'?x[k]===v:o==='gt'?x[k]&&x[k]>v:o==='in'?v.includes(x[k]):true));
+  if(op==='upsert'){const v=t.find(x=>x.semana===dados.semana&&x.personagem===dados.personagem);if(v)Object.assign(v,dados);else t.push({...dados});}
   if(op==='insert'){const x=novo(dados);t.push(x);l=[x];}
   if(op==='update')l.forEach(x=>{if(['inventario','equipados','estado_servidor','nivel','xp','matizes','pontos_livres','profissoes'].some(k=>k in dados))x.revisao_px++;Object.assign(x,structuredClone(dados));});
   if(op==='delete')T[tabela]=t.filter(x=>!l.includes(x));
@@ -28,11 +29,20 @@ function pxSalvar({sala,versao_atual,conteudo,fichas}){
 // o mesmo jeito de consultar do Supabase; "rodar" decide se é direto (servidor) ou pela rede (navegador)
 const CLIENTE=`(rodar)=>(tabela)=>{const c={tabela,filtros:[]};const um=(f)=>rodar(c).then(l=>({data:l[0]??null,error:!l[0]&&f?{message:'nada'}:null}));
  const q={select:()=>q,order:()=>q,or:()=>q,neq:()=>q,ilike:()=>q,is:()=>q,not:()=>q,gte:()=>q,limit:(x)=>(c.limite=x,q),eq:(k,v)=>(c.filtros.push(['eq',k,v]),q),gt:(k,v)=>(c.filtros.push(['gt',k,v]),q),in:(k,v)=>(c.filtros.push(['in',k,v]),q),
- update:(d)=>(c.op='update',c.dados=d,q),insert:(d)=>(c.op='insert',c.dados=d,q),delete:()=>(c.op='delete',q),single:()=>um(1),maybeSingle:()=>um(0),then:(ok,ru)=>rodar(c).then(l=>ok({data:l,error:null}),ru)};return q}`;
+ update:(d)=>(c.op='update',c.dados=d,q),insert:(d)=>(c.op='insert',c.dados=d,q),upsert:(d)=>(c.op='upsert',c.dados=d,q),delete:()=>(c.op='delete',q),single:()=>um(1),maybeSingle:()=>um(0),then:(ok,ru)=>rodar(c).then(l=>ok({data:l,error:null}),ru)};return q}`;
 // o que o banco deixa o navegador ler (supabase/etapa13.sql)
 const PUBLICO=['id','nome','classe','nivel','xp','x','y','zona','slot','aparencia','matizes','profissoes','visto_em'];
 const publico=x=>Object.fromEntries(PUBLICO.map(k=>[k,x[k]]));
+// a soma do reino, igual a supabase/etapa18.sql
+function rpcReino(nome,d){
+  const R=T.reino||=[],M=T.reino_semanas||={},ajuda=s=>R.filter(l=>l.semana===s&&l.pontos>=30).length,soma=s=>R.filter(l=>l.semana===s).reduce((a,l)=>a+l.pontos,0);
+  const meta=s=>M[s]??Math.max(1000,Math.ceil(Math.max(250*ajuda(s-1),.7*soma(s-1))/50)*50);
+  if(nome==='px_reino_somar'){M[d.s]??=meta(d.s);const l=R.find(x=>x.semana===d.s&&x.personagem===d.quem);if(l)l.pontos=Math.max(l.pontos,d.n);else R.push({semana:d.s,personagem:d.quem,pontos:d.n});}
+  const s=d.atual??d.s,semanas={};for(let i=0;i<4;i++)semanas[s-i]={t:soma(s-i),p:ajuda(s-i),meta:meta(s-i)};
+  return {semana:s,semanas,top:R.filter(l=>l.semana===s).sort((a,b)=>b.pontos-a.pontos).slice(0,5).map(l=>{const p=T.personagens.find(x=>x.id===l.personagem);return {nome:p.nome,classe:p.classe,nivel:p.nivel,pontos:l.pontos}})};
+}
 function rpcNavegador(uid,nome,d){
+  if(nome==='px_reino')return rpcReino(nome,d);
   if(nome==='px_minhas_fichas')return T.personagens.filter(p=>p.user_id===uid);
   const p=T.personagens.find(x=>x.id===d.quem);
   if(nome==='px_falar')return p&&p.user_id===uid?{__envio:{id:p.id,nome:p.nome,texto:String(d.texto).slice(0,120),cor:d.matiz,canal:d.onde}}:'Personagem não encontrado.';
@@ -43,7 +53,7 @@ function rpcNavegador(uid,nome,d){
   return null;
 }
 let atender;
-const createClient=()=>({from:vm.runInNewContext(CLIENTE)(async c=>consulta(c)),rpc:async(nome,d)=>nome==='px_salvar'?pxSalvar(d):{data:null,error:null},auth:{async getUser(t){return {data:{user:/^\d+$/.test(t)?usuario(t):null}}},admin:{async getUserById(id){return {data:{user:usuario(id.slice(1))}}}}}});
+const createClient=()=>({from:vm.runInNewContext(CLIENTE)(async c=>consulta(c)),rpc:async(nome,d)=>nome==='px_salvar'?pxSalvar(d):{data:/^px_reino/.test(nome)?rpcReino(nome,d):null,error:null},auth:{async getUser(t){return {data:{user:/^\d+$/.test(t)?usuario(t):null}}},admin:{async getUserById(id){return {data:{user:usuario(id.slice(1))}}}}}});
 vm.runInContext(fs.readFileSync(path.join(RAIZ,'supabase/functions/jogo/index.ts'),'utf8').replace(/^import .*createClient.*$/m,''),
   vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
 const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};

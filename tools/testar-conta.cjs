@@ -1,7 +1,7 @@
 // E-mail, pergunta secreta e troca de senha, com o servidor de verdade e um Supabase de mentira.
 const vm=require('vm'),assert=require('assert/strict'),fs=require('fs');
 const usuarios={velho:{id:'1',email:'velho@jogadores.reino',app_metadata:{}},outro:{id:'2',email:'ja@existe.com',app_metadata:{}}};
-const limite={},encerradas=[];const senhas={},tabela=[],fichas=[];let atrapalhar=0;let atender,agora=Date.now();
+const limite={},encerradas=[],reino=[];let reinoFora=false;const senhas={},tabela=[],fichas=[];let atrapalhar=0;let atender,agora=Date.now();
 const achar=id=>Object.values(usuarios).find(u=>u.id===id);
 const from=(nome)=>{let novo=null;const filtros=[];const linhas=()=>(nome==='personagens'?fichas:tabela).filter(l=>filtros.every(([k,v])=>l[k]===v));
   const q={select:()=>q,delete:()=>q,in:(_,v)=>(v.forEach(k=>delete limite[k]),q),order:()=>q,limit:()=>q,eq:(k,v)=>(filtros.push([k,v]),q),update:d=>(novo=d,q),
@@ -10,6 +10,8 @@ const from=(nome)=>{let novo=null;const filtros=[];const linhas=()=>(nome==='per
     then(ok){const l=linhas();if(novo)l.forEach(x=>Object.assign(x,novo));ok({data:l.map(x=>structuredClone(x)),error:null})}};return q};
 // igual ao px_salvar do banco: só grava se ninguém gravou no meio
 const rpc=async(nome,d)=>{
+  // a soma de todos fica no banco (supabase/etapa18.sql), que tem o seu próprio teste
+  if(/^px_reino/.test(nome)){reino.push([nome,{...d}]);return reinoFora?{data:null,error:{message:'fora do ar'}}:{data:{semana:d.atual??d.s,semanas:{[d.atual??d.s]:{t:700,p:3,meta:1000}},top:[]},error:null};}
   if(nome==='px_encerrar_sessoes'){encerradas.push(d.dono);return {error:null};}
   // o mesmo que a função do banco (supabase/etapa12.sql), que tem o seu próprio teste
   if(nome==='px_tentativa'){const ks=[d.quem,d.rede,d.conta].filter(Boolean).map(k=>limite[k]||={erros:0,livre:0}),preso=Math.max(...ks.map(l=>l.livre))-agora;
@@ -31,7 +33,7 @@ const createClient=()=>({from,rpc,auth:{
   }}}});
 class Data extends Date{constructor(...a){a.length?super(...a):super(agora)}static now(){return agora}}
 const fonte=fs.readFileSync('supabase/functions/jogo/index.ts','utf8').replace(/^import .*createClient.*$/m,'');
-vm.runInContext(fonte,vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Date:Data,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
+const contexto=vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Date:Data,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}});vm.runInContext(fonte,contexto);
 let ip="1.1.1.1",bruto;
 const pedir=async(acao,dados,token='',mais={})=>{const r=await atender({method:'POST',headers:{get:h=>/^auth/i.test(h)?token&&'Bearer '+token:h==='cf-connecting-ip'?ip:null},text:async()=>bruto??JSON.stringify({acao,dados,...mais})});return {s:r.status,...await r.json()}};
 (async()=>{
@@ -94,6 +96,13 @@ const pedir=async(acao,dados,token='',mais={})=>{const r=await atender({method:'
   assert.ok(!(await age(B)).outroLugar&&!(await age(undefined,'q1','outro')).outroLugar);
   atrapalhar=2;assert.equal((await entra(A)).s,200,'não insistiu quando o outro lugar gravou no meio');assert.equal((await age(B)).outroLugar,true);
   atrapalhar=9;assert.equal((await entra(B)).s,409);atrapalhar=0;assert.ok(!(await age(A)).outroLugar);
+  // O reino recupera a cor: ao entrar no jogo, o que faltava mandar vai para o banco; a soma volta na resposta. Banco fora do ar não impede ninguém de entrar.
+  {const f=fichas[0],s=vm.runInContext('REGRAS.semanaDoReino()',contexto);f.estado_servidor.reino={semana:s,total:37,enviado:30,pego:0,regioes:{}};reino.length=0;
+    let r=await entra(A);assert.equal(r.resposta.reino.semanas[s].t,700);assert.deepEqual(reino,[['px_reino_somar',{s,quem:'p1',n:37,atual:s}]]);assert.equal(fichas[0].estado_servidor.reino.enviado,37);
+    reino.length=0;r=await entra(A);assert.deepEqual(reino,[['px_reino',{s}]],'nada novo: só lê');
+    reino.length=0;r=await pedir('reino',{op:'premio'},'velho',{personagem:'p1',sessao:A});assert.equal(r.s,200,JSON.stringify(r));assert.equal(r.resposta.moedas,2*25*fichas[0].nivel);assert.ok(r.resposta.reino);assert.equal(fichas[0].estado_servidor.reino.pego,2);
+    assert.equal((await pedir('reino',{op:'premio',reino:{semanas:{[s]:{t:9e9,p:1,meta:1}}}},'velho',{personagem:'p1',sessao:A})).s,400,'a conta não pode vir do navegador');
+    reinoFora=true;r=await entra(A);assert.equal(r.s,200);assert.equal(r.resposta.reino,null);assert.equal((await pedir('reino',{op:'premio'},'velho',{personagem:'p1',sessao:A})).s,400);reinoFora=false;}
   console.log('Conta em um lugar só OK');
   console.log('Conta: e-mail, pergunta e troca de senha OK');
 })().catch(e=>{console.error(e);process.exit(1)});
