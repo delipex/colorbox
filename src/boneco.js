@@ -129,13 +129,41 @@ const BONECO = (() => {
   }
 
   // ---------- pose (andar) ----------
-  let POSE = null; // fase 0..1 do passo; null = parado
+  let POSE = null; // fase 0..1 do passo; null = parado; 'armar' e 'golpe' = os dois tempos do ataque
+  const atacando = () => typeof POSE === 'string';
   function perna(s) {
     if (POSE === null) return { frente: 0, ergue: 0 };
+    if (atacando()) return { frente: POSE === 'armar' ? (s < 0 ? -2.4 : 1.6) : (s < 0 ? 3.4 : -2.8), ergue: 0 };
     const a = 2 * Math.PI * POSE + (s < 0 ? 0 : Math.PI);
-    return { frente: Math.sin(a) * 2.8, ergue: Math.max(0, Math.cos(a)) * 1.1 };
+    return { frente: Math.sin(a) * 3.3, ergue: Math.max(0, Math.cos(a)) * 1.7 };
   }
-  const balanco = () => POSE === null ? 0 : 0.45 * Math.cos(4 * Math.PI * POSE);
+  // braço do lado s: vai para a frente com a perna do outro lado. Quem carrega peso balança menos.
+  const BALANCO_BRACO = { baixo: 2.4, livre: 2.9, adagas: 2.4, haste: 1, arco: 1.1, frente: 0.7, escudo: 0.8, ombro: 0.4 };
+  function bracoAndando(B, pose) {
+    if (POSE === null || atacando()) return B;
+    const s = Math.sign(B.ombro[0]) || 1, z = -Math.sin(2 * Math.PI * POSE + (s < 0 ? 0 : Math.PI)) * (BALANCO_BRACO[pose] ?? 1.5), sobe = Math.abs(z) * 0.16;
+    const leva = (p, k) => v(p[0], p[1] + sobe * k, p[2] + z * k);
+    return { ...B, cotovelo: leva(B.cotovelo, 0.45), pulso: leva(B.pulso, 0.9), mao: leva(B.mao, 1) };
+  }
+  const balanco = () => POSE === null ? 0 : atacando() ? (POSE === 'golpe' ? -0.5 : 0) : 0.45 * Math.cos(4 * Math.PI * POSE);
+
+  // Os dois tempos do ataque, por jeito de segurar a arma. D e E: cotovelo, pulso e mão de cada braço. aponta: para onde a ponta vai,
+  // em graus, de 0 (para baixo) a 90 (para a frente) e 180 (para cima). nasce: para onde ela já aponta no desenho parado.
+  const ATAQUES = {
+    baixo: { nasce: 23, armar: { D: [[-7.6, 31.4, -1.6], [-7.6, 35.2, -2], [-7.5, 36.6, -1.8]], E: [[6.4, 25.4, 2], [5.4, 23.6, 5.4], [5.2, 23.4, 6.2]], aponta: 212 }, golpe: { D: [[-5.8, 27.4, 4.2], [-3.8, 26.8, 8.2], [-3.2, 26.8, 9.4]], E: [[7, 25, -1.6], [7.2, 21.2, -2.6], [7.2, 20.2, -2.4]], aponta: 84 } },
+    adagas: { nasce: 18, armar: { D: [[-7.4, 27.8, -3.4], [-7, 29, 0], [-6.8, 29.2, 1.2]], E: [[6.2, 26, 2.4], [4.8, 26.4, 6], [4.5, 26.5, 7.2]], aponta: 92 }, golpe: { D: [[-5.4, 27.6, 4.4], [-3.4, 27.8, 8.6], [-2.8, 27.9, 9.9]], E: [[7, 25.4, -2.2], [6.8, 24.2, 1], [6.7, 24.2, 2.2]], aponta: 86 } },
+    haste: { nasce: 180, armar: { D: [[-7.2, 28.6, 0.6], [-7, 31, 3], [-6.9, 31.8, 3.6]], E: [[6.6, 25.4, 1.4], [6, 26.4, 4.8], [5.8, 27, 5.6]], aponta: 194 }, golpe: { D: [[-6, 27.6, 4.2], [-4.8, 27.8, 8.2], [-4.5, 27.9, 9.4]], E: [[5.8, 27.4, 4], [4.6, 28.8, 7.8], [4.4, 29.2, 9]], aponta: 142 } },
+    ombro: { nasce: 220, armar: { D: [[-6.8, 31.4, 0.8], [-3.8, 34.6, 2], [-2.9, 35.6, 2.4]], E: [[6.2, 30.6, 2], [2.6, 33.2, 3.6], [1.4, 33.8, 3.8]], aponta: 208 }, golpe: { D: [[-5.6, 26.4, 4.4], [-2.8, 24.4, 8], [-2.2, 24.1, 9]], E: [[5.6, 26, 4.2], [2.4, 23.6, 7.2], [1.6, 23.3, 8.2]], aponta: 88 } },
+    arco: { nasce: 0, armar: { D: [[-7.8, 29.8, 0.6], [-4.6, 30.4, 3.2], [-3.4, 30.6, 4]], E: [[5.4, 28.6, 4.8], [4.4, 28.8, 9], [4.1, 28.9, 10.2]], aponta: 0 }, golpe: { D: [[-8, 30.4, -1.8], [-8.4, 32, -5], [-8.3, 32.4, -6]], E: [[5.4, 28.6, 4.8], [4.4, 28.8, 9], [4.1, 28.9, 10.2]], aponta: 0 } },
+  };
+  const NASCE = { adagasPrismas: 109, montante: 222, martelo: 217 };
+  const jeitoDeAtacar = (arma) => ATAQUES[arma?.poseE === 'arco' ? 'arco' : arma?.pose] || ATAQUES.baixo;
+  const giroDaArma = (arma) => { if (!atacando()) return 0; const j = jeitoDeAtacar(arma); return (j[POSE].aponta - (NASCE[arma?.baseVisual || arma?.desenho] ?? j.nasce)) * Math.PI / 180; };
+  function bracoAtacando(B, arma, F) {
+    if (!atacando()) return B;
+    const [cotovelo, pulso, mao] = jeitoDeAtacar(arma)[POSE][B.ombro[0] < 0 ? 'D' : 'E'].map(([x, y, z]) => v(F ? x * 0.94 : x, y, z));
+    return { ...B, cotovelo, pulso, mao };
+  }
 
   const POSES_D = {
     baixo: { ombro: v(-5, 29.4, 0), cotovelo: v(-5.8, 24.2, 0.2), pulso: v(-5.9, 19.8, 1.1), mao: v(-5.95, 18.5, 1.45) },
@@ -850,6 +878,8 @@ const BONECO = (() => {
   // Os volumes 3D são campos de distância. Convertemos a amostra para o
   // molde original da região antes de avaliar a superfície e a iluminação.
   function ajustarAnatomia(S, a, F, arma, membros) {
+    if (atacando()) a = { ...a, inclinacao: a.inclinacao + (POSE === 'armar' ? -0.9 : 1.6) }; // o tronco acompanha o golpe
+    const giro = giroDaArma(arma);
     const sy = REFINO.ligado ? (F ? 1.04 : 1.08) : 1;
     const kh = (REFINO.ligado ? (F ? .82 : .84) : 1) * a.cranio;
     const quadril = 19 * a.perna;
@@ -860,21 +890,26 @@ const BONECO = (() => {
     const ombro = 1 + (a.peito - 1) * .92;
     const palma = 1 + (a.braco - 1) * .58;
     const abertura = 1 + (ombro - 1) * .78;
+    // B.parada é a mão sem o balanço do andar: é onde as armas foram desenhadas
     const maoNova = B => [
       B.mao[0] * abertura,
       altura(B.ombro[1]) + (B.mao[1] - B.ombro[1]) * a.alcance,
       B.mao[2] + avancar(B.ombro[1]) + (a.braco - 1) * 1.2,
     ];
     // Translada cada objeto rígido pelo ponto de empunhadura.
-    function presa(B, tamanho) {
-      const origem = B.mao, alvo = maoNova(B);
+    function presa(B, tamanho, gira = 0) {
+      const origem = B.parada || B.mao, alvo = maoNova(B);
       // Evita que hastes longas atravessem o piso em poses baixas.
       const k = Math.min(tamanho, alvo[1] / origem[1]);
+      if (gira) {
+        const c = Math.cos(gira), n = Math.sin(gira);
+        return p => { const y = (p[1]/sy-alvo[1])/k, z = (p[2]-alvo[2])/k; return [origem[0]+(p[0]-alvo[0])/k, origem[1]+y*c-z*n, origem[2]+z*c+y*n]; };
+      }
       return p => [origem[0]+(p[0]-alvo[0])/k, origem[1]+(p[1]/sy-alvo[1])/k, origem[2]+(p[2]-alvo[2])/k];
     }
     const [D,E] = membros;
     const escalaArma = 1 + (palma - 1) * .32;
-    const direita = presa(D, escalaArma), esquerda = presa(E, escalaArma);
+    const direita = presa(D, escalaArma, giro), esquerda = presa(E, escalaArma, giro);
     const armaLocal = arma?.pose === 'adagas' ? p => p[0]<0 ? direita(p) : esquerda(p)
       : arma?.poseE === 'arco' ? esquerda : direita;
     const secundaria = presa(E, 1 + (a.peito-1)*.33);
@@ -924,7 +959,7 @@ const BONECO = (() => {
     // corpo um pouco maior no todo, para a cabeça menor não encolher o personagem
     const G = 1 + (1 - a.cranio) * .42;
     for (const s of S) { const g = s.f; s.f = p => g([p[0]/G,p[1]/G,p[2]/G])*G; }
-    S.raio = 21;
+    S.raio = atacando() ? 30 : 21;
     S.alto = 64;
   }
 
@@ -1224,7 +1259,7 @@ const BONECO = (() => {
     const c = cena(), { add_ } = c;
     const itens = Object.entries(equip).map(([espaco, e]) => {
       const def = (ITENS[espaco] && ITENS[espaco][e.id]) || (espaco === 'secundaria' && ITENS.arma[e.id]?.pose === 'adagas' ? ITENS.arma[e.id] : null);
-      return def ? { espaco, ...def, cor: e.cor, rar: e.rar || '', apr: e.apr || 0, runa: e.runa } : null;
+      return def ? { espaco, desenho: e.id, ...def, cor: e.cor, rar: e.rar || '', apr: e.apr || 0, runa: e.runa } : null;
     }).filter(Boolean);
     const escondidos = new Set(itens.flatMap(i => i.esconde || []));
     const arma = itens.find(i => i.espaco === 'arma'), sec = itens.find(i => i.espaco === 'secundaria');
@@ -1272,7 +1307,7 @@ const BONECO = (() => {
     }
     // refino: proporção mais adulta e diferenciação natural de altura/cabeça homem vs mulher
     if (anatomia) {
-      const membros = [bracoD, bracoE].map(B => ({ ...B, manga: matManga || M.pano, pele: M.pele, bracal: peit && peit.manga !== 'pele' ? MP.couro : null, bracalBorda: peit ? MP.metalEsc : null }));
+      const membros = [[bracoD, arma?.pose || 'baixo'], [bracoE, arma?.poseE || sec?.pose || 'livre']].map(([B, pose]) => ({ ...bracoAtacando(bracoAndando(B, arma?.duasMaos ? 'ombro' : pose), arma, F), parada: B.mao, manga: matManga || M.pano, pele: M.pele, bracal: peit && peit.manga !== 'pele' ? MP.couro : null, bracalBorda: peit ? MP.metalEsc : null }));
       ajustarAnatomia(c.S, anatomia, F, arma, membros);
     } else if (REFINO.ligado) {
       const kh = F ? 0.82 : 0.84, sy = F ? 1.04 : 1.08, pc = [0, 32.4, 0.3];
@@ -1525,11 +1560,13 @@ const BONECO = (() => {
     q.SW = espelhar(q.SE); q.W = espelhar(q.E); q.NW = espelhar(q.NE);
     return q;
   }
-  // folha de sprites: linhas = DIRS, colunas = FASES. Devolve RGBA (Uint8ClampedArray).
-  function folha(visual, dim = DIM) {
-    const W = dim.W * FASES.length, H = dim.H * DIRS.length;
+  // ataque: quadro mais largo e mais alto, para caber a arma esticada
+  const GOLPES = ['armar', 'golpe'], DIM_GOLPE = { ...DIM, W: 122, H: 144, CY: 92 };
+  // folha de sprites: linhas = DIRS, colunas = fases. Devolve RGBA (Uint8ClampedArray).
+  function folha(visual, dim = DIM, fases = FASES) {
+    const W = dim.W * fases.length, H = dim.H * DIRS.length;
     const data = new Uint8ClampedArray(W * H * 4);
-    FASES.forEach((fase, col) => {
+    fases.forEach((fase, col) => {
       const q = quadros(visual, fase, dim);
       DIRS.forEach((d, lin) => {
         const img = q[d];
@@ -1547,7 +1584,7 @@ const BONECO = (() => {
   const CORES_CABELO = ['#241b17', '#4a3426', '#7a3f24', '#b0743a', '#d8bf86', '#bdb8b0', '#e9e5dd','#10121b','#80243e','#e15830','#ffcd56','#4567be','#2c9289','#854ac4','#f0a2bd','#91ddee'];
   const ESTILOS_CABELO = { curto: 'Curto', espetado: 'Espetado', rabo: 'Rabo de cavalo', longo: 'Longo', coque: 'Coque', raspado:'Raspado', cachos:'Cachos', crista:'Crista', trancas:'Tranças', lateral:'Lateral' };
   const FORMAS = { v, add, sdEllipsoid, sdRoundCone, sdRoundBox, caixa, gume, casca, cena, material, emissivo };
-  return { ANATOMIA, REFINO, DIM_BASE, DIM_REFINO, FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, visualDaClasse, montar, render, quadros, folha, espelhar };
+  return { ANATOMIA, REFINO, DIM_BASE, DIM_REFINO, FORMAS, PELES, CORES_CABELO, ESTILOS_CABELO, materiais, CORES, ITENS, KITS, ORDEM_ESPACOS, NOME_ESPACO, DIRS, FASES, DIM, GOLPES, DIM_GOLPE, visualDaClasse, montar, render, quadros, folha, espelhar };
 })();
 
 if (typeof module !== 'undefined') module.exports = BONECO;

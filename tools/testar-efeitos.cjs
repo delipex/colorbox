@@ -10,7 +10,7 @@ const r5=()=>.5,dano0=()=>.99;
 function luta(cl,ramo,{tipos=['lobo_desbotado'],aliado,rnd=r5,nivel=60}={}){
  const p=heroi(R,cl,nivel,{},ramo),e=R.criarCombate(z.mapa,z.monstros[0],p,tipos,5,null,1),j=e.atores.jogador;for(const l of e.casas)l.fill(0);e.chao={};
  j.habilidades=Object.keys(H);j.energia=60;j.x=4;j.y=5;j.vida=j.vidaMax=10000;j.passivas=j.passivas||{};
- const ms=Object.values(e.atores).filter(a=>a.lado==='monstro');ms.forEach((m,i)=>{Object.assign(m,{x:5+(i%2)*1,y:5+(i>1?1:0),vida:100000,vidaMax:100000,escudo:0});if(m.atrib)m.atrib.critico=-9});
+ const ms=Object.values(e.atores).filter(a=>a.lado==='monstro');ms.forEach((m,i)=>{Object.assign(m,{x:5+(i%2)*1,y:5+(i>1?1:0),vida:100000,vidaMax:100000,escudo:0,furia:0});m.atrib={...m.atrib,multDano:1,critico:-9}});
  let al=null;if(aliado){al=JSON.parse(JSON.stringify(j));Object.assign(al,{id:'ali',uid:'ali',x:4,y:6,vida:5000});e.atores.ali=al;j.uid='eu'}
  const L={e,j,m:ms[0],ms,al,usa(h,a,rr=rnd){const id=H['n_'+h]?'n_'+h:h;const r=R.usarHabilidade(e,'jogador',id,a||(H[id].alvo==='si'||H[id].alvo==='area'?{x:j.x,y:j.y}:{x:ms[0].x,y:ms[0].y}),rr);if(r.erro)throw Error(h+': '+r.erro);return r},
   passa(){R.passarTurno(e)},monstro(){return R.turnoMonstro(e,r5)},volta(){R.passarTurno(e);R.turnoMonstro(e,r5);R.passarTurno(e)}};

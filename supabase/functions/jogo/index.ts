@@ -2203,6 +2203,17 @@ const REGRAS = (() => {
   }
 
   // Matizes com pontos, da maior para a menor
+  // Alisa os saltos entre um nível e o seguinte: nos comuns, do Nv 26 ao 31 o golpe quase dobrava e no 33 a vida pulava;
+  // nos minichefes, os do Nv 36, 44 e 55 eram mais duros que os vizinhos de cima. [nível, golpe, especial, vida]; entre dois níveis vale o meio do caminho.
+  const COMUM_LISO = [[19, 1, 1, 1], [20, 1.05, 1.07, 1], [23, 1.08, 1.2, 1], [25, 1.02, 1.12, 1], [29, 1, 1.05, 1], [31, 0.88, 0.78, 0.9], [33, 0.86, 0.8, 0.75], [35, 0.9, 0.88, 1],
+    [38, 0.88, 0.87, 1], [40, 1, 1.05, 1], [43, 1.04, 1.04, 1], [45, 1, 0.95, 1], [49, 1.05, 1.02, 1], [51, 1.04, 0.96, 1], [53, 1.08, 1.06, 1], [54, 1, 1, 1]];
+  const MINI_LISO = [[15, 1, 1, 1], [20, 1.1, 1.05, 1], [27, 1, 1, 1], [36, 1, 1, 1], [42, 1.05, 1.02, 1], [44, 0.86, 0.86, 0.88], [53, 1.12, 1.06, 1], [55, 0.86, 0.84, 0.92], [58, 0.92, 0.9, 0.95], [60, 1, 1, 1]];
+  const alisar = (tabela, nivel, col) => {
+    const i = tabela.findIndex((l) => l[0] >= nivel);
+    if (i < 1) return 1; // antes do primeiro ou depois do último
+    const a = tabela[i - 1], b = tabela[i];
+    return a[col] + (b[col] - a[col]) * (nivel - a[0]) / (b[0] - a[0]);
+  };
   // Escalada única de dificuldade dos monstros (sem duplicar referências de ataque/especial)
   for (const [idM, m] of Object.entries(MONSTROS)) {
     if (m._escalado) continue;
@@ -2220,12 +2231,13 @@ const REGRAS = (() => {
     const fDano = fDanoBase * multNivelDano;
     if (m.raid && (!m.furia || m.furia < 0.35)) m.furia = 0.35;
     else if (m.chefe && (!m.furia || m.furia < 0.25)) m.furia = 0.25;
-    m.vida = Math.round(m.vida * fVida);
+    const liso = (col) => (m.chefe || m.raid ? 1 : alisar(m.minichefe ? MINI_LISO : COMUM_LISO, m.nivel, col));
+    m.vida = Math.round(m.vida * fVida * liso(3));
     const sobe = Math.max(0, Math.min(1, (m.nivel - 10) / 30)), grande = m.chefe || m.raid, fDano2 = 1 + ((m.raid ? RAID_DANO_ : grande ? CHEFE_DANO : m.minichefe ? MINI_DANO : COMUM_DANO) - 1) * sobe;
     if ((grande || m.minichefe) && m.especial) { const e = m.especial, f = 1 - (1 - CHEFE_CURA_) * sobe; for (const k of ['escudoSi', 'curaSi']) if (e[k]) e[k] = Math.round(e[k] * f); if (e.regen) e.regen = { ...e.regen, valor: Math.round(e.regen.valor * f) }; } for (const g of [m.ataque, m.especial]) if (g && g.dano) g.dano = g.dano.map((v) => Math.round(v * fDano2));
     if (m.nivel >= 5 && m.energia < 11) m.energia += 1;
-    if (m.ataque && m.ataque.dano) m.ataque.dano = [Math.round(m.ataque.dano[0] * fDano), Math.round(m.ataque.dano[1] * fDano)];
-    if (m.especial && m.especial.dano) m.especial.dano = [Math.round(m.especial.dano[0] * fDano), Math.round(m.especial.dano[1] * fDano)];
+    if (m.ataque && m.ataque.dano) m.ataque.dano = m.ataque.dano.map((v) => Math.round(v * fDano * liso(1)));
+    if (m.especial && m.especial.dano) m.especial.dano = m.especial.dano.map((v) => Math.round(v * fDano * liso(2)));
     // Identidade temática de resistências/imunidades por arquétipo (nunca igual para todos)
     if (/(golem|tita|colosso|obsidiana|vigia|guardiao_cinza|gargula)/.test(idM)) { m.resCrit = Math.max(m.resCrit || 0, 0.22); m.imuneSangue = true; }
     if (/(espectro|nevoa|crepusculo|arauto|sombra|devorador|viuva)/.test(idM)) { m.imuneVeneno = true; }
@@ -2250,7 +2262,7 @@ const REGRAS = (() => {
     // Vigia do Núcleo (Nv 50): era mais difícil que o chefe do Nv 60. Medido em luta simulada, volta para perto dos vizinhos.
     { const v = MONSTROS.vigia_nucleo; v.vida = Math.round(v.vida * 0.85); v.ataque.dano = vezes(v.ataque.dano, 0.8); v.especial.dano = vezes(v.especial.dano, 0.8); }
     // níveis em que o mundo não tinha minichefe ou chefe: Nv 8, 10, 36 e 39; o Nv 56 da casa bate um pouco menos porque o golpe marcado cobre mais chão
-    const MOLDES = { mini: { 8: molde('guardiao_cinza', 8, 0.84, 0.88), 36: molde('andarilho_vidro', 36, 0.72, 0.85) }, chefe: { 10: molde('arauto', 10, 0.78, 0.85), 39: molde('inquisidor_cinza', 39, 0.7, 0.82), 56: molde('soberano_obsidiana', 56, 1, 0.88) } };
+    const MOLDES = { mini: { 8: molde('guardiao_cinza', 8, 0.84, 0.88), 36: molde('andarilho_vidro', 36, 0.64, 0.68) }, chefe: { 10: molde('arauto', 10, 0.78, 0.85), 39: molde('inquisidor_cinza', 39, 0.7, 0.82), 56: molde('soberano_obsidiana', 56, 1, 0.88) } };
     const naturais = Object.entries(MONSTROS).filter(([, m]) => !m.raid);
     const classe = (m) => m.chefe ? 'chefe' : m.minichefe ? 'mini' : 'comum';
     const TITULO = ['Menor', 'Feroz', 'Selvagem', 'Ancestral', 'Imortal', 'Celeste'], COR = [0xe6e2da, 0xffffff, 0xffe2c4, 0xd2e4ff, 0xffcaca, 0xffeaa6];
@@ -4685,6 +4697,14 @@ const REGRAS = (() => {
     }
     return L.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x)[0] || null;
   }
+  // Monstro comum ou minichefe que luta sozinho: fica mais forte aos poucos, do Nv 10 ao 60. No mapa aberto quase toda luta é contra um só,
+  // e ela era igualmente fácil em todos os níveis. Dois ou três juntos já apertam, então ficam como estavam.
+  const SOZINHO = { de: 10, ate: 60, curva: 0.75, comum: { vida: 0.35, dano: 0.6, furia: 0.3 }, mini: { vida: 0.15, dano: 0.45, furia: 0.3 } };
+  function forcaSozinho(m) {
+    if (!m || m.chefe || m.raid || m.mundial || !(m.nivel > SOZINHO.de)) return null;
+    const s = Math.min(1, (m.nivel - SOZINHO.de) / (SOZINHO.ate - SOZINHO.de)) ** SOZINHO.curva, k = m.minichefe ? SOZINHO.mini : SOZINHO.comum, parte = (v) => Math.round(v * s * 100) / 100;
+    return { vida: 1 + parte(k.vida), dano: 1 + parte(k.dano), furia: Math.max(m.furia || 0, parte(k.furia)) };
+  }
   function criarCombate(mapaMundo, centro, personagem, tipoMonstro, semente = 0, vidaInicio = null, partyTam = 1) {
     const p = normalizar(personagem);
     const n = mapaMundo.length;
@@ -4735,14 +4755,15 @@ const REGRAS = (() => {
     const tamP = typeof partyTam === 'number' ? Math.max(1, Math.min(4, Math.floor(partyTam))) : (partyTam ? 2 : 1);
     const extrasP = tamP - 1;
     listaTipos.forEach((tp, idx) => {
-      const m = MONSTROS[tp];
+      const m = MONSTROS[tp], so = listaTipos.length === 1 ? forcaSozinho(m) : null;
       const mid = idx === 0 ? 'monstro' : `monstro_${idx + 1}`;
       const pm = posMons[idx];
-      const vidaM = extrasP > 0 && !m.mundial ? Math.round(m.vida * (1 + (m.raid || m.chefe ? 0.35 : 0.60) * extrasP)) : m.vida;
-      const atribM = extrasP > 0 && !m.mundial ? { ...ATRIB_MONSTRO, multDano: 1 + 0.15 * extrasP } : ATRIB_MONSTRO;
+      const vidaM = Math.round(m.vida * (extrasP > 0 && !m.mundial ? 1 + (m.raid || m.chefe ? 0.35 : 0.60) * extrasP : 1) * (so?.vida || 1));
+      const danoM = (extrasP > 0 && !m.mundial ? 1 + 0.15 * extrasP : 1) * (so?.dano || 1);
+      const atribM = danoM !== 1 ? { ...ATRIB_MONSTRO, multDano: danoM } : ATRIB_MONSTRO;
       atores[mid] = novoAtor({
         id: mid, lado: 'monstro', tipo: tp, nome: m.nome, nivel: m.nivel, atrib: atribM, cor: m.cor || null,
-        res: { ...(m.res || {}) }, furia: m.furia || 0, enfurecido: false, partyTam: tamP,
+        res: { ...(m.res || {}) }, furia: so?.furia || m.furia || 0, enfurecido: false, partyTam: tamP, ...(so ? { sozinho: so } : {}),
         x: pm.x, y: pm.y, vida: vidaM, vidaMax: vidaM, energia: m.energia, energiaMax: m.energia,
         recargas: m.especial ? { especial: (m.chefe || m.raid) ? 1 : (2 + idx) } : {},
       });
@@ -4857,7 +4878,7 @@ const REGRAS = (() => {
     const peso = (j.vidaMax / (1 - j.atrib.reducao) / g.resiste) ** TORRE.PELA_VIDA;
     monstrosDe(e).forEach((m, i) => {
       const [pv, pd] = A.papeis[i], d = MONSTROS[m.tipo].ataque.dano;
-      m.nivel = t.nivel;
+      m.nivel = t.nivel; m.furia = MONSTROS[m.tipo].furia || 0; delete m.sozinho; // a torre tem régua própria
       m.vida = m.vidaMax = Math.round(g.vida * pv * TORRE.VIDA0 * TORRE.VIDA ** (t.andar - 1));
       m.atrib = { ...m.atrib, multDano: g.dano * peso * pd * TORRE.DANO0 * TORRE.DANO ** (t.andar - 1) / ((d[0] + d[1]) / 2) };
     });
@@ -6417,9 +6438,9 @@ const REGRAS = (() => {
       const podeVirar = m.energia > 0 && !m.banido; // congelado ou banido não se vira
       const cfgM = MONSTROS[m.tipo], atq = cfgM.ataque, esp = cfgM.especial;
       // Fúria de mini-chefes e chefes abaixo de 50% de vida (ativa uma vez por luta)
-      if (cfgM.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
+      if (m.furia && !m.enfurecido && m.vida > 0 && m.vida <= m.vidaMax * 0.5) {
         m.enfurecido = true;
-        eventos.push({ tipo: 'status', alvo: mid, texto: `⚡ FÚRIA! +${Math.round(cfgM.furia * 100)}% dano` });
+        eventos.push({ tipo: 'status', alvo: mid, texto: `⚡ FÚRIA! +${Math.round(m.furia * 100)}% dano` });
       }
       // Chefão de raid: quanto mais a luta demora, mais forte ele bate. É isso que pede quatro jogadores: em dois ou três, o dano não chega a tempo.
       if (cfgM.mundial && estado.turno > IRA_TURNO) {
@@ -6599,7 +6620,7 @@ const REGRAS = (() => {
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, vagaPerto, premioBau, premioBauDungeon, premiosDeHoje, BAU_DUNGEON, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
-    criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate, rankingDano,
+    criarCombate, forcaSozinho, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate, rankingDano,
     fatorElemental, resumoRes,
     OPOSTA, SUBCLASSES, RAMOS_SUBCLASSE, KITS, MAX_ATIVAS, subclassesDe, passivasDe, aprendidas, ativasDe, definirAtivas, maxCoresAtivas, coresPermitidas, escolherRamo, temMissaoSubclasse,
     mover, usarHabilidade, passarTurno, turnoMonstro, nasCostas,

@@ -21,7 +21,7 @@ const VISUAL = (() => {
   function iniciarWorker() {
     if (worker || typeof Worker === 'undefined') return worker;
     try {
-      worker = new Worker('src/boneco-worker.js?v=b144');
+      worker = new Worker('src/boneco-worker.js?v=b145');
       worker.onmessage = (ev) => {
         const e = espera.get(ev.data.id); if (!e) return;
         if (ev.data.parcial) { e.parcial && e.parcial(ev.data); return; }
@@ -30,14 +30,15 @@ const VISUAL = (() => {
     } catch (e) { worker = null; }
     return worker;
   }
-  function desenhar(visual, parcial) {
+  function desenhar(visual, parcial, golpe = false) {
     const w = iniciarWorker();
+    if (!w && golpe) return Promise.resolve({ erro: 'sem segundo plano' }); // sem Worker, travaria a luta: fica o golpe simples
     if (!w) { const f = BONECO.folha(visual); return Promise.resolve({ w: f.w, h: f.h, data: f.data }); }
-    return new Promise((ok) => { const id = ++seq; espera.set(id, { ok, parcial }); w.postMessage({ id, visual }); });
+    return new Promise((ok) => { const id = ++seq; espera.set(id, { ok, parcial }); w.postMessage({ id, visual, golpe }); });
   }
 
   // folhas prontas ficam guardadas no aparelho (IndexedDB): da segunda vez o boneco aparece na hora
-  const VERSAO_ARTE = 'b37';
+  const VERSAO_ARTE = 'b38';
   let bancoP = null;
   function banco() {
     if (bancoP) return bancoP;
@@ -169,6 +170,7 @@ const VISUAL = (() => {
   }
   function aplicar(s) {
     const v = s.visual; if (!v.chave) return;
+    if (s.texture.key !== v.chave) s.setTexture(v.chave).setOrigin(0.5, ORIGEM_Y); // estava no meio de um golpe
     const lin = DIRS.indexOf(v.dir);
     if (v.andando) s.play(`${v.chave}_andar_${v.dir}`, true);
     else { s.stop(); s.setFrame(lin * NQ); }
@@ -188,6 +190,34 @@ const VISUAL = (() => {
     const mudou = !s.visual.andando || (s.anims.currentAnim && !s.anims.currentAnim.key.endsWith('_' + s.visual.dir));
     s.visual.andando = true;
     if (mudou) aplicar(s);
+  }
+  // Poses de ataque: 0 arma o golpe, 1 golpeia. Desenhadas depois da folha de andar e guardadas no aparelho.
+  const G = BONECO.DIM_GOLPE, ORIGEM_G = (G.CY + 21 * Math.cos(Math.PI / 6) / G.ESC + 4) / G.H, golpes = new Map();
+  function folhaDeGolpe(classe, cor, ap) {
+    const k = chave(classe, cor, ap) + '__golpe';
+    if (!golpes.has(k)) golpes.set(k, (async () => {
+      const guardada = await cacheLer(k); if (guardada) return guardada;
+      const r = await desenhar(BONECO.visualDaClasse(classe, cor, ap), null, true);
+      if (r.erro) return null;
+      cacheGravar(k, r); return r;
+    })().catch(() => null).finally(() => setTimeout(() => golpes.delete(k), 4000)));
+    return golpes.get(k);
+  }
+  function prepararGolpe(cena, classe, cor, ap) {
+    const k = chave(classe, cor, ap) + '__golpe', texs = cena.textures;
+    if (texs.exists(k)) return;
+    folhaDeGolpe(classe, cor, ap).then((r) => {
+      if (!r || texs.exists(k)) return;
+      const tex = texs.createCanvas(k, r.w, r.h);
+      DIRS.forEach((d, lin) => { for (let c = 0; c < 2; c++) tex.add(lin * 2 + c, 0, c * G.W, lin * G.H, G.W, G.H); });
+      tex.getContext().putImageData(new ImageData(new Uint8ClampedArray(r.data), r.w, r.h), 0, 0); tex.refresh();
+    });
+  }
+  function golpear(s, tempo) {
+    const v = s.visual, k = v && v.chave && v.chave + '__golpe';
+    if (!k || !s.scene || !s.scene.textures.exists(k)) return false;
+    s.stop(); s.setTexture(k, DIRS.indexOf(v.dir) * 2 + tempo).setOrigin(0.5, ORIGEM_G);
+    return true;
   }
   function parar(s) { s.visual.andando = false; aplicar(s); }
   function virar(s, dx, dy) { const d = direcao(dx, dy); if (d) { s.visual.dir = d; aplicar(s); } }
@@ -319,5 +349,5 @@ const VISUAL = (() => {
     return url;
   }
 
-  return { elmoOculto, definirElmoOculto, corPrincipal, garantir, adiantar, criar, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
+  return { elmoOculto, definirElmoOculto, corPrincipal, garantir, adiantar, criar, prepararGolpe, golpear, andar, parar, virar, trocarCor, trocarAparencia, aparenciaDe, direcao, imagemURL };
 })();

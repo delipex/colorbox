@@ -62,7 +62,7 @@ const origemMonstro = (tipo) => {
 // Vira o monstro sem tirar os pés da casa: o ponto do chão raramente fica no meio da imagem.
 function virarMonstro(s, direita) {
   if (s.pivoX == null) s.pivoX = s.flipX ? 1 - s.originX : s.originX;
-  return s.setFlipX(direita).setOrigin(direita ? 1 - s.pivoX : s.pivoX, s.originY);
+  return s.setFlipX(direita).setOrigin(direita ? 1 - s.pivoX : s.pivoX, s.oyBase ?? s.originY);
 }
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
@@ -178,6 +178,8 @@ class CenaCombate extends Phaser.Scene {
     };
     const apJogC = this.dados.personagem ? VISUAL.aparenciaDe(this.dados.personagem) : null;
     COSMETICO.vestir(this, this.sprites.jogador, apJogC?.cosm);
+    EFEITOS.texturas(this);
+    VISUAL.prepararGolpe(this, j.classe, j.atrib.primaria || 'neutro', apJogC);
     const rarJogC = apJogC && apJogC.raridadeTopo;
     if (rarJogC === 'epico' || rarJogC === 'lendario' || rarJogC === 'mitico') {
       const corR = rarJogC === 'mitico' ? 0xff9526 : rarJogC === 'lendario' ? 0xff4d4d : 0xb874ff;
@@ -333,26 +335,40 @@ class CenaCombate extends Phaser.Scene {
       const delta=a.vida-old.vida;
       if(delta)this.texto(sprite,(delta>0?'+':'')+delta,delta>0?'#82fbc3':'#ff9984',20,-48);
       else if(a.escudo>old.escudo)this.texto(sprite,'+'+(a.escudo-old.escudo)+' 🛡','#9fd3ff',16,-48);
+      if(delta>0)EFEITOS.cura(this,sprite);
+      else if(a.escudo>old.escudo)EFEITOS.redoma(this,sprite);
+      if(a.lado==='monstro' && a.vida<=0 && old.vida>0)EFEITOS.desfazer(this,sprite,EFEITOS.monstroElem(a.tipo));
       if(old.x!==a.x || old.y!==a.y){
         const de=this.tela(old.x,old.y), x=sprite.x,y=sprite.y;
         this.tweens.killTweensOf(sprite,'x,y');
         sprite.setPosition(de.x,de.y+6);
         this.tweens.add({targets:sprite,x,y,duration:240,ease:'Sine.easeOut'});
+        if(!sprite.visual)EFEITOS.passo(this,sprite,240,a.tipo);
       }
     }
     for(const f of r.efeitos||[]){
       const a=Object.values(r.arena.atores).find(o=>o.uid===f.de||o.id===f.de);
       if(!a)continue;
-      const de=this.tela(a.x,a.y),para=this.tela(f.x,f.y);
-      const cor=({rubro:0xff6548,anil:0x68cfff,aureo:0xffd86c,violeta:0xc399ff})[f.cor]||(a.uid?0x80f7d1:0xff8967);
-      const orbe=this.add.circle(de.x,de.y-22,6,cor,0.92).setDepth(65005);
-      this.tweens.add({targets:orbe,x:para.x,y:para.y-15,duration:210,onComplete:()=>{
-        orbe.destroy();
-        const aro=this.add.circle(para.x,para.y-10,9,cor,0.16).setStrokeStyle(2,cor).setDepth(65005);
-        this.tweens.add({targets:aro,scale:3.2,alpha:0,duration:270,onComplete:()=>aro.destroy()});
-      }});
+      this.efeitoNoGrupo(a,localizar(a),f);
       this.registrarLog('sis',a.nome+' · '+f.nome);
     }
+  }
+  // golpe de alguém do grupo ou de um monstro: só o desenho, sem esperar nem mexer em posição
+  efeitoNoGrupo(a,s,f){
+    if(!s)return;
+    const de=this.tela(a.x,a.y),para=this.tela(f.x,f.y),dist=hexDist(a,f);
+    const h=a.uid?Object.values(REGRAS.HABILIDADES).find(o=>o.nome===f.nome&&(!f.cor||o.cor===f.cor)):null;
+    const pl=EFEITOS.plano(h,'',a), nada=()=>{};
+    const noAlvo=Object.values(this.estado.atores).find(o=>o.x===f.x&&o.y===f.y&&o!==a), alvo=(noAlvo&&(this.sprites[noAlvo.id]||this.aliados.get(noAlvo.uid)?.sprite))||{visual:!0};
+    if(h&&(h.alvo==='zona'||h.alvo==='area')){this.efeitoDeArea(a.id,s,h,f,pl).catch(nada);return;}
+    if(!dist||(h&&h.alvo==='casa')){EFEITOS.emSi(this,s,h,pl,{x:f.x,y:f.y});return;}
+    if(VISUAL.golpear(s,0)){
+      const k=s.texture.key, ainda=()=>s.scene&&s.texture.key===k; // andou no meio do golpe: a pose não volta por cima
+      this.time.delayedCall(90,()=>ainda()&&VISUAL.golpear(s,1));
+      this.time.delayedCall(330,()=>ainda()&&VISUAL.parar(s));
+    }
+    if(dist>1&&!(h&&(h.avancar||h.teleAdj)))EFEITOS.disparar(this,{x:de.x,y:de.y+6-EFEITOS.alturaDe(s)},{x:para.x,y:para.y+6-EFEITOS.alturaDe(alvo)},h,pl).catch(nada);
+    else{const y=para.y+6-EFEITOS.alturaDe(alvo);EFEITOS.corte(this,para.x,y,para.x-de.x,para.y-de.y,pl.elem,{modo:pl.modo});EFEITOS.batida(this,para.x,y,pl.elem);}
   }
   aplicarPX(r) {
     const antes=this.estado;
@@ -999,11 +1015,10 @@ class CenaCombate extends Phaser.Scene {
     const cfgM = REGRAS.MONSTROS[mo.tipo] || {};
     ui.querySelector('[data-energia-monstro]').innerHTML =
       Array.from({ length: Math.max(mo.energiaMax, enM) }, (_, i) => `<span class="${i < enM ? 'cheia' : ''}"></span>`).join('') + `<em title="Energia do monstro no próximo turno dele">⚡${enM}/${mo.energiaMax}</em>`;
-    const linhas = [];
+    const linhas = [], multM = (mo.atrib?.multDano || 1) * (mo.enfurecido && mo.furia ? 1 + mo.furia : 1);
     // alcance, dano e custo do ataque do monstro + especial
     if (cfgM.ataque) {
       const a = cfgM.ataque;
-      const multM = mo.enfurecido && mo.furia ? (1 + mo.furia) : 1;
       const d0 = Math.round(a.dano[0] * multM), d1 = Math.round(a.dano[1] * multM);
       const alcStr = a.alcance[0] === a.alcance[1] ? `${a.alcance[1]}` : `${a.alcance[0]}–${a.alcance[1]}`;
       linhas.push(['Ataque', `${d0}–${d1} de dano`, `alcance ${alcStr} · gasta ⚡${a.custo}`]);
@@ -1013,7 +1028,7 @@ class CenaCombate extends Phaser.Scene {
       const esp = REGRAS.especialInfo && REGRAS.especialInfo(mo);
       if (esp && !e.fim) {
         const alcE = esp.alcance[0] === esp.alcance[1] ? `${esp.alcance[1]}` : `${esp.alcance[0]}–${esp.alcance[1]}`;
-        const espDano = cfgM.especial?.dano?.[1] ? ` (${cfgM.especial.dano[0]}–${cfgM.especial.dano[1]})` : '';
+        const espDano = cfgM.especial?.dano?.[1] ? ` (${Math.round(cfgM.especial.dano[0] * multM)}–${Math.round(cfgM.especial.dano[1] * multM)})` : '';
         // à vista só quando importa agora: especial pronto ou golpe marcado; a contagem fica na ficha
         elIntent.hidden = !(esp.pronto || mo.golpeAvisado);
         elIntent.classList.toggle('pronto', esp.pronto);
@@ -1030,6 +1045,7 @@ class CenaCombate extends Phaser.Scene {
       avisoM.classList.toggle('ok', sm.ok);
       avisoM.innerHTML = `<b>☠ ${sm.nome}<i>${sm.rodadas <= 1 ? 'nesta rodada' : `em ${sm.rodadas} rodadas`}</i></b><span>${sm.txt}</span><em>${sm.ok ? '✔ Você sobrevive' : '✖ Você morre se não cumprir'}</em>`;
     }
+    if (mo.sozinho) linhas.push(['Sozinho', 'Luta com tudo', `+${Math.round((mo.sozinho.vida - 1) * 100)}% de vida, +${Math.round((mo.sozinho.dano - 1) * 100)}% de dano e fúria abaixo da metade da vida`, 'ruim larga']);
     if (cfgM.mortal) linhas.push(['Golpe mortal', cfgM.mortal.nome, REGRAS.RESUMO_MORTAL[cfgM.mortal.tipo], 'ruim larga']);
     // fraquezas e resistências do monstro + estado de fúria
     const elRes = ui.querySelector('[data-res]');
@@ -1510,6 +1526,7 @@ class CenaCombate extends Phaser.Scene {
       fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9ef5c8', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(65000).setResolution(2);
     COSMETICO.vestir(this, sprite, ev.aparencia?.cosm);
+    VISUAL.prepararGolpe(this, classe, ev.cor || ev.atrib?.primaria || 'neutro', ev.aparencia || null);
     this.aliados.set(id, { id, nomeTxt: ev.nome || 'Aliado', x: ax, y: ay, sprite, nome, aura });
     this.registrarLog?.('sis', `🤝 ${ev.nome || 'Aliado'} juntou-se à sua arena!`);
     this.atualizarOrdemTurnosUi();
@@ -1603,33 +1620,13 @@ class CenaCombate extends Phaser.Scene {
       return c;
     });
     const luz = { a: 1 };
-    const seguir = () => { for (const c of copias) if (s.scene) c.setPosition(s.x + c.dx, s.y + c.dy).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setFlipX(s.flipX).setOrigin(s.originX, s.originY).setDepth(s.depth - 0.02).setAlpha(luz.a * (s.visible ? 1 : 0)); };
+    const seguir = () => { for (const c of copias) if (s.scene) c.setTexture(s.texture.key, s.frame.name).setPosition(s.x + c.dx, s.y + c.dy).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setFlipX(s.flipX).setOrigin(s.originX, s.originY).setDepth(s.depth - 0.02).setAlpha(luz.a * (s.visible ? 1 : 0)); };
     seguir();
-    const fim = () => copias.forEach((c) => c.destroy());
-    this.tweens.add({ targets: luz, a: 0, delay: ms * 0.45, duration: ms * 0.55, onUpdate: seguir, onComplete: fim, onStop: fim });
-    this.tweens.add({ targets: { t: 0 }, t: 1, duration: ms * 0.45, onUpdate: seguir });
+    // no fim do quadro, depois de o corpo andar: a luz não fica para trás
+    this.events.on('postupdate', seguir);
+    const fim = () => { this.events.off('postupdate', seguir); copias.forEach((c) => c.destroy()); };
+    this.tweens.add({ targets: luz, a: 0, delay: ms * 0.45, duration: ms * 0.55, onComplete: fim, onStop: fim });
   }
-  // Risco do corte: arco em pixels que passa sobre o alvo, na cor da habilidade
-  corte(x, y, dx, dy, cor, forte = false) {
-    const base = Math.atan2(dy, dx), g = this.add.graphics().setPosition(x - Math.cos(base) * 9, y - Math.sin(base) * 7).setDepth(60001), r = forte ? 34 : 27, arco = { t: 0 };
-    const pintar = () => {
-      g.clear();
-      for (let i = 0; i < 26; i++) {
-        const k = i / 25; if (k > arco.t * 1.5 || k < arco.t * 1.5 - 0.75) continue;
-        const a = base - 1.35 + k * 2.7, gross = Math.sin(k * Math.PI) * (forte ? 9 : 6);
-        for (let q = 0; q <= gross; q += 2) { g.fillStyle(q < gross * 0.3 ? 0xffffff : cor, 1); g.fillRect(Math.round((Math.cos(a) * (r - q)) / 2) * 2, Math.round((Math.sin(a) * (r - q) * 0.8) / 2) * 2, 2, 2); }
-      }
-    };
-    this.tweens.add({ targets: arco, t: 1.15, duration: 190, onUpdate: pintar, onComplete: () => g.destroy(), onStop: () => g.destroy() });
-  }
-
-  corDoAtor(id) {
-    const a = this.estado.atores[id];
-    if (a.lado !== 'jogador') return 0xbdbdc4;
-    const prim = a.atrib.primaria;
-    return prim ? REGRAS.INFO_MATIZ[prim].cor : CORES_CLASSE[a.classe].corpo;
-  }
-
   async andarPor(id, passos, dur, empurrado = false) {
     const s = this.sprites[id];
     for (const passo of passos) {
@@ -1639,6 +1636,7 @@ class CenaCombate extends Phaser.Scene {
       else if (p.x !== s.x) virarMonstro(s, p.x > s.x);
       s.setDepth(prof(passo.x, passo.y) + 0.5);
       this.escudos[id].setDepth(prof(passo.x, passo.y) + 0.6);
+      if (!empurrado && !s.visual) EFEITOS.passo(this, s, dur, this.estado.atores[id].tipo);
       await this.tween({ targets: [s], x: p.x, y: p.y + 6, duration: dur,
         onUpdate: () => {
           this.escudos[id].setPosition(s.x, s.y - 22);
@@ -1670,6 +1668,7 @@ class CenaCombate extends Phaser.Scene {
     } else if (ev.tipo === 'teleporte') {
       if (!ev.passos || !ev.passos.length) return;
       const s = this.sprites[ev.ator], fim = ev.passos[ev.passos.length - 1], p = this.tela(fim.x, fim.y);
+      EFEITOS.fumaca(this, s.x, s.y - 18); EFEITOS.fumaca(this, p.x, p.y - 12);
       await this.tween({ targets: s, alpha: 0, duration: 140 });
       s.setPosition(p.x, p.y + 6).setDepth(prof(fim.x, fim.y) + 0.5);
       this.escudos[ev.ator].setPosition(s.x, s.y - 22);
@@ -1685,16 +1684,14 @@ class CenaCombate extends Phaser.Scene {
       const alvoS = this.sprites[ev.alvo];
       if (!alvoS || !ev.de) return;
       const p0 = this.tela(ev.de.x, ev.de.y);
-      const corHex = ev.cor === 'rubro' ? 0xff6e4a : ev.cor === 'violeta' ? 0xb478f0 : 0x72c8ff;
-      const bola = this.add.circle(p0.x, p0.y - 26, 6, corHex, 0.95).setStrokeStyle(2, 0xffffff, 0.9).setDepth(62000);
-      await this.tween({ targets: bola, x: alvoS.x, y: alvoS.y - 22, duration: 220 });
-      bola.destroy();
+      await EFEITOS.tiro(this, { x: p0.x, y: p0.y - 26 }, { x: alvoS.x, y: alvoS.y - 22 }, { elem: EFEITOS.elemento(null, '', ev.cor || 'anil') });
     } else if (ev.tipo === 'explosao') {
       const s = this.sprites[ev.alvo];
       if (!s) return;
-      const anel = this.add.circle(s.x, s.y - 18, 8, 0xffa040, 0.5).setStrokeStyle(3, 0xffd080).setDepth(60000);
-      await this.tween({ targets: anel, radius: 44, alpha: 0, duration: 320 });
-      anel.destroy();
+      EFEITOS.batida(this, s.x, s.y - 20, 'fogo', true);
+      const a = this.estado.atores[ev.alvo];
+      if (a) await EFEITOS.brotar(this, [a, ...hexVizinhos(a)], a, 'fogo', { tam: 0.6, passo: 40 });
+      await this.esperar(120);
     } else if (ev.tipo === 'aviso') {
       const de = this.sprites[ev.ator];
       this.texto(de, '⚠ ' + ev.nome, '#ffb050', 16, -66);
@@ -1733,52 +1730,43 @@ class CenaCombate extends Phaser.Scene {
       } else if (ev.nome) {
         this.texto(de, ev.especial ? `⚡ ${ev.nome}` : ev.nome, ev.especial ? '#ffd166' : '#e8d6c0', ev.especial ? 16 : 13, -66);
         this.registrarLog(ev.ator === 'jogador' ? 'eu' : 'mon', `${ev.ator === 'jogador' ? 'Você' : this.estado.atores[ev.ator]?.nome} usou <b>${ev.nome}</b>${ev.especial ? ' ⚡' : ''}.`);
-        if (ev.hab === 'defender') {
-          const anel = this.add.circle(de.x, de.y - 16, 10, 0x7da6d8, 0.25).setStrokeStyle(3, 0x9fd3ff).setDepth(60000);
-          this.tweens.add({ targets: anel, radius: 46, alpha: 0, duration: 300, onComplete: () => anel.destroy() });
-        } else if (ev.especial) {
+        if (ev.hab === 'defender') EFEITOS.redoma(this, de);
+        else if (ev.especial) {
           this.cameras.main.shake(140, 0.004);
-          const anel = this.add.circle(de.x, de.y - 18, 8, 0xffa040, 0.25).setStrokeStyle(2, 0xffd166).setDepth(60000);
-          this.tweens.add({ targets: anel, radius: 52, alpha: 0, duration: 280, onComplete: () => anel.destroy() });
+          EFEITOS.impulso(this, de, EFEITOS.monstroElem(this.estado.atores[ev.ator]?.tipo));
         }
       }
       const distancia = ev.distancia || (h && (h.visao || h.alvo === 'zona' || (h.alvo === 'inimigo' && h.alcance && h.alcance[1] > 1 && !h.teleAdj && !h.avancar)));
-      const corUso = (h && h.cor && h.cor !== 'neutra' && REGRAS.INFO_MATIZ[h.cor]) ? REGRAS.INFO_MATIZ[h.cor].cor : h && h.cor === 'neutra' ? 0xd8d4cc : this.corDoAtor(ev.ator);
-      if (alvoAtor && distancia) {
+      const pl = EFEITOS.plano(h, ev.hab, this.estado.atores[ev.ator]);
+      if (h && (h.alvo === 'zona' || h.alvo === 'area')) await this.efeitoDeArea(ev.ator, de, h, ev, pl); // mesmo com um inimigo no centro
+      else if (alvoAtor && distancia) {
         const para = this.sprites[alvoAtor.id];
-        const corTiro = ev.especial ? 0xffb84d : corUso, dx = para.x - de.x, dy = para.y - de.y, L = Math.hypot(dx, dy) || 1, ox = de.x, oy = de.y;
-        this.contorno(de, corTiro, 420);
-        // recua com o disparo e volta
-        this.tweens.add({ targets: de, x: ox - dx / L * 5, y: oy - dy / L * 5, duration: 70, yoyo: true, onComplete: () => de.scene && de.setPosition(ox, oy) });
-        const bola = this.add.circle(de.x, de.y - 30, ev.especial ? 8 : 6, corTiro).setStrokeStyle(2, 0xffffff, 0.9).setDepth(60001);
-        let ult = 0;
-        await this.tween({ targets: bola, x: para.x, y: para.y - 24, duration: 240, onUpdate: () => {
-          if (this.time.now - ult < 22) return; ult = this.time.now;
-          const f = this.add.rectangle(bola.x, bola.y, 6, 6, corTiro, 0.85).setDepth(60000);
-          this.tweens.add({ targets: f, scale: 0.2, alpha: 0, duration: 200, onComplete: () => f.destroy() });
-        } });
-        bola.destroy();
+        const dx = para.x - de.x, dy = para.y - de.y, L = Math.hypot(dx, dy) || 1, ox = de.x, oy = de.y;
+        // arma o tiro, recua com o disparo e volta
+        this.contorno(de, pl.cor, 420);
+        const pose = VISUAL.golpear(de, 0);
+        await this.tween({ targets: de, x: ox - dx / L * 4, y: oy - dy / L * 4, duration: pose ? 110 : 60 });
+        if (pose) VISUAL.golpear(de, 1);
+        this.tweens.add({ targets: de, x: ox, y: oy, duration: 110, onComplete: () => de.scene && de.setPosition(ox, oy) });
+        await EFEITOS.disparar(this, { x: ox + dx / L * 14, y: oy - EFEITOS.alturaDe(de) + dy / L * 8 }, { x: para.x, y: para.y - EFEITOS.alturaDe(para) }, h, pl, !!ev.especial);
+        if (pose) VISUAL.parar(de);
       } else if (alvoAtor) {
         const para = this.sprites[alvoAtor.id];
         const ox = de.x, oy = de.y;
-        const dx = para.x - ox, dy = para.y - oy, L = Math.hypot(dx, dy) || 1, avanco = Math.min(L * 0.5, 34), lado = dx >= 0 ? 1 : -1, corGolpe = ev.especial ? 0xffb84d : corUso;
+        const dx = para.x - ox, dy = para.y - oy, L = Math.hypot(dx, dy) || 1, avanco = Math.min(L * 0.5, 34), lado = dx >= 0 ? 1 : -1, pose = VISUAL.golpear(de, 0), gira = pose ? 0.35 : 1; // com a pose desenhada, o corpo quase não inclina
         // golpe em três tempos: puxa o corpo para trás, avança com o corte, volta
-        this.contorno(de, corGolpe, 420);
-        await this.tween({ targets: de, x: ox - dx / L * 7, y: oy - dy / L * 7, angle: -6 * lado, duration: 80, ease: 'Quad.easeOut' });
-        this.corte(para.x, para.y - 26, dx, dy, corGolpe, !!ev.especial);
-        await this.tween({ targets: de, x: ox + dx / L * avanco, y: oy + dy / L * avanco, angle: 9 * lado, duration: 70, ease: 'Quad.easeIn' });
-        await this.tween({ targets: de, x: ox, y: oy, angle: 0, duration: 110, ease: 'Quad.easeOut' });
+        this.contorno(de, pl.cor, 420);
+        await this.tween({ targets: de, x: ox - dx / L * 7, y: oy - dy / L * 7, angle: -6 * lado * gira, duration: pose ? 110 : 80, ease: 'Quad.easeOut' });
+        if (pose) VISUAL.golpear(de, 1);
+        const alto = EFEITOS.alturaDe(para);
+        EFEITOS.corte(this, para.x, para.y - alto, dx, dy, pl.elem, { modo: pl.modo, forte: !!ev.especial });
+        await this.tween({ targets: de, x: ox + dx / L * avanco, y: oy + dy / L * avanco, angle: 9 * lado * gira, duration: 70, ease: 'Quad.easeIn' });
+        EFEITOS.batida(this, para.x, para.y - alto, pl.elem, !!ev.especial);
+        if (h && (h.rouboPct || h.curaSi)) EFEITOS.drenar(this, { x: para.x, y: para.y - alto }, { x: ox, y: oy - 40 }, h.rouboPct ? 'sangue' : 'cura');
+        await this.tween({ targets: de, x: ox, y: oy, angle: 0, duration: 120, delay: pose ? 40 : 0, ease: 'Quad.easeOut' });
         de.setPosition(ox, oy).setAngle(0);
-      } else if (h && h.alvo === 'zona') {
-        const c = this.tela(ev.x, ev.y);
-        const anel = this.add.circle(c.x, c.y, 12, corUso, 0.25).setStrokeStyle(3, corUso).setDepth(60000);
-        await this.tween({ targets: anel, radius: 70, alpha: 0, duration: 360 });
-        anel.destroy();
-      } else if (h && h.alvo === 'area') {
-        const anel = this.add.circle(de.x, de.y - 14, 10).setStrokeStyle(3, corUso).setDepth(60000);
-        await this.tween({ targets: anel, radius: 30 + 32 * (h.raioArea || 1), alpha: 0, duration: 300 });
-        anel.destroy();
-      }
+        if (pose) VISUAL.parar(de);
+      } else if (h) EFEITOS.emSi(this, de, h, pl, { x: ev.x, y: ev.y });
     } else if (ev.tipo === 'dano') {
       const s = this.sprites[ev.alvo];
       if (!s) return;
@@ -1798,17 +1786,20 @@ class CenaCombate extends Phaser.Scene {
       const atorAlvo = this.estado.atores[ev.alvo];
       if (atorAlvo && atorAlvo.lado === 'monstro' && atorAlvo.vida <= 0) {
         this.tweens.add({ targets: s, alpha: 0, scaleY: 0.25, duration: 360 });
+        EFEITOS.desfazer(this, s, EFEITOS.monstroElem(atorAlvo.tipo));
         if (this.aneisInimigos && this.aneisInimigos[ev.alvo]) this.aneisInimigos[ev.alvo].setVisible(false);
       }
       this.atualizarUi();
       await this.esperar(300);
     } else if (ev.tipo === 'cura') {
       this.texto(this.sprites[ev.alvo], '+' + ev.valor, '#7ee08a', 20, -48);
+      EFEITOS.cura(this, this.sprites[ev.alvo]);
       this.registrarLog('cura', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores[ev.alvo]?.nome} curou <b>+${ev.valor}</b>.`);
       this.atualizarUi();
       await this.esperar(280);
     } else if (ev.tipo === 'escudo') {
       this.texto(this.sprites[ev.alvo], '🛡 Escudo ' + ev.valor, '#9fd3ff', 16, -48);
+      EFEITOS.redoma(this, this.sprites[ev.alvo]);
       this.atualizarUi();
       await this.esperar(260);
     } else if (ev.tipo === 'runa') {
@@ -1857,6 +1848,30 @@ class CenaCombate extends Phaser.Scene {
       this.atualizarUi();
       await this.esperar(240);
     }
+  }
+
+  // área em volta de quem usa (área) ou na casa escolhida (zona): o elemento aparece nas casas que a habilidade pega de verdade
+  async efeitoDeArea(id, de, h, casa, pl) {
+    const a = this.estado.atores[id], e = this.estado, dentro = (c) => c.x >= 0 && c.y >= 0 && c.y < e.casas.length && c.x < e.casas[0].length && !BLOQUEIA.has(e.casas[c.y][c.x]);
+    const centro = h.alvo === 'zona' ? { x: casa.x, y: casa.y } : { x: a.x, y: a.y }, raio = h.alvo === 'zona' ? 1 : h.raioArea || 1, casas = [];
+    for (let y = centro.y - raio; y <= centro.y + raio; y++) for (let x = centro.x - raio; x <= centro.x + raio; x++) {
+      const c = { x, y }, d = hexDist(c, centro);
+      if (d <= raio && (d || h.alvo === 'zona') && dentro(c)) casas.push(c);
+    }
+    this.contorno(de, pl.cor, 420);
+    const pose = VISUAL.golpear(de, 0);
+    if (pose) { await this.esperar(100); VISUAL.golpear(de, 1); }
+    if (h.campo) await EFEITOS.brotar(this, casas, centro, pl.elem, { tam: 0.55 });
+    else if (h.alvo === 'zona' && (!h.dano || h.invisivel || /Nuvem/.test(h.nome))) await EFEITOS.nevoa(this, casas, centro, pl.elem);
+    else if (h.alvo === 'zona') await EFEITOS.chuva(this, casas, centro, pl.elem);
+    else {
+      if (a.classe === 'guardiao' || a.classe === 'lamina') EFEITOS.corte(this, de.x, de.y - 14, 1, 0, pl.elem, { modo: 'giro', forte: raio > 1 });
+      // golpe de aço em volta: faíscas, sem levantar pedra do chão
+      if (pl.elem === 'aco' && a.classe !== 'tecelao') { for (const c of casas) { const p = this.tela(c.x, c.y); EFEITOS.lascas(this, p.x, p.y - 12, 'aco', 4, 18); } await this.esperar(170); }
+      else await EFEITOS.brotar(this, casas, centro, pl.elem, { tam: raio > 2 ? 0.5 : 0.66, passo: 50 });
+      await this.esperar(90);
+    }
+    if (pose) VISUAL.parar(de);
   }
 
   // cada chefe tem um efeito: o que foi escolhido para ele ou o da sua cor

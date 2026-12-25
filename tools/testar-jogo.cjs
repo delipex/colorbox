@@ -96,8 +96,19 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   // vida por aliado: +60% no comum, +35% nos chefes
   for(const [t,k] of [['mamute_ancestral',.6],['arquiteto_eclipse',.35],['mae_prisma',.35]]){
     const e=R.criarCombate(ctx.z.serra_prisma.mapa,{x:8,y:8},R.normalizar({classe:'guardiao',nivel:50}),[t],1,null,4);
-    assert.equal(Object.values(e.atores).find(a=>a.tipo===t).vidaMax,Math.round(R.MONSTROS[t].vida*(1+k*3)),t);
+    assert.equal(Object.values(e.atores).find(a=>a.tipo===t).vidaMax,Math.round(R.MONSTROS[t].vida*(1+k*3)*(R.forcaSozinho(R.MONSTROS[t])?.vida||1)),t);
   }
+  // monstro sozinho: mais forte aos poucos, nada até o Nv 10, nunca um salto; chefes, grupos e Torre ficam de fora
+  {let a={vida:1,dano:1,furia:0};assert.equal(R.forcaSozinho({nivel:10}),null);
+   for(let n=11;n<=60;n++){const f=R.forcaSozinho({nivel:n});for(const k of ['vida','dano','furia'])assert.ok(f[k]>=a[k]&&f[k]-a[k]<=.05,n+k);a=f}
+   assert.ok(a.dano>=1.5&&a.dano<=1.7);assert.equal(R.forcaSozinho({nivel:50,chefe:true}),null);assert.equal(R.forcaSozinho({nivel:50,raid:true}),null);
+   const p=R.normalizar({classe:'guardiao',nivel:50}),mons=(tipos)=>Object.values(R.criarCombate(ctx.z.serra_prisma.mapa,{x:8,y:8},p,tipos,1,null,1).atores).filter(o=>o.lado==='monstro'),t='mamute_ancestral',M=R.MONSTROS[t];
+   const [s]=mons([t]),[d]=mons([t,t]);assert.ok(s.vidaMax>M.vida&&s.atrib.multDano>1&&s.furia>0&&s.sozinho);assert.equal(d.vidaMax,M.vida);assert.equal(d.atrib.multDano,1);assert.equal(d.sozinho,undefined);
+   for(let andar=1;andar<=5;andar++)for(const m of Object.values(R.criarLutaTorre(p,{semana:1,andar,nivel:50,vida:1,bencaos:{}},9).atores).filter(o=>o.lado==='monstro')){assert.equal(m.sozinho,undefined);assert.equal(m.furia,R.MONSTROS[m.tipo].furia||0)}
+   // comuns: o golpe e a vida de um nível para o seguinte não pulam mais
+   const por={};for(const m of Object.values(R.MONSTROS))if(!m.chefe&&!m.minichefe&&!m.raid&&!m.mundial&&!m.variante&&m.ataque?.dano)(por[m.nivel]||=[]).push(m);
+   const ns=Object.keys(por).map(Number).filter(n=>n>=20).sort((a,b)=>a-b),md=(n,f)=>por[n].reduce((s,m)=>s+f(m),0)/por[n].length;
+   for(let i=1;i<ns.length;i++)for(const f of [m=>m.vida,m=>m.ataque.dano[1]]){const r=md(ns[i],f)/md(ns[i-1],f),passo=ns[i]-ns[i-1];assert.ok(r<=1+.23*passo&&r>=.85,ns[i]+' '+r)}}
   // Picos do Silêncio: ida e volta com a Serra
   for(const [de,para] of [['serra_prisma','picos_silencio'],['picos_silencio','serra_prisma']]){
     const mapaZ=vm.runInContext(`(()=>{const g=gerarZona('${de}',0),a=casasAlcancaveis(g.mapa,g.inicio);return g.portais.filter(p=>p.para==='${para}').map(p=>!a||(a.has?a.has(p.x+','+p.y):true))})()`,ctx);

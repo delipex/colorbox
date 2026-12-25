@@ -9,8 +9,13 @@
 // Manda primeiro o boneco parado (aparece em menos de 1 segundo) e depois a folha inteira, com o andar.
 importScripts('boneco.js' + self.location.search, 'colecoes.js' + self.location.search);
 onmessage = (ev) => {
-  const { id, visual } = ev.data;
+  const { id, visual, golpe } = ev.data;
   try {
+    if (golpe) { // os dois tempos do ataque, numa folha à parte
+      const f = BONECO.folha(visual, BONECO.DIM_GOLPE, BONECO.GOLPES);
+      postMessage({ id, w: f.w, h: f.h, data: f.data }, [f.data.buffer]);
+      return;
+    }
     const D = BONECO.DIM, DIRS = BONECO.DIRS, FASES = BONECO.FASES, NQ = FASES.length;
     const W = D.W * NQ, H = D.H * DIRS.length;
     const data = new Uint8ClampedArray(W * H * 4);

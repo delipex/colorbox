@@ -1129,6 +1129,8 @@ class CenaMundo extends Phaser.Scene {
     this.meuNome = this.criarRotulo(`${this.personagem.nome} · Nv ${this.personagem.nivel}`, true);
     this.atualizarAuraJogador();
     this.atualizarCosmeticos();
+    // com o mapa já aberto, adianta as poses de ataque para a primeira luta
+    this.time.delayedCall(8000, () => VISUAL.prepararGolpe(this, this.personagem.classe, VISUAL.corPrincipal(this.personagem), VISUAL.aparenciaDe(this.personagem)));
     this.andando = false;
     this.fila = [];
     this.outros = new Map(); // id → { sprite, nome, pos, fila, andando }
@@ -1355,6 +1357,7 @@ class CenaMundo extends Phaser.Scene {
               if (Math.abs(p.x - m.sprite.x) > 1) virarMonstro(m.sprite, p.x > m.sprite.x);
               m.sprite.setDepth(prof(prox.x, prox.y) + 0.3);
               this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 420 });
+              EFEITOS.passo(this, m.sprite, 420, m.tipo);
               this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 420 });
               if (m.aura) { m.aura.setDepth(prof(prox.x, prox.y) - 0.1); this.tweens.add({ targets: m.aura, x: p.x, y: p.y + 4, duration: 420 }); }
               if (hexDist(m.pos, this.pos) <= 1) {
@@ -1390,6 +1393,7 @@ class CenaMundo extends Phaser.Scene {
       if (Math.abs(p.x - m.sprite.x) > 1) virarMonstro(m.sprite, p.x > m.sprite.x);
       m.sprite.setDepth(prof(n.x, n.y) + 0.3);
       this.tweens.add({ targets: m.sprite, x: p.x, y: p.y + 4, duration: 500 });
+      EFEITOS.passo(this, m.sprite, 500, m.tipo);
       this.tweens.add({ targets: m.rotulo, x: p.x, y: p.y - alturaMonstro(m.tipo) - 4, duration: 500 });
       if (m.aura) { m.aura.setDepth(prof(n.x, n.y) - 0.1); this.tweens.add({ targets: m.aura, x: p.x, y: p.y + 4, duration: 500 }); }
     }
