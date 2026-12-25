@@ -367,7 +367,12 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
       const livres=p.pontos_livres||0;assert.equal(R.escolherRamo(p,ramo).ramo,ramo);const par=R.PARES[classe][ramo],tem=R.aprendidas(classe,20,p),fora=base.filter(k=>k[2]!=='neutra'&&!par.includes(k[2])).map(k=>k[1]);
       assert.equal(fora.length,4);assert.ok(fora.every(id=>!tem.includes(id)&&!R.definirAtivas(p,[id])),classe+ramo+' deixou usar cor fechada');
       assert.deepEqual(Object.keys(p.matizes).filter(c=>p.matizes[c]).sort(),[...par].sort());assert.equal(p.pontos_livres,livres+10,'os pontos das cores fechadas voltam');
-      assert.ok(R.ativasDe(p).every(id=>tem.includes(id)));
+      const barra=R.ativasDe(p);assert.ok(barra.length===6&&barra.every(id=>tem.includes(id)));
+      assert.ok(barra.slice(1).filter(id=>!R.HABILIDADES[id].dano&&!R.HABILIDADES[id].invocar).length<=1,classe+ramo+' barra automática com apoio demais: '+barra);
+      // quem já tinha montado a barra fica com ela: só saem as skills dos elementos que fecharam
+      const q=R.normalizar({nome:'x',classe,nivel:20,matizes:{},inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{missoes:{feitas:{despertar_sub1:true}}}});
+      const minha=[...base.filter(k=>k[2]==='neutra').slice(0,2).map(k=>k[1]),...base.filter(k=>k[2]===par[0]).slice(0,2).map(k=>k[1]),fora[0],fora[1]];assert.ok(R.definirAtivas(q,minha));R.escolherRamo(q,ramo);
+      const nova=[...R.ativasDe(q)];assert.deepEqual(nova.slice(0,4),minha.slice(0,4),classe+ramo+' perdeu a barra montada');assert.ok(nova.length===6&&new Set(nova).size===6&&nova.every(id=>tem.includes(id)),classe+ramo+' '+nova);
     }
   }
   const s=R.normalizar({nome:'x',classe:'tecelao',nivel:16,matizes:{rubro:40},inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{}});

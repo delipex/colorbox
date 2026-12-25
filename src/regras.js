@@ -127,7 +127,7 @@ const REGRAS = (() => {
       },
       B: {
         codigo: 'B', titulo: 'Caminho da Fúria', resumo: 'Lutador ofensivo: pressão corpo a corpo, impacto brutal e execução.',
-        sub1: { id: 'vanguarda', nome: 'Vanguarda', nivel: 20, passiva: 'Linha de frente', desc: '+12% de dano corpo a corpo e recebe 10% menos dano ao lado de inimigos.' },
+        sub1: { id: 'vanguarda', nome: 'Vanguarda', nivel: 20, passiva: 'Linha de frente', desc: '+6% de dano corpo a corpo e recebe 10% menos dano ao lado de inimigos.' },
         sub2: { id: 'destruidor', nome: 'Destruidor', nivel: 50, passiva: 'Quebra-cerco', desc: '+25% de dano contra alvos abaixo de 40% de vida e Febre: brasas que explodem espalham o veneno do alvo.' },
       },
     },
@@ -146,7 +146,7 @@ const REGRAS = (() => {
     atirador: {
       A: {
         codigo: 'A', titulo: 'Caminho da Caça', resumo: 'Armadilheiro tático: controle de arena, armadilhas e zona.',
-        sub1: { id: 'cacador', nome: 'Caçador', nivel: 20, passiva: 'Terreno Preparado', desc: '+10% de dano em habilidades de controle/armadilha e +20% vida.' },
+        sub1: { id: 'cacador', nome: 'Caçador', nivel: 20, passiva: 'Terreno Preparado', desc: '+14% de dano, mais 20% em habilidades de controle e armadilhas, e +20% de vida.' },
         sub2: { id: 'guardiaoCaca', nome: 'Guardião da Caça', nivel: 50, passiva: 'Mestre da Emboscada', desc: '+12% dano geral, +10% crítico e Vapor: fogo e frio no mesmo alvo tiram 2 de alcance e 15% da força dele.' },
       },
       B: {
@@ -472,20 +472,20 @@ const REGRAS = (() => {
     n_espelho_d_agua: { nome: 'Espelho d’água', custo: 4, alvo: 'si', recarga: 3, buff: { espelho: 1 }, cor2: 'anil', desc: 'O próximo golpe vem pela metade, volta inteiro e deixa 2 de frio.' },
     n_fortaleza_de_cristal: { nome: 'Fortaleza de cristal', custo: 6, alvo: 'area', dano: [20, 26], recarga: 3, porEscudoArea: 0.7, frio: 3, cor2: 'anil', desc: 'Fere e congela em volta, somando 70% do seu escudo.' },
     // Guardião: Vanguarda, depois Destruidor
-    n_rastro_de_brasas: { nome: 'Rastro de brasas', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [11, 15], recarga: 1, linha: true, avancar: true, chamasRastro: 2, brasas: 1, desc: 'Investida que deixa 1 brasa e o caminho em chamas.' },
-    n_golpe_do_eclipse: { nome: 'Golpe do eclipse', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, trocar: true, veneno: 2, desc: 'Troca de lugar com o alvo e deixa 2 doses.' },
+    n_rastro_de_brasas: { nome: 'Rastro de brasas', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [10, 14], recarga: 1, linha: true, avancar: true, chamasRastro: 2, brasas: 1, desc: 'Investida que deixa 1 brasa e o caminho em chamas.' },
+    n_golpe_do_eclipse: { nome: 'Golpe do eclipse', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [8, 11], recarga: 1, trocar: true, veneno: 2, desc: 'Troca de lugar com o alvo e deixa 2 doses.' },
     n_escudo_em_chamas: { nome: 'Escudo em chamas', custo: 3, alvo: 'si', recarga: 2, escudo: [13, 18], buff: { escudoChamas: 2 }, desc: 'Escudo. Por 2 turnos, quem te bater de perto leva 2 brasas.' },
-    n_sede: { nome: 'Sede', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [12, 15], recarga: 1, sede: 0.003, desc: 'Cura você por dose que o alvo tem.' },
-    n_punho_maldito: { nome: 'Punho maldito', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [12, 16], recarga: 1, brasas: 1, veneno: 1, dobraFerido: 0.5, cor2: 'violeta', desc: '1 brasa e 1 dose, em dobro se você estiver com menos de metade da vida.' },
-    n_golpe_sangrento: { nome: 'Golpe sangrento', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [24, 31], recarga: 1, vidaPct: 0.03, desc: 'Gasta 3% da vida para bater muito forte.' },
+    n_sede: { nome: 'Sede', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [11, 14], recarga: 1, sede: 0.003, desc: 'Cura você por dose que o alvo tem.' },
+    n_punho_maldito: { nome: 'Punho maldito', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [11, 14], recarga: 1, brasas: 1, veneno: 1, dobraFerido: 0.5, cor2: 'violeta', desc: '1 brasa e 1 dose, em dobro se você estiver com menos de metade da vida.' },
+    n_golpe_sangrento: { nome: 'Golpe sangrento', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [21, 27], recarga: 1, vidaPct: 0.03, desc: 'Gasta 3% da vida para bater muito forte.' },
     n_veu: { nome: 'Véu', custo: 3, alvo: 'si', recarga: 2, escudo: [10, 14], buff: { veu: 2 }, desc: 'Escudo. Por 2 turnos, quem te bater de perto leva 2 doses.' },
-    n_sangue_fervente: { nome: 'Sangue fervente', custo: 4, alvo: 'area', dano: [14, 19], recarga: 1, vidaPct: 0.03, brasas: 1, veneno: 1, cor2: 'violeta', desc: 'Gasta 3% da vida: 1 brasa e 1 dose em todos em volta.' },
-    n_corrente_ardente: { nome: 'Corrente ardente', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [10, 14], recarga: 1, visao: true, puxar: 3, brasas: 2, desc: 'Puxa o alvo pela corrente e deixa 2 brasas.' },
-    n_terremoto: { nome: 'Terremoto', custo: 5, alvo: 'area', dano: [22, 28], recarga: 2, raioArea: 2, brasas: 2, desc: 'Acerta até 2 casas em volta com 2 brasas.' },
-    n_ruina: { nome: 'Ruína', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [16, 21], recarga: 2, ruina: 3, desc: 'Cada 3 doses no alvo fazem ele sofrer 10% a mais, até 30%.' },
-    n_sangue_ruim: { nome: 'Sangue ruim', custo: 3, alvo: 'inimigo', alcance: [1, 3], dano: [10, 13], recarga: 2, visao: true, veneno: 2, sangueRuim: true, desc: 'Aplica 2 doses e passa para o alvo os efeitos ruins que estão em você.' },
-    n_fogo_fatuo: { nome: 'Fogo-fátuo', custo: 5, alvo: 'zona', alcance: [0, 3], dano: [17, 22], recarga: 2, brasas: 1, veneno: 1, chao: { fogoFatuo: 2 }, cor2: 'violeta', desc: 'Chamas em 7 casas que também envenenam, por 2 turnos.' },
-    n_fim_do_cerco: { nome: 'Fim do cerco', custo: 6, alvo: 'inimigo', alcance: [1, 1], dano: [26, 33], recarga: 2, cerco: 0.5, cor2: 'violeta', desc: 'Transforma doses em brasas e bate até 50% mais com pouca vida.' },
+    n_sangue_fervente: { nome: 'Sangue fervente', custo: 4, alvo: 'area', dano: [13, 17], recarga: 1, vidaPct: 0.03, brasas: 1, veneno: 1, cor2: 'violeta', desc: 'Gasta 3% da vida: 1 brasa e 1 dose em todos em volta.' },
+    n_corrente_ardente: { nome: 'Corrente ardente', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [9, 13], recarga: 1, visao: true, puxar: 3, brasas: 2, desc: 'Puxa o alvo pela corrente e deixa 2 brasas.' },
+    n_terremoto: { nome: 'Terremoto', custo: 5, alvo: 'area', dano: [20, 25], recarga: 2, raioArea: 2, brasas: 2, desc: 'Acerta até 2 casas em volta com 2 brasas.' },
+    n_ruina: { nome: 'Ruína', custo: 4, alvo: 'inimigo', alcance: [1, 1], dano: [14, 19], recarga: 2, ruina: 3, desc: 'Cada 3 doses no alvo fazem ele sofrer 10% a mais, até 30%.' },
+    n_sangue_ruim: { nome: 'Sangue ruim', custo: 3, alvo: 'inimigo', alcance: [1, 3], dano: [9, 12], recarga: 2, visao: true, veneno: 2, sangueRuim: true, desc: 'Aplica 2 doses e passa para o alvo os efeitos ruins que estão em você.' },
+    n_fogo_fatuo: { nome: 'Fogo-fátuo', custo: 5, alvo: 'zona', alcance: [0, 3], dano: [15, 20], recarga: 2, brasas: 1, veneno: 1, chao: { fogoFatuo: 2 }, cor2: 'violeta', desc: 'Chamas em 7 casas que também envenenam, por 2 turnos.' },
+    n_fim_do_cerco: { nome: 'Fim do cerco', custo: 6, alvo: 'inimigo', alcance: [1, 1], dano: [23, 30], recarga: 2, cerco: 0.5, cor2: 'violeta', desc: 'Transforma doses em brasas e bate até 50% mais com pouca vida.' },
     // Atirador
     n_flecha: { nome: 'Flecha', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], visao: true, desc: 'Tiro de média distância.' },
     n_recuar: { nome: 'Recuar', custo: 2, alvo: 'casa', alcance: [1, 3], recarga: 1, caminhoMax: 3, desc: 'Anda até 3 casas para trás.' },
@@ -500,8 +500,8 @@ const REGRAS = (() => {
     n_tiro_preciso: { nome: 'Tiro preciso', custo: 5, alvo: 'inimigo', alcance: [3, 6], dano: [17, 22], recarga: 1, visao: true, desc: 'Tiro forte, só de longe.' },
     n_luz_da_cacada: { nome: 'Luz da caçada', custo: 2, alvo: 'si', recarga: 2, cura: [6, 9], proximoBonus: 0.3, desc: 'Cura você um pouco e o próximo tiro sai 30% mais forte.' },
     // Atirador: Caçador, depois Guardião da Caça
-    n_armadilha_de_gelo: { nome: 'Armadilha de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 23, frio: 2, enraizar: 1 }, desc: 'Prende quem pisar e deixa 2 de frio.' },
-    n_mina: { nome: 'Mina', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 19, brasas: 2, mina: true }, desc: 'Explode quando pisam, com 2 brasas.' },
+    n_armadilha_de_gelo: { nome: 'Armadilha de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 27, frio: 2, enraizar: 1 }, desc: 'Prende quem pisar e deixa 2 de frio.' },
+    n_mina: { nome: 'Mina', custo: 3, alvo: 'casa', alcance: [1, 4], recarga: 1, planta: { dano: 24, brasas: 2, mina: true }, desc: 'Explode quando pisam, com 2 brasas.' },
     n_poca: { nome: 'Poça', custo: 1, alvo: 'zona', alcance: [1, 5], recarga: 2, visao: true, frio: 2, chao: { poca: 3 }, desc: 'Molha 7 casas por 3 turnos. Nelas, o frio vale em dobro.' },
     n_isca_de_fogo: { nome: 'Isca de fogo', custo: 4, alvo: 'zona', alcance: [1, 5], dano: [14, 18], recarga: 2, visao: true, isca: 3, brasas: 1, desc: 'Puxa os inimigos próximos para um ponto e explode.' },
     n_flecha_termica: { nome: 'Flecha térmica', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [11, 14], recarga: 1, visao: true, termica: true, cor2: 'anil', desc: 'Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio.' },
@@ -773,7 +773,10 @@ const REGRAS = (() => {
     const est = p.estado_servidor = p.estado_servidor || {};
     if (est.ramo && RAMOS_SUBCLASSE[p.classe]?.[est.ramo]) return { erro: 'Sua subclasse já foi escolhida, e a escolha é para sempre.' };
     est.ramo = ramo;
-    delete est.ativas; // a barra antiga pode ter skills dos elementos que fecharam
+    // a barra montada continua: saem só as skills dos elementos que fecharam, e as vagas ficam com as novas da subclasse
+    const antes = Array.isArray(est.ativas) ? est.ativas : [], tem = aprendidas(p.classe, p.nivel, p), ficam = antes.filter((id) => tem.includes(id));
+    delete est.ativas;
+    if (ficam.length) est.ativas = [...ficam, ...ativasDe(p).filter((id) => !ficam.includes(id)).reverse()].slice(0, MAX_ATIVAS);
     for (const cor of Object.keys(p.matizes || {})) if (!coresPermitidas(p).includes(cor)) { p.pontos_livres = (p.pontos_livres || 0) + (p.matizes[cor] || 0); delete p.matizes[cor]; }
     const rObj = RAMOS_SUBCLASSE[p.classe]?.[ramo];
     return { ramo, nome: rObj?.sub1?.nome || ramo };
@@ -805,14 +808,16 @@ const REGRAS = (() => {
       })
       .map(([, id]) => id);
   }
-  // as 6 habilidades que vão para o combate (escolhidas no menu; sem escolha válida, o golpe básico e as 5 skills mais novas)
+  // as 6 habilidades que vão para o combate (escolhidas no menu; sem escolha válida, o golpe básico e as 5 mais novas; com subclasse, as 4 mais novas que ferem e a de apoio mais nova)
   function ativasDe(p) {
     const ok = aprendidas(p.classe, p.nivel, p);
     const escolha = ((p.estado_servidor && p.estado_servidor.ativas) || []).filter((id, i, a) => ok.includes(id) && a.indexOf(id) === i).slice(0, MAX_ATIVAS);
     if (escolha.length || ok.length <= MAX_ATIVAS) return escolha.length ? escolha : ok;
     // sem escolha e sem subclasse: neutras e as cores em que ele pôs pontos vêm antes das outras
     const resto = ok.slice(1), usa = (id) => { const h = HABILIDADES[id]; return h.cor === 'neutra' || !!(p.matizes || {})[h.cor]; };
-    const boas = p.estado_servidor?.ramo ? resto : [...resto.filter((id) => !usa(id)), ...resto.filter(usa)], barra = new Set(boas.slice(1 - MAX_ATIVAS));
+    const boas = p.estado_servidor?.ramo ? resto : [...resto.filter((id) => !usa(id)), ...resto.filter(usa)], fere = (id) => { const h = HABILIDADES[id]; return !!(h.dano || h.invocar); };
+    const barra = new Set(p.estado_servidor?.ramo ? [...boas.filter(fere).slice(2 - MAX_ATIVAS), ...boas.filter((id) => !fere(id)).slice(-1)] : boas.slice(1 - MAX_ATIVAS));
+    for (const id of boas.slice().reverse()) if (barra.size < MAX_ATIVAS - 1) barra.add(id); // faltou skill de um dos tipos: completa com as mais novas
     return [ok[0], ...resto.filter((id) => barra.has(id))];
   }
   function definirAtivas(p, lista) {
@@ -1325,6 +1330,11 @@ const REGRAS = (() => {
     });
   }
 
+  // Raids em que um grupo de 4 do nível delas, sem refino, quase nunca vencia: batem um pouco menos (força, vida). Medido em luta simulada.
+  for (const [id, forca, vida] of [['cinzento_devorador', 0.82, 1], ['leviata_celeste', 0.82, 0.92], ['sol_negro', 0.83, 0.97]]) {
+    const m = MONSTROS[id]; m.vida = Math.round(m.vida * vida);
+    for (const g of [m.ataque, m.especial]) g.dano = g.dano.map((v) => Math.round(v * forca));
+  }
   // ---------- Chefões de raid (os gigantes que aparecem no mundo em duplas) ----------
   const IRA_TURNO = 15, IRA_PASSO = 0.2;
   // Golpe mortal: de tempos em tempos o chefão anuncia um golpe que mata quem não cumprir a tarefa. Escudo e congelamento não seguram.
@@ -1346,7 +1356,7 @@ const REGRAS = (() => {
     chefao_mare: { nome: 'Thalgor, o Terror da Maré Funda', nivel: 40, vida: 19500, cor: 'anil', res: { rubro: -0.35, violeta: -0.15, anil: 0.35 }, dano: [180, 240], golpe: [360, 480],
       ataque: { nome: 'Chicote de tentáculo', custo: 3, alcance: [1, 4] },
       especial: { nome: 'Redemoinho abissal', custo: 4, alcance: [1, 7], avisado: { forma: 'vortice', raio: 2, furia: 1, ataca: true }, puxar: 2, lentidao: 3, recarga: 2 } },
-    chefao_vesperia: { nome: 'Vorgath, o Dragão de Ossos', nivel: 50, vida: 29000, cor: 'violeta', res: { aureo: -0.35, rubro: -0.15, violeta: 0.35 }, dano: [204, 272], golpe: [408, 544],
+    chefao_vesperia: { nome: 'Vorgath, o Dragão de Ossos', nivel: 50, vida: 34000, cor: 'violeta', res: { aureo: -0.35, rubro: -0.15, violeta: 0.35 }, dano: [245, 326], golpe: [490, 653],
       ataque: { nome: 'Mordida do além', custo: 3, alcance: [1, 2] },
       especial: { nome: 'Sopro das almas', custo: 4, alcance: [1, 7], avisado: { forma: 'leque', raio: 0.7, furia: 1, ataca: true }, corrosao: 1, curaPct: 0.25, recarga: 2 } },
     chefao_brasa: { nome: 'Ignaroth, o Titã da Fornalha', nivel: 60, vida: 44000, cor: 'rubro', res: { anil: -0.35, aureo: -0.15, rubro: 0.35 }, dano: [225, 300], golpe: [450, 600],
@@ -1494,7 +1504,7 @@ const REGRAS = (() => {
     const critBase = p.classe === 'lamina' ? 0.08 : p.classe === 'atirador' ? 0.07 : 0.05;
     const critNivel = Math.floor((p.nivel - 1) / 3) * 0.004;
     const redNivel = Math.min(0.10, Math.floor((p.nivel - 1) / 4) * 0.01);
-    const bonusDanoSub = (pas.vanguarda ? 0.12 : 0) + (pas.guardiaoCaca ? 0.12 : 0) + (pas.cacador ? 0.06 : 0);
+    const bonusDanoSub = (pas.vanguarda ? 0.06 : 0) + (pas.guardiaoCaca ? 0.12 : 0) + (pas.cacador ? 0.14 : 0);
     const bonusCritSub = (pas.mestreLaminas ? 0.08 : 0) + (pas.sombra ? 0.08 : 0) + (pas.guardiaoCaca ? 0.10 : 0);
     const bonusRedSub = pas.baluarte ? 0.12 : 0;
     const multCuraSub = (pas.clerigo ? 1.25 : 1) * (pas.sumoArcanista ? 1.15 : 1);
@@ -3564,7 +3574,7 @@ const REGRAS = (() => {
     if (pas(j, 'atirador_verdete')) {
       // no caminho até o primeiro monstro
       const rota = caminho(estado, pj, posMons[0], true) || [], ate = [rota[1], rota[2], rota[0]].filter((c) => c && livre(estado, c.x, c.y));
-      for (const c of ate) { estado.chao[chave(c.x, c.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete') * (j.atrib?.multDano || 1) * (j.atrib?.multEfeito || 1) * (pas(j, 'cacador') ? 1.1 : 1)), enraizar: 1, lado: 'jogador' } }; break; }
+      for (const c of ate) { estado.chao[chave(c.x, c.y)] = { armadilha: { dano: Math.round(8 * pas(j, 'atirador_verdete') * (j.atrib?.multDano || 1) * (j.atrib?.multEfeito || 1) * (pas(j, 'cacador') ? 1.2 : 1)), enraizar: 1, lado: 'jogador' } }; break; }
     }
     // 2 Runas Prismáticas em posições ALEATÓRIAS pela semente da luta (determinístico cliente↔servidor)
     const rSeed = (((semente || (ox * 73 + oy * 137)) ^ 0x5f3759df) >>> 0);
@@ -3801,7 +3811,7 @@ const REGRAS = (() => {
     m *= forca(atacante, h);
     if (pas(atacante, 'duelista') && atacante.primeiroGolpe) m *= 1.2;
     if (pas(atacante, 'ceifadora') && alvo.vida < alvo.vidaMax * 0.3) m *= 1.3;
-    if (pas(atacante, 'cacador') && h && (h.enraizar || h.frio || h.empurrar || h.puxar || h.isca || h.cegar || h.termica)) m *= 1.1;
+    if (pas(atacante, 'cacador') && h && (h.enraizar || h.frio || h.empurrar || h.puxar || h.isca || h.cegar || h.termica)) m *= 1.2;
     if (pas(atacante, 'arquimago') && atacante.classe === 'tecelao') m *= 1.15;
     if (pertoDoEstandarte(estado, atacante)) m *= 1.1;
     m *= fatorElemental(atacante, alvo, h).mult;
@@ -4343,7 +4353,7 @@ const REGRAS = (() => {
       if (h.planta) {
         const { mina, ...pl } = h.planta, ativas = Object.entries(estado.chao).filter(([, c]) => (c.armadilha || c.mina) && (c.armadilha || c.mina).lado === ator.lado);
         if (ativas.length >= MAX_ARMADILHAS) { delete ativas[0][1].armadilha; delete ativas[0][1].mina; }
-        porNoChao(estado, alvoPos.x, alvoPos.y, mina ? 'mina' : 'armadilha', { ...pl, dano: Math.round(pl.dano * escalaDoT(ator, h) * (pas(ator, 'cacador') ? 1.1 : 1)), turnos: 4, lado: ator.lado });
+        porNoChao(estado, alvoPos.x, alvoPos.y, mina ? 'mina' : 'armadilha', { ...pl, dano: Math.round(pl.dano * escalaDoT(ator, h) * (pas(ator, 'cacador') ? 1.2 : 1)), turnos: 4, lado: ator.lado });
       } else if (h.fonte) {
         const cf = Math.round(h.fonte.cura * escalaCura(ator, h));
         for (const c of hexRaio(alvoPos, 2)) porNoChao(estado, c.x, c.y, 'fonte', { turnos: h.fonte.turnos, cura: cf });
@@ -4407,7 +4417,7 @@ const REGRAS = (() => {
             }
           }
           estado._ordTrap = (estado._ordTrap || 0) + 1;
-          const multTrap = escalaDoT(ator, h) * (pas(ator, 'cacador') ? 1.1 : 1);
+          const multTrap = escalaDoT(ator, h) * (pas(ator, 'cacador') ? 1.2 : 1);
           if (h.mina) porNoChao(estado, origem.x, origem.y, 'mina', { dano: Math.max(1, Math.round(h.mina.dano * multTrap)), turnos: h.mina.turnos || 4, lado: ator.lado, ord: estado._ordTrap });
           if (h.armadilha) porNoChao(estado, origem.x, origem.y, 'armadilha', { ...h.armadilha, dano: Math.max(1, Math.round(h.armadilha.dano * multTrap)), turnos: h.armadilha.turnos || 4, lado: ator.lado, ord: estado._ordTrap });
         }

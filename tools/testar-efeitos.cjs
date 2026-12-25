@@ -186,7 +186,7 @@ c(31,o=>{const L=S(31);L.j.vida=2020;L.j.veneno=0;L.passa();L.monstro();o(L.j.vi
 const at=(cl,ramo,nv)=>R.atributos(R.normalizar({nome:'x',classe:cl,nivel:nv,matizes:{},inventario:{itens:[],materiais:{},pocoes:0},equipados:{},estado_servidor:{ramo,missoes:{feitas:ramo?{despertar_sub1:true,despertar_sub2_nv50:true}:{}}}}));
 const dif=(cl,r,nv,k)=>[at(cl,null,nv)[k]||0,at(cl,r,nv)[k]||0];const mostra=(n,cl,r,nv,k,f)=>t(n,()=>{const [a,b]=dif(cl,r,nv,k);ok(n,f(a,b),k+' '+a+' → '+b)});
 mostra('Baluarte 12% menos dano','guardiao','A',20,'reducao',(a,b)=>b-a>=.119);mostra('Baluarte escudo 15%','guardiao','A',20,'multEscudo',(a,b)=>perto(b*100,a*115,.01));mostra('Colosso vida 20%','guardiao','A',50,'vidaMax',(a,b)=>perto(b,a*1.2,.02));
-mostra('Vanguarda 12% dano','guardiao','B',20,'multDano',(a,b)=>b-a>=.119);mostra('Sombra 8% crítico','lamina','B',20,'critico',(a,b)=>b-a>=.079);mostra('Mestre 8% crítico','lamina','A',50,'critico',(a,b)=>b-a>=.079);
+mostra('Vanguarda 6% dano','guardiao','B',20,'multDano',(a,b)=>b-a>=.059);mostra('Sombra 8% crítico','lamina','B',20,'critico',(a,b)=>b-a>=.079);mostra('Mestre 8% crítico','lamina','A',50,'critico',(a,b)=>b-a>=.079);
 mostra('Caçador 20% vida','atirador','A',20,'vidaMax',(a,b)=>perto(b,a*1.2,.02));mostra('Guardião da Caça 12% dano','atirador','A',50,'multDano',(a,b)=>perto(b*100,a*112,.03));mostra('Guardião da Caça 10% crítico','atirador','A',50,'critico',(a,b)=>b-a>=.099);
 mostra('Clérigo 25% cura','tecelao','A',20,'multCura',(a,b)=>perto(b*100,a*125,.02));mostra('Clérigo 25% escudo','tecelao','A',20,'multEscudo',(a,b)=>perto(b*100,a*125,.02));mostra('Sumo +1 energia','tecelao','A',50,'energiaMax',(a,b)=>b-a===1);mostra('Sumo cura','tecelao','A',50,'multCura',(a,b)=>b>a*1.38);
 const P=(cl,ramo,p,o)=>{const L=luta(cl,ramo,o);L.j.passivas=p;L.j.primeiroGolpe=false;L.j.atrib={...L.j.atrib,critico:-9};return L};
@@ -199,7 +199,7 @@ t('subclasses',()=>{const f=(cl,r,h,p,prep,o)=>{const L=P(cl,r,p,o);prep&&prep(L
  L=P('atirador','B',{olhoFalcao:1},{tipos:['lobo_desbotado','lobo_desbotado']});L.m.marca={por:'jogador',bonus:0};L.m.veneno=3;L.m.vida=1;L.usa('flecha');ok('Eclipse pula selo e veneno',!!L.ms[1].marca&&L.ms[1].veneno===3);
  L=P('atirador','A',{guardiaoCaca:1});L.m.frio=1;L.usa('flecha_incendiaria');ok('Vapor',L.m.cego===2&&L.m.vapor===L.e.turno);L=P('tecelao','B',{arquimago:1});L.usa('totem_de_fogo',{x:3,y:5});ok('Arquimago invocação +1 turno',L.e.chao['3,5'].invocacao.turnos===4);
  const iv=p=>{const L=P('tecelao','B',p);L.usa('totem_de_fogo',{x:3,y:5});return L.e.chao['3,5'].invocacao.dano[1]};ok('Invocador 25%',perto(iv({invocador:1}),iv({})*1.25));
- const tr=p=>{const L=P('atirador','A',p);L.usa('mina',{x:3,y:5});return L.e.chao['3,5'].mina.dano};ok('Caçador armadilha 10%',perto(tr({cacador:1}),tr({})*1.1),tr({})+' '+tr({cacador:1}));
+ const tr=p=>{const L=P('atirador','A',p);L.usa('mina',{x:3,y:5});return L.e.chao['3,5'].mina.dano};ok('Caçador armadilha 20%',perto(tr({cacador:1}),tr({})*1.2),tr({})+' '+tr({cacador:1}));
  const vg=p=>{const L=P('guardiao','B',p);L.passa();const v=L.j.vida;L.monstro();return v-L.j.vida};ok('Vanguarda 10% menos colado',vg({vanguarda:1})<vg({}),vg({})+' '+vg({vanguarda:1}))});
 }
 // ---------- em grupo: o prêmio é de quem lançou, mesmo que outra pessoa esteja na vez ----------
