@@ -242,6 +242,14 @@ const EFEITOS = (() => {
     const k = s.visual ? 1.5 : Math.max(0.9, Math.min(3.4, s.displayHeight * s.originY / 62)), o = cena.add.image(s.x, s.y - (s.visual ? 45 : s.displayHeight * s.originY * 0.5), 'fx_redoma').setTint(cor).setDepth(60000).setScale(k * 0.5, k * 0.1).setAlpha(0.95);
     vai(cena, { targets: o, scaleX: k * 0.95, scaleY: k, duration: 150, ease: 'Back.easeOut' }).then(() => some(cena, o, { alpha: 0, scaleX: k * 1.05, scaleY: k * 1.08, delay: 130, duration: 220 }));
   }
+  // escudo de pé: a mesma redoma, parada em volta do corpo enquanto o escudo durar (posição dada por quem chama: 22 acima do pé)
+  function bolha(cena, s, cor = 0x9fd3ff) {
+    const corpo = s.displayHeight * s.originY, k = s.visual ? 1.5 : Math.max(0.9, corpo / 62), alt = s.visual ? 45 : corpo * 0.5;
+    const o = cena.add.image(0, 0, 'fx_redoma').setTint(cor).setScale(k * 0.95, k).setAlpha(0.34);
+    o.setOrigin(0.5, 0.5 + (alt - 22) / o.displayHeight);
+    cena.tweens.add({ targets: o, alpha: 0.56, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    return o;
+  }
   function impulso(cena, s, elem) {
     if (!s?.scene) return;
     const T = TONS[elem];
@@ -322,5 +330,5 @@ const EFEITOS = (() => {
     else if (!h.escudo && !h.cura && !h.curaPct) impulso(cena, s, pl.elem);
   }
 
-  return { TONS, texturas, elemento, monstroElem, alturaDe, lascas, plano, tiro, corrente, feixe, drenar, corte, batida, brotar, chuva, nevoa, cura, redoma, impulso, fumaca, desfazer, passo, jeitoDe, disparar, emSi };
+  return { TONS, texturas, elemento, monstroElem, alturaDe, lascas, plano, tiro, corrente, feixe, drenar, corte, batida, brotar, chuva, nevoa, cura, redoma, bolha, impulso, fumaca, desfazer, passo, jeitoDe, disparar, emSi };
 })();

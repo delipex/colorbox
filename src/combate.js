@@ -191,7 +191,7 @@ class CenaCombate extends Phaser.Scene {
       this.tweens.add({ targets: this.auraJogador, scaleX: 1.10, scaleY: 1.10, alpha: 0.45, duration: 820, yoyo: true, repeat: -1 });
     }
     this.escudos = {
-      jogador: this.add.ellipse(0, 0, 46, 54).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false),
+      jogador: EFEITOS.bolha(this, this.sprites.jogador).setVisible(false),
     };
     this.aneisInimigos = {}; this.marcasGigante = {};
     for (const mid of this.monstrosIds) {
@@ -201,7 +201,7 @@ class CenaCombate extends Phaser.Scene {
       this.sprites[mid] = this.add.image(0, 0, texturaDeCriatura(this,mo.tipo)).setOrigin(origemMonstro(mo.tipo).ox, origemMonstro(mo.tipo).oy).setScale(escM);
       if (tintaMonstro(mo.tipo)) this.sprites[mid].setTint(tintaMonstro(mo.tipo));
       const tamA = cfgMo.mundial ? 4.4 : escM; // anel e escudo do tamanho do corpo
-      this.escudos[mid] = this.add.ellipse(0, 0, 46 * tamA, 54 * tamA).setStrokeStyle(2, 0x9fd3ff, 0.9).setFillStyle(0x9fd3ff, 0.12).setVisible(false);
+      this.escudos[mid] = EFEITOS.bolha(this, this.sprites[mid]).setVisible(false);
       const anel = this.add.ellipse(0, 0, 44 * tamA, 20 * tamA, 0xe03a3a, 0.18).setStrokeStyle(2, 0xff5a5a, 0.9);
       this.tweens.add({ targets: anel, scaleX: 1.1, scaleY: 1.1, alpha: 0.48, duration: 750, yoyo: true, repeat: -1 });
       this.aneisInimigos[mid] = anel;
@@ -334,7 +334,7 @@ class CenaCombate extends Phaser.Scene {
       if(!old || !sprite)continue;
       const delta=a.vida-old.vida;
       if(delta)this.texto(sprite,(delta>0?'+':'')+delta,delta>0?'#82fbc3':'#ff9984',20,-48);
-      else if(a.escudo>old.escudo)this.texto(sprite,'+'+(a.escudo-old.escudo)+' 🛡','#9fd3ff',16,-48);
+      else if(a.escudo>old.escudo)this.texto(sprite,'+'+(a.escudo-old.escudo)+' escudo','#9fd3ff',16,-48);
       if(delta>0)EFEITOS.cura(this,sprite);
       else if(a.escudo>old.escudo)EFEITOS.redoma(this,sprite);
       if(a.lado==='monstro' && a.vida<=0 && old.vida>0)EFEITOS.desfazer(this,sprite,EFEITOS.monstroElem(a.tipo));
@@ -438,6 +438,9 @@ class CenaCombate extends Phaser.Scene {
       <div class="prep-barra"><i data-prep-fill></i></div>
       <small>Inspecione os monstros e o alcance (R) antes do Turno 1</small>
       <button type="button" class="btn-skip-prep" data-skip-prep>⚡ Começar Agora</button>`;
+    // a caixa fica logo acima das habilidades, seja qual for a altura delas na tela
+    const base = this.ui?.querySelector('.base'), alto = base ? innerHeight - base.getBoundingClientRect().top : 0;
+    if (alto > 60 && alto < innerHeight * 0.6) banner.style.setProperty('--acima-base', `${Math.round(alto + 8)}px`);
     this.ui?.appendChild(banner);
     const finalizarPrep = () => {
       if (!this.emPreparacao) return;
@@ -676,7 +679,7 @@ class CenaCombate extends Phaser.Scene {
       <div class="base">
         <div class="preview-hab" data-preview hidden></div>
         <div class="energia" data-energia></div>
-        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura ${Math.round(REGRAS.POCAO.cura * 100)}% da vida (${REGRAS.POCAO.custo} de energia, até ${REGRAS.POCAO.maxPorLuta} por luta)" aria-label="Poção de vida"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v2h-1v3.2l4.2 6.3A4.5 4.5 0 0 1 14.5 21h-5a4.5 4.5 0 0 1-3.7-6.5L10 8.2V5H9z" fill="#3a2a2a" stroke="#e8d6b0" stroke-width="1.2"/><path d="M7.2 14.5h9.6l.9 1.4A3 3 0 0 1 15 19.6H9a3 3 0 0 1-2.7-3.7z" fill="#d9473a"/><circle cx="10.5" cy="16.5" r="1" fill="#ffb0a0"/></svg><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
+        <div class="acoes">${botoes}<button class="hab compacta pocao" data-pocao style="--c:#d9473a" title="Poção de vida (Q): cura ${Math.round(REGRAS.POCAO.cura * 100)}% da vida (${REGRAS.POCAO.custo} de energia, até ${REGRAS.POCAO.maxPorLuta} por luta)" aria-label="Poção de vida"><px-i style="--i:${ICONES.LISTA.indexOf('pocao')}"></px-i><kbd>Q</kbd><span class="custo">2</span><span class="qtd" data-qtd></span></button><button data-fim class="fim redondo" title="Passar turno (Espaço)" aria-label="Passar turno">⏭</button></div>
         <p class="msg" data-msg></p>
       </div>`;
     document.body.appendChild(ui);
@@ -1007,6 +1010,7 @@ class CenaCombate extends Phaser.Scene {
         cEl.textContent = `🔥 COMBO x${j.combo} (+${bonus}% dano)`;
       } else cEl.hidden = true;
     }
+    ui.querySelector('[data-energia]').classList.toggle('cheia-de', Math.max(j.energiaMax, j.energia) > 13);
     ui.querySelector('[data-energia]').innerHTML =
       Array.from({ length: Math.max(j.energiaMax, j.energia) }, (_, i) => `<span class="${i < j.energia ? 'cheia' : ''}"></span>`).join('')
       + `<em>⚡ ${j.energia}/${j.energiaMax} energia</em>`;
@@ -1034,7 +1038,7 @@ class CenaCombate extends Phaser.Scene {
         elIntent.classList.toggle('pronto', esp.pronto);
         linhas.push(['Especial', `${esp.nome}${espDano}`, `alcance ${alcE} · ${esp.pronto ? 'pronto' : `em ${esp.faltam} turno${esp.faltam > 1 ? 's' : ''}`}`]);
         if (mo.golpeAvisado) { elIntent.classList.add('pronto'); elIntent.textContent = cfgM.especial.avisado.ataca && !mo.golpeAvisado.ferido ? `⚠ ${esp.nome} no próximo turno. Fira-o, ou ele ganha escudo` : `⚠ ${esp.nome} no próximo turno`; }
-        else elIntent.textContent = `⚡ ${esp.nome}`;
+        else elIntent.textContent = `⚠ ${esp.nome}`;
       } else elIntent.hidden = true;
     }
     // golpe mortal do chefão: a tarefa fica na tela até ser cumprida ou estourar
@@ -1522,8 +1526,8 @@ class CenaCombate extends Phaser.Scene {
     const aura = this.add.ellipse(p.x, p.y + 4, 38, 18, 0x56d896, 0.24)
       .setStrokeStyle(1.8, 0x8ef2be, 0.9).setDepth(prof(ax, ay) - 0.1);
     const sprite = VISUAL.criar(this, p.x, p.y + 6, classe, ev.cor || ev.atrib?.primaria || 'neutro', 'E', ev.aparencia || null).setDepth(prof(ax, ay) + 0.45);
-    const nome = this.add.text(p.x, p.y - 88, `🤝 ${ev.nome || 'Aliado'} · Nv ${ev.nivel || 1}`, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9ef5c8', stroke: '#111114', strokeThickness: 3,
+    const nome = this.add.text(p.x, p.y - 88, `✦ ${ev.nome || 'Aliado'} · Nv ${ev.nivel || 1}`, {
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#9ef5c8', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(65000).setResolution(2);
     COSMETICO.vestir(this, sprite, ev.aparencia?.cosm);
     VISUAL.prepararGolpe(this, classe, ev.cor || ev.atrib?.primaria || 'neutro', ev.aparencia || null);
@@ -1582,7 +1586,7 @@ class CenaCombate extends Phaser.Scene {
         if (al.aura) this.tweens.add({ targets: al.aura, x: p.x, y: p.y + 4, duration: 180 });
       }
       if (typeof ev.vida === 'number' && typeof ev.vidaMax === 'number') {
-        al.nome.setText(`🤝 ${al.nomeTxt} · ${ev.vida}/${ev.vidaMax}`);
+        al.nome.setText(`✦ ${al.nomeTxt} · ${ev.vida}/${ev.vidaMax}`);
       }
       if (ev.habNome) {
         const pt = (typeof ev.alvoX === 'number' && typeof ev.alvoY === 'number') ? this.tela(ev.alvoX, ev.alvoY) : { x: al.sprite.x + 30, y: al.sprite.y - 20 };
@@ -1771,7 +1775,7 @@ class CenaCombate extends Phaser.Scene {
       const s = this.sprites[ev.alvo];
       if (!s) return;
       const txt = (ev.critico ? 'CRÍTICO -' : '-') + ev.dano
-        + (ev.flanco ? ' ⚡FLANCO' : '')
+        + (ev.flanco ? ' FLANCO' : '')
         + (ev.elem === 'fraqueza' ? ' ▲FRAQ!' : ev.elem === 'resistido' ? ' ▼res' : '')
         + (ev.absorvido ? ` (esc ${ev.absorvido})` : '')
         + (ev.sangue ? ' sangue' : '') + (ev.batida ? ' batida' : '');
@@ -2081,8 +2085,9 @@ class CenaCombate extends Phaser.Scene {
   }
 
   texto(sprite, conteudo, cor, tamanho, dy) {
+    conteudo = ICONES.limpo(conteudo);
     const t = this.add.text(sprite.x, sprite.y + dy, conteudo, {
-      fontFamily: 'system-ui, sans-serif', fontSize: tamanho + 'px', color: cor, stroke: '#111', strokeThickness: 4,
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: Math.round(tamanho * 1.22) + 'px', color: cor, stroke: '#111', strokeThickness: 4,
     }).setOrigin(0.5).setDepth(70000).setResolution(2);
     this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 1000, onComplete: () => t.destroy() });
   }

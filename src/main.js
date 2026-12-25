@@ -293,6 +293,7 @@ const CORES_CLASSE = {
   tecelao:  { corpo: 0x8a4fb0, cinto: 0x52296b },
 };
 
+const pecasDoAcampamento = (a) => [...a.pecas.map((q) => q[2] + '_' + a.kit), ...['e', 'se', 'so'].map((d) => `cerca_${a.kit}_${d}`)];
 // Imagens que uma região usa: [chave, endereço]. O jogo carrega por aqui, e o lobby adianta a mesma lista.
 function imagensDaRegiao(zona) {
     const lista = new Map(), p = { zona };
@@ -303,8 +304,10 @@ function imagensDaRegiao(zona) {
     for (const tipo of Object.keys(ARTE_MONSTROS)) if (!REGRAS.MONSTROS[tipo]?.mundial || CHEFOES.some((c) => c.tipo === tipo && c.zona === zona)) carregar('mon_' + tipo, `arte/monstros/${tipo}.png${V}`);
     const pecas = T ? [...T.casa, ...T.pedra, ...T.arvore, ...(T.relevo || []), ...(cfg.dungeon ? [] : MATA[cfg.tema] || []).map((l) => l[0]), T.tufo] : ['arvore_a', 'arvore_b', 'arvore_alta', 'arvore_jovem', 'arvore_seca', 'arbusto', 'toco', 'tronco_caido', 'pedra_a', 'pedra_b', 'rocha_ponta', 'grama'];
     carregar('c_bau', 'arte/cenario/bau.png' + V); carregar('c_bau_aberto', 'arte/cenario/bau_aberto.png' + V);
-    if (cfg.cidadeNova) { pecas.push(...new Set([...T.cidade.casas, ...['_e', '_se', '_so'].map((d) => T.cidade.muro + d), T.cidade.torre, ...CIDADES_NOVAS[p.zona].lotes.filter((l) => typeof l[2] === 'string').map((l) => l[2]), ...CIDADES_NOVAS[p.zona].enfeites.map((e) => T.cidade[e[2]] || e[2])])); carregar('c_piso_cidade_' + p.zona, `arte/cenario/${T.cidade.piso}.png${V}`); }
+    if (cfg.cidadeNova) { pecas.push(...new Set([...T.cidade.casas, ...['_e', '_se', '_so'].map((d) => T.cidade.muro + d), T.cidade.torre, ...CIDADES_NOVAS[p.zona].lotes.filter((l) => typeof l[2] === 'string').map((l) => l[2]), ...CIDADES_NOVAS[p.zona].enfeites.map((e) => T.cidade[e[2]] || e[2])])); carregar('c_piso_cidade_' + p.zona, `arte/cenario/${T.cidade.piso}.png?v=b146`); }
     if (cfg.dungeon) { const t = PISO_DUNGEON[cfg.tema] || 'cripta'; carregar('dg_piso_' + t, `arte/dungeon/piso_${t}.png${V}`); carregar('dg_parede_' + t, `arte/dungeon/parede_${t}.png${V}`); carregar('dg_selo', 'arte/dungeon/selo.png' + V); for (const n of ['coluna', 'coluna_quebrada', 'ossos', 'caveira', 'entulho', 'tocha', 'chama']) carregar('c_' + n, `arte/cenario/${n}.png${V}`); }
+    const acamp = acampamentoDe(p.zona);
+    if (acamp) { for (const n of new Set(pecasDoAcampamento(acamp))) carregar('c_' + n, `arte/cenario/${n}.png?v=b146`); carregar('c_chama', 'arte/cenario/chama.png' + V); }
     pecas.push('veio_vazio', ...Object.keys(REGRAS.VEIOS).map((v) => 'veio_' + v));
     for (const suf of sufs) for (const n of pecas.filter(Boolean)) carregar('c_' + n + suf, `arte/cenario/${n}${suf}.png${V}`);
     for (const t of ['rubro', 'aureo', 'anil', 'violeta', 'cinza', 'cripta']) carregar('c_portal_' + t, `arte/cenario/portal_${t}.png${V}`);
@@ -650,12 +653,7 @@ class CenaMundo extends Phaser.Scene {
       }
     }
     const co = ARTE_CENARIO.chama;
-    // clarão macio, em degraus pontilhados
-    if (!this.textures.exists('clarao')) {
-      const t = this.textures.createCanvas('clarao', 128, 128), g = t.getContext(); g.fillStyle = '#fff';
-      for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const r = Math.hypot(x - 63, y - 63) / 63, f = Math.max(0, 1 - r) ** 1.3; g.globalAlpha = Math.max(0, Math.floor(f * 6 + sorteCasa(x, y, 40) * 0.9) / 6); if (g.globalAlpha > 0) g.fillRect(x, y, 2, 2); }
-      t.refresh();
-    }
+    this.prepararClarao();
     for (const [x, y, d] of luzes) {
       const chao = this.add.image(x - 8, y + 79, 'clarao').setDisplaySize(290, 132).setTint(fogo).setAlpha(0.24).setBlendMode('ADD').setDepth(-9870), aura = this.add.image(x, y - 6, 'clarao').setDisplaySize(118, 118).setTint(fogo).setAlpha(0.34).setBlendMode('ADD').setDepth(d - 0.01), f = this.add.image(x, y, 'c_chama').setOrigin(co.ox, co.oy).setDepth(d).setTint(fogo).setScale(1.2);
       this.tweens.add({ targets: f, scaleY: 1.42, scaleX: 1.1, duration: 260 + (x * 7 + y) % 170, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -694,6 +692,40 @@ class CenaMundo extends Phaser.Scene {
     }
   }
 
+  // clarão macio, em degraus pontilhados (tochas das dungeons e fogueira dos acampamentos)
+  prepararClarao() {
+    if (this.textures.exists('clarao')) return;
+    const t = this.textures.createCanvas('clarao', 128, 128), g = t.getContext(); g.fillStyle = '#fff';
+    for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const r = Math.hypot(x - 63, y - 63) / 63, f = Math.max(0, 1 - r) ** 1.3; g.globalAlpha = Math.max(0, Math.floor(f * 6 + sorteCasa(x, y, 40) * 0.9) / 6); if (g.globalAlpha > 0) g.fillRect(x, y, 2, 2); }
+    t.refresh();
+  }
+
+  // Acampamento dos mapas altos: barracas, estandartes, carga, fogueira acesa e a cerca baixa em volta
+  desenharAcampamento(cx, cy, acamp) {
+    this.prepararClarao();
+    const por = (nome, dx, dy, vira, alto) => {
+      const p = isoParaTela(cx + dx, cy + dy), a = ARTE_CENARIO[nome];
+      const s = this.add.image(p.x, p.y, 'c_' + nome).setOrigin(vira ? 1 - a.ox : a.ox, a.oy).setDepth(prof(cx + dx, cy + dy)).setFlipX(!!vira);
+      if (alto) { s.meia = s.displayWidth / 2 - 8; s.alta = s.displayHeight - 30; this.arvores.push(s); }
+      return s;
+    };
+    for (const [dx, dy, tipo, vira] of acamp.pecas) {
+      const s = por(tipo + '_' + acamp.kit, dx, dy, vira, tipo === 'barraca' || tipo === 'tenda' || tipo === 'estandarte');
+      if (tipo !== 'fogueira') continue;
+      const [cor, luz] = { prisma: [0xffa040, 0xffb060], neve: [0xff9a3a, 0xffb060], astral: [0x6adcff, 0x6adcff], eclipse: [0xc27aff, 0xb060ff] }[acamp.kit];
+      const chao = this.add.image(s.x, s.y + 6, 'clarao').setDisplaySize(300, 150).setTint(luz).setAlpha(0.3).setBlendMode('ADD').setDepth(-9870), aura = this.add.image(s.x, s.y - 16, 'clarao').setDisplaySize(110, 110).setTint(luz).setAlpha(0.32).setBlendMode('ADD').setDepth(s.depth + 0.02);
+      const f = this.add.image(s.x, s.y - 3, 'c_chama').setOrigin(0.5, 1).setTint(cor).setScale(1.15, 1.25).setDepth(s.depth + 0.01);
+      this.tweens.add({ targets: f, scaleY: 1.5, scaleX: 1.05, duration: 290, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: [aura, chao], alpha: '+=0.07', duration: 820, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    for (const k of acamp.anel) {
+      const [dx, dy] = k.split(',').map(Number), imp = dy & 1, tem = (a, b) => acamp.anel.has((dx + a) + ',' + (dy + b)), e = tem(1, 0), se = tem(imp, 1), so = tem(imp - 1, 1);
+      if (e) por(`cerca_${acamp.kit}_e`, dx, dy);
+      if (se && !(e && so)) por(`cerca_${acamp.kit}_se`, dx, dy).setDepth(prof(cx + dx, cy + dy) + 0.1);
+      if (so) por(`cerca_${acamp.kit}_so`, dx, dy).setDepth(prof(cx + dx, cy + dy) + 0.1);
+    }
+  }
+
   desenharMapa() {
     const rnd = mulberry32(777);
     this.arvores = [];
@@ -709,7 +741,7 @@ class CenaMundo extends Phaser.Scene {
     const ARTE_TEMA = ARTE_TEMAS[this.tema];
     const cfgZona = ZONAS[this.zona] || ZONAS[ZONA_INICIAL];
     const ehCidade = !!cfgZona.cidade;
-    const nova = !!cfgZona.cidadeNova;
+    const nova = !!cfgZona.cidadeNova, acamp = acampamentoDe(this.zona);
     const templo = !nova && ehCidade && ARTE_TEMA && ARTE_TEMA.templo ? temploDaCidade(Math.floor(MAP_SIZE / 2)) : null;
     const centroMapa = Math.floor(MAP_SIZE / 2);
     const rua = (x, y) => ehCidade && !nova && ruaDaCidade(x, y, centroMapa) && Math.hypot(x - centroMapa, y - centroMapa) < 12.4;
@@ -802,7 +834,7 @@ class CenaMundo extends Phaser.Scene {
             this.tweens.add({ targets: auraP, scaleX: 1.12, scaleY: 1.12, alpha: 0.42, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
             this.add.image(p.x, p.y + 8, 'c_portal_' + tom).setOrigin(op.ox, op.oy).setScale(1.48).setDepth(prof(x, y) + 0.2);
             const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#fff2cf';
-            const prefDest = dest.dungeon ? '☠ ' : '✦ ';
+            const prefDest = dest.dungeon ? '☠\uFE0E ' : '✦ ';
             const faixaDest = dest.dungeon ? (dest.faixaMin ? ` · Nv ${FAIXAS_DUNGEON[dest.faixaMin].min}+` : ' · escolha o nível') : dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
             if (dest.dungeon && portal.para === dungeonDoDia(Date.now())) {
               this.add.text(p.x, p.y - 137, '✦ Dungeon do dia', { fontFamily: '"Jersey 15", monospace', fontSize: '18px', color: '#ffd86c', stroke: '#120c06', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -813,6 +845,8 @@ class CenaMundo extends Phaser.Scene {
           }
         } else if (nova && (tipo === T.CASA || (tipo === T.PEDRA && Math.hypot(x - centroMapa, y - centroMapa) < 13.7))) {
           continue; // desenhado de uma vez em desenharCidade
+        } else if (acamp && acamp.casas.has((x - centroMapa) + ',' + (y - centroMapa))) {
+          continue; // desenhado de uma vez em desenharAcampamento
         } else if (tipo === T.CASA) {
           if (templo && y === templo.y && Math.abs(x - templo.x) === 1) continue; // o templo ocupa as 3 casas
           const lista = ARTE_TEMA ? ARTE_TEMA.casa : ['casa_a', 'casa_b'];
@@ -841,6 +875,7 @@ class CenaMundo extends Phaser.Scene {
     }
     if (cfgZona.dungeon) this.decorarDungeon();
     if (nova) this.desenharCidade(centroMapa, centroMapa, ARTE_TEMA.cidade);
+    if (acamp) this.desenharAcampamento(centroMapa, centroMapa, acamp);
     // Renderiza cada bloco do chão isoladamente (beginDraw → tiles + tufos → endDraw) para nunca falhar em WebGL
     const tufo = (ARTE_TEMA && ARTE_TEMA.tufo) || 'grama', og = ARTE_CENARIO[tufo];
     const tufosPos = gramas.map(([gx, gy, x, y]) => ({ x, y, wx: Math.round(gx - og.w * og.ox), wy: Math.round(gy - og.h * og.oy) }));
@@ -1103,7 +1138,7 @@ class CenaMundo extends Phaser.Scene {
 
   criarRotulo(texto, eu) {
     return this.add.text(0, 0, texto, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '12px',
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px',
       color: eu ? '#ffffff' : '#b8ecff', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(50000).setResolution(2);
   }
@@ -1116,7 +1151,7 @@ class CenaMundo extends Phaser.Scene {
     rotulo.setOrigin(0.5, txt ? 1 + 13 / rotulo.height : 1);
     if (!txt) return;
     rotulo.titulo = this.add.text(rotulo.x, rotulo.y, txt, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', fontStyle: 'italic', color: '#ffd98a', stroke: '#111114', strokeThickness: 3,
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#ffd98a', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(50000).setResolution(2).setVisible(rotulo.visible);
     if (!rotulo.tituloLigado) { rotulo.tituloLigado = true; rotulo.once('destroy', () => rotulo.titulo?.destroy()); }
   }
@@ -1308,10 +1343,10 @@ class CenaMundo extends Phaser.Scene {
     if (tintaMonstro(tipo)) sprite.setTint(tintaMonstro(tipo));
     const escala = sprite.scaleY;
     if (!info.mundial) this.tweens.add({ targets: sprite, scaleY: escala * 0.94, duration: 700, yoyo: true, repeat: -1, delay: Math.random() * 700 });
-    const rotuloTxt = info.mundial ? `⚔ CHEFÃO · ${info.nome} · Nv ${info.nivel}` : info.raid ? `⚔ RAID 3+ · ${info.nome} · Nv ${info.nivel}` : info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`;
+    const rotuloTxt = ICONES.tela(info.mundial ? `⚔ CHEFÃO · ${info.nome} · Nv ${info.nivel}` : info.raid ? `⚔ RAID 3+ · ${info.nome} · Nv ${info.nivel}` : info.chefe ? `☠ ${info.nome} · Nv ${info.nivel}` : info.minichefe ? `★ ${info.nome} · Nv ${info.nivel}` : `${info.nome} · Nv ${info.nivel}`);
     const corRotulo = info.chefe ? '#ffd166' : info.minichefe ? '#9fd8ff' : info.nivel > this.personagem.nivel + 2 ? '#ff9a9a' : '#d0d0d6';
     const rotulo = this.add.text(p.x, p.y - alturaMonstro(tipo) - 4, rotuloTxt, {
-      fontFamily: 'system-ui, sans-serif', fontSize: info.mundial ? '14px' : '11px', color: corRotulo, align: 'center',
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: info.mundial ? '20px' : '15px', color: corRotulo, align: 'center',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
     const marca = info.mundial ? marcaDoGigante(this).por(p.x, p.y, prof(x, y)) : null; // onde ele pisa, sempre à vista
@@ -1743,9 +1778,9 @@ class CenaMundo extends Phaser.Scene {
     const cont = this.add.container(p.x, p.y + 2, [g]).setDepth(prof(x, y) + 0.25);
     this.tweens.add({ targets: cont, y: p.y - 4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: halo, scaleX: 1.18, scaleY: 1.18, alpha: 0.5, duration: 750, yoyo: true, repeat: -1 });
-    const labelTxt = ehRel ? `★ ${reliquia.nome}` : `💎 ${textoDrops}`;
+    const labelTxt = ehRel ? `★ ${reliquia.nome}` : ICONES.tela(textoDrops);
     const rotulo = this.add.text(p.x, p.y - (ehRel ? 26 : 18), labelTxt, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: ehRel ? '#ffe28a' : '#f2e6c8',
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: ehRel ? '#ffe28a' : '#f2e6c8',
       stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(49200).setResolution(2);
     const lt = { x, y, halo, cont, rotulo, labelTxt, coletado: false };
@@ -1991,7 +2026,7 @@ class CenaMundo extends Phaser.Scene {
     if (!o || !o.nome || !o.nome.scene) return;
     const d = o.dados || {};
     const naParty = this.estaNaParty(id);
-    o.nome.setText((naParty ? '🤝 ' : '◆ ') + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
+    o.nome.setText((naParty ? '✦ ' : '◆ ') + (d.nome || '?') + (d.nivel ? ' · Nv ' + d.nivel : ''));
     o.nome.setColor(naParty ? '#7ef5b5' : '#b8ecff');
     this.porTitulo(o.nome, d.aparencia?.titulo);
     if (o.aura && o.aura.scene && !d.aparencia?.raridadeTopo) {

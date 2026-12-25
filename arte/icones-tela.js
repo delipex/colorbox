@@ -52,3 +52,4 @@ if (require.main === module) {
   Object.values(MENU).forEach((c, i) => pinta(m, i * 28, 0, 28, c)); Object.entries(ELEM).forEach(([n, c], i) => { pinta(e, i * 24, 0, 24, c); pinta(e, i * 12, 24, 12, n === 'anil' ? GELO12 : c, 24); });
   salvar(m, 1, 'menu', dir); salvar(e, 1, 'elementos', dir); console.log('ok');
 }
+module.exports = { pinta, disco, caixa, linha, poli, uniao, menos, anel, estrela };

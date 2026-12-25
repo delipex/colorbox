@@ -437,7 +437,7 @@ const HUD = (() => {
     const linha = document.createElement('div');
     if (msg.sistema) {
       linha.className = 'msg sistema';
-      linha.innerHTML = `<time>${horaAgora()}</time><span>✦ ${escapar(msg.texto)}</span>`;
+      linha.innerHTML = `<time>${horaAgora()}</time><span>${escapar(ICONES.comMarca(msg.texto))}</span>`;
     } else {
       const corGem = COR_MATIZ[msg.cor] || COR_MATIZ.neutro;
       const ehParty = msg.canal === 'party';

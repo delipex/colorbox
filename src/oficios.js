@@ -50,7 +50,7 @@ Object.assign(CenaMundo.prototype, {
       if (t === T.BIGORNA) {
         this.bigorna = { x, y, sprite: this.add.image(p.x, p.y + 4, 'praca_ferreiro').setOrigin(0.5821, 0.8365).setDepth(prof(x, y) + 0.5) };
         this.add.text(p.x, p.y - 88, 'Ferreiro', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
+          fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#e8c49a', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ARMOREIRO) {
@@ -58,7 +58,7 @@ Object.assign(CenaMundo.prototype, {
           .setDepth(prof(x, y) + 0.5);
         this.armoreiro = { x, y, sprite };
         this.add.text(p.x, p.y - 108, 'Armoreiro Torin', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffb088', stroke: '#111114', strokeThickness: 3,
+          fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#ffb088', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ESCULTOR) {
@@ -66,7 +66,7 @@ Object.assign(CenaMundo.prototype, {
           .setDepth(prof(x, y) + 0.5);
         this.escultor = { x, y, sprite };
         this.add.text(p.x, p.y - 108, 'Escultor Gael', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
+          fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#a8d0f8', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.ARTESA) {
@@ -74,7 +74,7 @@ Object.assign(CenaMundo.prototype, {
           .setDepth(prof(x, y) + 0.5);
         this.artesa = { x, y, sprite };
         this.add.text(p.x - 22, p.y - 100, 'Artesã Lira', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
+          fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#e2b8f5', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.JOALHEIRO) {
@@ -82,7 +82,7 @@ Object.assign(CenaMundo.prototype, {
           .setDepth(prof(x, y) + 0.5);
         this.joalheiro = { x, y, sprite };
         this.add.text(p.x, p.y - 108, 'Joalheira Vera', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffe494', stroke: '#111114', strokeThickness: 3,
+          fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#ffe494', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
       if (t === T.VENDEDOR) {
@@ -91,7 +91,7 @@ Object.assign(CenaMundo.prototype, {
           .setDepth(prof(x, y) + 0.5);
         this.vendedor = { x, y, sprite };
         this.add.text(p.x, p.y - 108, 'Mercadora Ilsa', {
-          fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
+          fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#f2dc96', stroke: '#111114', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       }
     }
@@ -119,7 +119,7 @@ Object.assign(CenaMundo.prototype, {
       const cont = this.add.container(pp.x, pp.y, [g]).setDepth(prof(pt.x, pt.y) + 0.45);
       this.tweens.add({ targets: cont, y: pp.y - 5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.add.text(pp.x, pp.y - 46, '✦ Teleporte', {
-        fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#9fe2ff', stroke: '#111114', strokeThickness: 3,
+        fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#9fe2ff', stroke: '#111114', strokeThickness: 3,
       }).setOrigin(0.5, 1).setDepth(48800).setResolution(2);
       this.teleporte = { x: pt.x, y: pt.y, sprite: halo };
     }
@@ -319,8 +319,8 @@ Object.assign(CenaMundo.prototype, {
     const posInicio = { x: this.pos.x, y: this.pos.y };
     // Barra de progresso + rótulo de coleta (3.2s; cancela se o jogador andar ou entrar em combate)
     const p = isoParaTela(v.x, v.y);
-    const rotulo = this.add.text(p.x, p.y - 58, `⛏ Coletando ${info.nome}...`, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#ffe69e', stroke: '#111114', strokeThickness: 3,
+    const rotulo = this.add.text(p.x, p.y - 58, `Coletando ${info.nome}...`, {
+      fontFamily: '"Jersey 15", system-ui, sans-serif', fontSize: '15px', color: '#ffe69e', stroke: '#111114', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(60002).setResolution(2);
     const fundo = this.add.rectangle(p.x, p.y - 48, 52, 7, 0x111114, 0.92).setStrokeStyle(1, 0xc8a35a, 0.9).setDepth(60000);
     const barra = this.add.rectangle(p.x - 25, p.y - 48, 0, 5, 0xf2c14e).setOrigin(0, 0.5).setDepth(60001);
@@ -497,7 +497,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b145';
+      s.src = 'src/icones-colecoes.js?v=b146';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);

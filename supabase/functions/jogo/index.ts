@@ -152,7 +152,7 @@ const ZONAS = {
   // terras altas de alto nível (Nv 30–46): planalto prismático ao norte de Solária, com 4 sub-regiões distintas e variantes elite
   serra_prisma: { nome: 'Serra do Prisma', faixa: [25, 45], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
     subzonas: { NO: 'Vale dos Titãs', NL: 'Portão do Núcleo', SO: 'Desfiladeiro das Gárgulas', SL: 'Platô dos Carneiros' },
-    monstros: { semente: 8862, qtd: 96, longe: 8, cantos: {
+    monstros: { semente: 8862, qtd: 96, longe: 14, cantos: {
       NO: 'tita_cristal escorpiao_quartzo quimera_cores quimera_cores', NL: 'cacador_cinzento cacador_cinzento monge_vazio monge_vazio cacador_cinzento@43 monge_vazio@45 gargula_prisma_elite tita_cristal_elite cacador_cinzento_elite',
       SO: 'gargula_prisma@25 carneiro_cristal@25 gargula_prisma@28 carneiro_cristal@28 escorpiao_quartzo@29', SL: 'gargula_prisma gargula_prisma carneiro_cristal carneiro_cristal tita_cristal' } },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
@@ -160,7 +160,7 @@ const ZONAS = {
   // montanha gelada que liga a Serra ao fim do jogo
   picos_silencio: { nome: 'Picos do Silêncio', faixa: [35, 50], tema: 'mar', colorida: true, semente: 9019, lagos: 7, florestas: 20, bigorna: true,
     subzonas: { NO: 'Trilha do Mamute', NL: 'Forte Congelado', SO: 'Encosta dos Linces', SL: 'Vale do Lamento' },
-    monstros: { semente: 9029, qtd: 92, longe: 8, cantos: {
+    monstros: { semente: 9029, qtd: 92, longe: 14, cantos: {
       NO: 'lince_neve lince_neve gigante_nevasca gigante_nevasca mamute_ancestral mamute_ancestral tita_cristal_elite', NL: 'carpideira_gelo carpideira_gelo cavaleiro_congelado cavaleiro_congelado mamute_ancestral cacador_cinzento_elite',
       SO: 'lince_neve@36 gigante_nevasca@38 lince_neve@40', SL: 'gigante_nevasca@38 carpideira_gelo@40 mamute_ancestral@42 lince_neve' } },
     veios: { semente: 9039, qtd: 56, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.78 ? 'sal' : 'ferro' }, abrir: [[4, 5]],
@@ -168,7 +168,7 @@ const ZONAS = {
   // regiões de expansão endgame (Nv 50–60): conectadas à Serra do Prisma
   planalto_astral: { nome: 'Planalto Astral', faixa: [45, 60], tema: 'prisma', colorida: true, semente: 9211, lagos: 7, florestas: 12, bigorna: true,
     subzonas: { NO: 'Caminho da Bastilha', NL: 'Céu Partido', SO: 'Fenda Estelar', SL: 'Beira do Claustro' },
-    monstros: { semente: 9222, qtd: 92, longe: 8, cantos: {
+    monstros: { semente: 9222, qtd: 92, longe: 14, cantos: {
       NO: 'arauto_astral colosso_prisma colosso_prisma serpente_astral serpente_astral sentinela_astral_elite', NL: 'arauto_astral@46 serpente_astral@47 colosso_prisma@49',
       SO: 'quimera_astral serpente_astral@56 quimera_astral@57 arauto_astral@58 colosso_prisma@60 colosso_prisma@60 quimera_abissal_elite', SL: 'colosso_prisma@49 arauto_astral arauto_astral colosso_prisma' } },
     veios: { semente: 9233, qtd: 58, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.57 ? 'rubro' : r < 0.72 ? 'ambar' : r < 0.86 ? 'sal' : 'ametista' },
@@ -176,7 +176,7 @@ const ZONAS = {
     entradas: [{ x: 20, y: 18, para: 'bastilha_obsidiana' }, { x: 64, y: 64, para: 'claustro_nevoa' }] },
   fronteira_eclipse: { nome: 'Fronteira do Eclipse', faixa: [50, 60], tema: 'vesp', colorida: true, semente: 9611, lagos: 8, florestas: 16, bigorna: true,
     subzonas: { NO: 'Picos do Draco', NL: 'Pátio do Arsenal', SO: 'Névoa do Vazio', SL: 'Trilha da Cinza' },
-    monstros: { semente: 9622, qtd: 92, longe: 8, cantos: {
+    monstros: { semente: 9622, qtd: 92, longe: 14, cantos: {
       NO: 'espectro_eclipse@51 executor_cinza@52 draco_crepusculo@53', NL: 'draco_crepusculo draco_crepusculo serafim_caido serafim_caido inquisidor_eclipse_elite',
       SO: 'ceifador_vazio@54 espectro_eclipse espectro_eclipse executor_cinza', SL: 'executor_cinza ceifador_vazio ceifador_vazio draco_crepusculo quimera_abissal_elite' } },
     veios: { semente: 9633, qtd: 58, tipos: (d, r) => r < 0.48 ? 'cristal' : r < 0.74 ? 'ametista' : 'ambar' },
@@ -313,7 +313,55 @@ function gerarCampo(cfg) {
     mapa[centro][centro + 4] = T.ARMOREIRO;
     mapa[centro][centro - 4] = T.JOALHEIRO;
   }
+  const acamp = acampamentoDe(Object.keys(ZONAS).find((k) => ZONAS[k] === cfg));
+  if (acamp) {
+    // clareira do acampamento: sem árvore, pedra, água ou veio dentro da cerca nem logo à frente dela
+    for (let dy = -11; dy <= 14; dy++) for (let dx = -9; dx <= 9; dx++) {
+      const X = dx + (dy & 1) * 0.5, x = centro + dx, y = centro + dy;
+      if (((X / 8.2) ** 2 + (dy / 10.4) ** 2 < 1 || (dy > 0 && Math.abs(X) < 7 && dy < 13)) && [T.PEDRA, T.ARVORE, T.AGUA, T.VEIO].includes(mapa[y][x])) mapa[y][x] = T.CHAO;
+    }
+    for (const [k, tipo] of acamp.casas) { const [dx, dy] = k.split(',').map(Number); mapa[centro + dy][centro + dx] = tipo; }
+  }
   return mapa;
+}
+
+// ---------- Acampamentos dos mapas altos ----------
+// Peças: [dx, dy, desenho, virada] a partir do centro (dy é a fileira do meio da base). Cerca: trechos do anel em graus (0 leste, 90 sul, 180 oeste, 270 norte).
+// Cada mapa tem o seu conjunto (arte/acampamento.js) e a sua arrumação; estradas, placas, teleporte e mestres ficam livres.
+const ACAMPAMENTOS = {
+  serra_prisma: { kit: 'prisma', pecas: [[-5, -5, 'tenda', 0], [5, -6, 'barraca', 1], [-5, 5, 'barraca', 0], [3, 6, 'fogueira', 0], [6, 3, 'propria', 0], [4, 5, 'carga', 1], [-2, -8, 'estandarte', 0], [3, -8, 'estandarte', 0]],
+    cerca: [[205, 255], [288, 335], [25, 72], [112, 158]] },
+  picos_silencio: { kit: 'neve', pecas: [[3, -7, 'tenda', 0], [-3, -7, 'barraca', 0], [5, -3, 'barraca', 1], [-6, -3, 'propria', 0], [-5, 5, 'fogueira', 0], [4, 5, 'carga', 1], [-3, 8, 'estandarte', 0], [3, 8, 'estandarte', 1]],
+    cerca: [[200, 340], [18, 66], [118, 150]] },
+  planalto_astral: { kit: 'astral', pecas: [[-4, -6, 'tenda', 0], [3, -7, 'barraca', 1], [-6, 3, 'barraca', 0], [0, -8, 'propria', 0], [-2, 6, 'fogueira', 0], [3, 6, 'carga', 1], [6, -4, 'estandarte', 0], [6, 3, 'estandarte', 0]],
+    cerca: [[196, 262], [282, 342], [20, 60], [112, 140]] },
+  fronteira_eclipse: { kit: 'eclipse', pecas: [[5, -1, 'tenda', 0], [2, -8, 'barraca', 1], [-5, -5, 'barraca', 0], [-6, -3, 'propria', 0], [-2, 7, 'fogueira', 0], [4, 6, 'carga', 1], [-4, 6, 'estandarte', 0], [5, 4, 'estandarte', 0]],
+    cerca: [[205, 340], [-4, 70], [120, 154]] },
+};
+const acampamentosProntos = {};
+function acampamentoDe(id) {
+  const def = ACAMPAMENTOS[id];
+  if (!def) return null;
+  return acampamentosProntos[id] ||= (() => {
+    const casas = new Map(), dentro = (dx, dy) => ((dx + (dy & 1) * 0.5) / 7.4) ** 2 + (dy / 9.4) ** 2 < 1;
+    const cerca = new Set();
+    for (let dy = -10; dy <= 10; dy++) for (let dx = -9; dx <= 9; dx++) {
+      const g = (Math.atan2(dy / 9.4, (dx + (dy & 1) * 0.5) / 7.4) * 180 / Math.PI + 360) % 360;
+      if (dentro(dx, dy) && hexVizinhos({ x: dx, y: dy }).some((v) => !dentro(v.x, v.y)) && def.cerca.some(([a, b]) => (g >= a && g <= b) || (g - 360 >= a && g - 360 <= b))) cerca.add(dx + ',' + dy);
+    }
+    // mourão sozinho não vira cerca
+    for (const k of [...cerca]) { const [x, y] = k.split(',').map(Number); if (!hexVizinhos({ x, y }).some((v) => cerca.has(v.x + ',' + v.y))) cerca.delete(k); }
+    for (const k of cerca) casas.set(k, T.PEDRA);
+    for (const [dx, dy, nome] of def.pecas) {
+      casas.set(dx + ',' + dy, nome === 'barraca' || nome === 'tenda' ? T.CASA : T.PEDRA);
+      if (nome !== 'barraca' && nome !== 'tenda') continue;
+      // a barraca ocupa a base e as casas que ela esconderia atrás
+      const ax = dx * 64 + (dy & 1) * 32;
+      for (let v = -2; v <= 1; v++) for (let u = -2; u <= 2; u++) { const px = (dx + u) * 64 + ((dy + v) & 1) * 32 - ax, py = v * 27; if ((px / 66) ** 2 + (py / (py < 0 ? 62 : 28)) ** 2 < 1) casas.set((dx + u) + ',' + (dy + v), T.CASA); }
+    }
+    for (const k of [...cerca]) if (casas.get(k) !== T.PEDRA || def.pecas.some((q) => q[0] + ',' + q[1] === k)) cerca.delete(k); // a cerca para onde a barraca começa
+    return { ...def, casas, anel: cerca };
+  })();
 }
 
 // estradas visuais nos mapas de campo/bosque/margem: ligam a praça central aos portais
@@ -346,12 +394,12 @@ const CIDADES_NOVAS = {
   // só tem saída a leste: a grande forja fecha o lado oeste
   brasaforte: { lotes: [[-9, 0, 'forja_g', 0], [-1, -8, 2, 0], [-6, -8, 1, 0], [4, -8, 0, 1], [8, -6, 1, 1], [9, 6, 2, 1], [-8, 8, 0, 0], [-4, 10, 1, 0], [5, 8, 0, 1]],
     enfeites: [...POSTES, [-6, 3, 'adorno'], [6, -3, 'adorno'], [-6, -4, 'barris'], [11, 3, 'barris'], [6, 3, 'poste'], [0, 10, 'adorno']], rua2: -5.6 },
-  // o farol fica ao sul, de frente para o mar
-  marefunda: { lotes: [[0, 10, 'farol_g', 0], [-4, -6, 0, 0], [5, -6, 2, 1], [-9, -4, 2, 0], [9, -6, 0, 1], [-9, 6, 1, 0], [9, 2, 1, 1], [6, 10, 0, 1], [-5, 10, 2, 0]],
-    enfeites: [...POSTES, [-7, 2, 'adorno'], [7, 5, 'adorno'], [3, 10, 'barris'], [-3, -9, 'poste'], [2, -9, 'poste'], [10, 7, 'adorno'], [-6, -9, 'barris']], rua2: -4.4 },
+  // o farol fica atrás da praça (na frente, cobria quem chegava); ao sul, a vista abre para o mar
+  marefunda: { lotes: [[4, -6, 'farol_g', 0], [-4, -6, 0, 0], [-9, -4, 2, 0], [9, -6, 0, 1], [-9, 6, 1, 0], [9, 2, 1, 1], [6, 10, 0, 1], [-5, 10, 2, 0]],
+    enfeites: [...POSTES, [-7, 2, 'adorno'], [7, 5, 'adorno'], [3, 10, 'barris'], [-2, 9, 'adorno'], [-3, -9, 'poste'], [2, -9, 'poste'], [10, 7, 'adorno'], [-6, -9, 'barris']], rua2: -4.4 },
   // só tem saída a oeste: a torre fecha o lado leste
-  vesperia: { lotes: [[9, 0, 'torre_vesp_g', 0], [-2, -6, 1, 0], [-7, -6, 0, 0], [4, -8, 2, 1], [-9, 6, 2, 0], [-5, 10, 0, 0], [1, 10, 1, 1], [7, 8, 0, 1]],
-    enfeites: [...POSTES.slice(0, 3), [-6, -3, 'poste'], [-6, 3, 'adorno'], [6, 4, 'adorno'], [8, -6, 'adorno'], [-10, -4, 'adorno'], [4, 10, 'barris'], [6, -4, 'poste'], [-3, -10, 'adorno']], rua2: -4.4 },
+  vesperia: { lotes: [[9, 0, 'torre_vesp_g', 0], [-2, -6, 1, 0], [-7, -6, 0, 0], [4, -8, 2, 1], [-9, 6, 1, 0], [-5, 10, 0, 0], [5, 10, 2, 1], [9, 6, 0, 1]],
+    enfeites: [...POSTES.slice(0, 3), [-6, -3, 'poste'], [-6, 3, 'adorno'], [6, 4, 'adorno'], [8, -6, 'adorno'], [-10, -4, 'adorno'], [2, 11, 'barris'], [6, -4, 'poste'], [-3, -10, 'adorno']], rua2: -4.4 },
 };
 // chão ocupado por uma construção: losango de 1, 2, 3 e 2 casas (8 no total)
 const baseDaConstrucao = (x, y) => [[x, y], [x - 1, y - 1], [x, y - 1], [x - 1, y - 2], [x, y - 2], [x + 1, y - 2], [x - 1, y - 3], [x, y - 3]];

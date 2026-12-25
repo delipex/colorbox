@@ -752,6 +752,7 @@ const PECAS = {
   portal_cinza: { f: () => portal('cinza'), sombra: [16, 5] },
   portal_cripta: { f: () => portal('cripta'), sombra: [16, 5] },
 };
+Object.assign(PECAS, require('./acampamento')({ v, elip, cone, caixaR, mat, emissivo, cena, DIR_MURO }));
 
 function desenharPeca(nome, yaw = Math.PI / 4) {
   const cfg = PECAS[nome];
@@ -864,7 +865,7 @@ if (require.main === module) {
   for (const nome of pedidas.length ? pedidas : Object.keys(PECAS)) {
     const r = desenharPeca(nome);
     salvar(r.img, 1, nome, PASTA);
-    salvar(cinza(r.img), 1, nome + '_cinza', PASTA);
+    if (!PECAS[nome].semCinza) salvar(cinza(r.img), 1, nome + '_cinza', PASTA);
     origens[nome] = { ox: +r.ox.toFixed(4), oy: +r.oy.toFixed(4), w: r.img.w, h: r.img.h };
     console.log(nome, r.img.w + 'x' + r.img.h);
   }
@@ -876,6 +877,7 @@ if (require.main === module) {
     const desat = (tema === 'agua' || tema === 'gelo' || tema === 'abismo') ? 0.42 : 0.7;
     salvar(cinza(t, desat), 1, `chao_${tema}_${i}_cinza`, PASTA);
   }
-  fs.writeFileSync(path.join(__dirname, '..', 'src', 'cenario-arte.js'),
-    `// gerado por arte/cenario.js: ponto do chão de cada peça do cenário\nconst ARTE_CENARIO = ${JSON.stringify(origens)};\n`);
+  const aviso = fs.existsSync(DADOS) ? (fs.readFileSync(DADOS, 'utf8').match(/^\/\*![\s\S]*?\*\/\r?\n/) || [''])[0] : '';
+  fs.writeFileSync(DADOS,
+    aviso + `// gerado por arte/cenario.js: ponto do chão de cada peça do cenário\nconst ARTE_CENARIO = ${JSON.stringify(origens)};\n`);
 }

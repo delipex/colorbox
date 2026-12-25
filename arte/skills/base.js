@@ -51,9 +51,9 @@ function cena(cor, luz = [27, 20], raio = 34) {
   };
   c.brilho = (l, x, y, g = 1) => { l.set(x, y, P[4]); for (let i = 1; i <= g; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) l.set(x + a * i, y + b * i, i === g ? P[2] : P[3]); };
   // espada da Lâmina: px,py = punho; ang em radianos (0 = direita, positivo = para cima)
-  c.espada = ({ px, py, ang, esc = 1, luva = true, sombra = false, sangue = false }) => {
+  c.espada = ({ px, py, ang, esc = 1, luva = true, sombra = false, sangue = false, lamina = null }) => {
     const esp = new Img(N, N), ux = Math.cos(ang), uy = -Math.sin(ang), n = cor === 'neutra';
-    const metal = n ? ['#4a4852', '#8f8d98', '#d9d8de', '#ffffff'] : [mix('#3a3844', P[1], 0.45), mix('#8f8d98', P[2], 0.35), mix('#dcdbe2', P[4], 0.4), '#ffffff'];
+    const metal = lamina ? lamina.slice(1) : n ? ['#4a4852', '#8f8d98', '#d9d8de', '#ffffff'] : [mix('#3a3844', P[1], 0.45), mix('#8f8d98', P[2], 0.35), mix('#dcdbe2', P[4], 0.4), '#ffffff'];
     const lado = ux < 0 ? -1 : 1;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const dx = (x + 0.5 - px) / esc, dy = (y + 0.5 - py) / esc, l = dx * ux + dy * uy, w = (-dx * uy + dy * ux) * lado;
