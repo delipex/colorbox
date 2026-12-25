@@ -79,7 +79,7 @@ class CenaCombate extends Phaser.Scene {
     this.jogadas = [];
     const tipos = Array.isArray(dados.tipos) && dados.tipos.length ? dados.tipos : [dados.tipo];
     this.sessaoPX=dados.sessaoPX; this.pxOcupado=false;
-    this.estado = this.sessaoPX?.arena || REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio, dados.partyTam || (dados.emDupla ? 2 : 1));
+    this.estado = dados.torre ? REGRAS.criarLutaTorre(dados.personagem, dados.torre, dados.semente) : this.sessaoPX?.arena || REGRAS.criarCombate(dados.mapa, dados.centro, dados.personagem, tipos, dados.semente, dados.vidaInicio, dados.partyTam || (dados.emDupla ? 2 : 1));
     this.monstrosIds = REGRAS.monstrosDe(this.estado).map((m) => m.id);
     this.alvoFoco = this.monstrosIds[0] || 'monstro';
     this.habSelecionada = null;
@@ -93,6 +93,8 @@ class CenaCombate extends Phaser.Scene {
     this.fimMostrado = false;
     this.arvoresApagadas = [];
   }
+
+  preload() { if (this.dados.torre) TORRE_PRISMA.carregar(this); }
 
   monstroFoco() {
     const a = this.estado?.atores?.[this.alvoFoco];
@@ -109,14 +111,16 @@ class CenaCombate extends Phaser.Scene {
   create() {
     const e = this.estado;
     // Combate integrado na própria tela do mapa: mantém o mundo visível e destaca a arena com borda vermelha tática
-    const g = this.add.graphics().setDepth(-9800);
+    const g = this.add.graphics().setDepth(-9800), torre = !!this.dados.torre;
+    if (torre) TORRE_PRISMA.cenario(this);
     g.fillStyle(0x0c0b10, 0.16);
-    for (let y = -5; y < e.tamanho + 5; y++) for (let x = -5; x < e.tamanho + 5; x++) {
+    if (!torre) for (let y = -5; y < e.tamanho + 5; y++) for (let x = -5; x < e.tamanho + 5; x++) {
       if (x >= 0 && y >= 0 && x < e.tamanho && y < e.tamanho) continue;
       const p = this.tela(x, y); g.fillPoints(pontosHex(p.x, p.y, 0), true);
     }
     for (let y = 0; y < e.tamanho; y++) for (let x = 0; x < e.tamanho; x++) {
       const p = this.tela(x, y);
+      if (torre) { if (!BLOQUEIA.has(e.casas[y][x])) { g.lineStyle(1, 0xffffff, 0.26); g.strokePoints(pontosHex(p.x, p.y, 1.5), true); } continue; }
       // casa bloqueada: chão escurecido, assim nem toda precisa de um objeto em cima
       if (BLOQUEIA.has(e.casas[y][x])) { if (e.casas[y][x] !== T.AGUA) { g.fillStyle(0x07090c, 0.34); g.fillPoints(pontosHex(p.x, p.y, 1), true); g.fillStyle(0x0c0b10, 0.16); } continue; }
       const borda = x === 0 || y === 0 || x === e.tamanho - 1 || y === e.tamanho - 1;
@@ -124,10 +128,10 @@ class CenaCombate extends Phaser.Scene {
       g.strokePoints(pontosHex(p.x, p.y, 1.5), true);
     }
     // Árvores em cima da arena somem durante a luta; onde elas bloqueiam a casa entra uma pedra baixa, que não esconde ninguém
-    this.mundo = this.scene.get('mundo');
+    this.mundo = torre ? null : this.scene.get('mundo');
     const a0 = this.tela(0, 0), a1 = this.tela(e.tamanho - 1, e.tamanho - 1);
-    this.arvoresApagadas = (this.mundo.arvores || []).filter((a) => a && a.scene && !a.baixa && a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
-    const temaA = ARTE_TEMAS[this.mundo.tema];
+    this.arvoresApagadas = (this.mundo?.arvores || []).filter((a) => a && a.scene && !a.baixa && a.x > a0.x - 40 && a.x < a1.x + 70 && a.y > a0.y - 10 && a.y < a1.y + 140);
+    const temaA = ARTE_TEMAS[this.mundo?.tema];
     for (const a of this.arvoresApagadas) {
       a.setAlpha(0);
       const c = this.casa(a.x, a.y - 4);
@@ -557,7 +561,28 @@ class CenaCombate extends Phaser.Scene {
   encarar() {
     const ultimo = this.estado.atores[this.olharId];
     this.virarPara('jogador', ultimo && ultimo.vida > 0 ? ultimo.id : this.monstroFoco().id);
-    for (const mid of this.monstrosIds) this.virarPara(mid, 'jogador');
+    for (const mid of this.monstrosIds) this.virarMonstroCerto(mid);
+  }
+
+  // O desenho olha para o mesmo lado que a conta do flanco: quem o monstro atacou por último. Ele só se vira na vez dele.
+  virarMonstroCerto(mid) {
+    const m = this.estado.atores[mid];
+    if (m?.olha == null) return this.virarPara(mid, 'jogador');
+    const c = hexPasso(m, m.olha);
+    this.virarParaCasa(mid, c.x, c.y);
+  }
+
+  // As três casas atrás do monstro em foco, para quem bate de perto saber onde pisar
+  desenharCostas() {
+    const g = this.camadaCostas ||= this.add.graphics().setDepth(-8950), e = this.estado, j = e.atores.jogador, m = this.monstroFoco();
+    g.clear();
+    if (e.fim || e.vez !== 'jogador' || !m || m.vida <= 0 || m.olha == null || !['lamina', 'guardiao'].includes(j.classe) || j.vida <= 0 || hexDist(j, m) > 4) return;
+    for (const c of hexVizinhos(m)) {
+      if (c.x < 0 || c.y < 0 || c.x >= e.tamanho || c.y >= e.tamanho || e.casas[c.y][c.x] || !REGRAS.nasCostas(c, m)) continue;
+      const p = this.tela(c.x, c.y);
+      g.fillStyle(0xffd76a, 0.13); g.fillPoints(pontosHex(p.x, p.y, 7), true);
+      g.lineStyle(2, 0xffd76a, 0.6); g.strokePoints(pontosHex(p.x, p.y, 7), true);
+    }
   }
 
   // Luta em grupo: cada um olha para o último alvo que atacou; sem alvo, para o inimigo mais perto
@@ -568,6 +593,7 @@ class CenaCombate extends Phaser.Scene {
       if (a && (a.x !== f.x || a.y !== f.y)) mem.set(a.uid || a.id, { x: f.x, y: f.y, turno: this.estado.turno });
     }
     for (const a of vivos) {
+      if (a.lado === 'monstro' && a.olha != null) { this.virarMonstroCerto(a.id); continue; }
       const m = mem.get(a.uid || a.id);
       if (m && this.estado.turno - m.turno <= 1) { this.virarParaCasa(a.id, m.x, m.y); continue; }
       const perto = vivos.filter((o) => o.lado !== a.lado).sort((p, q) => hexDist(a, p) - hexDist(a, q))[0];
@@ -785,7 +811,8 @@ class CenaCombate extends Phaser.Scene {
     if (est.escudo) nums.push(`<span class="pv-esc">🛡 ${est.escudo[0]}–${est.escudo[1]}</span>`);
     if (est.cura) nums.push(`<span class="pv-cura">💚 ${est.cura[0]}–${est.cura[1]}</span>`);
     if (est.ressonancia) nums.push('<span class="pv-res">✦ Ressonância (+1 EN!)</span>');
-    if (est.flanco) nums.push('<span class="pv-buff">⚡ Flanco (+12% Crit)</span>');
+    if (est.costas) nums.push('<span class="pv-buff">⚡ Pelas costas (+18% dano, +15% crítico)</span>');
+    else if (est.flanco) nums.push('<span class="pv-buff">⚡ Flanco (+12% crítico)</span>');
     if (est.comboBonus > 0) nums.push(`<span class="pv-buff">🔥 Combo +${est.comboBonus}%</span>`);
     el.hidden = false;
     el.innerHTML = `<div class="pv-topo"><b>${h.nome}</b><span>${tags.join(' · ')}</span></div><div class="pv-nums">${nums.join('')}</div><small>${h.desc}</small>`;
@@ -868,6 +895,8 @@ class CenaCombate extends Phaser.Scene {
     if (chao && chao.estandarte) partes.push('🚩 Estandarte (até 2 casas: -15% de dano sofrido, +10% de dano e cura)');
     if (custo !== undefined) {
       partes.push(`🥾 Mover: ${custo} EN${(j.passosTurno || 0) + custo >= 2 ? ' (ativa Flanco +12% Crit!)' : ''}`);
+      const atras = this.monstroFoco();
+      if (atras?.vida > 0 && atras.olha != null && hexDist(c, atras) === 1 && REGRAS.nasCostas(c, atras)) partes.push(j.classe === 'lamina' ? '⚡ Costas do monstro: +18% dano e +15% crítico' : '⚡ Costas do monstro: +12% crítico');
     }
     if (partes.length) this.mensagem(partes.join(' · '));
   }
@@ -875,6 +904,7 @@ class CenaCombate extends Phaser.Scene {
   atualizarUi() {
     const e = this.estado, ui = this.ui;
     const j = e.atores.jogador, mo = this.monstroFoco();
+    this.desenharCostas();
     const cfgFoco = REGRAS.MONSTROS[mo.tipo] || {};
     const prefChefe = cfgFoco.chefe ? '☠ ' : cfgFoco.minichefe ? '★ ' : '';
     const pTam = this.dados.partyTam || 1;
@@ -950,7 +980,7 @@ class CenaCombate extends Phaser.Scene {
     ui.querySelector('[data-vez]').textContent = vezTxt;
     this.atualizarOrdemTurnosUi();
     const tEl = ui.querySelector('[data-turno]');
-    if (tEl) tEl.textContent = `Turno ${e.turno || 1}`;
+    if (tEl) tEl.textContent = (this.dados.torre ? `Andar ${this.dados.torre.andar} · ` : '') + `Turno ${e.turno || 1}` + (this.dados.torre && e.turno >= REGRAS.TORRE.FURIA_EM ? ' · Fúria' : '');
     const dEl = ui.querySelector('[data-dist]');
     if (dEl) dEl.textContent = `📏 ${hexDist(j, mo)} casa(s)`;
     const cEl = ui.querySelector('[data-combo]');
@@ -995,6 +1025,7 @@ class CenaCombate extends Phaser.Scene {
     // golpe mortal do chefão: a tarefa fica na tela até ser cumprida ou estourar
     const avisoM = ui.querySelector('[data-mortal]'), chefeM = REGRAS.monstrosVivos(e).find((m) => m.mortal), sm = !e.fim && chefeM && j.vida > 0 ? REGRAS.situacaoMortal(e, chefeM, j) : null;
     avisoM.hidden = !sm;
+    this.desenharPosicao();
     if (sm) {
       avisoM.classList.toggle('ok', sm.ok);
       avisoM.innerHTML = `<b>☠ ${sm.nome}<i>${sm.rodadas <= 1 ? 'nesta rodada' : `em ${sm.rodadas} rodadas`}</i></b><span>${sm.txt}</span><em>${sm.ok ? '✔ Você sobrevive' : '✖ Você morre se não cumprir'}</em>`;
@@ -1859,6 +1890,22 @@ class CenaCombate extends Phaser.Scene {
     if (this.setasSeguras.length) this.tweens.add({ targets: this.setasSeguras.slice(), y: '-=9', duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     if (this.avisosVis.length) this.tweens.add({ targets: this.avisosVis.slice(), alpha: 1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
+  // golpe mortal que se resolve pela posição: contorno dourado em toda casa onde este jogador ficaria a salvo agora
+  desenharPosicao() {
+    const e = this.estado, j = e?.atores.jogador, m = !e?.fim && j?.vida > 0 ? REGRAS.monstrosVivos(e).find((o) => ['longe', 'junto', 'separados'].includes(o.mortal?.tipo)) : null;
+    const k = m ? Object.values(e.atores).filter((a) => a !== j && a.vida > 0).map((a) => a.id + a.x + ',' + a.y).join('|') + m.mortal.vence : '';
+    if (k === (this.posicaoVista || '')) return;
+    this.posicaoVista = k; this.posicaoG?.destroy(); this.posicaoG = null;
+    if (!m) return;
+    const g = this.posicaoG = this.add.graphics().setDepth(-8934);
+    e.casas.forEach((linha, y) => linha.forEach((_, x) => {
+      if (BLOQUEIA.has(e.casas[y][x]) || (m.x === x && m.y === y) || !REGRAS.situacaoMortal(e, m, { ...j, x, y }).ok) return;
+      const p = this.tela(x, y);
+      g.fillStyle(0xffc21e, 0.42); g.fillPoints(pontosHex(p.x, p.y, 3), true);
+      g.lineStyle(2, 0x5a3a08, 0.55); g.strokePoints(pontosHex(p.x, p.y, 3), true);
+      g.lineStyle(2, 0xffe27a, 0.95); g.strokePoints(pontosHex(p.x, p.y, 7), true);
+    }));
+  }
   // o golpe mortal estoura: clarão na cor do chefão e uma coluna em cima de quem não cumpriu a tarefa
   async animarMortal(ev) {
     this.limparAvisos();
@@ -2064,6 +2111,7 @@ class CenaCombate extends Phaser.Scene {
       this.dados.aoTerminar({fim:e.fim,gravacao:gravacao||{erro:'Sem conexão.'}});
       return true;
     }
+    if (this.dados.torre) { TORRE_PRISMA.fimDeLuta(this, vitoria, gravacao); return true; }
     const {xp=0,moedas=0,drops={},reliquias=[],perdidos=0}=gravacao?.resposta||{};
     const textoDrops=Object.entries(drops).map(([m,q])=>q+'x '+REGRAS.MATERIAIS[m].nome).join(', ');
     const relHtml=reliquias.map(it=>{

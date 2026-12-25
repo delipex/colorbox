@@ -1,4 +1,4 @@
-// KROMATIKE: os quatro chefões de raid (gigantes) e seus filhotes, os mascotes cosméticos.
+// KROMATIKE: os oito chefões de raid (gigantes) e seus filhotes, os mascotes cosméticos.
 // Usado por arte/monstros.js. Olham para +z (frente), y para cima. "esc" menor = mais pixels: o gigante não é um monstro pequeno esticado.
 const B = require('../src/boneco');
 const { v, sdEllipsoid: elip, sdRoundCone: cone, sdRoundBox: caixaR, material: mat, emissivo, cena } = B.FORMAS;
@@ -178,7 +178,178 @@ function tita() {
   return pronto(S, 50, 103);
 }
 
-// ---------- mascotes: filhotes dos quatro ----------
+// ---------- Rubrak, a Montanha Viva ----------
+// gema: prisma de seis faces planas com ponta, de a (base) até b (ponta)
+function gema(a, b, r, corpo = 0.68) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), u = d.map(q => q / L), ref = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let e = [u[1] * ref[2] - u[2] * ref[1], u[2] * ref[0] - u[0] * ref[2], u[0] * ref[1] - u[1] * ref[0]]; const m = Math.hypot(...e); e = e.map(q => q / m);
+  const g = [u[1] * e[2] - u[2] * e[1], u[2] * e[0] - u[0] * e[2], u[0] * e[1] - u[1] * e[0]], faces = [0, 1, 2].map(i => [cos(i * PI / 3 + 0.26), sin(i * PI / 3 + 0.26)]);
+  return p => {
+    const q = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], t = q[0] * u[0] + q[1] * u[1] + q[2] * u[2], x = q[0] * e[0] + q[1] * e[1] + q[2] * e[2], y = q[0] * g[0] + q[1] * g[1] + q[2] * g[2];
+    let lado = 0; for (const [c, s] of faces) lado = Math.max(lado, Math.abs(x * c + y * s));
+    const k = t / L, raio = k < corpo ? r * (0.86 + 0.14 * k / corpo) : r * Math.max(0, (1 - k) / (1 - corpo));
+    return Math.max(lado - raio, -t, t - L) * 0.62;
+  };
+}
+function tartaruga() {
+  const { S, add_ } = cena();
+  const pedra = mat('#7d6455', { luz: '#b3937a', tipo: 'couro' }), pedraEsc = mat('#54423d', { luz: '#7d655a', tipo: 'couro' }), casco = mat('#5b4540', { luz: '#8b6d60' }), placa = mat('#8a6a58', { luz: '#c29b80' }), veio = emissivo('#ff5a48');
+  const rubi = mat('#c3203a', { luz: '#ff6a62', sombra: '#6d1034', brilho: '#ffe0d8' }), rubiClaro = mat('#ea4350', { luz: '#ffa394', sombra: '#961a3c', brilho: '#ffffff' }), rubiEsc = mat('#8a1534', { luz: '#cf3a4e', sombra: '#4c0c2a', brilho: '#ffc0b8' });
+  const cores = [mat('#8a4fd0', { luz: '#cfa4ff', brilho: '#ffffff' }), mat('#3f8fd8', { luz: '#a4dcff', brilho: '#ffffff' }), mat('#e0a838', { luz: '#ffe08a', brilho: '#ffffff' })];
+  const pinho = mat('#3c6b46', { luz: '#76a45c' }), pinhoEsc = mat('#274a38', { luz: '#4a7a4c' }), tronco = mat('#4e362a'), olho = emissivo('#ffb03a'), garra = mat('#3b2c2e', { luz: '#6b5450' }), neve = mat('#e8eef6', { luz: '#ffffff' });
+  // ventre e casco: cúpula com placas de rocha e veios acesos entre elas
+  add_('x', pedraEsc, p => elip(p, v(0, 15, -3), v(23, 10, 28)));
+  add_('x', casco, p => Math.max(elip(p, v(0, 19, -5), v(30, 23, 34)), 15 - p[1]));
+  add_('x', placa, p => { const a = Math.atan2(p[2] + 5, p[0]), k = 1 + 0.035 * sin(a * 14); return Math.max(Math.abs(Math.hypot(p[0] / 30, (p[2] + 5) / 34) * 32 - 32.6 * k) - 2.2, Math.abs(p[1] - 17.4) - 2.8) * 0.8; });
+  const topo = (x, z) => 19 + 23 * Math.sqrt(Math.max(0, 1 - (x / 30) ** 2 - ((z + 5) / 34) ** 2));
+  for (const [n, R, r0, off] of [[8, 0.63, 8.2, 0], [13, 0.89, 6, 0.24]]) for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + off, x = cos(a) * 30 * R, z = -5 + sin(a) * 34 * R, y = topo(x, z); const nx = x / 900, ny = (y - 19) / 529, nz = (z + 5) / 1156, m = Math.hypot(nx, ny, nz), k = q => v(x + nx / m * q, y + ny / m * q, z + nz / m * q); add_('x', i % 3 ? placa : pedra, gema(k(-5), k(R < 0.8 ? 7 : 6), r0 * 1.12, 0.52)); if (i % 2) add_('x', casco, gema(k(0), k(R < 0.8 ? 8.4 : 7.4), r0 * 0.5, 0.5)); }
+  for (let i = 0; i < 13; i++) { const a = i / 13 * PI * 2, P = R => { const x = cos(a) * 30 * R, z = -5 + sin(a) * 34 * R; return v(x, topo(x, z) + 0.9, z); }; add_('x', veio, p => cone(p, P(0.72), P(0.98), 1.5, 1)); }
+  // montanha de rubi nas costas
+  for (const [x, z, dx, h, dz, r, m] of [[0, -8, 1, 60, -4, 9.6, rubi], [-9, -2, -9, 42, 2, 7.2, rubiClaro], [10, -4, 10, 45, -1, 7.4, rubiEsc], [-6, -17, -8, 45, -10, 7, rubiEsc], [8, -18, 9, 38, -11, 6.6, rubi], [1, 5, 0, 34, 9, 6.4, rubiClaro], [-16, -10, -15, 27, -3, 5.4, rubi], [17, -12, 15, 28, -4, 5.4, rubiClaro], [-9, 9, -9, 23, 9, 4.6, rubi], [10, 8, 9, 24, 9, 4.8, rubiEsc], [0, -27, -1, 29, -13, 5.8, rubi], [-15, 2, -12, 18, 5, 3.8, rubiEsc], [16, 1, 13, 18, 5, 3.8, rubi]]) { const y = topo(x, z) - 4; add_('x', m, gema(v(x, y, z), v(x + dx, y + h, z + dz), r)); }
+  // lascas das outras três cores, na beira do casco
+  for (const [x, z, k, h] of [[-24, 5, 0, 12], [27, 3, 1, 12], [-25, -14, 2, 12], [25, -18, 0, 12], [-3, 21, 2, 10], [2, 22, 0, 7]]) { const y = topo(x, z) - 1.5, L = Math.hypot(x, z + 5); add_('x', cores[k], gema(v(x, y, z), v(x + x / L * h * 0.55, y + h, z + (z + 5) / L * h * 0.55), 2.3)); }
+  // pinheiros na encosta: dão o tamanho dele
+  for (const [x, z, h] of [[-21, -4, 1.5], [-12, 17, 1.5], [15, 15, 1.4], [23, -4, 1.6], [-22, -20, 1.3], [16, -26, 1.5], [-17, 11, 1.1], [26, -11, 1.1], [9, 19, 1.05], [19, 9, 1.1]]) { const y = topo(x, z) + 1; add_('x', tronco, p => cone(p, v(x, y - 1, z), v(x, y + 3, z), 0.8, 0.7)); for (let i = 0; i < 3; i++) add_('x', i % 2 ? pinhoEsc : pinho, p => cone(p, v(x, y + (2.4 + i * 2.6) * h, z), v(x, y + (6 + i * 2.6) * h, z), (3 - i * 0.7) * h, 0.25)); add_('x', neve, p => cone(p, v(x, y + 9.4 * h, z), v(x, y + 11.6 * h, z), 0.8 * h, 0.15)); }
+  // pernas de pilar, com unhas de pedra e rubis nos joelhos
+  for (const [x, z, xf, zf, r] of [[19, 17, 25, 24, 9], [20, -22, 26, -26, 8.6]]) lados(s => {
+    add_('x', pedra, p => cone(p, v(s * x, 16, z), v(s * xf, 6.4, zf), r, r * 0.86)); add_('x', pedraEsc, p => elip(p, v(s * xf, 3, zf + 1), v(r * 0.98, 3.4, r * 1.04))); add_('x', placa, p => elip(p, v(s * (xf + 2.6), 13, zf + 1), v(r * 0.66, 4.6, r * 0.7)));
+    for (const k of [-1, 0, 1]) add_('x', garra, p => cone(p, v(s * xf + k * 4.6, 3, zf + r * 0.86), v(s * xf + k * 5.4, 1, zf + r * 1.34), 2.3, 1)); add_('x', rubi, gema(v(s * (xf + 3), 13, zf + 1), v(s * (xf + 10), 20, zf + 3), 2.6)); add_('x', rubiClaro, gema(v(s * (xf + 2), 15, zf - 3), v(s * (xf + 6), 22, zf - 5), 1.9));
+  });
+  // cauda com clava de cristal
+  corrente(add_, pedra, [v(0, 13, -33), v(3, 10, -42), v(9, 8, -48)], [5, 3.8, 3], 'x'); add_('x', rubi, gema(v(9, 7, -47), v(17, 13, -56), 3.4)); add_('x', rubiEsc, gema(v(9, 8, -48), v(10, 19, -54), 2.6));
+  // pescoço enrugado e cabeça de bico, com sobrancelha pesada
+  corrente(add_, pedra, [v(0, 18, 24), v(0, 21, 33), v(0, 26, 41)], [9.6, 8, 7.4], 'x'); for (let i = 0; i < 4; i++) add_('x', pedraEsc, p => elip(p, v(0, 18.6 + i * 1.9, 27 + i * 3.5), v(9.6 - i * 0.55, 9.4 - i * 0.5, 1.2)));
+  add_('x', pedra, p => elip(p, v(0, 28.4, 45), v(9.8, 8.6, 10))); add_('x', placa, gema(v(0, 31, 38), v(0, 36, 55), 7, 0.5)); add_('x', pedraEsc, p => elip(p, v(0, 25, 50), v(7.4, 4.4, 6)));
+  add_('x', garra, p => cone(p, v(0, 27.4, 52), v(0, 21.6, 60.4), 6, 1)); add_('x', garra, p => cone(p, v(0, 20.4, 49), v(0, 18.6, 55.4), 5, 2)); add_('x', veio, p => cone(p, v(-5.6, 22.4, 51.6), v(5.6, 22.4, 51.6), 0.9, 0.9));
+  lados(s => {
+    add_('x', VAZIO, p => elip(p, v(s * 7.4, 29.6, 50), v(2.6, 2.6, 2.8))); add_('x', olho, p => elip(p, v(s * 8.2, 29.4, 51.4), v(2.1, 2, 2.1))); add_('x', VAZIO, p => elip(p, v(s * 8.8, 29.2, 53), v(0.6, 1.5, 0.7))); add_('x', garra, p => cone(p, v(s * 3, 31.4, 54.6), v(s * 10.4, 35, 47.6), 1.2, 1.6)); add_('x', pedraEsc, p => elip(p, v(s * 8, 23.4, 47), v(2.6, 3, 4)));
+    add_('x', rubi, gema(v(s * 6.6, 34.6, 43), v(s * 13, 47, 38), 3)); add_('x', rubiClaro, gema(v(s * 3.4, 36, 42), v(s * 5.4, 45.6, 37), 2.2)); add_('x', rubiEsc, gema(v(s * 8.6, 28, 42), v(s * 17, 32, 38), 2.2));
+    add_('x', garra, p => elip(p, v(s * 1.6, 26.8, 58.4), v(0.9, 0.7, 0.9)));
+  });
+  add_('x', rubiClaro, gema(v(0, 36, 47), v(0, 46, 48), 2.6));
+  // pedras soltas em volta das patas
+  for (const [x, z, r] of [[36, 32, 2.6], [-37, 30, 2], [-39, -20, 2.4], [38, -30, 2], [13, 44, 1.8], [-16, 42, 2.2]]) add_('x', r > 2.1 ? pedraEsc : rubiEsc, gema(v(x, 0, z), v(x + r * 0.4, r * 2.2, z), r, 0.4));
+  return pronto(S, 66, 104);
+}
+
+// ---------- Hrimvar, o Louva-a-Deus do Gelo ----------
+function louvaDeus() {
+  const { S, add_ } = cena();
+  const gelo = mat('#8fc6e6', { luz: '#e2f6ff', sombra: '#4a6fa6', brilho: '#ffffff' }), geloEsc = mat('#5a8fc0', { luz: '#a6d8f4', sombra: '#35518a', brilho: '#ffffff' }), roxo = mat('#5c3f96', { luz: '#a583dc', sombra: '#33235c', brilho: '#f0d8ff' }), roxoEsc = mat('#3c2a6c', { luz: '#6b51a4', sombra: '#221740' });
+  const lamina = mat('#c9ecff', { luz: '#ffffff', sombra: '#7fb0dc', brilho: '#ffffff' }), olho = emissivo('#c86bff'), olhoClaro = emissivo('#f2ccff'), frio = emissivo('#a8ecff'), asaA = mat('#b9def2', { luz: '#f0fbff', sombra: '#7a9cc8' }), neve = mat('#eef5fc', { luz: '#ffffff', sombra: '#b4c8e0' });
+  // abdômen erguido em gomos
+  const ab = [[0, 27, -8, 8.4], [0, 27, -16, 10.2], [0, 27.6, -25, 11], [0, 29.6, -34, 10.2], [0, 33, -42, 8], [0, 38, -48, 5], [0, 44, -52, 2.4]];
+  ab.forEach(([x, y, z, r], i) => { add_('x', i % 2 ? roxo : gelo, p => elip(p, v(x, y, z), v(r, r * 0.94, r * 0.72))); if (i < 6) lados(s => add_('x', lamina, p => cone(p, v(s * r * 0.86, y - r * 0.2, z), v(s * (r + 3.6), y - r * 0.5, z - 3), 1.5, 0.2))); add_('x', roxoEsc, p => cone(p, v(x, y + r * 0.8, z), v(x, y + r * 0.8 + 5, z - 5), 1.6, 0.2)); });
+  for (const [z, y, h] of [[-14, 18.4, 7], [-20, 17, 10], [-27, 17.4, 8], [-34, 20.4, 7]]) lados(s => add_('x', frio, p => cone(p, v(s * 3, y, z), v(s * 3.4, y - h, z), 1.3, 0.12)));
+  // asas dobradas para trás, em placas de gelo
+  lados(s => { for (const [a, b, c, m] of [[v(s * 4, 42, -4), v(s * 22, 47, -42), v(s * 7, 33, -52), asaA], [v(s * 4, 42, -4), v(s * 27, 36, -34), v(s * 22, 47, -42), geloEsc], [v(s * 3, 43, -4), v(s * 10, 58, -46), v(s * 4, 40, -58), asaA]]) { add_('x', m, tri(a, b, c, 0.5)); add_('x', roxo, p => cone(p, a, b, 1.2, 0.3)); } for (const [x, y, z] of [[12, 45, -24], [16, 41, -28], [8, 50, -30]]) add_('x', roxoEsc, p => cone(p, v(s * 4, 42, -4), v(s * x, y, z), 0.7, 0.3)); });
+  // tórax fino e ereto
+  corrente(add_, gelo, [v(0, 28, -4), v(0, 37, 2), v(0, 47, 8), v(0, 57, 12)], [7.4, 6.2, 5.2, 4.2], 'x');
+  for (let i = 0; i < 5; i++) { const t = i / 4, y = 33 + t * 22, z = 4.4 + t * 11; add_('x', i % 2 ? geloEsc : roxo, p => elip(p, v(0, y, z), v(5.6 - t * 1.4, 2.5, 3.4))); lados(s => add_('x', lamina, p => cone(p, v(s * (5 - t), y + 1, z - 4), v(s * (9 - t), y + 6, z - 7), 1.4, 0.15))); }
+  add_('x', olho, p => elip(p, v(0, 43, 11.4), v(2.3, 3, 1.6))); add_('x', olhoClaro, p => elip(p, v(0, 43.6, 12.6), v(1.2, 1.6, 0.9)));
+  // cabeça triangular com olhos enormes, coroa de pingentes e antenas
+  add_('x', gelo, p => elip(p, v(0, 64, 16), v(8.4, 6, 6))); add_('x', gelo, p => cone(p, v(0, 62, 18), v(0, 54.6, 24), 4.8, 2)); add_('x', roxo, p => cone(p, v(0, 67, 19), v(0, 58, 24.6), 1.8, 0.9));
+  lados(s => {
+    add_('x', roxoEsc, p => elip(p, v(s * 9.4, 66, 16.6), v(5.8, 6.4, 5.6))); add_('x', olho, p => elip(p, v(s * 10.2, 66, 18.2), v(4.8, 5.4, 4.6))); add_('x', olhoClaro, p => elip(p, v(s * 9, 68, 21.6), v(1.7, 1.9, 1.3))); add_('x', roxoEsc, p => elip(p, v(s * 9.6, 64.6, 22.4), v(0.9, 1.3, 0.6)));
+    corrente(add_, roxoEsc, [v(s * 3, 69, 19), v(s * 8, 79, 24), v(s * 16, 87, 24), v(s * 26, 90, 19)], [1.1, 0.8, 0.65, 0.35], 'x'); for (let i = 1; i < 7; i++) add_('x', frio, p => elip(p, v(s * (4 + i * 3.4), 70 + i * 3.6 - i * i * 0.05, 20 + i * 0.8 - i * i * 0.12), v(0.75, 0.75, 0.75)));
+    add_('x', lamina, p => cone(p, v(s * 2.2, 55, 23.6), v(s * 0.8, 50, 27), 1.3, 0.2)); add_('x', roxo, p => cone(p, v(s * 4.4, 57.4, 21.6), v(s * 3, 52, 26), 1.3, 0.3));
+  });
+  for (const [x, h, r] of [[0, 15, 2.6], [-4, 11, 2.1], [4, 11, 2.1], [-7.6, 7.6, 1.6], [7.6, 7.6, 1.6]]) add_('x', x ? geloEsc : lamina, gema(v(x, 68, 13.6), v(x * 1.55, 68 + h, 9.6), r));
+  // foices: braço dobrado e lâmina de gelo serrilhada
+  lados(s => {
+    const o = v(s * 5, 51, 11), c = v(s * 17, 42, 22), j = v(s * 27, 60, 25), f = v(s * 25, 29, 45);
+    add_('x', roxo, p => cone(p, o, c, 3.4, 3)); add_('x', gelo, p => cone(p, c, j, 4.4, 3.2)); add_('x', roxoEsc, p => elip(p, c, v(3.8, 3.8, 3.8))); add_('x', roxoEsc, p => elip(p, j, v(3.9, 3.9, 3.9)));
+    for (let i = 0; i < 4; i++) { const t = 0.2 + i * 0.2; add_('x', lamina, p => cone(p, v(c[0] + (j[0] - c[0]) * t, c[1] + (j[1] - c[1]) * t, c[2] + 3), v(c[0] + (j[0] - c[0]) * t - s * 1, c[1] + (j[1] - c[1]) * t - 1.6, c[2] + 8.4), 1.3, 0.15)); }
+    const m1 = v(s * 31, 51, 38), m2 = v(s * 29, 39, 45); add_('x', geloEsc, p => cone(p, j, m1, 2.9, 2.3)); add_('x', geloEsc, p => cone(p, m1, m2, 2.3, 1.6)); add_('x', lamina, p => cone(p, m2, f, 1.6, 0.15));
+    add_('x', lamina, tri(j, v(s * 25, 46, 34), m1, 0.8)); add_('x', lamina, tri(m1, v(s * 25, 46, 34), m2, 0.8)); add_('x', lamina, tri(m2, v(s * 25, 46, 34), f, 0.7)); add_('x', frio, p => cone(p, v(s * 25.4, 47, 34), v(s * 25, 31, 44.4), 0.75, 0.3));
+    for (let i = 0; i < 4; i++) { const t = i / 4; add_('x', lamina, p => cone(p, v(s * 25.2, 47 - t * 15, 34 + t * 9), v(s * 22.8, 45 - t * 15, 32 + t * 9), 0.9, 0.12)); }
+  });
+  // quatro pernas finas de agulha
+  for (const [z0, xk, yk, zk, xf, zf] of [[-1, 27, 37, 8, 36, 16], [-7, 26, 38, -22, 37, -34]]) lados(s => {
+    add_('x', roxo, p => cone(p, v(s * 5, 30, z0), v(s * xk, yk, zk), 3, 2)); add_('x', gelo, p => elip(p, v(s * xk, yk, zk), v(3, 3, 3))); add_('x', geloEsc, p => cone(p, v(s * xk, yk, zk), v(s * xf, 1, zf), 2.2, 0.6)); add_('x', lamina, p => cone(p, v(s * xk, yk, zk), v(s * (xk + 4), yk + 9, zk - 1), 1.6, 0.15));
+    for (const t of [0.35, 0.6]) add_('x', lamina, p => cone(p, v(s * (xk + (xf - xk) * t), yk * (1 - t), zk + (zf - zk) * t), v(s * (xk + (xf - xk) * t + 3.6), yk * (1 - t) + 2.6, zk + (zf - zk) * t), 1, 0.12));
+    for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + 0.5; add_('x', i % 2 ? neve : gelo, gema(v(s * xf + cos(a) * 2, 0, zf + sin(a) * 2), v(s * xf + cos(a) * 5.4, 4.4 + (i % 3), zf + sin(a) * 5.4), 1.3, 0.4)); }
+  });
+  return pronto(S, 66, 96);
+}
+
+// ---------- Astreon, o Cervo das Estrelas ----------
+function cervo() {
+  const { S, add_ } = cena();
+  const pelo = mat('#c08f3e', { luz: '#f3d088', sombra: '#6b4a34' }), peloEsc = mat('#8b6230', { luz: '#c4924a', sombra: '#4c3330' }), creme = mat('#f0dfb4', { luz: '#fffbe8', sombra: '#b39468' }), noite = mat('#2f3a78', { luz: '#6478c4', sombra: '#1c2148', brilho: '#c8d8ff' }), noiteEsc = mat('#222a5a', { luz: '#4a5a9c', sombra: '#14183a' });
+  const ouro = metal('#e8bc4c', { brilho: '#fffbe0' }), ouroEsc = metal('#a87c30'), luz = emissivo('#ffd64a'), clara = emissivo('#fff6c4'), azul = emissivo('#a9d8ff');
+  // corpo: dourado em cima, céu noturno embaixo
+  add_('pele', pelo, p => elip(p, v(0, 40, -6), v(11.4, 12.4, 21))); add_('pele', pelo, p => elip(p, v(0, 43, 11), v(11, 14, 11))); add_('pele', pelo, p => elip(p, v(0, 41, -22), v(11.4, 12.4, 11)));
+  add_('x', noite, p => elip(p, v(0, 34.6, -6), v(10.4, 9.4, 20))); add_('x', noite, p => elip(p, v(0, 33, 12), v(8, 7, 8)));
+  // manto de céu com barra de ouro, preso no peito
+  const manto = (o) => p => { const z = p[2], a = Math.atan2(p[0], p[1] - 38), dobra = 0.5 * sin(z * 0.9 + a * 2); return Math.max(elip(p, v(0, 40.6, -8), v(12.6 + o + dobra, 13.4 + o + dobra, 22.6)), Math.abs(z + 11) - (15.4 - Math.abs(a) * 2.4), 37.4 + 1.6 * sin(z * 0.62) + (o ? 0 : 0) - p[1]); };
+  add_('x', noite, manto(0)); add_('x', ouro, p => Math.max(manto(0.5)(p), Math.min(Math.abs(p[1] - 38.4 - 1.6 * sin(p[2] * 0.62)) - 1, Math.abs(Math.abs(p[2] + 11) - (14.4 - Math.abs(Math.atan2(p[0], p[1] - 38)) * 2.4)) - 0.9)));
+  // pescoço e cabeça
+  corrente(add_, pelo, [v(0, 49, 15), v(0, 60, 22), v(0, 69, 26)], [9.4, 7, 5.6]); add_('pele', pelo, p => elip(p, v(0, 73, 29), v(5.6, 5.4, 6.4))); add_('x', pelo, p => cone(p, v(0, 72.4, 32), v(0, 66, 43), 4.4, 2.7)); add_('x', creme, p => cone(p, v(0, 68.4, 33), v(0, 64, 42), 3.1, 2.1)); add_('x', noiteEsc, p => elip(p, v(0, 66.4, 45), v(2.2, 1.7, 1.4))); add_('x', creme, p => cone(p, v(0, 76.4, 33), v(0, 71, 40), 1.6, 0.9));
+  // peitoral e juba de luz
+  for (let i = 0; i < 7; i++) for (const k of [-1, 0, 1]) { const t = i / 6, y = 66 - t * 26, z = 27.6 - t * 6 + (k ? -2 : 0.6); add_('x', (i + k) % 2 ? creme : ouro, p => cone(p, v(k * (3.6 + t * 3), y, z), v(k * (5 + t * 4.4), y - 8 - t * 3, z + 2.6), 2.9 + t, 0.3)); }
+  for (let i = 0; i < 6; i++) { const t = i / 5; add_('x', i % 2 ? clara : luz, p => cone(p, v(0, 78 - t * 22, 24 - t * 12), v(0, 82 - t * 20, 13 - t * 13), 2.6, 0.2)); lados(s => add_('x', luz, p => cone(p, v(s * 2.6, 76 - t * 21, 24 - t * 12), v(s * 6.4, 78 - t * 21, 15 - t * 12), 1.7, 0.15))); }
+  lados(s => {
+    add_('x', noiteEsc, p => cone(p, v(s * 4.6, 73.6, 33.4), v(s * 5.2, 74.6, 30.6), 1.4, 1.7)); add_('x', azul, p => cone(p, v(s * 5.2, 73.6, 34), v(s * 6, 74.6, 31.2), 0.9, 1.1)); add_('x', peloEsc, p => cone(p, v(s * 2.4, 75.6, 35.4), v(s * 6.2, 77, 30.4), 1.1, 1.3)); add_('x', noiteEsc, p => elip(p, v(s * 1.4, 66.8, 45.4), v(0.7, 0.6, 0.7)));
+    add_('x', pelo, p => cone(p, v(s * 4.6, 76, 27), v(s * 13.4, 78, 22), 2.6, 0.5)); add_('x', creme, p => cone(p, v(s * 5.6, 75.8, 28.4), v(s * 11.6, 77.4, 24), 1.4, 0.4));
+    // galhada: tronco curvo com pontas e estrelas
+    const G = [v(s * 2.8, 78, 28), v(s * 9.6, 86, 21), v(s * 20, 92, 17), v(s * 28.6, 101, 18), v(s * 29.6, 112, 22)]; corrente(add_, ouro, G, [2.7, 2.4, 2.1, 1.6, 0.3], 'x');
+    const pontas = [[v(s * 6, 82, 24.6), v(s * 7, 90, 33)], [v(s * 11, 87, 20), v(s * 9.6, 101, 23)], [v(s * 16, 89.8, 18.4), v(s * 16.6, 106, 17)], [v(s * 21, 93, 17), v(s * 32.4, 90.6, 12)], [v(s * 25, 97.4, 17.4), v(s * 23, 112, 14)], [v(s * 28.6, 101, 18), v(s * 38, 103, 15)]];
+    for (const [a, b] of pontas) { add_('x', ouro, p => cone(p, a, b, 1.8, 0.35)); }
+    for (const q of [G[4], ...pontas.map(o => o[1])]) { add_('x', clara, p => elip(p, q, v(1.7, 1.7, 1.7))); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) add_('x', luz, p => cone(p, q, v(q[0] + a * 3.6, q[1] + b * 3.6, q[2]), 0.85, 0.1)); }
+    // constelação no flanco
+    const sobre = (y, z) => v(s * 12.9 * Math.sqrt(Math.max(0.05, 1 - ((y - 40.6) / 13.7) ** 2 - ((z + 8) / 22.6) ** 2)), y, z), C = [sobre(47, 1), sobre(43.4, -4), sobre(48.6, -8.6), sobre(43, -14), sobre(47.4, -19), sobre(42.6, -23)]; C.forEach((q, i) => { add_('x', clara, p => elip(p, q, v(1.2, 1.5, 1.5))); if (i) add_('x', luz, p => cone(p, C[i - 1], q, 0.55, 0.55)); }); for (const [y, z] of [[50.6, -3], [51, -14], [41.6, -9.4], [46.6, -12], [41, -18.6]]) add_('x', azul, p => elip(p, sobre(y, z), v(0.8, 0.8, 0.8)));
+    // tufos no ombro, na anca e na barriga
+    for (const [x, y, z, dy, dz, r, m] of [[8.6, 40, 17, -8, 3, 2.6, creme], [10, 38, 12, -8, 1, 2.8, pelo], [9.8, 36, 7, -7, 0, 2.4, peloEsc], [9.6, 32, -24, -8, -3, 2.8, peloEsc], [9.4, 33, -16, -7, 2, 2.4, pelo], [8, 30, -29, -7, -3, 2.4, creme], [5, 27.4, 2, -5, 1, 2.2, noiteEsc], [5, 26.8, -5, -5, 1, 2.2, noite], [5, 27.4, -12, -5, 1, 2.2, noiteEsc]]) add_('x', m, p => cone(p, v(s * x, y, z), v(s * (x + 0.8), y + dy, z + dz), r, 0.3));
+    // pernas: a da frente (lado da câmera) erguida
+    const ergue = s > 0, bota = (a, b) => { for (let i = 0; i < 5; i++) { const g = i / 5 * PI * 2; add_('x', i % 2 ? pelo : peloEsc, p => cone(p, v(a[0] + cos(g) * 1.6, a[1] + 1, a[2] + sin(g) * 1.6), v(a[0] + (b[0] - a[0]) * 0.34 + cos(g) * 2.5, a[1] + (b[1] - a[1]) * 0.34, a[2] + (b[2] - a[2]) * 0.34 + sin(g) * 2.5), 2, 0.2)); } for (const k of [0.5, 0.72]) add_('x', azul, p => elip(p, v(a[0] + (b[0] - a[0]) * k + s * 2.2, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k + 1.2), v(0.7, 0.7, 0.7))); };
+    if (ergue) bota([s * 7.6, 27, 24], [s * 7.8, 14, 19.6]); else bota([s * 7.6, 25, 14], [s * 7.8, 8, 13]); bota([s * 9.4, 18, -27.6], [s * 9.2, 7, -25]);
+    add_('pele', pelo, p => cone(p, v(s * 6.6, 38, 13), v(s * 7.6, ergue ? 27 : 25, ergue ? 24 : 14), 6, 3.4));
+    if (ergue) { add_('x', noite, p => cone(p, v(s * 7.6, 27, 24), v(s * 7.8, 14, 19.6), 3.2, 2.1)); add_('x', pelo, p => elip(p, v(s * 7.6, 27, 24), v(3.7, 3.6, 3.6))); add_('x', ouro, p => cone(p, v(s * 7.8, 12.6, 19), v(s * 7.8, 8.6, 20.4), 2.7, 3.2)); }
+    else { add_('x', noite, p => cone(p, v(s * 7.6, 25, 14), v(s * 7.8, 8, 13), 3.2, 2.1)); add_('x', pelo, p => elip(p, v(s * 7.6, 25, 14), v(3.7, 3.6, 3.6))); add_('x', ouro, p => cone(p, v(s * 7.8, 6, 13), v(s * 7.8, 2.2, 14.6), 2.7, 3.4)); }
+    add_('pele', pelo, p => cone(p, v(s * 7, 39, -22), v(s * 8.8, 25, -19), 8, 4.4)); add_('pele', pelo, p => cone(p, v(s * 8.8, 25, -19), v(s * 9.4, 17, -28), 4, 2.8)); add_('x', noite, p => cone(p, v(s * 9.4, 17, -28), v(s * 9.2, 7, -25), 2.6, 2)); add_('x', pelo, p => elip(p, v(s * 9.4, 17.4, -27.8), v(3.1, 3.1, 3.1))); add_('x', ouro, p => cone(p, v(s * 9.2, 5.6, -25), v(s * 9.2, 2.2, -23.6), 2.6, 3.3));
+  });
+  // cauda de cometa
+  for (const [dx, dy, L] of [[0, 5, 30], [4, 0, 24], [-4, 1, 25], [2, 9, 21], [-2, -5, 20]]) add_('x', dx ? luz : clara, p => cone(p, v(dx * 0.4, 47, -31), v(dx * 1.6, 47 + dy, -31 - L), 2.6, 0.15)); for (const [x, y, z] of [[4, 56, -52], [-6, 50, -58], [2, 44, -62], [7, 47, -44]]) add_('x', clara, p => elip(p, v(x, y, z), v(1, 1, 1)));
+  // estrela entre os chifres, com o anel dela
+  add_('x', ouro, anel(v(0, 104, 19), 8.6, 0.8)); add_('x', clara, p => elip(p, v(0, 104, 19), v(3.4, 3.4, 2.4))); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, k = i % 2 ? 5.4 : 12; add_('x', i % 2 ? luz : clara, p => cone(p, v(0, 104, 19), v(cos(a) * k, 104 + sin(a) * k, 19), 1.7, 0.12)); }
+  return pronto(S, 72, 120);
+}
+
+// ---------- Lunara, a Medusa do Eclipse ----------
+function medusa() {
+  const { S, add_ } = cena();
+  const lua = mat('#a9c9e4', { luz: '#f2fbff', sombra: '#5d7db4', brilho: '#ffffff' }), luaEsc = mat('#7fa3cc', { luz: '#bcd8ee', sombra: '#4a669c' }), eclipse = mat('#241f4c', { luz: '#4a4488', sombra: '#120f2a', brilho: '#a8b4ff' }), veu = mat('#5a78c0', { luz: '#a8c8f4', sombra: '#34477f', brilho: '#ffffff' }), veuEsc = mat('#3c4f92', { luz: '#6f8ccc', sombra: '#232f60' });
+  const corona = emissivo('#ffca6a'), coronaClara = emissivo('#fff2c0'), brilho = emissivo('#9fe6ff'), branco = emissivo('#eefcff'), ouro = metal('#d8b25a', { brilho: '#fffbe0' });
+  const CY = 74;
+  // coroa do eclipse: anel em pé atrás do sino, com raios
+  add_('x', corona, anel(v(0, CY + 4, -14), 39, 1.5)); add_('x', ouro, anel(v(0, CY + 4, -14), 35.6, 0.8));
+  for (let i = 0; i < 28; i++) { const a = i / 28 * PI * 2, k = i % 4 === 0 ? 53 : i % 2 ? 44.6 : 48; add_('x', i % 2 ? corona : coronaClara, p => cone(p, v(cos(a) * 40, CY + 4 + sin(a) * 40, -14), v(cos(a + 0.03) * k, CY + 4 + sin(a + 0.03) * k, -14), 1.4, 0.15)); }
+  // sino: metade lua, metade sombra
+  const sino = (r, h) => p => Math.max(elip(p, v(0, CY - 8, 0), v(r, h, r)), CY - 9 - p[1]), corte = p => (p[0] * 0.62 + (p[1] - CY - 4) * 0.5 + p[2] * 0.6) - 5.4 + 7 * (Math.hypot(p[0] * 0.8 - p[2] * 0.6, p[1] - CY - 4) / 30) ** 2;
+  add_('x', lua, sino(31, 27)); add_('x', eclipse, p => Math.max(sino(31.7, 27.7)(p), -corte(p)) ); add_('x', brilho, p => Math.max(sino(32, 28)(p), Math.abs(corte(p)) - 0.7));
+  for (const [a, e, r] of [[2.5, 0.75, 4], [3.2, 0.42, 3], [2.9, 1.08, 2.4], [2.1, 0.4, 2.6], [3.7, 0.8, 2.6]]) { const q = v(cos(a) * cos(e) * 30.6, CY - 8 + sin(e) * 26.6, sin(a) * cos(e) * 30.6); add_('x', luaEsc, p => Math.max(elip(p, q, v(r, r, r)), sino(31.4, 27.4)(p))); }
+  for (const [a, e] of [[0.5, 0.5], [0.95, 0.85], [1.2, 0.35], [0.2, 0.95], [1.5, 0.7], [0.75, 0.2], [1.75, 1.05]]) { const q = v(cos(a) * cos(e) * 31.8, CY - 8 + sin(e) * 27.8, sin(a) * cos(e) * 31.8); add_('x', branco, p => elip(p, q, v(0.85, 0.85, 0.85))); }
+  // barra ondulada do sino
+  for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2; add_('x', i % 2 ? veu : lua, p => elip(p, v(cos(a) * 30, CY - 10 - (i % 2) * 1.6, sin(a) * 30), v(4.8, 3.6, 4.8))); if (i % 2) add_('x', brilho, p => elip(p, v(cos(a) * 32.6, CY - 12.4, sin(a) * 32.6), v(1.3, 1.3, 1.3))); }
+  add_('x', veuEsc, p => elip(p, v(0, CY - 11, 0), v(27, 4, 27)));
+  // olhar aceso na frente do sino, sob uma tiara de ouro
+  const casca = (a, e, o = 0) => v(sin(a) * cos(e) * (31.6 + o), CY - 8 + sin(e) * (27.6 + o), cos(a) * cos(e) * (31.6 + o));
+  lados(s => {
+    corrente(add_, eclipse, [casca(s * 0.1, 0.16, 0.6), casca(s * 0.26, 0.24, 0.8), casca(s * 0.46, 0.36, 0.6)], [2.2, 3, 1.6], 'x'); corrente(add_, corona, [casca(s * 0.14, 0.17, 2), casca(s * 0.26, 0.23, 2.4), casca(s * 0.42, 0.34, 1.6)], [1.1, 1.9, 0.6], 'x'); add_('x', coronaClara, p => elip(p, casca(s * 0.25, 0.23, 4), v(1.1, 1.1, 1.1)));
+    corrente(add_, ouro, [casca(0, 0.44, 1.2), casca(s * 0.24, 0.56, 1), casca(s * 0.54, 0.62, 0.8), casca(s * 0.86, 0.52, 0.6)], [1.7, 1.4, 1.1, 0.5], 'x'); for (const [a, e, h] of [[0.24, 0.56, 7], [0.54, 0.62, 5]]) add_('x', ouro, p => cone(p, casca(s * a, e, 0.6), casca(s * a * 1.05, e + 0.06, h), 1.4, 0.2));
+  });
+  add_('x', ouro, p => cone(p, casca(0, 0.44, 0.6), casca(0, 0.62, 9), 2, 0.25)); add_('x', corona, p => elip(p, casca(0, 0.42, 1.8), v(2.2, 2.6, 2.2)));
+  // braços de véu, com babado
+  const onda = (a0, R0, y0, R1, y1, f, amp, N = 12) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N, a = a0 + amp * sin(t * f + a0 * 2), R = R0 + (R1 - R0) * t; return v(cos(a) * R, y0 + (y1 - y0) * t, sin(a) * R); });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + 0.3, P = onda(a, 9, CY - 13, 17, 10 + (i % 3) * 3, 7, 0.32); corrente(add_, i % 2 ? veu : veuEsc, P, P.map((_, k) => 5.2 - k * 0.36), 'x'); P.forEach((q, k) => { if (k && k < 12) { const d = (k % 2 ? 1 : -1) * (4.2 - k * 0.26); add_('x', k % 3 ? lua : veu, p => elip(p, v(q[0] + cos(a + 1.57) * d, q[1], q[2] + sin(a + 1.57) * d), v(2.6 - k * 0.1, 2.9 - k * 0.1, 2.6 - k * 0.1))); } }); }
+  // fios longos da borda, com contas de luz
+  for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2 + 0.1, P = onda(a, 29, CY - 11, 33 + (i % 3) * 4, 3 + (i % 4) * 3.4, 5.6, 0.2, 14); corrente(add_, i % 2 ? veu : luaEsc, P, P.map((_, k) => 1.75 - k * 0.09), 'x'); P.forEach((q, k) => { if (k % 3 === 2) add_('x', k % 2 ? branco : brilho, p => elip(p, q, v(1.75, 1.75, 1.75))); }); }
+  add_('x', brilho, p => elip(p, v(0, CY - 16, 0), v(9, 7, 9)));
+  return pronto(S, 62, 132);
+}
+
+// ---------- mascotes: filhotes dos oito ----------
 function filhoteEscaravelho() {
   const { S, add_ } = cena(), casca = metal('#a86c2a', { brilho: '#ffe9a0' }), esc = metal('#5c3a1c'), jade = metal('#2f9a92', { brilho: '#c4fff0' }), ouro = metal('#e6b645', { brilho: '#fffbe0' }), sol = emissivo('#ffc23c'), claro = emissivo('#fff0b4');
   add_('x', casca, p => elip(p, v(0, 6.6, -2.6), v(5.6, 5, 6.2))); add_('x', esc, p => cone(p, v(0, 11.4, 1), v(0, 9, -8), 0.45, 0.3)); add_('x', jade, p => elip(p, v(0, 6.6, 3), v(4.9, 4, 2.6))); add_('x', esc, p => elip(p, v(0, 6.4, 6), v(4, 3.6, 3)));
@@ -210,11 +381,58 @@ function filhoteTita() {
   return pronto(S, 14, 28);
 }
 
-const MASCOTES = { mascote_solaria: { f: filhoteEscaravelho, sombra: [17, 6] }, mascote_mare: { f: filhotePolvo, sombra: [12, 4.5] }, mascote_vesperia: { f: filhoteDragao, sombra: [12, 4.5] }, mascote_brasa: { f: filhoteTita, sombra: [14, 5] } };
+function filhoteTartaruga() {
+  const { S, add_ } = cena(), pele = mat('#a08468', { luz: '#d8bb98' }), casco = mat('#6e524a', { luz: '#a58070' }), borda = mat('#8d6d5c', { luz: '#c29b80' }), rubi = mat('#d22a44', { luz: '#ff8074', sombra: '#7a1238', brilho: '#ffffff' }), claro = emissivo('#ffffff'), bico = mat('#5a4240');
+  add_('x', casco, p => Math.max(elip(p, v(0, 6, -2.4), v(7.8, 7, 8.2)), 5 - p[1])); add_('x', borda, p => elip(p, v(0, 5.4, -2.4), v(8.6, 1.7, 9)));
+  for (const [x, z, dx, h, dz, r] of [[0, -2.6, 0.4, 10.4, -1.4, 2.7], [-3.6, -1, -3, 6.6, 0.6, 2], [3.6, -3, 3, 6.8, -1.6, 2], [0.4, 2.4, 0.2, 5.4, 2.4, 1.7]]) add_('x', rubi, gema(v(x, 10.4, z), v(x + dx, 10.4 + h, z + dz), r));
+  lados(s => { for (const [x, z] of [[6, 3.4], [6, -7]]) { add_('x', pele, p => cone(p, v(s * x, 4.6, z), v(s * (x + 1.2), 1.4, z + 0.8), 2.3, 2)); } });
+  add_('x', pele, p => elip(p, v(0, 7, 8.6), v(4, 3.8, 3.8))); add_('x', bico, p => elip(p, v(0, 5.8, 12), v(1.7, 1.2, 1))); add_('x', rubi, gema(v(0, 9.8, 8.4), v(0, 13.6, 7.6), 1.2));
+  lados(s => { add_('x', VAZIO, p => elip(p, v(s * 2.3, 7.8, 11), v(1.2, 1.4, 1))); add_('x', claro, p => elip(p, v(s * 2, 8.4, 11.9), v(0.5, 0.5, 0.4))); });
+  return pronto(S, 15, 24);
+}
+function filhoteLouva() {
+  const { S, add_ } = cena(), gelo = mat('#a4d6f0', { luz: '#eefaff', sombra: '#5e88bc', brilho: '#ffffff' }), roxo = mat('#7650b8', { luz: '#b896ec', sombra: '#432e7c' }), olho = emissivo('#c86bff'), claro = emissivo('#ffffff'), lam = mat('#e2f6ff', { luz: '#ffffff', sombra: '#94c0e4' });
+  corrente(add_, roxo, [v(0, 7.6, 1), v(0, 7, -4), v(0, 8, -9), v(0, 11, -12)], [2.6, 3.4, 2.6, 0.7], 'x'); corrente(add_, gelo, [v(0, 7.6, 1), v(0, 12, 2.4), v(0, 15.6, 3)], [2.4, 1.9, 1.6], 'x');
+  add_('x', gelo, p => elip(p, v(0, 18.6, 4), v(4.2, 3.4, 3.4))); add_('x', roxo, p => elip(p, v(0, 16.4, 7), v(1.4, 1.2, 1.2)));
+  lados(s => {
+    add_('x', olho, p => elip(p, v(s * 3.9, 19.4, 5), v(2.3, 2.6, 2.2))); add_('x', claro, p => elip(p, v(s * 3.7, 20.4, 7), v(0.8, 0.9, 0.5))); corrente(add_, roxo, [v(s * 1.4, 21.4, 4), v(s * 3.4, 25.4, 4.4), v(s * 7, 26.6, 3)], [0.6, 0.5, 0.35], 'x');
+    corrente(add_, gelo, [v(s * 1.8, 13.4, 3.4), v(s * 5, 11, 6), v(s * 6, 15, 8)], [1, 1.1, 1.1], 'x'); add_('x', lam, p => cone(p, v(s * 6, 15, 8), v(s * 5.4, 9, 12), 1.4, 0.15));
+    for (const [z, zf] of [[0.6, 4], [-3.4, -8]]) { add_('x', roxo, p => cone(p, v(s * 2, 8, z), v(s * 6.6, 10, (z + zf) / 2), 0.85, 0.7)); add_('x', gelo, p => cone(p, v(s * 6.6, 10, (z + zf) / 2), v(s * 8.4, 0.6, zf), 0.75, 0.4)); }
+    add_('x', lam, tri(v(s * 1.2, 11.6, 0), v(s * 5.4, 13, -10), v(s * 1, 8.4, -11), 0.35));
+  });
+  for (const x of [-1.6, 0, 1.6]) add_('x', lam, gema(v(x, 21, 3), v(x * 1.6, x ? 24 : 25.6, 2), 0.8));
+  return pronto(S, 14, 28);
+}
+function filhoteCervo() {
+  const { S, add_ } = cena(), pelo = mat('#cf9c48', { luz: '#f8dca0', sombra: '#7c5638' }), creme = mat('#f6e8c4', { luz: '#ffffff', sombra: '#c0a070' }), noite = mat('#33407e', { luz: '#6a7ecc' }), ouro = metal('#e8bc4c', { brilho: '#fffbe0' }), luz = emissivo('#ffe07a'), claro = emissivo('#ffffff');
+  add_('x', pelo, p => elip(p, v(0, 10.4, -2.4), v(3.7, 3.7, 5.6))); add_('x', creme, p => elip(p, v(0, 9.4, 3), v(2.6, 3.4, 2))); add_('x', pelo, p => cone(p, v(0, 12, 2), v(0, 16.4, 4), 2.5, 2)); add_('x', pelo, p => elip(p, v(0, 18.4, 5), v(3.5, 3.3, 3.5))); add_('x', creme, p => elip(p, v(0, 17, 8), v(1.9, 1.5, 1.8))); add_('x', noite, p => elip(p, v(0, 17.6, 9.8), v(0.8, 0.6, 0.5)));
+  add_('x', creme, p => cone(p, v(0, 12, -7.4), v(0, 15, -10), 1.5, 0.4)); for (const [x, y, z] of [[2.9, 12.6, -1], [2.8, 11.6, -4.4], [-2.9, 12.6, -2]]) add_('x', luz, p => elip(p, v(x * 1.12, y, z), v(0.7, 0.7, 0.7)));
+  lados(s => {
+    add_('x', VAZIO, p => elip(p, v(s * 2.4, 18.8, 7.2), v(1.1, 1.4, 0.9))); add_('x', claro, p => elip(p, v(s * 2.1, 19.4, 8), v(0.45, 0.5, 0.4))); add_('x', pelo, p => cone(p, v(s * 2.6, 20, 4), v(s * 6.4, 21.4, 2.6), 1.3, 0.3));
+    corrente(add_, ouro, [v(s * 1.4, 21, 4.4), v(s * 3, 24.6, 3.4), v(s * 5.4, 27.4, 3.6)], [0.75, 0.65, 0.4], 'x'); add_('x', ouro, p => cone(p, v(s * 3, 24.6, 3.4), v(s * 1.8, 28, 3.6), 0.6, 0.3)); for (const [x, y] of [[5.6, 28], [1.7, 28.8]]) add_('x', luz, p => elip(p, v(s * x, y, 3.6), v(1.1, 1.1, 1.1)));
+    for (const z of [1.4, -5.6]) { add_('x', pelo, p => cone(p, v(s * 2, 8.4, z), v(s * 2.3, 5, z), 1.35, 1)); add_('x', noite, p => cone(p, v(s * 2.3, 5, z), v(s * 2.3, 1.6, z), 0.95, 0.85)); add_('x', ouro, p => elip(p, v(s * 2.3, 0.9, z + 0.3), v(1.2, 0.9, 1.4))); }
+  });
+  return pronto(S, 14, 31);
+}
+function filhoteMedusa() {
+  const { S, add_ } = cena(), lua = mat('#bcd8f0', { luz: '#ffffff', sombra: '#6f90c4', brilho: '#ffffff' }), noite = mat('#322b66', { luz: '#5f58a8', sombra: '#191538' }), veu = mat('#6c8cd4', { luz: '#b8d4fa', sombra: '#40589c' }), corona = emissivo('#ffca6a'), claro = emissivo('#fff6d8'), brilho = emissivo('#a8ecff');
+  const sino = r => p => Math.max(elip(p, v(0, 18, 0), v(r, r * 0.92, r)), 16.6 - p[1]); add_('x', noite, sino(7.2)); add_('x', lua, p => Math.max(sino(7.5)(p), 1.6 - (p[0] * 0.7 + (p[1] - 18) * 0.5 - p[2] * 0.2)));
+  add_('x', corona, anel(v(0, 21, -4), 9.4, 0.65)); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; add_('x', corona, p => cone(p, v(cos(a) * 9.6, 21 + sin(a) * 9.6, -4), v(cos(a) * 12.2, 21 + sin(a) * 12.2, -4), 0.7, 0.12)); }
+  lados(s => { add_('x', corona, p => elip(p, v(s * 2.4, 19, 6.8), v(1.15, 1.5, 0.8))); add_('x', claro, p => elip(p, v(s * 2.1, 19.6, 7.6), v(0.5, 0.6, 0.4))); });
+  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; add_('x', i % 2 ? veu : lua, p => elip(p, v(cos(a) * 6.6, 16, sin(a) * 6.6), v(2, 1.4, 2))); }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + 0.3, c = cos(a), z = sin(a), b = i % 2 ? 1 : -1; corrente(add_, veu, [v(c * 5, 15.6, z * 5), v(c * 6 - z * b, 11.6, z * 6 + c * b), v(c * 5.4 + z * b, 7.6, z * 5.4 - c * b), v(c * 7, 4 + (i % 3), z * 7)], [1, 0.85, 0.7, 0.45], 'x'); add_('x', brilho, p => elip(p, v(c * 7, 4 + (i % 3), z * 7), v(0.9, 0.9, 0.9))); }
+  add_('x', veu, p => cone(p, v(0, 15, 0), v(0, 8, 0), 2.8, 1));
+  return pronto(S, 14, 34);
+}
+
+const MASCOTES = { mascote_solaria: { f: filhoteEscaravelho, sombra: [17, 6] }, mascote_mare: { f: filhotePolvo, sombra: [12, 4.5] }, mascote_vesperia: { f: filhoteDragao, sombra: [12, 4.5] }, mascote_brasa: { f: filhoteTita, sombra: [14, 5] },
+  mascote_serra: { f: filhoteTartaruga, sombra: [15, 5.5] }, mascote_picos: { f: filhoteLouva, sombra: [12, 4.5] }, mascote_planalto: { f: filhoteCervo, sombra: [11, 4] }, mascote_fronteira: { f: filhoteMedusa, sombra: [11, 4] } };
 const G = { W: 520, H: 560, CY: 455 };
 module.exports = {
   chefao_solaria: { f: escaravelho, esc: 0.2, sombra: [150, 62], dim: G }, chefao_mare: { f: polvo, esc: 0.235, sombra: [150, 60], dim: G },
   chefao_vesperia: { f: dragaoDeOssos, esc: 0.225, sombra: [130, 52], dim: G }, chefao_brasa: { f: tita, esc: 0.215, sombra: [155, 62], dim: G },
+  chefao_serra: { f: tartaruga, esc: 0.245, sombra: [170, 74], dim: G }, chefao_picos: { f: louvaDeus, esc: 0.215, sombra: [150, 62], dim: G },
+  chefao_planalto: { f: cervo, esc: 0.24, sombra: [130, 50], dim: G }, chefao_fronteira: { f: medusa, esc: 0.27, sombra: [130, 54], dim: G },
 };
 // os mascotes ficam fora da lista de monstros: quem usa é arte/cosmeticos.js
 Object.defineProperty(module.exports, 'MASCOTES', { value: MASCOTES });

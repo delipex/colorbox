@@ -93,65 +93,87 @@ function hexRaio(c, raio) {
 
 // ---------- Regiões do mundo ----------
 // Cada região é um mapa 84 x 84. Saídas na borda levam à região vizinha; dungeons têm 6 salas, mini-chefe e chefe.
+// Regiões abertas: cada canto do mapa (NO, NL, SO, SL) tem a sua turma e a sua faixa de nível, do mais fraco perto da chegada ao mais forte no fundo.
+// "bicho@25" é a versão Nv 25 do bicho da casa (regras.js cria). Em cada nível há pelo menos duas regiões para escolher (tools/testar-jogo.cjs confere).
 const ZONAS = {
   clareira: { nome: 'Clareira Cinzenta', faixa: [1, 5], tema: 'campo', semente: 20261217, lagos: 6, florestas: 15, bigorna: true,
     subzonas: { NO: 'Campos Iniciais', NL: 'Ninho dos Corvos', SO: 'Pântano Cinzento', SL: 'Encosta dos Grandes' },
     monstros: { semente: 4242, qtd: 64, tipos: (d, r, q) => q === 'SL' ? (r < 0.45 ? 'grande' : r < 0.78 ? 'lobo_desbotado' : 'borrao') : q === 'NL' ? (r < 0.50 ? 'corvo_cinza' : r < 0.80 ? 'lobo_desbotado' : 'desbotado') : q === 'SO' ? (r < 0.48 ? 'borrao' : r < 0.78 ? 'desbotado' : 'grande') : (d > 22 && r < 0.35 ? 'corvo_cinza' : 'desbotado') },
     veios: { semente: 9090, qtd: 72, tipos: (d, r) => d > 28 && r < 0.35 ? 'cristal' : d > 16 && r < 0.65 ? 'cobre' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'bosque' }, { lado: 'sul', para: 'margem' }, { lado: 'oeste', para: 'brasaforte' }, { lado: 'norte', para: 'solaria' }] },
-  bosque: { nome: 'Bosque das Cinzas', faixa: [3, 6], tema: 'bosque', semente: 3131, lagos: 2, florestas: 36,
+  bosque: { nome: 'Bosque das Cinzas', faixa: [2, 9], tema: 'bosque', semente: 3131, lagos: 2, florestas: 36,
     subzonas: { NO: 'Copa dos Corvos', NL: 'Arredores da Cripta', SO: 'Toca dos Lobos', SL: 'Mata Profunda' },
-    monstros: { semente: 5353, qtd: 68, tipos: (d, r, q) => q === 'NL' ? (r < 0.38 ? 'espectro_tinta' : r < 0.72 ? 'grande' : 'borrao') : q === 'SO' ? (r < 0.62 ? 'lobo_desbotado' : 'corvo_cinza') : q === 'SL' ? (r < 0.45 ? 'grande' : r < 0.80 ? 'borrao' : 'lobo_desbotado') : (r < 0.55 ? 'corvo_cinza' : 'lobo_desbotado') },
+    monstros: { semente: 5353, qtd: 72, cantos: {
+      NO: 'corvo_cinza corvo_cinza lobo_desbotado', NL: 'espectro_tinta espectro_tinta grande lobo_desbotado@7',
+      SO: 'lobo_desbotado lobo_desbotado borrao corvo_cinza', SL: 'grande@7 lobo_desbotado@7 espectro_tinta@9 grande@9' } },
     veios: { semente: 6161, qtd: 48, tipos: (d, r) => r < 0.4 ? 'cobre' : r < 0.6 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'oeste', para: 'clareira' }, { lado: 'leste', para: 'vesperia' }], entrada: { x: 66, y: 18, para: 'cripta' } },
-  margem: { nome: 'Margem Anil', faixa: [4, 7], tema: 'margem', semente: 7171, lagos: 15, florestas: 7,
+  margem: { nome: 'Margem Anil', faixa: [3, 9], tema: 'margem', semente: 7171, lagos: 15, florestas: 7,
     subzonas: { NO: 'Margem Norte', NL: 'Lagoa de Tinta', SO: 'Matagal Úmido', SL: 'Estuário Cinza' },
-    monstros: { semente: 8383, qtd: 64, tipos: (d, r, q) => q === 'NL' ? (r < 0.52 ? 'espectro_tinta' : 'borrao') : q === 'SL' ? (r < 0.48 ? 'grande' : 'espectro_tinta') : q === 'SO' ? (r < 0.58 ? 'lobo_desbotado' : 'borrao') : (r < 0.50 ? 'borrao' : 'lobo_desbotado') },
+    monstros: { semente: 8383, qtd: 72, cantos: {
+      NO: 'borrao lobo_desbotado', NL: 'borrao grande espectro_tinta',
+      SO: 'lobo_desbotado grande espectro_tinta', SL: 'lobo_desbotado@7 borrao@7 espectro_tinta@9 grande@9' } },
     veios: { semente: 9191, qtd: 60, tipos: (d, r) => r < 0.45 ? 'cobre' : r < 0.7 ? 'cristal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'clareira' }, { lado: 'sul', para: 'marefunda' }] },
   // cidades das cores: progressão escalonada de cada refúgio elemental e sua masmorra
-  brasaforte: { nome: 'Brasaforte', faixa: [5, 10], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11, chanceRocha: 0.05, chanceArvore: 0.05, cidadeNova: true,
+  brasaforte: { nome: 'Brasaforte', faixa: [5, 15], tema: 'brasa', cidade: 'rubro', semente: 4141, bigorna: true, pocas: 11, chanceRocha: 0.05, chanceArvore: 0.05, cidadeNova: true,
     subzonas: { NO: 'Cratera da Fornalha', NL: 'Campos de Brasa', SO: 'Fissuras de Magma', SL: 'Estrada Rubra' },
-    monstros: { semente: 4343, qtd: 62, longe: 14, tipos: (d, r, q) => q === 'NO' ? (r < 0.58 ? 'golem_brasa' : 'salamandra') : q === 'SO' ? (r < 0.60 ? 'salamandra' : 'golem_brasa') : q === 'NL' ? (r < 0.62 ? 'cao_brasa' : 'salamandra') : (r < 0.52 ? 'cao_brasa' : 'golem_brasa') },
+    monstros: { semente: 4343, qtd: 76, longe: 14, cantos: {
+      NO: 'golem_brasa salamandra@10 golem_brasa@12', NL: 'salamandra salamandra cao_brasa',
+      SO: 'cao_brasa@12 golem_brasa@12 golem_brasa@14 cao_brasa@15', SL: 'cao_brasa cao_brasa golem_brasa' } },
     veios: { semente: 4545, qtd: 40, tipos: (d, r) => r < 0.65 ? 'rubro' : 'ferro' },
     saidas: [{ lado: 'leste', para: 'clareira' }], entrada: { x: 18, y: 18, para: 'fornalha' } },
-  marefunda: { nome: 'Maré Funda', faixa: [10, 15], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true, cidadeNova: true,
+  marefunda: { nome: 'Maré Funda', faixa: [10, 20], tema: 'mar', cidade: 'anil', semente: 6161, bigorna: true, pocas: 4, chanceRocha: 0.035, chanceArvore: 0.06, templo: true, mar: true, cidadeNova: true,
     subzonas: { NO: 'Recife Raso', NL: 'Costa do Santuário', SO: 'Abismo Gelado', SL: 'Praia de Sal' },
-    monstros: { semente: 6363, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SO' ? (r < 0.58 ? 'serpente_gelo' : 'espirito') : q === 'NL' ? (r < 0.48 ? 'serpente_gelo' : 'caranguejo') : q === 'SL' ? (r < 0.60 ? 'caranguejo' : 'espirito') : (r < 0.55 ? 'espirito' : 'caranguejo') },
+    monstros: { semente: 6363, qtd: 76, longe: 14, cantos: {
+      NO: 'espirito espirito caranguejo', NL: 'espirito caranguejo caranguejo serpente_gelo',
+      SO: 'caranguejo@17 serpente_gelo@19 caranguejo@20', SL: 'serpente_gelo serpente_gelo espirito@15 caranguejo@17' } },
     veios: { semente: 6565, qtd: 38, tipos: (d, r) => r < 0.65 ? 'sal' : 'ferro' },
     saidas: [{ lado: 'norte', para: 'margem' }], entrada: { x: 64, y: 18, para: 'santuario' } },
-  solaria: { nome: 'Solária', faixa: [15, 21], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true, cidadeNova: true,
+  solaria: { nome: 'Solária', faixa: [15, 25], tema: 'sol', cidade: 'aureo', semente: 5151, bigorna: true, pocas: 5, chanceRocha: 0.025, chanceArvore: 0.07, templo: true, cidadeNova: true,
     subzonas: { NO: 'Dunas Douradas', NL: 'Acesso à Cidadela', SO: 'Oásis Solar', SL: 'Mirante dos Falcões' },
-    monstros: { semente: 5353, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'NL' ? (r < 0.42 ? 'cavaleiro_solar' : r < 0.75 ? 'sentinela' : 'falcao_solar') : q === 'SL' ? (r < 0.58 ? 'falcao_solar' : 'cavaleiro_solar') : q === 'SO' ? (r < 0.55 ? 'mariposa' : 'sentinela') : (r < 0.48 ? 'mariposa' : 'falcao_solar') },
+    monstros: { semente: 5353, qtd: 78, longe: 14, cantos: {
+      NO: 'falcao_solar@21 mariposa@21 cavaleiro_solar@23 sentinela@25', NL: 'sentinela cavaleiro_solar cavaleiro_solar mariposa@21',
+      SO: 'mariposa mariposa falcao_solar', SL: 'falcao_solar sentinela' } },
     veios: { semente: 5555, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ambar' : 'cobre' },
     saidas: [{ lado: 'sul', para: 'clareira' }, { lado: 'norte', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'cidadela_sol' } },
-  vesperia: { nome: 'Vespéria', faixa: [21, 29], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true, cidadeNova: true,
+  vesperia: { nome: 'Vespéria', faixa: [20, 35], tema: 'vesp', cidade: 'violeta', semente: 7171, bigorna: true, pocas: 14, chanceRocha: 0.035, chanceArvore: 0.08, templo: true, cidadeNova: true,
     subzonas: { NO: 'Bosque dos Esporos', NL: 'Pântano Sombrio', SO: 'Teias da Névoa', SL: 'Beira do Abismo' },
-    monstros: { semente: 7373, qtd: 64, longe: 14, tipos: (d, r, q) => q === 'SL' ? (r < 0.30 ? 'tecelao_sombrio' : r < 0.52 ? 'aranha' : r < 0.76 ? 'coruja_penumbra' : 'sapo_devorador') : q === 'NL' ? (r < 0.34 ? 'sombra' : r < 0.62 ? 'tecelao_sombrio' : 'sapo_devorador') : q === 'SO' ? (r < 0.60 ? 'aranha' : 'cogumelo_esporo') : (r < 0.58 ? 'cogumelo_esporo' : 'sombra') },
+    monstros: { semente: 7373, qtd: 84, longe: 14, cantos: {
+      NO: 'sombra sombra cogumelo_esporo', NL: 'tecelao_sombrio coruja_penumbra sapo_devorador',
+      SO: 'cogumelo_esporo aranha aranha tecelao_sombrio', SL: 'coruja_penumbra@31 cogumelo_esporo@33 aranha@33 sapo_devorador@35 aranha@35' } },
     veios: { semente: 7575, qtd: 38, tipos: (d, r) => r < 0.65 ? 'ametista' : 'cristal' },
     saidas: [{ lado: 'oeste', para: 'bosque' }], entrada: { x: 64, y: 64, para: 'abismo_vesp' } },
   // terras altas de alto nível (Nv 30–46): planalto prismático ao norte de Solária, com 4 sub-regiões distintas e variantes elite
-  serra_prisma: { nome: 'Serra do Prisma', faixa: [30, 44], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
-    subzonas: { NO: 'Vale dos Titãs', NL: 'Portão do Núcleo', SO: 'Desfiladeiro das Gárgulas', SL: 'Platô das Quimeras' },
-    monstros: { semente: 8822, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.14 ? 'cacador_cinzento_elite' : r < 0.52 ? 'cacador_cinzento' : 'monge_vazio') : q === 'NO' ? (r < 0.15 ? 'tita_cristal_elite' : r < 0.55 ? 'tita_cristal' : 'escorpiao_quartzo') : q === 'SL' ? (r < 0.12 ? 'tita_cristal_elite' : r < 0.60 ? 'quimera_cores' : r < 0.82 ? 'cacador_cinzento' : 'escorpiao_quartzo') : (r < 0.15 ? 'gargula_prisma_elite' : r < 0.58 ? 'gargula_prisma' : 'carneiro_cristal') },
+  serra_prisma: { nome: 'Serra do Prisma', faixa: [25, 45], tema: 'prisma', colorida: true, semente: 8811, lagos: 6, florestas: 14, bigorna: true,
+    subzonas: { NO: 'Vale dos Titãs', NL: 'Portão do Núcleo', SO: 'Desfiladeiro das Gárgulas', SL: 'Platô dos Carneiros' },
+    monstros: { semente: 8862, qtd: 96, longe: 8, cantos: {
+      NO: 'tita_cristal escorpiao_quartzo quimera_cores quimera_cores', NL: 'cacador_cinzento cacador_cinzento monge_vazio monge_vazio cacador_cinzento@43 monge_vazio@45 gargula_prisma_elite tita_cristal_elite cacador_cinzento_elite',
+      SO: 'gargula_prisma@25 carneiro_cristal@25 gargula_prisma@28 carneiro_cristal@28 escorpiao_quartzo@29', SL: 'gargula_prisma gargula_prisma carneiro_cristal carneiro_cristal tita_cristal' } },
     veios: { semente: 8833, qtd: 56, tipos: (d, r) => r < 0.38 ? 'cristal' : r < 0.54 ? 'rubro' : r < 0.7 ? 'ambar' : r < 0.85 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'sul', para: 'solaria' }, { lado: 'oeste', para: 'planalto_astral' }, { lado: 'leste', para: 'fronteira_eclipse' }, { lado: 'norte', para: 'picos_silencio' }], entrada: { x: 64, y: 16, para: 'nucleo_cinzento' } },
-  // montanha gelada que liga a Serra ao fim do jogo (Nv 43–49)
-  picos_silencio: { nome: 'Picos do Silêncio', faixa: [43, 49], tema: 'mar', colorida: true, semente: 9019, lagos: 7, florestas: 20, bigorna: true,
+  // montanha gelada que liga a Serra ao fim do jogo
+  picos_silencio: { nome: 'Picos do Silêncio', faixa: [35, 50], tema: 'mar', colorida: true, semente: 9019, lagos: 7, florestas: 20, bigorna: true,
     subzonas: { NO: 'Trilha do Mamute', NL: 'Forte Congelado', SO: 'Encosta dos Linces', SL: 'Vale do Lamento' },
-    monstros: { semente: 9029, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.12 ? 'cacador_cinzento_elite' : r < 0.70 ? 'cavaleiro_congelado' : 'carpideira_gelo') : q === 'NO' ? (r < 0.10 ? 'tita_cristal_elite' : r < 0.68 ? 'mamute_ancestral' : 'gigante_nevasca') : q === 'SL' ? (r < 0.58 ? 'carpideira_gelo' : 'gigante_nevasca') : (r < 0.62 ? 'lince_neve' : 'gigante_nevasca') },
+    monstros: { semente: 9029, qtd: 92, longe: 8, cantos: {
+      NO: 'lince_neve lince_neve gigante_nevasca gigante_nevasca mamute_ancestral mamute_ancestral tita_cristal_elite', NL: 'carpideira_gelo carpideira_gelo cavaleiro_congelado cavaleiro_congelado mamute_ancestral cacador_cinzento_elite',
+      SO: 'lince_neve@36 gigante_nevasca@38 lince_neve@40', SL: 'gigante_nevasca@38 carpideira_gelo@40 mamute_ancestral@42 lince_neve' } },
     veios: { semente: 9039, qtd: 56, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.78 ? 'sal' : 'ferro' }, abrir: [[4, 5]],
     saidas: [{ lado: 'sul', para: 'serra_prisma' }] },
   // regiões de expansão endgame (Nv 50–60): conectadas à Serra do Prisma
-  planalto_astral: { nome: 'Planalto Astral', faixa: [50, 55], tema: 'prisma', colorida: true, semente: 9211, lagos: 7, florestas: 12, bigorna: true,
+  planalto_astral: { nome: 'Planalto Astral', faixa: [45, 60], tema: 'prisma', colorida: true, semente: 9211, lagos: 7, florestas: 12, bigorna: true,
     subzonas: { NO: 'Caminho da Bastilha', NL: 'Céu Partido', SO: 'Fenda Estelar', SL: 'Beira do Claustro' },
-    monstros: { semente: 9222, qtd: 82, longe: 8, tipos: (d, r, q) => q === 'NO' ? (r < 0.14 ? 'sentinela_astral_elite' : r < 0.66 ? 'colosso_prisma' : 'arauto_astral') : q === 'SO' ? (r < 0.14 ? 'quimera_abissal_elite' : r < 0.68 ? 'quimera_astral' : 'serpente_astral') : q === 'SL' ? (r < 0.12 ? 'sentinela_astral_elite' : r < 0.64 ? 'serpente_astral' : 'colosso_prisma') : (r < 0.65 ? 'arauto_astral' : 'quimera_astral') },
+    monstros: { semente: 9222, qtd: 92, longe: 8, cantos: {
+      NO: 'arauto_astral colosso_prisma colosso_prisma serpente_astral serpente_astral sentinela_astral_elite', NL: 'arauto_astral@46 serpente_astral@47 colosso_prisma@49',
+      SO: 'quimera_astral serpente_astral@56 quimera_astral@57 arauto_astral@58 colosso_prisma@60 colosso_prisma@60 quimera_abissal_elite', SL: 'colosso_prisma@49 arauto_astral arauto_astral colosso_prisma' } },
     veios: { semente: 9233, qtd: 58, tipos: (d, r) => r < 0.42 ? 'cristal' : r < 0.57 ? 'rubro' : r < 0.72 ? 'ambar' : r < 0.86 ? 'sal' : 'ametista' },
     saidas: [{ lado: 'leste', para: 'serra_prisma' }],
     entradas: [{ x: 20, y: 18, para: 'bastilha_obsidiana' }, { x: 64, y: 64, para: 'claustro_nevoa' }] },
-  fronteira_eclipse: { nome: 'Fronteira do Eclipse', faixa: [55, 60], tema: 'vesp', colorida: true, semente: 9611, lagos: 8, florestas: 16, bigorna: true,
+  fronteira_eclipse: { nome: 'Fronteira do Eclipse', faixa: [50, 60], tema: 'vesp', colorida: true, semente: 9611, lagos: 8, florestas: 16, bigorna: true,
     subzonas: { NO: 'Picos do Draco', NL: 'Pátio do Arsenal', SO: 'Névoa do Vazio', SL: 'Trilha da Cinza' },
-    monstros: { semente: 9622, qtd: 86, longe: 8, tipos: (d, r, q) => q === 'NL' ? (r < 0.16 ? 'inquisidor_eclipse_elite' : r < 0.46 ? 'executor_cinza' : 'serafim_caido') : q === 'NO' ? (r < 0.12 ? 'inquisidor_eclipse_elite' : r < 0.58 ? 'draco_crepusculo' : r < 0.80 ? 'espectro_eclipse' : 'serafim_caido') : q === 'SO' ? (r < 0.16 ? 'quimera_abissal_elite' : r < 0.52 ? 'espectro_eclipse' : 'ceifador_vazio') : (r < 0.58 ? 'executor_cinza' : 'draco_crepusculo') },
+    monstros: { semente: 9622, qtd: 92, longe: 8, cantos: {
+      NO: 'espectro_eclipse@51 executor_cinza@52 draco_crepusculo@53', NL: 'draco_crepusculo draco_crepusculo serafim_caido serafim_caido inquisidor_eclipse_elite',
+      SO: 'ceifador_vazio@54 espectro_eclipse espectro_eclipse executor_cinza', SL: 'executor_cinza ceifador_vazio ceifador_vazio draco_crepusculo quimera_abissal_elite' } },
     veios: { semente: 9633, qtd: 58, tipos: (d, r) => r < 0.48 ? 'cristal' : r < 0.74 ? 'ametista' : 'ambar' },
     saidas: [{ lado: 'oeste', para: 'serra_prisma' }], entrada: { x: 64, y: 18, para: 'arsenal_astral' } },
   // dungeons (6 salas: entrada, alas, câmara de veios, mini-chefe e chefe — densas e desafiadoras)
@@ -686,6 +708,17 @@ const POVOS = {
     ['tita_cristal@52 cacador_cinzento@53 monge_vazio@55 executor_cinza', 'tita_cristal_elite@55', 'inquisidor_cinza@56']],
 };
 const idDoPovo = (t) => t.replace('@', '_n');
+const CANTOS_MAPA = ['NO', 'NL', 'SO', 'SL'];
+// menor e maior nível dos monstros comuns de cada canto de uma região aberta
+function niveisDosCantos(id, monstros) {
+  const comuns = (lista) => lista.map((m) => REGRAS.MONSTROS[m.tipo]).filter((m) => m && !m.chefe && !m.raid && !m.minichefe && !m.variante).map((m) => m.nivel), c = Math.floor(MAP_SIZE / 2), res = {};
+  if (ZONAS[id]?.dungeon) return res;
+  for (const q of CANTOS_MAPA) {
+    const n = comuns(monstros.filter((m) => (m.y < c ? 'N' : 'S') + (m.x < c ? 'O' : 'L') === q));
+    if (n.length) res[q] = [Math.min(...n), Math.max(...n)];
+  }
+  return res;
+}
 // comuns, minichefe e chefe de uma dungeon na faixa escolhida (as três do Nv 50+ têm elenco próprio, sala por sala)
 function povoDaDungeon(id, faixaTier) {
   const cfg = ZONAS[id] || {}, f = Number(faixaTier) || 0, sala = cfg.monstros?.porSala;
@@ -740,7 +773,8 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
     if (lista.some((m) => hexDist(m, { x, y }) < 4)) continue;
     const d = Math.hypot(x - c, y - c), r = rnd();
     const q = (y < c ? 'N' : 'S') + (x < c ? 'O' : 'L');
-    lista.push({ x, y, tipo: cfg.monstros.tipos(d, r, q) });
+    const povo = cfg.monstros.cantos?.[q]?.split(' ');
+    lista.push({ x, y, tipo: povo ? idDoPovo(povo[Math.floor(r * povo.length)]) : cfg.monstros.tipos(d, r, q) });
   }
   // Minichefes vagantes em todos os mapas abertos + Boss Raids 3+ separadas das dungeons nos mapas endgame
   const campo = {
@@ -772,19 +806,24 @@ function listaMonstros(mapa, id = ZONA_INICIAL, sementeRun = 0, faixaTier = 0) {
 }
 
 // ---------- Chefões de raid ----------
-// Dois chefões gigantes ficam 30 minutos no mundo e vão embora, vencidos ou não. Dez minutos depois nasce a outra dupla.
+// Quatro chefões gigantes, um de cada nível, ficam 30 minutos no mundo e vão embora, vencidos ou não. Dez minutos depois nascem os outros quatro.
 // Cada um tem o seu lugar fixo. Quem é a vez sai só do relógio: servidor e navegadores concordam sem trocar mensagem.
-// As duplas se revezam: Solária + Vespéria (Nv 30 e 50), depois Maré Funda + Brasaforte (Nv 40 e 60). Cada um volta de 1h20 em 1h20.
+// Uma vez é Solária 30 + Picos 40 + Vespéria 50 + Fronteira 60; na outra, Serra 30 + Maré Funda 40 + Planalto 50 + Brasaforte 60. Cada um volta de 1h20 em 1h20.
 const CHEFAO = { CICLO_MS: 2400000, DURA_MS: 1800000, FUSO_MS: 10800000 };
+// a posição par ou ímpar na lista diz em qual das duas vezes ele nasce
 const CHEFOES = [
   { tipo: 'chefao_solaria', zona: 'solaria', x: 40, y: 20 },
+  { tipo: 'chefao_serra', zona: 'serra_prisma', x: 16, y: 63 },
+  { tipo: 'chefao_picos', zona: 'picos_silencio', x: 20, y: 53 },
   { tipo: 'chefao_mare', zona: 'marefunda', x: 66, y: 38 },
   { tipo: 'chefao_vesperia', zona: 'vesperia', x: 43, y: 21 },
+  { tipo: 'chefao_planalto', zona: 'planalto_astral', x: 49, y: 73 },
+  { tipo: 'chefao_fronteira', zona: 'fronteira_eclipse', x: 56, y: 52 },
   { tipo: 'chefao_brasa', zona: 'brasaforte', x: 39, y: 14 },
 ];
 function chefoesDoTurno(turno) {
   const nasce = turno * CHEFAO.CICLO_MS + CHEFAO.FUSO_MS, par = Math.abs(turno % 2);
-  return [CHEFOES[par], CHEFOES[par + 2]].map((c) => ({ ...c, turno, nasce, some: nasce + CHEFAO.DURA_MS }));
+  return CHEFOES.filter((_, i) => i % 2 === par).map((c) => ({ ...c, turno, nasce, some: nasce + CHEFAO.DURA_MS }));
 }
 const turnoDeChefao = (agora) => Math.floor((agora - CHEFAO.FUSO_MS) / CHEFAO.CICLO_MS);
 // Os chefões que estão no mundo agora (ou lista vazia). "folga" aceita o pedido que viajou enquanto eles iam embora.

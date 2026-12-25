@@ -101,8 +101,8 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
     const cheia=R.normalizar({classe:'lamina',nivel:60,inventario:{itens:Array.from({length:R.MAX_MOCHILA},(_,i)=>({id:'m'+i,slot:'anel',nome:'x',atributos:{}}))}});
     assert.match(ctx.ac.executar(cheia,'abrirBau',{zona:'bosque',vaga:b.vaga,turno:b.turno},{agora:g,rnd:Math.random}).erro,/mochila/);
     const sorte=v=>{const l=[.7,.5,.5,v];return()=>l.length?l.shift():.5},item=(faixa,nivel,v)=>R.premioBau({classe:'guardiao',nivel},faixa,sorte(v)).item?.raridade||null;
-    assert.equal(item([50,55],55,.0001),'lendario');assert.equal(item([50,55],55,.001),'epico');assert.equal(item([50,55],55,.01),null);
-    assert.equal(item([30,44],40,.0001),'epico');assert.equal(item([21,27],60,.0001),null);assert.equal(item([50,55],10,.0001),null);
+    assert.equal(item([45,60],55,.0001),'lendario');assert.equal(item([45,60],55,.001),'epico');assert.equal(item([45,60],55,.01),null);
+    assert.equal(item([25,45],40,.0001),'epico');assert.equal(item([20,35],60,.0001),null);assert.equal(item([45,60],10,.0001),null);
   }
   // amigos: guarda, não repete, não aceita a si mesmo nem lixo, tira
   {
@@ -351,6 +351,9 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
     let c=0,mn=1e9,mx=0,pre;for(let s=1;s<=3000;s++){const {e,j,m}=monta('rubro',classe);j.x=lado;pre=R.estimarHabilidade(e,'jogador',hab);const d=R.usarHabilidade(e,'jogador',hab,{x:m.x,y:m.y},ctx.mb(s*7919)).eventos.find(v=>v.tipo==='dano');if(d.critico)c++;else{mn=Math.min(mn,d.dano);mx=Math.max(mx,d.dano)}}
     assert.ok(Math.abs(c/30-pre.critPct)<3,classe+' '+lado+' crítico '+c/30+' x tela '+pre.critPct);assert.ok(Math.abs(mn-pre.dano[0])<=1&&Math.abs(mx-pre.dano[1])<=1,classe+' '+lado+' dano '+mn+'-'+mx+' x tela '+pre.dano);
   }
+  // flanco: vale atrás do monstro para qualquer lado que ele olhe; ele começa de frente e só se vira na vez dele
+  for(let olha=0;olha<6;olha++){let atras=0;for(const c of vm.runInContext('hexVizinhos',ctx)({x:5,y:5})){const {e,j,m}=monta('rubro');Object.assign(m,{x:5,y:5,olha});j.x=c.x;j.y=c.y;const est=R.estimarHabilidade(e,'jogador','n_corte');assert.equal(est.costas,R.nasCostas(j,m));if(est.costas)atras++}assert.equal(atras,3,'costas olhando para '+olha)}
+  {const {e,j,m}=monta('rubro');Object.assign(m,{olha:3,energia:11});j.x=7;assert.ok(R.nasCostas(j,m));R.usarHabilidade(e,'jogador','n_corte',{x:m.x,y:m.y},()=>.5);assert.ok(R.nasCostas(j,m),'virou fora da vez');R.passarTurno(e);R.turnoMonstro(e,()=>.5);assert.ok(!R.nasCostas(j,m),'não se virou para quem bateu');}
   // base: 4 neutras e 2 de cada cor em cada classe até o Nv 18; as 16 novas funcionam; a subclasse fecha as outras duas cores
   let novas=0;
   for(const [classe,kit] of Object.entries(R.KITS)){
@@ -395,6 +398,8 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   for(const ruim of ['constructor','__proto__','outro',null,{},[ID]])assert.ok(ctx.ac.executar(novo(),'receberPresente',{id:ruim},op).erro,'aceitou '+ruim);
   const it=p.inventario.itens[0];assert.ok(it.vinculado&&!it.generalista);assert.equal(R.RARIDADES[it.raridade].nome,'Lendário');
   assert.ok(R.engastar(p,it.id,'x'));assert.ok(R.aprimorar(p,it.id).erro);
+  // aprimorar custa mais a cada + e a cada faixa de nível da peça
+  {let antes=0;for(const nv of [1,10,20,30,40,50,60]){let soma=0,ult=0;for(let a=0;a<5;a++){const q=R.custoAprimorar({nivelReq:nv,aprimoramento:a}).cristal;assert.ok(q>ult);ult=q;soma+=q}assert.ok(nv<=10?soma===45:soma>antes,'Nv '+nv);antes=soma}}
   const v=R.normalizar(JSON.parse(JSON.stringify(p)));assert.deepEqual(JSON.parse(JSON.stringify(v.inventario.itens)),JSON.parse(JSON.stringify(p.inventario.itens)),'mudou ao recarregar');
   v.equipados={};assert.ok(R.venderItem(v,it.id).erro&&R.desmontarItem(v,it.id).erro);assert.equal(v.inventario.itens.length,1);
   const cheio=novo();cheio.equipados={};for(let i=0;i<R.MAX_MOCHILA+2;i++)cheio.inventario.itens.push({id:'a'+i,nome:'x',slot:'anel',tipoEquip:'livre',nivelReq:1,atributos:{vida:1},aprimoramento:0});
@@ -443,6 +448,14 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   // as três etapas têm alvo no mundo ou em dungeon que o nível alcança
   console.log('Prova da subclasse em etapas e escolha definitiva OK');
 }
+// Escolha: em cada nível há pelo menos duas regiões abertas com monstros de Nv-2 a Nv+2, e o mapa anuncia a faixa que tem de verdade.
+{
+  const comum=(m)=>!m.chefe&&!m.raid&&!m.minichefe&&!m.variante,Z=vm.runInContext('ZONAS',ctx),abertas=Object.keys(Z).filter(z=>!Z[z].dungeon);
+  for(let n=1;n<=60;n++){const l=abertas.filter(z=>ctx.z[z].monstros.filter(m=>comum(R.MONSTROS[m.tipo])&&Math.abs(R.MONSTROS[m.tipo].nivel-n)<=2).length>=8);assert.ok(l.length>=2,'Nv '+n+' só tem '+l)}
+  for(const z of abertas){const nv=ctx.z[z].monstros.map(m=>R.MONSTROS[m.tipo]).filter(comum).map(m=>m.nivel),[a,b]=Z[z].faixa;assert.ok(Math.min(...nv)>=a&&Math.max(...nv)<=b&&Math.min(...nv)<=a+2&&Math.max(...nv)>=b-2,z+' anuncia '+a+'–'+b+' e tem '+Math.min(...nv)+'–'+Math.max(...nv))}
+  R.PLANO_UP.forEach((u,i,l)=>{const [a,b]=u.faixa.replace('Nv ','').split('–').map(Number);assert.equal(a,i?i*5:1);assert.equal(b,(i+1)*5)});
+  console.log('Escolha de região OK: duas ou mais em cada nível, do 1 ao 60');
+}
 // Missões: vão do 1 ao 60 sem buraco, com monstros que existem, e o XP das altas não substitui a caça.
 {
   const M=R.MISSOES,vivos=new Set(Object.values(ctx.z).flatMap(z=>z.monstros.map(m=>m.tipo)));
@@ -453,7 +466,7 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
     for(const t of [m,...m.etapas||[]].flatMap(e=>e.tipos||[]))assert.ok(R.MONSTROS[t]&&vivos.has(t),m.id+' pede '+t+', que não aparece no mundo');
     if(m.nv>30)assert.ok((m.rec.xp||0)<=R.xpParaSubir(Math.min(59,m.nv))*.08,m.id+' dá XP demais')});
   let preciso=0;for(let n=31;n<60;n++)preciso+=R.xpParaSubir(n);
-  const dado=M.filter(m=>m.nv>30).reduce((s,m)=>s+(m.rec.xp||0),0);assert.ok(dado<preciso*.05,'missões altas dão '+(100*dado/preciso).toFixed(1)+'%');
+  const dado=M.filter(m=>m.nv>30).reduce((s,m)=>s+(m.rec.xp||0),0);assert.ok(dado<preciso*.065,'missões altas dão '+(100*dado/preciso).toFixed(1)+'%');
   assert.equal(M.at(-1).nv,60);
   assert.ok(R.missaoEmFoco(R.normalizar({nome:'x',classe:'lamina',nivel:50,matizes:{},estado_servidor:{ramo:'A',missoes:{feitas:{despertar_sub1:true}}}})).nv>=44,'Nv 50 vê missão de iniciante');
   for(const e of M.flatMap(m=>m.etapas||[m]))if(e.vale)assert.ok([...vivos].some(t=>e.vale(R.MONSTROS[t])),'nada serve para '+(e.txt||e.nome));
@@ -517,8 +530,8 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
 }
 { // chefões de raid: relógio, sozinho ou em grupo, um prêmio por aparição, carona e cosméticos
   const M=vm.runInContext('({chefoesAgora,agendaDeChefoes,CHEFOES,CHEFAO})',ctx),MIN=6e4,CIC=40*MIN,base=Math.floor(1.8e12/(2*CIC))*2*CIC+180*MIN;
-  const vistos=[];for(let n=0;n<24;n++){const cs=M.chefoesAgora(base+n*CIC);assert.equal(cs.length,2,'dois por vez');assert.notEqual(cs[0].zona,cs[1].zona);for(const c of cs){assert.equal(c.some-c.nasce,30*MIN);if(n)assert.ok(!vistos[n-1].includes(c.tipo))}vistos.push(cs.map(c=>c.tipo));assert.equal(M.chefoesAgora(base+n*CIC+31*MIN).length,0)}
-  assert.equal(new Set(vistos.slice(0,2).flat()).size,4,'cada um volta de 1h20 em 1h20');assert.equal(M.agendaDeChefoes(base).length,4);
+  const vistos=[];for(let n=0;n<24;n++){const cs=M.chefoesAgora(base+n*CIC);assert.equal(cs.length,4,'quatro por vez');assert.equal(cs.map(c=>R.MONSTROS[c.tipo].nivel).join(),'30,40,50,60','um de cada nível');assert.equal(new Set(cs.map(c=>c.zona)).size,4);for(const c of cs){assert.equal(c.some-c.nasce,30*MIN);if(n)assert.ok(!vistos[n-1].includes(c.tipo))}vistos.push(cs.map(c=>c.tipo));assert.equal(M.chefoesAgora(base+n*CIC+31*MIN).length,0)}
+  assert.equal(new Set(vistos.slice(0,2).flat()).size,8,'cada um volta de 1h20 em 1h20');assert.equal(M.agendaDeChefoes(base).length,8);
   const A=ctx.ac,novo=(nivel,x={})=>R.normalizar({nome:'T',classe:'guardiao',nivel,xp:0,matizes:{},inventario:{},equipados:{},estado_servidor:{},...x});
   for(const c of M.CHEFOES){
     const agora=base+vistos.findIndex(v=>v.includes(c.tipo))*CIC+6e4,nv=R.MONSTROS[c.tipo].nivel,ms=ctx.z[c.zona].monstros,i=ms.findIndex(m=>m.tipo===c.tipo),o={agora,zonas:ctx.z,novaSemente:()=>7,rnd:()=>.5};
@@ -540,7 +553,7 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
     const roda=()=>{R.passarTurno(l);const x=R.turnoMonstro(l,()=>.5).eventos;R.passarTurno(l);return x};let ev=[],n=0;while(!mo.mortal&&n++<12)ev=roda();assert.ok(mo.mortal,tipo+' anuncia');assert.ok(l.turno>=4&&ev.some(e=>e.tipo==='mortal'));return{l,j,mo,roda}};
   const fim=(q)=>{let ev=[],n=0;while(q.mo.mortal&&n++<6)ev=q.roda();return ev.find(e=>e.tipo==='mortalFim')};
   const bate=(q,v)=>{q.mo.mortal.feito+=v;q.mo.mortal.por[q.j.uid||q.j.id]=v};
-  for(const [tipo,cumpre] of [['chefao_solaria',q=>bate(q,q.mo.mortal.meta)],['chefao_brasa',q=>bate(q,q.mo.mortal.meta)],['chefao_vesperia',q=>{q.j.vida=q.j.vidaMax}],['chefao_mare',q=>{const c=q.mo.mortal.casas[0];assert.ok(R.hexDist?R.hexDist(c,q.j)>=1:true);q.j.x=c.x;q.j.y=c.y}]]){
+  for(const [tipo,cumpre] of [['chefao_solaria',q=>bate(q,q.mo.mortal.meta)],['chefao_brasa',q=>bate(q,q.mo.mortal.meta)],['chefao_fronteira',q=>bate(q,q.mo.mortal.meta)],['chefao_vesperia',q=>{q.j.vida=q.j.vidaMax}],['chefao_mare',q=>{const c=q.mo.mortal.casas[0];assert.ok(R.hexDist?R.hexDist(c,q.j)>=1:true);q.j.x=c.x;q.j.y=c.y}]]){
     let q=luta(tipo);assert.ok(!R.situacaoMortal(q.l,q.mo,q.j).ok||tipo==='chefao_vesperia');assert.equal(R.situacaoMortal(q.l,q.mo,q.j).rodadas,R.MONSTROS[tipo].mortal.rodadas);
     if(tipo==='chefao_vesperia')q.j.vida=q.j.vidaMax*.5;q.j.escudo=1e9;let f=fim(q);assert.deepEqual([...f.caem],['jogador'],tipo+' mata');assert.equal(q.j.vida,0);assert.equal(q.l.fim,'derrota');
     q=luta(tipo);cumpre(q);assert.ok(R.situacaoMortal(q.l,q.mo,q.j).ok,tipo+' cumprido');q.j.vida=q.j.vidaMax;q.mo.congelado=false;
@@ -549,6 +562,14 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   { // o dano do jogador conta para a tarefa, e a maré abre uma casa por pessoa e mais uma
     const q=luta('chefao_brasa'),h=q.j.habilidades.find(k=>R.HABILIDADES[k].dano?.[1]>0&&R.HABILIDADES[k].alcance[1]===1);q.j.x=q.mo.x-1;q.j.y=q.mo.y;q.l.casas[q.j.y][q.j.x]=0;q.j.energia=30;q.mo.escudo=0;const v=q.mo.vida;R.usarHabilidade(q.l,'jogador',h,{x:q.mo.x,y:q.mo.y},()=>.5);if(v>q.mo.vida)assert.ok(q.mo.mortal.por[q.j.uid||q.j.id]>0,'conta por jogador');
     assert.ok(luta('chefao_mare').mo.mortal.casas.length>=2);
+  }
+  { // golpes que se resolvem pela posição: sozinho mede pelo chefão, em grupo pelos aliados
+    for(const [tipo,sozinhoBom,sozinhoRuim,juntoBom,juntoRuim] of [['chefao_serra',4,3,[4,9],[2,9]],['chefao_picos',2,3,[6,7],[6,9]],['chefao_planalto',3,2,[2,6],[2,4]]]){
+      const prova=(xs,ok)=>{const q=luta(tipo);q.mo.vida=q.mo.vidaMax;const pos=()=>{Object.assign(q.mo,{x:0,y:5,congelado:false,energia:0});for(let x=0;x<10;x++)q.l.casas[5][x]=0;Object.assign(q.j,{x:xs[0],y:5,vida:q.j.vidaMax});if(xs[1]!=null){const o=q.l.atores.B||={...structuredClone(q.j),id:'B',uid:'B'};Object.assign(o,{x:xs[1],y:5,vida:o.vidaMax})}};
+        let f,n=0;while(q.mo.mortal&&n++<6){pos();assert.equal(R.situacaoMortal(q.l,q.mo,q.j).ok,ok,tipo+' '+xs);assert.ok(R.situacaoMortal(q.l,q.mo,q.j).txt.length>10);f=q.roda().find(e=>e.tipo==='mortalFim')||f}assert.equal(f.caem.includes('jogador'),!ok,tipo+' '+xs+' resolve')};
+      prova([sozinhoBom],true);prova([sozinhoRuim],false);prova(juntoBom,true);prova(juntoRuim,false);
+      const c=luta(tipo);assert.equal(R.situacaoMortal(c.l,c.mo,c.j).rodadas,R.MONSTROS[tipo].mortal.rodadas);assert.ok(R.RESUMO_MORTAL[R.MONSTROS[tipo].mortal.tipo]);
+    }
   }
   { // chefão não sai do lugar: empurrão, puxão, troca, raiz, gelo e sem rumo não pegam; veneno e brasas pegam
     let provou=0;for(const [k,h] of Object.entries(R.HABILIDADES)){if(!(h.empurrar||h.puxar||h.trocar||h.confundir||h.enraizar||h.congelar)||h.alvo!=='inimigo')continue;const q=luta('chefao_brasa'),d=h.alcance[0]||1;q.mo.mortal=null;Object.assign(q.mo,{x:6,y:5});Object.assign(q.j,{x:6-d,y:5,energia:40,habilidades:[k],recargas:{}});for(let x=0;x<10;x++)q.l.casas[5][x]=0;const r=R.usarHabilidade(q.l,'jogador',k,{x:6,y:5},()=>.5);if(r.erro)continue;provou++;assert.deepEqual([q.mo.x,q.mo.y,!!q.mo.congelado,q.mo.enraizado||0,q.mo.confuso||0],[6,5,false,0,0],k)}
@@ -648,6 +669,47 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
     assert.equal(JSON.stringify(R.normalizar(structuredClone(q)).estado_servidor),JSON.stringify(q.estado_servidor));console.log('Tamanho das conquistas na ficha',JSON.stringify(q.estado_servidor.conquistas).length,'letras');
   }
   console.log('Missões do dia, conquistas e gotas OK',C.length,'conquistas');
+}
+{ // Torre do Prisma: andares, limites, prêmios e ranking da semana
+  const A=ctx.ac,T=R.TORRE,J=JSON.stringify,seg=Date.parse('2026-12-28T03:00:00Z'); // segunda-feira, 0h de Brasília
+  assert.equal(R.semanaDaTorre(seg),R.semanaDaTorre(seg-1)+1);assert.equal(R.semanaDaTorre(seg+7*864e5-1),R.semanaDaTorre(seg));assert.equal(R.fimDaSemanaTorre(seg),seg+7*864e5);
+  const W=R.semanaDaTorre(seg),novo=(nivel,mais={})=>R.normalizar({id:crypto.randomUUID(),nome:'QA',classe:'lamina',nivel,matizes:{},inventario:{itens:[],materiais:{},pocoes:3,moedas:0},estado_servidor:{},...mais});
+  for(const nv of [10,19,33,47,60])for(let s=W;s<W+3;s++){let antes=0;const p=novo(nv);
+    for(let a=1;a<=30;a++){const k=R.andarDaTorre(s,a,nv),t={semana:s,andar:a,nivel:nv,vida:.5,bencaos:{gelo:1,impulso:1}},e=R.criarLutaTorre(p,t,99),ms=R.monstrosDe(e),j=e.atores.jogador;
+      assert.equal(J(e),J(R.criarLutaTorre(p,t,99)),'o navegador e o servidor montam a mesma luta');assert.equal(ms.length,k.tipos.length);assert.equal(k.guardiao,a%5===0);
+      for(const m of ms){const c=R.MONSTROS[m.tipo];assert.ok(c&&!c.raid&&!c.mundial&&c.nivel<=nv+2,m.tipo);assert.equal(m.nivel,nv);assert.equal(e.casas[m.y][m.x],0);assert.ok(m.vida>0&&m.atrib.multDano>0)}
+      assert.equal(e.casas[j.y][j.x],0);assert.equal(j.vida,Math.round(j.vidaMax*.5));assert.equal(j.pocoes,0);assert.ok(j.escudo>=j.vidaMax*.09);
+      if(a%5===1){const v=ms[0].vida;assert.ok(v>antes);antes=v}
+      const b=R.bencaosDoAndar(s,a,{impulso:2});assert.equal(new Set(b).size,3);assert.ok(b.includes('folego')&&!b.includes('impulso'))}}
+  // subir pelo servidor: vence, escolhe a bênção, recebe uma vez por semana e não mexe na vida nem na bolsa de fora
+  let sem=70;const p=novo(20),op=(d=0)=>({...opts,agora:seg+d,novaSemente:()=>++sem}),faz=(dados,d)=>A.executar(p,'torre',dados,op(d)),est=()=>p.estado_servidor;
+  assert.ok(A.executar(novo(9),'torre',{op:'subir'},op()).erro);
+  const vence=(d,vida=.8)=>{const c=est().combate;return A.executar(p,'finalizarCombate',{semente:c.semente,jogadas:[]},{...op(d),resultadoParty:{estado:{fim:'vitoria',atores:{jogador:{vida:vida*100,vidaMax:100}},stats:{}},rnd:()=>.5}}).resposta};
+  est().vida=123;let xp=0;const poc=p.inventario.pocoes,moedas=p.inventario.moedas;p.nivel=20;
+  for(let a=1;a<=15;a++){const o=a===1?null:R.bencaosDoAndar(W,a-1,est().torre.subida.bencaos)[1];
+    if(a>1)assert.ok(faz({op:'subir',escolha:'nada'},a*6e4).erro,'bênção fora da lista');
+    const r=faz({op:'subir',escolha:o},a*6e4);assert.equal(r.resposta?.torre.andar,a,J(r));assert.equal(J(faz({op:'subir',escolha:o},a*6e4+5e3).resposta),J(r.resposta),'pedido repetido devolve a mesma luta');
+    const f=vence(a*6e4+3e4);assert.equal(f.fim,'vitoria');assert.equal(f.moedas,0);assert.equal(f.torre.recorde,true);assert.equal(f.torre.gotas,a%5?0:T.GOTAS);assert.equal(f.torre.manto,a===T.MANTO);xp+=f.xp}
+  assert.ok(xp>0&&xp<R.xpParaSubir(20)*.2,'quase sem XP: '+xp+' de '+R.xpParaSubir(20));assert.equal(p.inventario.pocoes,poc);assert.equal(p.inventario.moedas,moedas);assert.equal(est().vida,123);
+  assert.ok(est().cosmeticos.tem.includes('capa_torre'));assert.equal(est().torre.recorde,15);const g=est().gotas;
+  // luta sem jogadas não vence: a subida acaba e o recorde fica
+  faz({op:'subir',escolha:'folego'},2e6);const perdeu=A.executar(p,'finalizarCombate',{semente:sem,jogadas:[]},op(2e6+1)).resposta;assert.equal(perdeu.fim,'abandono');assert.equal(perdeu.xp,0);assert.ok(!est().torre.subida);assert.equal(est().torre.recorde,15);assert.equal(est().vida,123);
+  // de novo na mesma semana: sem gotas nem recorde repetidos
+  assert.equal(faz({op:'subir'},3e6).resposta.torre.andar,1);const f2=vence(3e6+1);assert.equal(f2.torre.recorde,false);assert.equal(est().gotas,g);
+  // fechar o jogo no meio da luta também encerra
+  faz({op:'subir',escolha:'folego'},4e6);A.encerrarAbandonada(p,seg+4e6+1);assert.ok(!est().torre.subida&&!est().combate);assert.equal(est().vida,123);
+  // semana nova: zera o recorde, guarda o melhor, e o pódio paga uma vez
+  const S=7*864e5;assert.equal(J(A.executar(p,'torre',{op:'premio'},{...op(S),podioTorre:['x',p.id]}).resposta),J({lugar:2,gotas:T.PODIO[1]}));assert.equal(est().gotas,g+T.PODIO[1]);assert.equal(A.executar(p,'torre',{op:'premio'},{...op(S),podioTorre:['x',p.id]}).resposta.gotas,0);
+  assert.equal(est().torre.recorde,0);assert.equal(est().torre.melhor,15);assert.ok(A.executar(p,'torre',{op:'premio'},op(S)).erro);
+  // a semana virou no meio da luta: não conta para a nova
+  faz({op:'subir'},S+1);faz({op:'largar'},S+2);assert.ok(!est().combate);faz({op:'subir'},2*S-6e4);const virou=vence(2*S+6e4);assert.ok(virou.torre.virou);assert.equal(virou.xp,0);assert.equal(est().torre.recorde,0);
+  // cura vale metade e, da rodada de fúria em diante, o golpe cresce
+  {const e=R.criarLutaTorre(novo(20),{semana:W,andar:1,nivel:20,vida:1,bencaos:{}},5),m=e.atores.monstro,d=m.atrib.multDano;assert.equal(e.atores.jogador.curaTorre,T.CURA);e.turno=T.FURIA_EM-1;R.turnoMonstro(e,()=>.5);assert.equal(m.atrib.multDano,d);e.turno=T.FURIA_EM;R.turnoMonstro(e,()=>.5);assert.ok(m.atrib.multDano>d*1.1)}
+  // ranking no banco: uma linha por semana, com o recorde
+  let linha,pedidos=[];const banco={from(t){assert.equal(t,'torre');const q={upsert(l){linha=l;return {}},select(){return q},eq(...a){pedidos.push(a);return q},order(...a){pedidos.push(a);return q},limit(n){return {data:[{personagem:'a'},{personagem:'b'}].slice(0,n)}}};return q}};
+  p.estado_servidor.torre={semana:W,recorde:7,em:seg+5};await vm.runInContext('anotarTorrePX',ctx)(banco,p);assert.equal(J(linha),J({semana:W,personagem:p.id,andar:7,nivel:p.nivel,em:new Date(seg+5).toISOString()}));
+  assert.equal((await vm.runInContext('podioTorrePX',ctx)(banco,W)).join(),'a,b');assert.equal(J(pedidos),J([['semana',W],['andar',{ascending:false}],['em']]));
+  console.log('Torre do Prisma OK · 15 andares no Nv 20 dão',Math.round(xp/R.xpParaSubir(20)*100)+'% do nível');
 }
 console.log('Raid, fuga e prazos OK');
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -13,23 +13,23 @@ const HISTORIA = (() => {
     clareira: 'Ruínas de Lúmen, a antiga capital de Prisma. Aqui ficava a Caixa das Cores — agora vazia no centro do cinza.',
     bosque: 'Árvores esvaziadas pelo Desbotamento. Sob estas raízes cinzentas esconde-se a entrada da Cripta Desbotada.',
     margem: 'Estrada úmida e fria que liga o cinza ao sul congelado de Maré Funda. Borrões famintos rondam as margens.',
-    brasaforte: 'Refúgio do Rubro (Nv 5–10): cidade de forjas numa encosta de rocha quente, ruas de pedra escura, brasas e carvão vivo.',
-    marefunda: 'Refúgio do Anil (Nv 10–15): porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
-    solaria: 'Refúgio do Áureo (Nv 15–21): cidade de templos claros, campos de trigo dourado, sinos e Cavaleiros Solares nas fronteiras.',
-    vesperia: 'Refúgio do Violeta (Nv 21–29): cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e Tecelões Sombrios.',
-    cripta: 'O refúgio selado do Arauto Desbotado (Nv 9–14). Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
-    fornalha: 'Fornalha Profunda sob Brasaforte (Nv 8–12): túneis de basalto, magma vivo e o trono do Senhor da Fornalha.',
-    santuario: 'Santuário Submerso sob Maré Funda (Nv 12–16): galerias de gelo eterno guardadas pela Senhora da Maré.',
-    cidadela_sol: 'Cidadela do Zênite sob Solária (Nv 17–22): salões dourados de mármore guardados pelo Grifo Dourado e pelo Arconte Solar.',
-    abismo_vesp: 'Fenda de Vespéria sob a cidade (Nv 23–28): cavernas venenosas do crepúsculo sob o domínio do Lorde do Crepúsculo.',
-    serra_prisma: 'Serra do Prisma ao norte de Solária (Nv 30–44): planalto cristalino com variantes elite ancestrais e caminhos para as fronteiras astrais.',
-    picos_silencio: 'Picos do Silêncio ao norte da Serra (Nv 43–49): a neve engoliu até o som. Mamutes antigos vagam por aqui, e um forte inteiro congelou de pé, com a guarda ainda no posto.',
-    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma (Nv 40–50): derrote o Vigia do Núcleo. O Cinzento Devorador aguarda no Planalto Astral.',
-    planalto_astral: 'Planalto Astral a oeste da Serra (Nv 50–55): falésias prismáticas suspensas com portais para a Bastilha de Obsidiana e o Claustro da Névoa.',
-    fronteira_eclipse: 'Fronteira do Eclipse a leste da Serra (Nv 55–60): horizonte rasgado entre luz e vazio que guarda o Arsenal do Eclipse.',
-    bastilha_obsidiana: 'Bastilha de Obsidiana (Nv 50–56 · Armaduras Pesadas & Escudos): fortaleza vulcânica governada pelo Soberano de Obsidiana.',
-    claustro_nevoa: 'Claustro da Névoa (Nv 52–58 · Couro, Tecido & Secundárias): santuário etéreo guardado pela Matriarca da Névoa.',
-    arsenal_astral: 'Arsenal do Eclipse (Nv 55–60 · Armas): forja ancestral no fim do mundo vigiada pelo Arquiteto do Eclipse.',
+    brasaforte: 'Refúgio do Rubro: cidade de forjas numa encosta de rocha quente, ruas de pedra escura, brasas e carvão vivo.',
+    marefunda: 'Refúgio do Anil: porto num mar meio congelado, faróis antigos, sal de geada e pérolas.',
+    solaria: 'Refúgio do Áureo: cidade de templos claros, campos de trigo dourado, sinos e Cavaleiros Solares nas fronteiras.',
+    vesperia: 'Refúgio do Violeta: cidade no crepúsculo eterno de um pântano de cogumelos, ametistas e Tecelões Sombrios.',
+    cripta: 'O refúgio selado do Arauto Desbotado. Aqui a verdade sobre a abertura da Caixa aguarda quem sobreviver.',
+    fornalha: 'Fornalha Profunda sob Brasaforte: túneis de basalto, magma vivo e o trono do Senhor da Fornalha.',
+    santuario: 'Santuário Submerso sob Maré Funda: galerias de gelo eterno guardadas pela Senhora da Maré.',
+    cidadela_sol: 'Cidadela do Zênite sob Solária: salões dourados de mármore guardados pelo Grifo Dourado e pelo Arconte Solar.',
+    abismo_vesp: 'Fenda de Vespéria sob a cidade: cavernas venenosas do crepúsculo sob o domínio do Lorde do Crepúsculo.',
+    serra_prisma: 'Serra do Prisma ao norte de Solária: planalto cristalino com variantes elite ancestrais e caminhos para as fronteiras astrais.',
+    picos_silencio: 'Picos do Silêncio ao norte da Serra: a neve engoliu até o som. Mamutes antigos vagam por aqui, e um forte inteiro congelou de pé, com a guarda ainda no posto.',
+    nucleo_cinzento: 'Coração do Cinzento sob a Serra do Prisma: derrote o Vigia do Núcleo. O Cinzento Devorador aguarda no Planalto Astral.',
+    planalto_astral: 'Planalto Astral a oeste da Serra: falésias prismáticas suspensas com portais para a Bastilha de Obsidiana e o Claustro da Névoa.',
+    fronteira_eclipse: 'Fronteira do Eclipse a leste da Serra: horizonte rasgado entre luz e vazio que guarda o Arsenal do Eclipse.',
+    bastilha_obsidiana: 'Bastilha de Obsidiana (Armaduras Pesadas & Escudos): fortaleza vulcânica governada pelo Soberano de Obsidiana.',
+    claustro_nevoa: 'Claustro da Névoa (Couro, Tecido & Secundárias): santuário etéreo guardado pela Matriarca da Névoa.',
+    arsenal_astral: 'Arsenal do Eclipse (Armas): forja ancestral no fim do mundo vigiada pelo Arquiteto do Eclipse.',
   };
 
   const CIDADES = [
@@ -250,15 +250,15 @@ const HISTORIA = (() => {
               <p>${REGIOES.margem}</p>
             </div>
             <div class="card-cidade ${zona === 'cripta' ? 'atual' : ''}" style="--c:#a88ad0">
-              <div class="cid-topo"><b>Cripta Desbotada ☠</b><small>Sob o Bosque das Cinzas · Nv 6–9</small></div>
+              <div class="cid-topo"><b>Cripta Desbotada ☠</b><small>Sob o Bosque das Cinzas · escolha o nível na porta</small></div>
               <p>${REGIOES.cripta}</p>
             </div>
             <div class="card-cidade ${zona === 'fornalha' ? 'atual' : ''}" style="--c:#d9573f">
-              <div class="cid-topo"><b>Fornalha Profunda ☠</b><small>Sob Brasaforte · Nv 5–8</small></div>
+              <div class="cid-topo"><b>Fornalha Profunda ☠</b><small>Sob Brasaforte · escolha o nível na porta</small></div>
               <p>${REGIOES.fornalha}</p>
             </div>
             <div class="card-cidade ${zona === 'santuario' ? 'atual' : ''}" style="--c:#7da6d8">
-              <div class="cid-topo"><b>Santuário Submerso ☠</b><small>Sob Maré Funda · Nv 7–10</small></div>
+              <div class="cid-topo"><b>Santuário Submerso ☠</b><small>Sob Maré Funda · escolha o nível na porta</small></div>
               <p>${REGIOES.santuario}</p>
             </div>
             <div class="historia-box">
@@ -418,8 +418,10 @@ const HISTORIA = (() => {
         <div class="abas-historia abas-rank">
           <button data-aba="nivel" class="${aba === 'nivel' ? 'ativa' : ''}">Nível</button>
           <button data-aba="minerador" class="${aba === 'minerador' ? 'ativa' : ''}">Minerador</button>
+          <button data-aba="torre" class="${aba === 'torre' ? 'ativa' : ''}">Torre</button>
         </div>
-        <div class="lista-rank">${listaHtml}</div>`;
+        <div class="lista-rank">${aba === 'torre' ? '' : listaHtml}</div>`;
+      if (aba === 'torre') TORRE_PRISMA.mostrarRanking(cena, painel.querySelector('.lista-rank'));
       painel.querySelector('.fechar').onclick = () => painel.remove();
       painel.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { aba = b.dataset.aba; desenhar(); });
     };

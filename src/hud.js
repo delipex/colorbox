@@ -134,7 +134,8 @@ const HUD = (() => {
     game.events.on('hud:pos', (p) => {
       const c = cena(), sz = c && ZONAS[c.zona]?.subzonas;
       const meio = Math.floor(MAP_SIZE / 2);
-      const nomeSub = sz ? sz[(p.y < meio ? 'N' : 'S') + (p.x < meio ? 'O' : 'L')] : '';
+      const canto = (p.y < meio ? 'N' : 'S') + (p.x < meio ? 'O' : 'L'), nv = sz && cantosDe(c)[canto];
+      const nomeSub = sz ? sz[canto] + (nv ? ` · Nv ${nv[0]}${nv[1] > nv[0] ? '–' + nv[1] : ''}` : '') : '';
       const bichos = c?.salasDungeon && c.monstros, conta = bichos ? `☠ ${bichos.filter((m) => !m.vivo).length}/${bichos.length} · ` : ''; // quantos já caíram nesta incursão
       $('hud-coord').textContent = conta + `${nomeSub ? nomeSub + ' · ' : ''}${p.x}, ${p.y}`;
     });
@@ -501,18 +502,28 @@ const HUD = (() => {
     limparNaoLidas();
   }
 
+  // nível dos monstros comuns em cada canto da região, para a pessoa escolher onde caçar
+  let cantosZona = null;
+  function cantosDe(c) {
+    if (cantosZona?.zona !== c.zona || !cantosZona.n) {
+      const lista = (c.monstros || []).filter((m) => m.pos).map((m) => ({ tipo: m.tipo, x: m.pos.x, y: m.pos.y }));
+      cantosZona = { zona: c.zona, n: lista.length, v: niveisDosCantos(c.zona, lista) };
+    }
+    return cantosZona.v;
+  }
+
   // ---------- mapa grande: a região inteira; tocar num lugar leva você até lá ----------
   // O desenho e o lugar de cada região vêm de arte/mapa-mundo.js.
   const NOME_MUNDO = { bastilha_obsidiana: 'Bastilha', claustro_nevoa: 'Claustro', nucleo_cinzento: 'Coração do Cinzento', arsenal_astral: 'Arsenal', cidadela_sol: 'Cidadela', fornalha: 'Fornalha', cripta: 'Cripta', santuario: 'Santuário', abismo_vesp: 'Fenda' };
   // de dungeon ainda sem lugar no desenho, o mapa simplesmente não mostra
   function mundoHtml(aqui, nivel, inteiro) {
     const pinos = Object.keys(ZONAS).filter((z) => MAPA_MUNDO[z]).map((z) => {
-      const Z = ZONAS[z], [x, y] = MAPA_MUNDO[z], cor = Z.cidade || (Z.dungeon && Z.corDungeon), fx = Z.faixa || [1, 1];
+      const Z = ZONAS[z], [x, y] = MAPA_MUNDO[z], cor = Z.cidade || (Z.dungeon && Z.corDungeon), fx = Z.dungeon ? [FAIXAS_DUNGEON[Z.faixaMin || 1].min, 60] : Z.faixa || [1, 1];
       if (!inteiro && z !== aqui) return '';
       const eu = z === aqui ? '<i class="eu" aria-hidden="true"></i>' : '';
       if (!inteiro) return `<span class="reg aqui" style="left:${x}%;top:${y}%">${eu}</span>`;
       const risco = fx[0] > nivel + 4 ? 'alto' : fx[1] < nivel - 5 ? 'baixo' : 'bom';
-      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? '☠ ' : ''}Nv ${fx[0]}–${fx[1]}</small></button>`;
+      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? `☠ Nv ${fx[0]}+` : `Nv ${fx[0]}–${fx[1]}`}</small></button>`;
     }).join('');
     return `<div class="mundo-arte"><img src="arte/ui/mapa-mundo.png?v=b27" alt="Mapa do mundo" draggable="false">${pinos}</div>`;
   }
@@ -533,7 +544,7 @@ const HUD = (() => {
         <div class="agenda-chefoes"><h3>Chefões do mundo</h3>${agendaDeChefoes(Date.now()).map((a) => {
           const m = REGRAS.MONSTROS[a.tipo], ja = a.nasce <= Date.now();
           return `<div class="${ja ? 'agora' : ''}"><img src="arte/monstros/${a.tipo}.png?v=b31" alt="" loading="lazy"><span><b>${escapar(m.nome)}</b><small>Nv ${m.nivel} · ${escapar(ZONAS[a.zona].nome)} · ${ja ? `agora, até ${horaDoChefao(a.some)}` : `às ${horaDoChefao(a.nasce)}`}</small></span></div>`;
-        }).join('')}<p class="nota">Dois por vez, ficam 30 minutos. A outra dupla nasce 10 minutos depois. O prêmio cheio de cada um vale uma vez a cada 4 horas.</p></div>
+        }).join('')}<p class="nota">Um de cada nível por vez, por 30 minutos. Os outros quatro nascem 10 minutos depois. O prêmio cheio de cada um vale uma vez a cada 4 horas.</p></div>
         <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
           const vistos = new Set(), itensS = [];
           for (const pt of c.portais || []) {
@@ -578,13 +589,20 @@ const HUD = (() => {
     });
     const cv = div.querySelector('canvas.regiao');
     cv.onclick = (ev) => {
-      const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * cv.width / r.width, py = (ev.clientY - r.top) * cv.height / r.height;
+      // em janela baixa o desenho encolhe e sobra margem em volta: a conta do toque tem que descontar essa margem
+      const r = cv.getBoundingClientRect(), esc = Math.min(r.width / cv.width, r.height / cv.height);
+      const px = (ev.clientX - r.left - (r.width - cv.width * esc) / 2) / esc, py = (ev.clientY - r.top - (r.height - cv.height * esc) / 2) / esc;
       const y = Math.max(0, Math.min(N - 1, Math.floor(py / TH))), x = Math.max(0, Math.min(N - 1, Math.floor(px / TW - ((y & 1) ? 0.5 : 0))));
       const obj = c.objetoEm ? c.objetoEm(x, y) : null;
       if (obj) { fecharMapa(); c.alvoCombate = null; c.interagir(obj); return; }
-      let alvo = { x, y };
-      if (BLOQUEIA.has(c.mapa[y][x])) alvo = hexVizinhos(alvo).find((v) => dentroDoMapa(v.x, v.y) && !BLOQUEIA.has(c.mapa[v.y][v.x]));
-      if (!alvo) return;
+      // tocou em parede, água ou árvore: vai para a casa livre mais perto que dê para alcançar
+      const vale = casasAlcancaveis(c.mapa, c.pos);
+      let alvo = null, perto = 7;
+      for (let ay = Math.max(0, y - 6); ay <= Math.min(N - 1, y + 6); ay++) for (let ax = Math.max(0, x - 6); ax <= Math.min(N - 1, x + 6); ax++) {
+        const d = hexDist({ x: ax, y: ay }, { x, y });
+        if (d < perto && vale.has(ax + ',' + ay)) { perto = d; alvo = { x: ax, y: ay }; }
+      }
+      if (!alvo) { c.mostrarAviso('Não dá para chegar aí.'); return; }
       fecharMapa();
       c.alvoCombate = null; c.alvoInteracao = null;
       c.irPara(alvo);
@@ -598,6 +616,13 @@ const HUD = (() => {
       }
       const centro = (x, y) => [x * TW + ((y & 1) ? TW / 2 : 0) + TW / 2, y * TH + TH / 2];
       const ponto = (x, y, cor, r) => { const [px, py] = centro(x, y); ctx.fillStyle = '#120c06'; ctx.fillRect(px - r - 1, py - r - 1, 2 * r + 2, 2 * r + 2); ctx.fillStyle = cor; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); };
+      // monstros primeiro: os nomes das saídas e dos cantos ficam por cima deles
+      for (const m of c.monstros || []) if (m.vivo && m.pos) {
+        const info=REGRAS.MONSTROS[m.tipo],especial=info.raid||info.chefe||info.minichefe||info.variante;
+        if(especial)ponto(m.pos.x,m.pos.y,'#211632',info.raid?6:4.4);
+        ponto(m.pos.x,m.pos.y,info.raid?'#ff4675':info.chefe?'#ffb856':especial?'#c58aff':'#e0503c',info.raid?4.6:especial?3.2:2);
+        if(info.raid)ponto(m.pos.x,m.pos.y,'#ffedcb',1.6);
+      }
       // saídas destacadas com losango brilhante e etiqueta legível
       const feitos = new Set();
       ctx.font = 'bold 17px "Jersey 15", monospace'; ctx.textAlign = 'center';
@@ -618,16 +643,19 @@ const HUD = (() => {
         ctx.strokeStyle = corS; ctx.lineWidth = 1; ctx.strokeRect(tx - wTxt / 2, ty - 14, wTxt, 18);
         ctx.fillStyle = corS; ctx.fillText(nome, tx, ty);
       }
+      // nome e nível de cada canto: verde combina com você, vermelho está acima, cinza já ficou fraco
+      const nvJog = c.personagem?.nivel || 1;
+      for (const [q, [a, b]] of Object.entries(cantosDe(c))) {
+        const nome = ZONAS[c.zona].subzonas?.[q] || '', nv = `Nv ${a}${b > a ? '–' + b : ''}`, tx = cv.width * (q[1] === 'O' ? 0.25 : 0.75), ty = cv.height * (q[0] === 'N' ? 0.3 : 0.74);
+        const w = Math.ceil(Math.max(ctx.measureText(nome).width, ctx.measureText(nv).width)) + 14;
+        ctx.fillStyle = 'rgba(18,12,6,0.82)'; ctx.fillRect(tx - w / 2, ty - 16, w, 36);
+        ctx.fillStyle = '#f2e6c8'; ctx.fillText(nome, tx, ty - 1);
+        ctx.fillStyle = a > nvJog + 4 ? '#ff8a78' : b < nvJog - 5 ? '#cfc4ae' : '#9be28a'; ctx.fillText(nv, tx, ty + 15);
+      }
       if (c.vendedor) ponto(c.vendedor.x, c.vendedor.y, '#e2c77e', 3);
       if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#d8b48a', 3);
       if (c.escultor) ponto(c.escultor.x, c.escultor.y, '#8ab8e6', 3);
       if (c.artesa) ponto(c.artesa.x, c.artesa.y, '#d49ce8', 3);
-      for (const m of c.monstros || []) if (m.vivo && m.pos) {
-        const info=REGRAS.MONSTROS[m.tipo],especial=info.raid||info.chefe||info.minichefe||info.variante;
-        if(especial)ponto(m.pos.x,m.pos.y,'#211632',info.raid?6:4.4);
-        ponto(m.pos.x,m.pos.y,info.raid?'#ff4675':info.chefe?'#ffb856':especial?'#c58aff':'#e0503c',info.raid?4.6:especial?3.2:2);
-        if(info.raid)ponto(m.pos.x,m.pos.y,'#ffedcb',1.6);
-      }
       const idsP = new Set((c.rede?.partyLista ? c.rede.partyLista() : []).map((m) => String(m.id)));
       if (c.outros) for (const [id, o] of c.outros.entries()) {
         const ehP = idsP.has(String(id));

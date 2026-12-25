@@ -24,7 +24,7 @@ const ACOES = (() => {
   function refazerLuta(p, c, jogadas, mapa) {
     const tipos = Array.isArray(c.tipos) && c.tipos.length ? c.tipos : [c.tipo];
     const tamP = Number(c.partyTam) || (c.emDupla ? 2 : 1);
-    const e = REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio, tamP);
+    const e = c.torre ? REGRAS.criarLutaTorre(p, c.torre, c.semente) : REGRAS.criarCombate(mapa, c.centro, p, tipos, c.semente, c.vidaInicio, tamP);
     const rnd = mulberry32(c.semente);
     for (const j of jogadas.slice(0, MAX_JOGADAS)) {
       if (e.fim) break;
@@ -61,6 +61,7 @@ const ACOES = (() => {
     const est = p.estado_servidor, c = est?.combate;
     if (!c || c.sala) return;
     delete est.combate;
+    if (c.torre) { REGRAS.fimDoAndar(p, c.torre, null, agora); return; } // a vida de fora não entra na torre
     const vMax = REGRAS.atributos(p).vidaMax, velha = !(agora - c.inicio < LUTA_VELHA_MS);
     est.vida = Math.max(1, Math.round(Math.min(Number(c.vidaInicio) || vMax, vMax * 0.4)));
     est.vida_em = velha ? Number(c.inicio) || 0 : agora;
@@ -359,7 +360,8 @@ const ACOES = (() => {
         const fechar = (resposta) => { if (!ctx.resultadoParty) est.ultima_luta = { semente: c.semente, resposta }; return { resposta }; };
         delete est.combate;
         const jogadas = Array.isArray(dados.jogadas) ? dados.jogadas : [];
-        const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
+        const { estado, rnd } = ctx.resultadoParty || refazerLuta(p, c, jogadas, c.torre ? null : daZona(ctx, c.zona, c.sementeRun || 0, c.faixaTier || 0).mapa);
+        if (c.torre) return fechar(REGRAS.fimDoAndar(p, c.torre, estado, ctx.agora));
         // poções gastas saem da bolsa, ganhe ou perca
         const usadas = estado.atores.jogador.pocoesUsadas || 0;
         if (usadas) p.inventario.pocoes = Math.max(0, (p.inventario.pocoes || 0) - usadas);
@@ -413,6 +415,15 @@ const ACOES = (() => {
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
         return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
+      }
+
+      // Torre do Prisma: subir (começa ou continua), largar a subida e receber o prêmio do pódio da semana passada
+      case 'torre': {
+        if (dados.op === 'premio') return ctx.podioTorre ? { resposta: REGRAS.premiarTorre(p, ctx.podioTorre, ctx.agora) } : { erro: 'Não consegui ler o ranking agora.' };
+        if (dados.op === 'largar') { const t = REGRAS.torreDe(p, ctx.agora); delete t.subida; if (est.combate?.torre) delete est.combate; return { resposta: { recorde: t.recorde } }; }
+        if (ZONAS[p.zona]?.dungeon) return { erro: 'Saia da dungeon antes de subir a torre.' };
+        const r = REGRAS.subirTorre(p, dados.escolha ? String(dados.escolha) : null, ctx.agora, ctx.novaSemente);
+        return r.erro ? { erro: r.erro } : { resposta: r };
       }
 
       case 'cosmetico': {

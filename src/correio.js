@@ -10,6 +10,14 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n8', data: '25/12/2026', titulo: 'Torre do Prisma e quatro chefões novos', itens: [
+      'A Torre do Prisma abriu para quem é nível ' + REGRAS.TORRE.NIVEL + ' ou mais. A entrada fica no menu Teleporte. É sozinho, sem poção, e a vida não volta entre os andares.',
+      'A cada andar vencido você escolhe uma bênção. O ranking da semana zera toda segunda, e o andar ' + REGRAS.TORRE.MANTO + ' dá o Manto do Prisma.',
+      'Quatro chefões novos: Rubrak (30), Hrimvar (40), Astreon (50) e Lunara (60). Agora são oito, e sempre há um de cada nível no mapa.',
+      'Cada região avisa os níveis de cada canto no mapa grande, e as missões acompanham os novos níveis.',
+      'O golpe pelas costas vale dos dois lados: as casas douradas atrás do monstro mostram onde ficar.',
+      'Aprimorar uma peça custa mais conforme o nível dela. Até o nível 10 continua igual.',
+    ] },
     { id: 'n7', data: '25/12/2026', titulo: 'Missões do dia, conquistas e títulos', itens: [
       'Três missões do dia para todos os níveis, no livro de Missões. Contam sozinhas e trocam à meia-noite.',
       'São ' + REGRAS.CONQUISTAS.length + ' conquistas. Cada uma dá um título, que aparece embaixo do seu nome para todo mundo.',

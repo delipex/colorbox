@@ -7,7 +7,7 @@
  */
 // KROMATIKE — Chefões de raid no mapa (aparecem e somem pelo relógio) e os cosméticos que eles dão (mascotes e marcas no chão).
 // Nada aqui fala com o servidor: a hora de cada chefão sai da mesma conta em mapa.js, igual para todos.
-const ARTE_MASCOTES = {"mascote_solaria":{"ox":0.3778,"oy":0.7949,"w":45,"h":39},"mascote_mare":{"ox":0.5,"oy":0.902,"w":38,"h":51},"mascote_vesperia":{"ox":0.3778,"oy":1,"w":45,"h":45},"mascote_brasa":{"ox":0.5714,"oy":0.898,"w":35,"h":49}};
+const ARTE_MASCOTES = {"mascote_solaria":{"ox":0.3778,"oy":0.7949,"w":45,"h":39},"mascote_mare":{"ox":0.5,"oy":0.902,"w":38,"h":51},"mascote_vesperia":{"ox":0.3778,"oy":1,"w":45,"h":45},"mascote_brasa":{"ox":0.5714,"oy":0.898,"w":35,"h":49},"mascote_serra":{"ox":0.4884,"oy":0.8043,"w":43,"h":46},"mascote_picos":{"ox":0.5106,"oy":0.8571,"w":47,"h":56},"mascote_planalto":{"ox":0.5333,"oy":0.9444,"w":30,"h":54},"mascote_fronteira":{"ox":0.425,"oy":0.9839,"w":40,"h":62}};
 const COR_CHEFAO = { rubro: 0xff7a2c, aureo: 0xffcf4a, anil: 0x57c8f5, violeta: 0xb46cff };
 
 const COSMETICO = (() => {
@@ -75,7 +75,7 @@ function marcaDoGigante(cena) {
   topo.lineStyle(2, 0xffffff, 0.95); topo.strokePoints(pontosHex(0, 0, 13), true);
   cena.tweens.add({ targets: topo, alpha: 0.72, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   return {
-    por(x, y, prof) { chao.setPosition(x, y).setDepth(-8920); topo.setPosition(x, y).setDepth(prof + 0.45); return this; },
+    por(x, y, prof) { chao.setPosition(x, y).setDepth(-8920); topo.setPosition(x, y).setDepth(prof + 0.55); return this; },
     get visible() { return chao.visible; },
     setVisible(v) { chao.setVisible(v); topo.setVisible(v); return this; },
   };
@@ -113,14 +113,14 @@ Object.assign(CenaMundo.prototype, {
     if (anterior !== marca) {
       this.registry.set('avisoChefao', marca);
       if (vezes.length) {
-        for (const v of vezes) {
-          const info = REGRAS.MONSTROS[v.tipo];
-          HUD.sistema(`⚔ ${info.nome} (Nv ${info.nivel}) está em ${ZONAS[v.zona].nome} até ${horaDoChefao(v.some)}. Feito para 4 jogadores.`);
-        }
-        this.mostrarAviso(`⚔ Chefões em ${vezes.map((v) => ZONAS[v.zona].nome).join(' e ')}!`);
+        const info = (v) => REGRAS.MONSTROS[v.tipo], nv = this.personagem?.nivel || 1;
+        HUD.sistema(`⚔ Chefões no mundo até ${horaDoChefao(vezes[0].some)}, feitos para 4 jogadores: ${vezes.map((v) => `${info(v).nome.split(',')[0]} (Nv ${info(v).nivel}) em ${ZONAS[v.zona].nome}`).join('; ')}.`);
+        // o aviso grande fala só do que serve para o nível de quem está jogando
+        const meu = vezes.filter((v) => nv >= info(v).nivel - REGRAS.CHEFAO_ABAIXO && nv <= info(v).nivel + REGRAS.CHEFAO_ACIMA).sort((a, b) => Math.abs(info(a).nivel - nv) - Math.abs(info(b).nivel - nv))[0];
+        if (meu) this.mostrarAviso(`⚔ ${info(meu).nome.split(',')[0]} (Nv ${info(meu).nivel}) chegou em ${ZONAS[meu.zona].nome}!`);
       } else if (anterior !== undefined) {
-        const prox = agendaDeChefoes(agora).slice(0, 2);
-        HUD.sistema(`Os chefões foram embora. Próximos: ${prox.map((v) => `${REGRAS.MONSTROS[v.tipo].nome}, em ${ZONAS[v.zona].nome}`).join('; ')}, às ${horaDoChefao(prox[0].nasce)}.`);
+        const todos = agendaDeChefoes(agora), prox = todos.filter((v) => v.nasce === todos[0].nasce);
+        HUD.sistema(`Os chefões foram embora. Às ${horaDoChefao(prox[0].nasce)} nascem ${prox.map((v) => `${REGRAS.MONSTROS[v.tipo].nome.split(',')[0]} em ${ZONAS[v.zona].nome}`).join('; ')}.`);
       }
     }
   },

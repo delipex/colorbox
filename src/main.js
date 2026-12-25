@@ -412,6 +412,7 @@ class CenaMundo extends Phaser.Scene {
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (!this.emCombate) this.atualizarHud(); } });
     if (typeof HISTORIA !== 'undefined') this.time.delayedCall(600, () => HISTORIA.mostrarPrologoSeNovo(this));
     this.time.delayedCall(1800, () => CORREIO.avisarAoEntrar(this));
+    this.time.delayedCall(4000, () => TORRE_PRISMA.receberPremio(this));
     const evento = ehDung && EVENTOS_DUNGEON[eventoDungeon(this.sementeDungeon)];
     if (evento && this.monstros.every((m) => m.vivo)) this.time.delayedCall(2200, () => { this.mostrarAviso(`☠ ${evento.nome}: ${evento.texto}`, 5000); HUD.sistema(`☠ ${evento.nome}: ${evento.texto}`); });
     // Descobre automaticamente o ponto de Teleporte ao visitar uma cidade pela primeira vez
@@ -2262,6 +2263,7 @@ class CenaMundo extends Phaser.Scene {
 
   irPara(alvo) {
     if (!dentroDoMapa(alvo.x, alvo.y)) return;
+    document.getElementById('painel-fim-dungeon')?.remove(); // saiu andando: o painel da saída não fica tampando a sala
     if (alvo.x === this.pos.x && alvo.y === this.pos.y) {
       const porta = !this.andando && this.portais?.find((o) => o.x === alvo.x && o.y === alvo.y && (o.fimDungeon || ZONAS[o.para]?.dungeon));
       if (porta) this.abrirPortaDungeon(porta); // tocar na porta em que está parado abre de novo

@@ -496,7 +496,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b137';
+      s.src = 'src/icones-colecoes.js?v=b138';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -951,7 +951,7 @@ function abrirOficina(cena, oficina = 'ferreiro') {
       <p class="nota">🛠 <b>Equipamentos de oficina são quebra-galhos confiáveis</b> (atributos sorteados na faixa exata exibida). Os melhores itens caem de monstros difíceis, dungeons e chefes. Vestir 6 peças do mesmo conjunto dá +1 de energia.</p>
       <div class="receitas">${receitas}</div>
       <h3>Aprimorar</h3>
-      <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +${REGRAS.APRIMORAMENTO_MAX} (funciona em itens produzidos e Relíquias).</p>
+      <p class="nota">Cada aprimoramento deixa o item 15% mais forte, até +${REGRAS.APRIMORAMENTO_MAX} (funciona em itens produzidos e Relíquias). Quanto maior o nível da peça, mais material ela pede.</p>
       <div class="receitas">${itens}</div>
       <h3>🔨 Desmontar / Reciclar Itens</h3>
       <p class="nota">Destrua equipamentos não equipados para recuperar parte dos materiais de forja.</p>
@@ -1077,8 +1077,10 @@ function alternarTeleporte(cena) {
       </div>
       <div class="bolsa"><span class="moeda"></span><b>${moedas}</b> moedas disponíveis</div>
       ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
+      ${cena.sementeDungeon ? '' : `<button type="button" class="torre-porta" data-torre><img src="arte/ui/torre.png?v=b1" alt=""><span><b>Torre do Prisma</b><small>${(p.nivel || 1) >= REGRAS.TORRE.NIVEL ? 'Andares sem fim, sozinho. Ranking da semana.' : `Abre no nível ${REGRAS.TORRE.NIVEL}.`}</small></span></button>`}
       <div class="receitas">${lista}</div>`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
+    const bt = painel.querySelector('[data-torre]'); if (bt) bt.onclick = () => TORRE_PRISMA.abrir(cena);
     painel.querySelectorAll('[data-tp]').forEach((b) => {
       b.onclick = async () => {
         const dest = b.dataset.tp;

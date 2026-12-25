@@ -681,6 +681,19 @@ const BONECO = (() => {
         a('x', prata, faixa(p => Math.max(sdEllipsoid(p, v(-0.3 * k, cy, z(cy) - 0.25), v(2.75 * k, 2.75, 0.5)), -sdEllipsoid(p, v(1.05 * k, cy + 0.7, z(cy) - 0.25), v(2.35 * k, 2.35, 2)))));
         for (const [x, y, r] of [[2.7, 25.6, 0.5], [-3.0, 26.0, 0.4], [3.1, 17.6, 0.42], [-2.9, 16.0, 0.46], [0.9, 13.2, 0.36], [1.7, 21.8, 0.5]]) a('x', prata, faixa(p => sdEllipsoid(p, v(x * k, y, z(y) - 0.3), v(r, r * 1.35, 0.25))));
       } },
+      // prêmio do andar 15 da Torre do Prisma: vitral com as quatro cores, chumbo dourado e cacos na barra
+      capaTorre: { nome: 'Manto do Prisma', nivel: 'cosmético', f: (a, M, ctx = {}) => {
+        const { k, z, faixa } = mantoBase(a, ctx, { pano: '#26243a', forro: '#4a3f78', fecho: '#f4f0ff', borda: '#d8a840' });
+        const ouro = material('#d8a840', { tipo: 'metal', luz: '#ffe08a', sombra: '#8f6420', brilho: '#fff2a4' });
+        const vidro = [['#d8402c', '#ff8a66', '#8f1f18'], ['#f0b52c', '#ffe58c', '#b87a18'], ['#3a86d0', '#9ad6ff', '#1f4f8c'], ['#9a52d0', '#d8a4ff', '#5c2c8c']].map(([c, luz, sombra]) => material(c, { tipo: 'metal', luz, sombra, brilho: '#ffffff' }));
+        const cy = 20.6, L = 3.75, A = 7.6, chapa = (p, d, fora, h) => Math.max(d, Math.abs(p[2] - z(p[1]) + fora) - h) * 0.55;
+        const losango = (x, y, l, h) => (Math.abs(x) / l + Math.abs(y) / h - 1) * Math.min(l, h) * 0.85;
+        a('x', ouro, faixa(p => chapa(p, losango(p[0] / k, p[1] - cy, L + 0.5, A + 0.75), 0.16, 0.2)));
+        [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], i) => a('x', vidro[i], faixa(p => { const x = p[0] / k, y = p[1] - cy; return chapa(p, Math.max(losango(x, y, L, A), 0.24 - x * sx, 0.24 - y * sy), 0.34, 0.24); })));
+        a('x', material('#ffffff', { luz: '#ffffff', sombra: '#cfd8ff' }), faixa(p => sdEllipsoid(p, v(0, cy, z(cy) - 0.5), v(0.85 * k, 1.15, 0.4))));
+        [-3.75, -2.25, 2.25, 3.75].forEach((x, i) => a('x', vidro[[2, 0, 1, 3][i]], faixa(p => chapa(p, losango(p[0] / k - x, p[1] - (Math.abs(x) > 3 ? 13.6 : 11.9), 0.72, 1.9), 0.24, 0.24))));
+        for (const [x, y, i] of [[-3.6, 26.6, 3], [3.6, 26.6, 2]]) a('x', vidro[i], faixa(p => chapa(p, losango(p[0] / k - x, p[1] - y, 0.62, 1.3), 0.24, 0.24)));
+      } },
       capaNoel: { nome: 'Capa do Papai Noel', nivel: 'cosmético', f: (a, M, ctx = {}) => {
         const F = !!ctx.F, k = F ? 0.88 : 1;
         const verm = material('#c0202c', { tipo: 'pano' }), forro = material('#7d1420', { tipo: 'pano' }), pele = material('#f2eee6', { luz: '#ffffff', sombra: '#b9b6c4' }), ouro = material('#e8bc4a', { tipo: 'metal', brilho: '#fff2a4' });

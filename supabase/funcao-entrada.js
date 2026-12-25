@@ -36,6 +36,20 @@ function responder(corpo, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
 
+// Torre do Prisma: uma linha por personagem e por semana, só com o andar mais alto. Quem chegou primeiro fica na frente.
+async function anotarTorrePX(admin, p) {
+  const t = p.estado_servidor.torre, linha = { semana: t.semana, personagem: p.id, andar: t.recorde, nivel: p.nivel, em: new Date(t.em).toISOString() };
+  for (let i = 0; i < 2; i++) {
+    const { error } = await admin.from('torre').upsert(linha);
+    if (!error) return;
+    console.error('ranking da torre não gravado', error.message);
+  }
+}
+async function podioTorrePX(admin, semana) {
+  const { data } = await admin.from('torre').select('personagem').eq('semana', semana).order('andar', { ascending: false }).order('em').limit(3);
+  return data && data.map((l) => l.personagem);
+}
+
 // Sessões privadas. O cliente envia apenas intenção e versão observada.
 function dadosPX(p, pos=false) {
   return Object.fromEntries(ACOES.CAMPOS.filter(k=>pos||!['zona','x','y'].includes(k)).map(k=>[k,p[k]]));
@@ -429,6 +443,7 @@ Deno.serve(async (req) => {
       novaSemente: () => crypto.getRandomValues(new Uint32Array(1))[0],
     };
     if(acao==='sessaoPX') return await sessaoPX(admin,p,dados||{},ctx);
+    if(acao==='torre' && dados?.op==='premio') ctx.podioTorre=await podioTorrePX(admin,REGRAS.semanaDaTorre(ctx.agora)-1);
     const luta=p.estado_servidor.combate;
     if(luta?.sala) {
       if(luta.inicio>ctx.agora-1800000) return responder({erro:'Batalha de Party em andamento.'},400);
@@ -440,6 +455,7 @@ Deno.serve(async (req) => {
     const atualizar = {};
     for (const campo of ACOES.CAMPOS) atualizar[campo] = p[campo];
     await salvarPX(admin,null,0,null,[p],acao==='teleporte'); // só o teleporte muda a região; o resto não pode levar o boneco de volta
+    if (r.resposta?.torre?.recorde === true) await anotarTorrePX(admin, p);
     return responder({ personagem: atualizar, resposta: r.resposta });
   } catch (e) {
     if (e?.paraJogador) return responder({ erro: e.message }, 500);
