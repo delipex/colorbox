@@ -1096,23 +1096,32 @@ const REGRAS = (() => {
 
   // ---------- Progressão ----------
 
-  // XP para sair de cada nível, do 1 ao 59. Regra do Felipe: fácil no começo e difícil só no fim. Cada nível pede mais que o anterior,
-  // e do Nv 20 em diante demora uns 5% a mais que ele: perto de 12 minutos no Nv 10, 25 no 20, 45 no 30, 70 no 40, 110 no 50 e 3 horas no 59.
+  // XP para sair de cada nível, do 1 ao 59. Regra do Felipe: fácil no começo e difícil só no fim. Até o 45 é 10% mais fácil que a barra
+  // da manhã de 25/12/2026 (XP_BASE), do 55 ao 59 é 10% mais difícil e o último nível, 15%; do 46 ao 54 passa de uma à outra sem degrau.
+  // Cada nível pede mais que o anterior: perto de 11 minutos no Nv 10, 22 no 20, 42 no 30, 64 no 40, 105 no 50 e 3h35 no 59.
   // No total, cerca de 60 horas só caçando. Mudou o XP de um monstro comum ou entrou um novo? Confira o total em tools/testar-jogo.cjs.
   const XP_NIVEL = [
+    90, 153, 225, 306, 396, 504, 648, 810, 1000, 1215, 1460, 1735, 2060, 2440, 2880, 3400, 4015, 4725, 5490, 6390,
+    7335, 8370, 9540, 10800, 12285, 13995, 16020, 18405, 21240, 24660, 28710, 33435, 38880, 45090, 52020, 59670, 67860, 76770, 86220, 96120,
+    106470, 117360, 128790, 140940, 154080, 169500, 185800, 206800, 233000, 265000, 303000, 347000, 395500, 445800, 496650, 547800, 602250, 660550, 753825,
+  ];
+  // Os prêmios que são parte da barra (missões do dia, chefões do mundo) contam por esta; a missão do dia usa a menor das duas.
+  const XP_BASE = [
     100, 170, 250, 340, 440, 560, 720, 900, 1110, 1350, 1620, 1930, 2290, 2710, 3200, 3780, 4460, 5250, 6100, 7100,
     8150, 9300, 10600, 12000, 13650, 15550, 17800, 20450, 23600, 27400, 31900, 37150, 43200, 50100, 57800, 66300, 75400, 85300, 95800, 106800,
     118300, 130400, 143100, 156600, 171200, 187100, 204500, 224500, 247000, 272500, 301000, 333500, 369000, 408500, 451500, 498000, 547500, 600500, 655500,
   ];
-  // Barra que valeu até 25/12/2026. Quem ainda tem XP guardado nela passa para a nova com a mesma porcentagem, na primeira vez que entra.
+  // Barra que valeu até 25/12/2026. Quem tem XP guardado nela ou na XP_BASE passa para a de hoje com a mesma porcentagem, na primeira vez que entra.
   const XP_ANTES = [100, 240, 385, 535, 705, 930, 1210, 1545, 1930, 2370, 2890, 3520, 4280, 5200, 6270, 7500, 8760, 10060, 11410, 12910, 14610, 16460, 18460, 20610, 22960, 25510, 28260, 31260, 34510, 38060, 41910, 46110, 50660, 55660, 61060, 66960, 73360, 80360, 87960, 96260, 105360, 115260, 126060, 137860, 150760, 164760, 180060, 196760, 214960, 234860, 256360, 279860, 305860, 333860, 364860, 398360, 435360, 475360, 519360];
   function trocarBarra(p) {
     const est = p.estado_servidor;
-    if (!est) return { xp: p.xp || 0, est: { barra: 2 } };
-    if (est.barra === 2) return { xp: p.xp || 0, est };
-    const n = Math.min(p.nivel || 1, NIVEL_MAX), xp = n >= NIVEL_MAX ? 0 : Math.floor(Math.min((p.xp || 0) / XP_ANTES[n - 1], 0.99) * XP_NIVEL[n - 1]);
-    return { xp, est: { ...est, barra: 2 } };
+    if (!est) return { xp: p.xp || 0, est: { barra: 3 } };
+    if (est.barra === 3) return { xp: p.xp || 0, est };
+    const de = est.barra === 2 ? XP_BASE : XP_ANTES;
+    const n = Math.min(p.nivel || 1, NIVEL_MAX), xp = n >= NIVEL_MAX ? 0 : Math.floor(Math.min((p.xp || 0) / de[n - 1], 0.99) * XP_NIVEL[n - 1]);
+    return { xp, est: { ...est, barra: 3 } };
   }
+  const xpBase = (nivel) => XP_BASE[Math.max(1, Math.min(59, Math.floor(Number(nivel) || 1))) - 1];
   function xpParaSubir(nivel) {
     const n = Math.max(1, Math.floor(Number(nivel) || 1));
     return XP_NIVEL[Math.min(n, XP_NIVEL.length) - 1];
@@ -1219,7 +1228,7 @@ const REGRAS = (() => {
     if (monstro?.mundial) {
       const faixa = faixaDoChefao(p, monstro, niveis), teto = (Number(p?.nivel) || 1) + GRUPO_DIF;
       if (faixa === 'carona') return xpMonstro(p, { nivel: teto, xp: xpComum(teto) });
-      return Math.round(Math.min(xpMonstro(p, monstro), xpParaSubir(p?.nivel) * CHEFAO_XP_MAX) * (faixa === 'veterano' ? CHEFAO_FRACO : 1));
+      return Math.round(Math.min(xpMonstro(p, monstro), xpBase(p?.nivel) * CHEFAO_XP_MAX) * (faixa === 'veterano' ? CHEFAO_FRACO : 1));
     }
     if (!Array.isArray(niveis) || niveis.length < 2 || !monstro) return xpMonstro(p, monstro);
     if (Math.max(...niveis) - Math.min(...niveis) <= GRUPO_DIF) return xpMonstro({ nivel: Math.round(niveis.reduce((s, n) => s + n, 0) / niveis.length) }, monstro);
@@ -1424,7 +1433,7 @@ const REGRAS = (() => {
   })) {
     const { dano, golpe, ...resto } = m;
     MONSTROS[id] = { ...resto, energia: 13, chefe: true, raid: true, mundial: true, mortal: MORTAIS[id], minPartyRaid: 1, ia: 'tatico', furia: 0.35, _escalado: true,
-      resCrit: 0.18, tenacidade: true, imunePreso: true, xp: Math.round(XP_NIVEL[Math.min(m.nivel, 59) - 1] * (m.nivel === 60 ? 0.17 : 0.2)),
+      resCrit: 0.18, tenacidade: true, imunePreso: true, xp: Math.round(xpBase(m.nivel) * (m.nivel === 60 ? 0.17 : 0.2)),
       ataque: { ...m.ataque, dano }, especial: { ...m.especial, dano: golpe } };
     MOEDAS_MONSTRO[id] = [m.nivel * 30, m.nivel * 40];
   }
@@ -2320,7 +2329,7 @@ const REGRAS = (() => {
       :['Espécies diferentes · Nv '+d.min+'+',d.tipos.length,cedo?3:3+indice%2];
     return [['Derrote monstros · Nv '+d.min+'+',d.cacadas,8+indice%5],segunda,terceira]
       .map(([nome,feito,meta],id)=>({nome,feito:Math.min(meta,feito),meta,id,dia,pago:d.pagos.includes(id),
-        xp:Math.round(xpParaSubir(nivel)*(nivel<30?[.04,.02,.05]:[.08,.04,.1])[id]),moedas:nivel*(id+3),
+        xp:Math.round(Math.min(xpBase(nivel),xpParaSubir(nivel))*(nivel<30?[.04,.02,.05]:[.08,.04,.1])[id]),moedas:nivel*(id+3),
         }));
   }
   function receberContrato(p,id,dia,agora) {

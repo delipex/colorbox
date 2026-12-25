@@ -88,7 +88,9 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   assert.equal(R.xpMonstroGrupo({nivel:45},R.MONSTROS.gargula_prisma,null,4),R.xpMonstroGrupo({nivel:45},R.MONSTROS.gargula_prisma,null),'acima da faixa vale a regra comum');
   assert.equal(new Set([31,33,35].map(nivel=>R.xpMonstroGrupo({nivel},R.MONSTROS.gargula_prisma,[31,33,35],4))).size,1,'grupo junto recebe igual');
   // barra nova: quem já jogava fica com a mesma porcentagem e o mesmo nível, uma vez só
-  {const v={classe:'lamina',nivel:20,xp:6455,estado_servidor:{ramo:'A'}},n=R.normalizar(v);assert.equal(n.nivel,20);assert.ok(Math.abs(n.xp/R.xpParaSubir(20)-.5)<.002);assert.equal(n.estado_servidor.ramo,'A');assert.equal(R.normalizar(n).xp,n.xp);assert.equal(v.estado_servidor.barra,undefined);
+  {const v={classe:'lamina',nivel:20,xp:6455,estado_servidor:{ramo:'A'}},n=R.normalizar(v);assert.equal(n.nivel,20);assert.ok(Math.abs(n.xp/R.xpParaSubir(20)-.5)<.002);assert.equal(n.estado_servidor.ramo,'A');assert.equal(R.normalizar(n).xp,n.xp);
+   // quem já tinha passado para a barra da manhã também leva a porcentagem
+   for(const [nv,xp] of [[34,25050],[45,85600],[57,273750],[59,327750]]){const b=R.normalizar({classe:'lamina',nivel:nv,xp,estado_servidor:{barra:2}});assert.equal(b.nivel,nv);assert.ok(Math.abs(b.xp/R.xpParaSubir(nv)-.5)<.002,nv+' '+b.xp);assert.equal(b.estado_servidor.barra,3)}assert.equal(v.estado_servidor.barra,undefined);
    assert.ok(R.normalizar({classe:'lamina',nivel:5,xp:704,estado_servidor:{}}).xp<R.xpParaSubir(5));assert.equal(R.normalizar({classe:'lamina',nivel:60,xp:5,estado_servidor:{}}).xp,0);assert.equal(R.normalizar({classe:'lamina',nivel:1,xp:0}).xp,0)}
   // vida por aliado: +60% no comum, +35% nos chefes
   for(const [t,k] of [['mamute_ancestral',.6],['arquiteto_eclipse',.35],['mae_prisma',.35]]){

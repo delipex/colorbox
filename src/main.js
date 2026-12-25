@@ -1497,6 +1497,7 @@ class CenaMundo extends Phaser.Scene {
     let r;
     try {
       const batalha={monstro:m.indice,monstros:grupo.map(x=>x.indice),centro,zona:this.zona,sementeDungeon:this.sementeDungeon||0,faixaTier:this.faixaDungeon||0,mapaV:DUNGEON_V};
+      if (this.salvandoBarra) await this.salvandoBarra; // trocou as skills agora há pouco: a luta já começa com elas
       r=conviteParty||partyTam>1 ? await SOCIAL.reunir(this,batalha,conviteParty) : await SERVIDOR.acao(this,'iniciarCombate',batalha);
       if(r.resposta?.sessao){
         salaId=r.resposta.sessao.sala;
@@ -2154,7 +2155,9 @@ class CenaMundo extends Phaser.Scene {
       const p = isoParaTela(t.x, t.y);
       const bloqueado = BLOQUEIA.has(this.mapa[t.y][t.x]);
       this.cursor.setTexture(bloqueado ? 'cursor_bloq' : 'cursor').setPosition(p.x, p.y).setVisible(true).clearTint();
+      HUD.dicaDoMouse(this, ptr);
     });
+    this.input.on('gameout', () => HUD.esconderDica());
 
     // pinça com dois dedos: afasta e aproxima o mapa
     this.input.addPointer(1);
@@ -2228,6 +2231,7 @@ class CenaMundo extends Phaser.Scene {
         this.fila = [];
         this.marcasCaminho?.clear(true, true);
       }
+      else if (k === 'e') HUD.agir();
       else if (k === 'p') alternarPainelPontos(this);
       else if (k === 'k') alternarPainelSkills(this);
       else if (k === 'm') HUD.alternarMapa();

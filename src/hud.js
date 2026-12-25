@@ -186,7 +186,7 @@ const HUD = (() => {
         enviarChat(frase);
       };
     });
-    $('btn-mapa').onclick = alternarMapa;
+    $('btn-mapa').onclick = () => alternarMapa();
     $('btn-teleporte')?.addEventListener('click', () => { const c = cena(); if (c && typeof alternarTeleporte === 'function') alternarTeleporte(c); });
     $('btn-dungeons')?.addEventListener('click', () => { const c = cena(); if (c && typeof alternarSeletorDungeon === 'function') alternarSeletorDungeon(c); });
     $('btn-bolsa').onclick = () => { const c = cena(); if (c) alternarBolsa(c); };
@@ -194,7 +194,7 @@ const HUD = (() => {
     $('btn-correio').onclick = () => { const c = cena(); if (c) CORREIO.abrir(c); };
     $('btn-ranking').onclick = () => { const c = cena(); if (c) { fecharPaineisLaterais?.(); HISTORIA.abrirRanking(c); } };
     $('hud-missao').onclick = () => { const c = cena(); if (c && $('hud-missao').dataset.escolher) alternarPainelSkills(c); else if (c) { fecharPaineisLaterais?.(); HISTORIA.abrir(c, 'missoes'); } };
-    document.querySelector('.hud-mapa').onclick = alternarMapa;
+    document.querySelector('.hud-mapa').onclick = () => alternarMapa();
     // zoom: os botões ficam dentro do minimapa, então não deixam o clique abrir o mapa grande
     $('btn-zoom-menos').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(-1); };
     $('btn-zoom-mais').onclick = (ev) => { ev.stopPropagation(); cena()?.mudarZoom(+1); };
@@ -230,7 +230,8 @@ const HUD = (() => {
     renderizarLoot();
     $('hud-form-chat').onsubmit = (ev) => { ev.preventDefault(); enviarChat(); };
     clearInterval(timerMini);
-    timerMini = setInterval(desenharMinimapa, 400);
+    timerMini = setInterval(() => { desenharMinimapa(); atualizarAcao(); }, 400);
+    $('hud-acao').onclick = agir;
     setTimeout(() => cena()?.atualizarOnline?.(), 150);
     aviso('Toque no chão para andar. Toque num Desbotado para lutar.');
   }
@@ -241,7 +242,7 @@ const HUD = (() => {
     const cor = a.primaria || 'neutro';
     $('hud-nome').textContent = p.nome;
     $('hud-nivel').textContent = p.nivel;
-    $('hud-moedas').textContent = (p.inventario && p.inventario.moedas) || 0;
+    $('hud-moedas').textContent = ((p.inventario && p.inventario.moedas) || 0).toLocaleString('pt-BR');
     $('hud-pocoes').textContent = (p.inventario && p.inventario.pocoes) || 0;
     const apHud = VISUAL.aparenciaDe(p);
     const rosto = apHud ? `url(${VISUAL.imagemURL(p.classe, cor, apHud, 0)})` : `url(arte/boneco3d/${p.classe}-${cor}-S.png?v=b17)`;
@@ -256,17 +257,18 @@ const HUD = (() => {
     const btnPoc = $('btn-pocao-mundo');
     if (btnPoc) {
       const podeBeber = vidaAtual < a.vidaMax && ((p.inventario && p.inventario.pocoes) || 0) > 0;
-      btnPoc.disabled = !podeBeber;
+      btnPoc.disabled = btnPoc.hidden = !podeBeber; // só aparece quando serve para alguma coisa
       btnPoc.classList.toggle('pronta', podeBeber);
       btnPoc.title = podeBeber ? `Beber Poção de Vida (+${Math.round(REGRAS.POCAO.cura * 100)}% da vida, fora de combate)` : (vidaAtual >= a.vidaMax ? 'Vida cheia' : 'Sem poções na bolsa');
     }
     const prox = REGRAS.xpParaSubir(p.nivel);
     const max = p.nivel >= REGRAS.NIVEL_MAX;
     $('hud-xp').style.width = (max ? 100 : Math.min(100, 100 * p.xp / prox)) + '%';
-    $('hud-xp-txt').textContent = max ? 'nível máximo' : `${p.xp} / ${prox} XP`;
+    $('hud-xp-txt').textContent = max ? 'nível máximo' : `XP ${Math.floor(100 * p.xp / prox)}%`;
+    $('hud-xp').parentElement.title = max ? 'Nível máximo' : `${p.xp.toLocaleString('pt-BR')} de ${prox.toLocaleString('pt-BR')} XP para o nível ${p.nivel + 1}`;
     const pontos = $('hud-pontos');
     pontos.hidden = !p.pontos_livres;
-    pontos.textContent = `+${p.pontos_livres}`;
+    pontos.textContent = p.pontos_livres === 1 ? '1 ponto' : `${p.pontos_livres} pontos`;
     $('btn-personagem')?.classList.toggle('pronta', p.pontos_livres > 0);
     // rastreador de missão ativa + alerta dourado quando pronta para resgatar
     const prontas = REGRAS.missoesProntas(p) + (REINO_COR.premios(p).length ? 1 : 0);
@@ -276,16 +278,16 @@ const HUD = (() => {
     if (pill) {
       const mAtiva = REGRAS.missaoEmFoco(p), escolher = (p.nivel || 1) >= 20 && REGRAS.temMissaoSubclasse(p, 1) && !p.estado_servidor?.ramo;
       pill.dataset.escolher = escolher ? '1' : '';
-      if (escolher) { pill.hidden = false; pill.classList.add('pronta'); pill.innerHTML = '<b>★ Escolha sua subclasse</b><small>Prova entregue. Clique para comparar</small>'; }
+      if (escolher) { pill.hidden = false; pill.classList.add('pronta'); pill.innerHTML = '<b>★ Escolha sua subclasse</b><small>Prova entregue. Toque para comparar</small>'; }
       else if (!mAtiva) { pill.hidden = true; }
       else {
         const st = REGRAS.progressoMissao(p, mAtiva);
         pill.hidden = false;
         pill.classList.toggle('pronta', st.pronta);
         pill.innerHTML = !st.okNivel ? `<b>🔒 ${escapar(mAtiva.nome)}</b><small>Abre no Nv ${mAtiva.nv}</small>` : st.pronta
-          ? `<b>★ ${escapar(mAtiva.nome)}</b><small>Pronta! Clique para resgatar</small>`
-          : st.etapas?.[st.etapa] ? `<b>${escapar(mAtiva.nome)}</b><small>Etapa ${st.etapa + 1} de ${st.etapas.length} · ${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</small>`
-            : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
+          ? `<b>★ ${escapar(mAtiva.nome)}</b><small>Pronta! Toque para receber</small>`
+          : st.etapas?.[st.etapa] ? `<b>${escapar(mAtiva.nome)}</b><small class="tarefa">${escapar(st.etapas[st.etapa].txt)}</small><small><em>${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</em> · etapa ${st.etapa + 1} de ${st.etapas.length}</small>`
+            : `<b>${escapar(mAtiva.nome)}</b><small class="tarefa">${escapar(mAtiva.desc)}</small><small><em>${st.atual}/${st.meta}</em></small>`;
       }
     }
     avisarConquistas(p);
@@ -531,37 +533,54 @@ const HUD = (() => {
     return `<div class="mundo-arte"><img src="arte/ui/mapa-mundo.png?v=b27" alt="Mapa do mundo" draggable="false">${cores}${pinos}</div>`;
   }
   let timerMapa = null;
-  function alternarMapa() {
+  // regiões vizinhas, contando as portas de dungeon, para dizer por onde se chega
+  const vizinhasDe = (z) => { const Z = ZONAS[z] || {}; return [...(Z.saidas || []).map((o) => o.para), Z.entrada?.para, ...(Z.entradas || []).map((o) => o.para), Z.saiPara].filter((v) => ZONAS[v]); };
+  function caminhoAte(de, para) {
+    const veio = { [de]: null }, fila = [de];
+    for (const z of fila) { if (z === para) break; for (const v of vizinhasDe(z)) if (!(v in veio)) { veio[v] = z; fila.push(v); } }
+    if (!(para in veio)) return null;
+    const l = []; for (let z = para; z; z = veio[z]) l.unshift(z);
+    return l;
+  }
+  // região de caça que combina com o nível: dentro da faixa e o mais perto possível do meio dela
+  function regiaoIdeal(nivel) {
+    const abertas = Object.keys(ZONAS).filter((z) => !ZONAS[z].dungeon && ZONAS[z].faixa && MAPA_MUNDO[z]), meio = (z) => Math.abs((ZONAS[z].faixa[0] + ZONAS[z].faixa[1]) / 2 - nivel);
+    const dentro = abertas.filter((z) => nivel >= ZONAS[z].faixa[0] && nivel <= ZONAS[z].faixa[1]);
+    return (dentro.length ? dentro : abertas).sort((a, b) => meio(a) - meio(b))[0] || null;
+  }
+  const faixaTxt = (z) => { const Z = ZONAS[z]; return Z.dungeon ? (Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min} ou mais` : 'você escolhe o nível') : `Nv ${Z.faixa?.[0] || 1} a ${Z.faixa?.[1] || 1}`; };
+  function alternarMapa(abaInicial, zonaInicial) {
     if ($('mapa-grande')) { fecharMapa(); return; }
     const c = cena(); if (!c || !c.mapa || c.emCombate) return;
     const N = c.mapa.length, TW = N > 64 ? 6 : 8, TH = N > 64 ? 5 : 7;
+    if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
+    const nv = c.personagem?.nivel || 1, ideal = regiaoIdeal(nv), aqui = ZONAS[c.zona];
     const div = document.createElement('div');
     div.id = 'mapa-grande';
     const loreZona = (typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[c.zona]) || '';
+    const saidas = [...new Map((c.portais || []).map((pt) => [pt.para, pt])).values()], [LW, LH] = [N * TW + TW / 2, N * TH];
+    const pos = (x, y) => `left:${((x * TW + ((y & 1) ? TW / 2 : 0) + TW / 2) / LW * 100).toFixed(2)}%;top:${((y * TH + TH / 2) / LH * 100).toFixed(2)}%`;
+    // nomes por cima do desenho em texto de verdade: não borram quando o mapa estica
+    const etiquetas = saidas.map((pt) => { const Z = ZONAS[pt.para] || {}, borda = pt.y < N * 0.12 ? 'baixo' : 'cima', lado = pt.x < N * 0.15 ? 'dir' : pt.x > N * 0.85 ? 'esq' : ''; return `<button type="button" class="et saida ${Z.dungeon ? 'dung' : ''} ${borda} ${lado}" data-ir-portal="${pt.x},${pt.y}" style="${pos(pt.x, pt.y)}">${Z.dungeon ? '☠' : '✦'} ${escapar(NOME_MUNDO[pt.para] || Z.nome || pt.para)}</button>`; }).join('')
+      + Object.entries(cantosDe(c)).map(([q, [a, b]]) => `<span class="et canto ${a > nv + 4 ? 'alto' : b < nv - 5 ? 'baixo-nv' : 'bom'}" style="left:${q[1] === 'O' ? 25 : 75}%;top:${q[0] === 'N' ? 27 : 73}%"><b>${escapar(aqui.subzonas?.[q] || '')}</b><small>Nv ${a}${b > a ? ' a ' + b : ''}</small></span>`).join('');
+    const chefes = agendaDeChefoes(Date.now()), cartaoChefe = (a) => {
+      const m = REGRAS.MONSTROS[a.tipo], ja = a.nasce <= Date.now();
+      return `<div class="${ja ? 'agora' : ''}"><img src="arte/monstros/${a.tipo}.png?v=b31" alt="" loading="lazy"><span><b>${escapar(m.nome)}</b><small>Nv ${m.nivel} · ${escapar(ZONAS[a.zona].nome)}<br>${ja ? `agora, até ${horaDoChefao(a.some)}` : `às ${horaDoChefao(a.nasce)}`}</small></span></div>`;
+    };
+    // primeiro os que combinam com o nível de quem olha; o resto fica guardado
+    const porPerto = chefes.slice().sort((a, b) => Math.abs(REGRAS.MONSTROS[a.tipo].nivel - nv) - Math.abs(REGRAS.MONSTROS[b.tipo].nivel - nv) || a.nasce - b.nasce), doNivel = porPerto.slice(0, 2), resto = porPerto.slice(2);
     div.innerHTML = `<div class="janela moldura">
-      <div class="cabeca"><div><h2>${escapar(ZONAS[c.zona].nome)}${ZONAS[c.zona].faixa && !ZONAS[c.zona].dungeon ? ` <small class="faixa-zona">Nv ${ZONAS[c.zona].faixa[0]}–${ZONAS[c.zona].faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><div class="abas-mapa"><button type="button" data-aba="regiao" class="ativa">Região</button><button type="button" data-aba="mundo">Mundo</button></div><button class="fechar" aria-label="Fechar">×</button></div>
-      <div class="mundo-inteiro" hidden><div class="rolagem">${mundoHtml(c.zona, c.personagem?.nivel || 1, true)}</div><p class="ficha-reg"></p></div>
-      <canvas class="regiao" width="${N * TW + TW / 2}" height="${N * TH}"></canvas>
+      <div class="cabeca"><div><h2>${escapar(aqui.nome)}${aqui.faixa && !aqui.dungeon ? ` <small class="faixa-zona">Nv ${aqui.faixa[0]} a ${aqui.faixa[1]}</small>` : ''}</h2>${loreZona ? `<small class="lore-mapa">${escapar(loreZona)}</small>` : ''}</div><div class="abas-mapa"><button type="button" data-aba="regiao" class="ativa">Região</button><button type="button" data-aba="mundo">Mundo</button></div><button class="fechar" aria-label="Fechar">×</button></div>
+      <div class="mundo-inteiro" hidden><div class="rolagem">${mundoHtml(c.zona, nv, true)}</div><div class="ficha-reg"></div></div>
+      <div class="col-regiao">
+        <div class="quadro" style="aspect-ratio:${LW} / ${LH};--prop:${(LW / LH).toFixed(4)}"><canvas class="regiao" width="${LW}" height="${LH}"></canvas>${etiquetas}<i class="eu-aqui" aria-label="Você está aqui"><span>Você</span></i></div>
+        <div class="legenda-mapa"><span><i style="background:#e0503c"></i>Monstro</span><span><i style="background:#c58aff"></i>Elite</span><span><i style="background:#ffb856"></i>Chefe</span><span><i style="background:#ff4675"></i>Chefão do mundo</span><span><i style="background:#e2c77e"></i>Loja e oficinas</span><span><i style="background:#f4efe6"></i>Outro jogador</span><span><i style="background:#5ef2a0"></i>Seu grupo</span></div>
+        <p class="nota">Toque em qualquer lugar do mapa para andar até lá.</p>
+      </div>
       <div class="lado">
-        <div><h3>Mundo</h3><button type="button" class="mundo-mini" title="Abrir o mapa do mundo">${mundoHtml(c.zona, c.personagem?.nivel || 1, false)}</button></div>
-        <div class="agenda-chefoes"><h3>Chefões do mundo</h3>${agendaDeChefoes(Date.now()).map((a) => {
-          const m = REGRAS.MONSTROS[a.tipo], ja = a.nasce <= Date.now();
-          return `<div class="${ja ? 'agora' : ''}"><img src="arte/monstros/${a.tipo}.png?v=b31" alt="" loading="lazy"><span><b>${escapar(m.nome)}</b><small>Nv ${m.nivel} · ${escapar(ZONAS[a.zona].nome)} · ${ja ? `agora, até ${horaDoChefao(a.some)}` : `às ${horaDoChefao(a.nasce)}`}</small></span></div>`;
-        }).join('')}<p class="nota">Um de cada nível por vez, por 30 minutos. Os outros quatro nascem 10 minutos depois. O prêmio cheio de cada um vale uma vez a cada 4 horas.</p></div>
-        <div><h3>Saídas desta região</h3><div class="legenda" style="display:flex;flex-direction:column;gap:4px">${(() => {
-          const vistos = new Set(), itensS = [];
-          for (const pt of c.portais || []) {
-            if (vistos.has(pt.para)) continue;
-            vistos.add(pt.para);
-            const zD = ZONAS[pt.para] || {};
-            const corD = zD.dungeon ? '#d69cff' : '#ffe7a0';
-            const fx = zD.dungeon ? (zD.faixaMin ? ` (Nv ${FAIXAS_DUNGEON[zD.faixaMin].min}+)` : ' (escolha o nível)') : zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
-            itensS.push(`<button type="button" data-ir-portal="${pt.x},${pt.y}" style="display:flex;align-items:center;gap:6px;padding:4px 7px;background:#1c1610;border:1px solid #5a4628;color:${corD};font-size:12px;cursor:pointer;text-align:left">${zD.dungeon ? '☠' : '✦'} ${escapar(zD.nome || pt.para)}${escapar(fx)}${pt.para === dungeonDoDia(Date.now()) ? ' · dungeon do dia' : ''}</button>`);
-          }
-          return itensS.join('') || '<small>Nenhuma saída marcada.</small>';
-        })()}</div></div>
-        <div><h3>Legenda</h3><div class="legenda"><i style="background:#f2c14e"></i>Você<i style="background:#f4efe6"></i>Outros jogadores<i style="background:#e0503c"></i>Monstros<i style="background:#c58aff"></i>Elite<i style="background:#ffb856"></i>Chefe<i style="background:#ff4675"></i>Raid 3+<i style="background:#ffe7a0;transform:rotate(45deg)"></i>Saída / Portal<i style="background:#d69cff;transform:rotate(45deg)"></i>Entrada de Dungeon<i style="background:#e2c77e;border-radius:50%"></i>Mercadora · Oficinas</div>
-          <p class="nota">Toque num lugar, saída ou oficina do mapa para ir até lá.</p></div>
+        ${ideal ? `<button type="button" class="ideal" data-ver-ideal><small>Para o seu nível (${nv})</small><b>${escapar(ZONAS[ideal].nome)}</b><span>${ideal === c.zona ? 'Você já está na região certa.' : `${faixaTxt(ideal)} · ver como chegar`}</span></button>` : ''}
+        <div><h3>Saídas daqui</h3><div class="lista-saidas">${saidas.map((pt) => { const Z = ZONAS[pt.para] || {}; return `<button type="button" data-ir-portal="${pt.x},${pt.y}" class="${Z.dungeon ? 'dung' : ''}"><b>${Z.dungeon ? '☠' : '✦'} ${escapar(Z.nome || pt.para)}</b><small>${faixaTxt(pt.para)}${pt.para === dungeonDoDia(Date.now()) ? ' · dungeon do dia' : ''}</small></button>`; }).join('') || '<small>Nenhuma saída marcada.</small>'}</div></div>
+        <div class="agenda-chefoes"><h3>Chefões do mundo</h3>${doNivel.map(cartaoChefe).join('')}${resto.length ? `<details><summary>Ver os outros ${resto.length}</summary>${resto.map(cartaoChefe).join('')}<p class="nota">Um de cada nível por vez, por 30 minutos. Os outros nascem 10 minutos depois. O prêmio cheio de cada um vale uma vez a cada 4 horas.</p></details>` : ''}</div>
       </div></div>`;
     document.body.appendChild(div);
     div.onclick = (ev) => { if (ev.target === div) fecharMapa(); };
@@ -569,20 +588,30 @@ const HUD = (() => {
     const ficha = (z) => {
       const Z = ZONAS[z]; if (!Z) return;
       div.querySelectorAll('[data-reg]').forEach((b) => b.classList.toggle('escolhida', b.dataset.reg === z));
-      const vizinhas = (Z.saidas || []).map((s) => ZONAS[s.para]?.nome).filter(Boolean).join(', ');
-      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível na porta'}${z === dungeonDoDia(Date.now()) ? ' · <em>✦ dungeon do dia</em>' : ''}${c.personagem ? ` · prêmio cheio hoje: ${((h) => h.restam ? `${h.restam === 1 ? 'resta 1' : 'restam ' + h.restam} de ${h.total}` : 'acabou')(REGRAS.premiosDeHoje(c.personagem, z, Date.now()))}` : ''}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}${REINO_COR.parte(z) == null ? '' : `<br><em>${z === REINO_COR.regiao() ? 'Região desta semana' : 'Recupera a cor'}: ${REINO_COR.pct(REINO_COR.parte(z))}%.</em> <button type="button" class="ver-reino">Ver a meta do reino</button>`}`;
+      const vizinhas = vizinhasDe(z).map((v) => ZONAS[v].nome).join(', '), rota = caminhoAte(c.zona, z), tp = typeof estadoTeleporte === 'function' ? estadoTeleporte(c, z) : null;
+      const premio = Z.dungeon && c.personagem ? ((h) => `Prêmio cheio hoje: ${h.restam ? `${h.restam === 1 ? 'resta 1' : 'restam ' + h.restam} de ${h.total}` : 'acabou'}.`)(REGRAS.premiosDeHoje(c.personagem, z, Date.now())) : '';
+      const risco = Z.dungeon || !Z.faixa ? '' : nv < Z.faixa[0] - 1 ? '<em class="alto">acima do seu nível</em>' : nv > Z.faixa[1] + 2 ? '<em class="baixo">fraca para você</em>' : '<em class="bom">boa para o seu nível</em>';
+      div.querySelector('.ficha-reg').innerHTML = `<div class="ficha-txt"><p><b>${Z.dungeon ? '☠ ' : ''}${escapar(Z.nome)}</b> <span>${Z.dungeon ? 'Dungeon · ' : ''}${faixaTxt(z)}</span> ${risco}${z === dungeonDoDia(Date.now()) ? ' <em>✦ dungeon do dia</em>' : ''}</p>
+        <p>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')} ${premio}${REINO_COR.parte(z) == null ? '' : ` ${z === REINO_COR.regiao() ? 'Região desta semana' : 'Recupera a cor'}: ${REINO_COR.pct(REINO_COR.parte(z))}%. <button type="button" class="ver-reino">Ver a meta do reino</button>`}</p>
+        ${z === c.zona ? `<p><em>Você está aqui.</em>${vizinhas ? ` Liga com ${escapar(vizinhas)}.` : ''}</p>` : rota ? `<p class="rota"><span>A pé:</span> ${rota.map((r, i) => `<i class="${i ? '' : 'aqui'}">${escapar(NOME_MUNDO[r] || ZONAS[r].nome)}</i>`).join(' › ')}</p>` : ''}</div>
+        ${z === c.zona ? '' : `<div class="ficha-botoes">${rota && c.portais?.some((o) => o.para === rota[1]) ? `<button type="button" data-ir-rota>Andar até a saída para ${escapar(NOME_MUNDO[rota[1]] || ZONAS[rota[1]].nome)}</button>` : ''}${tp ? (tp.pode ? `<button type="button" class="destaque" data-tp-mapa>Teleportar · ${tp.custo} moedas</button>` : `<small>Teleporte: ${escapar(tp.motivo)}</small>`) : ''}</div>`}`;
+      const passo = rota && c.portais?.find((o) => o.para === rota[1]);
+      div.querySelector('[data-ir-rota]')?.addEventListener('click', () => { fecharMapa(); c.alvoCombate = null; c.alvoInteracao = null; c.irPara({ x: passo.x, y: passo.y }); });
+      div.querySelector('[data-tp-mapa]')?.addEventListener('click', async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Viajando...'; const erro = await viajarPara(c, z); if (erro) { aviso(erro); ficha(z); } });
       const vr = div.querySelector('.ver-reino'); if (vr) vr.onclick = () => { fecharMapa(); REINO_COR.abrir(c); };
     };
-    const aba = (nome) => {
+    // no celular a ficha fica presa embaixo: rola até a região escolhida aparecer acima dela
+    const mostrarReg = (z) => { const j = div.querySelector('.janela'), b = div.querySelector(`[data-reg="${z}"]`), f = div.querySelector('.ficha-reg'); if (!b) return; const rb = b.getBoundingClientRect(), rj = j.getBoundingClientRect(), teto = rj.top + 60, chao = Math.min(rj.bottom, f.getBoundingClientRect().top) - 12; if (rb.bottom > chao || rb.top < teto) j.scrollTop += (rb.top + rb.bottom) / 2 - (teto + chao) / 2; };
+    const aba = (nome, zona = c.zona) => {
       const mundo = nome === 'mundo';
       div.querySelector('.janela').classList.toggle('ver-mundo', mundo);
       div.querySelector('.mundo-inteiro').hidden = !mundo;
       div.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nome));
-      if (mundo) { ficha(c.zona); const r = div.querySelector('.rolagem'); r.scrollLeft = (MAPA_MUNDO[c.zona]?.[0] || 50) / 100 * r.scrollWidth - r.clientWidth / 2; }
+      if (mundo) { ficha(zona); const r = div.querySelector('.rolagem'); r.scrollLeft = (MAPA_MUNDO[zona]?.[0] || 50) / 100 * r.scrollWidth - r.clientWidth / 2; mostrarReg(zona); }
     };
     div.querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => aba(b.dataset.aba); });
-    div.querySelector('.mundo-mini').onclick = () => aba('mundo');
-    div.querySelectorAll('[data-reg]').forEach((b) => { b.onclick = () => ficha(b.dataset.reg); });
+    div.querySelector('[data-ver-ideal]')?.addEventListener('click', () => aba('mundo', ideal));
+    div.querySelectorAll('[data-reg]').forEach((b) => { b.onclick = () => { ficha(b.dataset.reg); mostrarReg(b.dataset.reg); }; });
     div.querySelectorAll('[data-ir-portal]').forEach((btn) => {
       btn.onclick = () => {
         const [px, py] = btn.dataset.irPortal.split(',').map(Number);
@@ -627,34 +656,12 @@ const HUD = (() => {
         ponto(m.pos.x,m.pos.y,info.raid?'#ff4675':info.chefe?'#ffb856':especial?'#c58aff':'#e0503c',info.raid?4.6:especial?3.2:2);
         if(info.raid)ponto(m.pos.x,m.pos.y,'#ffedcb',1.6);
       }
-      // saídas destacadas com losango brilhante e etiqueta legível
-      const feitos = new Set();
-      ctx.font = 'bold 17px "Jersey 15", monospace'; ctx.textAlign = 'center';
       for (const p of c.portais || []) {
-        const zD = ZONAS[p.para] || {};
-        const corS = zD.dungeon ? '#d69cff' : '#ffe7a0';
         const [px, py] = centro(p.x, p.y);
         ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4);
         ctx.fillStyle = '#120c06'; ctx.fillRect(-5.5, -5.5, 11, 11);
-        ctx.fillStyle = corS; ctx.fillRect(-4, -4, 8, 8);
+        ctx.fillStyle = ZONAS[p.para]?.dungeon ? '#d69cff' : '#ffe7a0'; ctx.fillRect(-4, -4, 8, 8);
         ctx.restore();
-        if (feitos.has(p.para)) continue; feitos.add(p.para);
-        const nome = (zD.dungeon ? '☠ ' : '✦ ') + (zD.nome || '');
-        const wTxt = Math.ceil(ctx.measureText(nome).width) + 10;
-        const tx = Math.max(wTxt / 2 + 4, Math.min(cv.width - wTxt / 2 - 4, px));
-        const ty = Math.max(20, Math.min(cv.height - 8, py + (py < 34 ? 22 : -10)));
-        ctx.fillStyle = 'rgba(18,12,6,0.84)'; ctx.fillRect(tx - wTxt / 2, ty - 14, wTxt, 18);
-        ctx.strokeStyle = corS; ctx.lineWidth = 1; ctx.strokeRect(tx - wTxt / 2, ty - 14, wTxt, 18);
-        ctx.fillStyle = corS; ctx.fillText(nome, tx, ty);
-      }
-      // nome e nível de cada canto: verde combina com você, vermelho está acima, cinza já ficou fraco
-      const nvJog = c.personagem?.nivel || 1;
-      for (const [q, [a, b]] of Object.entries(cantosDe(c))) {
-        const nome = ZONAS[c.zona].subzonas?.[q] || '', nv = `Nv ${a}${b > a ? '–' + b : ''}`, tx = cv.width * (q[1] === 'O' ? 0.25 : 0.75), ty = cv.height * (q[0] === 'N' ? 0.3 : 0.74);
-        const w = Math.ceil(Math.max(ctx.measureText(nome).width, ctx.measureText(nv).width)) + 14;
-        ctx.fillStyle = 'rgba(18,12,6,0.82)'; ctx.fillRect(tx - w / 2, ty - 16, w, 36);
-        ctx.fillStyle = '#f2e6c8'; ctx.fillText(nome, tx, ty - 1);
-        ctx.fillStyle = a > nvJog + 4 ? '#ff8a78' : b < nvJog - 5 ? '#cfc4ae' : '#9be28a'; ctx.fillText(nv, tx, ty + 15);
       }
       if (c.vendedor) ponto(c.vendedor.x, c.vendedor.y, '#e2c77e', 3);
       if (c.bigorna) ponto(c.bigorna.x, c.bigorna.y, '#d8b48a', 3);
@@ -665,14 +672,80 @@ const HUD = (() => {
         const ehP = idsP.has(String(id));
         ponto(o.pos.x, o.pos.y, ehP ? '#5ef2a0' : '#f4efe6', ehP ? 3 : 2);
       }
-      const pisca = Math.floor(Date.now() / 400) % 2;
-      ponto(c.pos.x, c.pos.y, pisca ? '#f2c14e' : '#fff3c4', 4);
+      const eu = div.querySelector('.eu-aqui'), [ex, ey] = centro(c.pos.x, c.pos.y);
+      eu.style.left = ex / cv.width * 100 + '%'; eu.style.top = ey / cv.height * 100 + '%';
     };
     desenhar();
     clearInterval(timerMapa);
     timerMapa = setInterval(() => { if (!$('mapa-grande')) { clearInterval(timerMapa); return; } desenhar(); }, 400);
     $('btn-mapa').classList.add('ativo');
+    if (abaInicial === 'mundo') aba('mundo', ZONAS[zonaInicial] ? zonaInicial : c.zona);
   }
+  // ---------- o que dá para fazer aqui: botão com o que está ao lado (tecla E) e dica ao passar o mouse ----------
+  const GENTE = { bigorna: ['o Ferreiro', 'armas e aprimorar'], armoreiro: ['o Armoreiro Torin', 'armadura pesada'], escultor: ['o Escultor Gael', 'arcos e cajados'], artesa: ['a Artesã Lira', 'couro, tecido e capas'], joalheiro: ['a Joalheira Vera', 'anéis e amuletos'], vendedor: ['a Mercadora Ilsa', 'poções e venda'] };
+  const nomeRegiao = (pt) => { const Z = ZONAS[pt.para] || {}; return pt.fimDungeon ? 'Sair da dungeon' : (Z.dungeon ? 'Entrar em ' : 'Ir para ') + (Z.nome || pt.para); };
+  const nivelRegiao = (pt) => { const Z = ZONAS[pt.para] || {}; return Z.dungeon ? (Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível') : Z.faixa ? `Nv ${Z.faixa[0]} a ${Z.faixa[1]}` : ''; };
+  function descrever(o) {
+    if (o.monstro) { const i = REGRAS.MONSTROS[o.monstro.tipo], d = (i.nivel || 1) - (personagem?.nivel || 1); return { verbo: 'Lutar com ' + i.nome, extra: `Nv ${i.nivel}`, risco: d > 4 ? 'alto' : d < -5 ? 'baixo' : 'bom' }; }
+    if (o.portal) return { verbo: nomeRegiao(o.portal), extra: nivelRegiao(o.portal) };
+    if (o.tipo === 'teleporte') return { verbo: 'Usar o teleporte', extra: 'ir para outra cidade' };
+    if (o.tipo === 'veio') return o.veio?.cheio === false ? null : { verbo: 'Minerar', extra: REGRAS.MATERIAIS[o.veio?.tipo]?.nome || '' };
+    if (o.tipo === 'bau') return { verbo: 'Abrir o baú', extra: '' };
+    const g = GENTE[o.tipo]; return g ? { verbo: 'Falar com ' + g[0], extra: g[1] } : null;
+  }
+  let acaoPerto = null;
+  function procurarPerto(c) {
+    const lista = [], por = (o, x, y, peso, ate) => { const d = hexDist(c.pos, { x, y }); if (d >= 1 && d <= ate) lista.push({ ...o, x, y, nota: d + peso }); };
+    for (const b of c.baus || []) if (!b.aberto && b.livre !== false) por({ tipo: 'bau', bau: b }, b.x, b.y, -1, 3);
+    for (const t of [...Object.keys(GENTE), 'teleporte']) if (c[t]) por({ tipo: t }, c[t].x, c[t].y, 0, 2);
+    for (const pt of c.portais || []) por({ portal: pt }, pt.x, pt.y, 0.5, 2);
+    for (const v of c.veios || []) if (v.cheio) por({ tipo: 'veio', veio: v }, v.x, v.y, 0.6, 1);
+    return lista.sort((a, b) => a.nota - b.nota)[0] || null;
+  }
+  function atualizarAcao() {
+    const c = cena(), bt = $('hud-acao'); if (!bt) return;
+    const livre = c && c.pos && c.monstros && !c.emCombate && !c.iniciandoCombate && !c.atravessando && !c.andando && !c.minerando && !c.abrindoBau && !document.querySelector('.painel-lateral, #mapa-grande');
+    const o = livre ? procurarPerto(c) : null, d = o && descrever(o);
+    acaoPerto = d ? o : null;
+    bt.hidden = !d; $('botoes').classList.toggle('com-acao', !!d);
+    if (!d) return;
+    const html = `<kbd>E</kbd><span><b>${escapar(d.verbo)}</b>${d.extra ? `<small>${escapar(d.extra)}</small>` : ''}</span>`;
+    if (bt.dataset.html !== html) { bt.dataset.html = html; bt.innerHTML = html; }
+  }
+  function agir() {
+    const c = cena(); atualizarAcao();
+    const o = acaoPerto; if (!c || !o) return;
+    c.alvoCombate = null; c.marcarAlvo?.(null);
+    if (o.portal) c.irPara({ x: o.portal.x, y: o.portal.y });
+    else c.interagir({ tipo: o.tipo, x: o.x, y: o.y, veio: o.veio, bau: o.bau });
+    $('hud-acao').hidden = true;
+  }
+  // só no mouse: diz o que o clique vai fazer antes de clicar
+  let dicaEm = 0;
+  function dicaDoMouse(c, ptr) {
+    const agora = performance.now(); if (agora - dicaEm < 70) return; dicaEm = agora;
+    let el = $('dica-mundo');
+    const some = () => { if (el) el.hidden = true; if (c.game.canvas) c.game.canvas.style.cursor = ''; };
+    if (!ptr || ptr.wasTouch || ptr.isDown || c.emCombate || c.iniciandoCombate) { some(); return; }
+    const casa = telaParaIso(ptr.worldX, ptr.worldY), outro = c.outroEm(casa.x, casa.y), m = !outro && (c.monstroNoPonto(ptr.worldX, ptr.worldY) || c.monstroEm(casa.x, casa.y));
+    let d = null;
+    if (outro) d = { verbo: 'Ver ' + (outro.dados?.nome || 'jogador'), extra: outro.dados?.nivel ? 'Nv ' + outro.dados.nivel : '' };
+    else if (m) d = descrever({ monstro: m });
+    else {
+      const o = c.objetoNoPonto(ptr.worldX, ptr.worldY) || c.objetoEm(casa.x, casa.y), pt = !o && (c.portais || []).find((q) => q.x === casa.x && q.y === casa.y);
+      d = o ? descrever(o) : pt ? descrever({ portal: pt }) : null;
+    }
+    if (!d) { some(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'dica-mundo'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+    const html = `<b>${escapar(d.verbo)}</b>${d.extra ? `<small class="${d.risco || ''}">${escapar(d.extra)}</small>` : ''}`;
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+    const ev = ptr.event, x = ev?.clientX || 0, y = ev?.clientY || 0;
+    el.hidden = false; c.game.canvas.style.cursor = 'pointer';
+    const w = el.offsetWidth, l = Math.min(innerWidth - w - 8, x + 16);
+    el.style.transform = `translate(${Math.round(l)}px, ${Math.round(Math.max(6, y - 34))}px)`;
+  }
+  function esconderDica() { const el = $('dica-mundo'); if (el) el.hidden = true; }
+
   function fecharMapa() { $('mapa-grande')?.remove(); clearInterval(timerMapa); $('btn-mapa')?.classList.remove('ativo'); }
 
   function salvarLootSessao() {
@@ -726,5 +799,5 @@ const HUD = (() => {
     if (abaChatAtiva !== 'loot') $('btn-aba-loot')?.classList.add('novo');
   }
 
-  return { ligar, abrirChat: () => abrirChat(), aviso, chat, sistema, rankingDano, registrarCombateLoot, alternarMapa, fecharMapa };
+  return { ligar, abrirChat: () => abrirChat(), aviso, chat, sistema, rankingDano, registrarCombateLoot, alternarMapa, fecharMapa, regiaoIdeal, faixaTxt, agir, dicaDoMouse, esconderDica };
 })();

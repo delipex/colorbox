@@ -10,6 +10,15 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n12', data: '25/12/2026', titulo: 'Telas novas: bolsa, skills, pontos, mapa e teleporte', itens: [
+      'Com uma janela aberta, a faixa de botões no alto leva direto para as outras, sem fechar e abrir de novo.',
+      'Bolsa: a mochila tem filtros e ordem, e a seta verde marca a peça que é melhor que a sua. Toque na peça e os botões aparecem embaixo.',
+      'Skills: a sua barra aparece no alto. Toque nela para mudar de lugar ou tirar, e toque em "Pôr na barra" para trocar. Salva ao fechar.',
+      'Pontos: escolha quantos quer pôr em cada cor, veja quanto melhora e só então confirme.',
+      'Mapa: mostra a região certa para o seu nível, por onde se chega e, se já liberou, deixa teleportar dali mesmo.',
+      'Perto de gente, baú, minério ou saída aparece um botão com o que dá para fazer. No teclado é a tecla E.',
+      'Experiência: até o nível 45 ficou 10% mais rápido. Do 55 ao 59 ficou 10% mais difícil, e do 59 para o 60, 15%. Sua porcentagem não muda.',
+    ] },
     { id: 'n11', data: '25/12/2026', titulo: 'Experiência mais justa', itens: [
       'Subir de nível ficou rápido no começo e vai ficando mais demorado aos poucos. O difícil mesmo fica para os últimos níveis.',
       'Seu nível não mudou, e a sua barra continua na mesma porcentagem.',

@@ -13,10 +13,37 @@
 function corCss(n) { return '#' + n.toString(16).padStart(6, '0'); }
 
 function marcarBotaoMenuHud(ativoId) {
-  ['btn-personagem', 'btn-habilidades', 'btn-bolsa'].forEach((id) => {
-    document.getElementById(id)?.classList.toggle('ativo', id === ativoId);
+  for (const [id] of JANELAS_MENU) document.getElementById(id)?.classList.toggle('ativo', id === ativoId);
+}
+
+// Janelas do menu: com uma aberta, a faixa no alto troca direto para outra, sem fechar e procurar o botão de novo.
+const JANELAS_MENU = [['btn-personagem', 'painel-pontos', 'Pontos', 0], ['btn-habilidades', 'painel-skills', 'Skills', 1], ['btn-bolsa', 'painel-bolsa', 'Bolsa', 2], ['btn-historia', 'painel-historia', 'Missões', 3],
+  ['btn-teleporte', 'painel-teleporte', 'Teleporte', 6], ['btn-mapa', 'mapa-grande', 'Mapa', 5], ['btn-correio', 'painel-correio', 'Correio', 8], ['btn-ranking', 'painel-ranking', 'Ranking', 4]];
+function atualizarFaixaDeJanelas() {
+  const aberta = JANELAS_MENU.find(([, painel]) => painel !== 'mapa-grande' && document.getElementById(painel));
+  let faixa = document.getElementById('faixa-janelas');
+  document.body.classList.toggle('com-faixa', !!aberta);
+  document.body.classList.toggle('com-painel', !!document.querySelector('.painel-lateral'));
+  if (!aberta) { if (faixa) { faixa.remove(); marcarBotaoMenuHud(document.getElementById('mapa-grande') ? 'btn-mapa' : null); } return; }
+  if (document.getElementById('mapa-grande')) HUD.fecharMapa();
+  if (!faixa) {
+    faixa = document.createElement('nav');
+    faixa.id = 'faixa-janelas'; faixa.setAttribute('aria-label', 'Trocar de janela');
+    faixa.innerHTML = JANELAS_MENU.map(([botao, , nome, i]) => `<button type="button" data-janela="${botao}"><i class="ico-menu" style="--i:${i}"></i><span>${nome}</span></button>`).join('');
+    faixa.querySelectorAll('button').forEach((b) => { b.onclick = () => { if (!b.classList.contains('ativa')) document.getElementById(b.dataset.janela)?.click(); }; });
+    document.body.appendChild(faixa);
+  }
+  marcarBotaoMenuHud(aberta[0]);
+  faixa.querySelectorAll('button').forEach((b) => {
+    const menu = document.getElementById(b.dataset.janela), ativa = b.dataset.janela === aberta[0];
+    b.classList.toggle('ativa', ativa); b.setAttribute('aria-current', ativa ? 'page' : 'false');
+    b.classList.toggle('aviso', !!menu && (menu.classList.contains('pronta') || menu.classList.contains('novo')));
   });
 }
+new MutationObserver((mudou) => {
+  for (const m of mudou) for (const n of m.removedNodes) n.aoFechar?.();
+  atualizarFaixaDeJanelas();
+}).observe(document.body, { childList: true });
 
 function fecharPaineisLaterais() {
   document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
@@ -35,81 +62,93 @@ function alternarPainelPontos(cena) {
   document.body.appendChild(painel);
   marcarBotaoMenuHud('btn-personagem');
 
+  // Pontos escolhidos, ainda sem gastar. Só valem depois de confirmar, porque desfazer na praça custa moedas.
+  let plano = {}, gastando = false, maisAberto = false;
+  const noPlano = () => Object.values(plano).reduce((t, n) => t + n, 0);
+
   const desenhar = () => {
     const p = cena.personagem;
-    const a = REGRAS.atributos(p);
-    const classe = REGRAS.CLASSES[p.classe];
-    const prox = REGRAS.xpParaSubir(p.nivel);
-    const usadas = REGRAS.matizesUsadas(p);
-
-    const matizes = REGRAS.MATIZES.map((m) => {
-      const info = REGRAS.INFO_MATIZ[m];
-      const pts = p.matizes[m] || 0;
-      const ptsEf = (a.matizesEfetivas && a.matizesEfetivas[m]) || pts;
-      const ptsEq = Math.max(0, ptsEf - pts);
-      const bonusPct = Math.round(((a.forcaCor[m] || 1) - 1) * 100);
-      const pode = REGRAS.podeInvestir(p, m);
-      return `<div class="matiz ${pts ? 'usada' : ''}">
-        <i class="ico-el g ${m}"></i>
-        <div class="txt"><b>${info.nome}${bonusPct ? ` <em class="bonus-matiz">+${bonusPct}%</em>` : ''}</b><small>${info.bonus}</small></div>
-        <span class="pts" title="${ptsEq ? `${pts} base + ${ptsEq} de equipamentos` : ''}">${pts}${ptsEq ? ` <em class="eq-bonus">(+${ptsEq})</em>` : ''}</span>
-        <div class="btns-lote">
-          <button data-matiz="${m}" data-qtd="1" ${pode ? '' : 'disabled'} aria-label="Investir +1 em ${info.nome}">+1</button>
-          ${p.pontos_livres >= 5 ? `<button data-matiz="${m}" data-qtd="5" ${pode ? '' : 'disabled'} title="Investir 5 pontos de uma vez">+5</button>` : ''}
-          ${p.pontos_livres >= 2 ? `<button data-matiz="${m}" data-qtd="${p.pontos_livres}" ${pode ? '' : 'disabled'} title="Investir todos os ${p.pontos_livres} pontos livres">Máx</button>` : ''}
-        </div>
-      </div>`;
-    }).join('');
-
-    const prof = (id, nome) => { const pr = p.profissoes[id] || { nivel: 1, xp: 0 }; return `<div class="linha"><div class="txt"><b>${nome} · nível ${pr.nivel}</b><small>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</small></div></div>`; };
-
-    const permitidas = REGRAS.coresPermitidas(p), nomeCor = (c) => REGRAS.INFO_MATIZ[c].nome;
-    const notaMatiz = permitidas.length > 2
-      ? '🎨 Os 4 elementos estão abertos: +1% por ponto no elemento. No Nv 20, a subclasse define seus 2 elementos, e os pontos dos outros voltam para você.'
-      : `🌈 Seus elementos: ${permitidas.map(nomeCor).join(' e ')}. +1% por ponto em cada um${usadas.length === 2 ? ', e +6% nos dois por usar o par' : '. Usar os dois dá +6% de força'}. Skill mista soma os dois.`;
-    const eq = a.eq || {};
-    const resumoForca = [
-      `Nível: +${Math.round(((a.multNivel || 1) - 1) * 100)}%`,
-      `Equip: +${Math.round((eq.dano || 0) * 100)}%`,
-      `Neutras: +${Math.round(((a.forcaCor.neutra || 1) - 1) * 100)}%`,
-      a.reducao > 0 ? `Defesa: -${Math.round(a.reducao * 100)}%${eq.reducao ? ` (+${Math.round(eq.reducao * 100)}% eq)` : ''}` : '',
-    ].filter(Boolean).join(' · ');
-
+    if (noPlano() > p.pontos_livres) plano = {};
+    const soma = noPlano(), livres = p.pontos_livres - soma;
+    const previsto = soma ? { ...p, matizes: { ...p.matizes, ...Object.fromEntries(Object.entries(plano).map(([m, n]) => [m, (p.matizes[m] || 0) + n])) } } : p;
+    const a = REGRAS.atributos(p), depois = soma ? REGRAS.atributos(previsto) : a;
+    const classe = REGRAS.CLASSES[p.classe], prox = REGRAS.xpParaSubir(p.nivel), max = p.nivel >= REGRAS.NIVEL_MAX;
+    const permitidas = REGRAS.coresPermitidas(p), nomeCor = (c) => REGRAS.INFO_MATIZ[c].nome, num = (n) => n.toLocaleString('pt-BR');
+    const forca = (at, m) => Math.round(((at.forcaCor[m] || 1) - 1) * 100);
     const subsP = REGRAS.subclassesDe(p.classe, p.nivel, p);
     const subAtualP = subsP.length ? subsP[subsP.length - 1] : null;
-    const icoCl = typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAtualP ? subAtualP.id : p.classe, 16) : '';
+
+    const cartoes = REGRAS.MATIZES.filter((m) => permitidas.includes(m)).map((m) => {
+      const info = REGRAS.INFO_MATIZ[m], pts = p.matizes[m] || 0, mais = plano[m] || 0;
+      const doItem = Math.max(0, ((a.matizesEfetivas && a.matizesEfetivas[m]) || pts) - pts), antes = forca(a, m), agora = forca(depois, m);
+      const pode = livres > 0 && REGRAS.podeInvestir(p, m);
+      return `<div class="matiz ${pts + mais ? 'usada' : ''}" style="--c:${corCss(info.cor)}">
+        <i class="ico-el g ${m}"></i>
+        <div class="cor-topo"><b>${info.nome}</b><em>força +${antes}%${agora !== antes ? ` → <i>+${agora}%</i>` : ''}</em></div>
+        <span class="pts" title="${doItem ? `${pts} seus e ${doItem} dos equipamentos` : 'pontos investidos'}">${pts}${mais ? ` <i>+${mais}</i>` : ''}</span>
+        <small class="explica">${info.bonus}${doItem ? ` Os equipamentos somam mais ${doItem}.` : ''}</small>
+        ${p.pontos_livres ? `<div class="btns-lote">
+          <button type="button" data-tira="${m}" ${mais ? '' : 'disabled'} aria-label="Tirar 1 de ${info.nome}">−1</button>
+          <button type="button" data-poe="${m}" data-qtd="1" ${pode ? '' : 'disabled'} aria-label="Pôr 1 em ${info.nome}">+1</button>
+          ${p.pontos_livres > 5 ? `<button type="button" data-poe="${m}" data-qtd="5" ${pode ? '' : 'disabled'}>+5</button>` : ''}
+          <button type="button" data-poe="${m}" data-qtd="999" ${pode ? '' : 'disabled'}>Todos</button>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+    const fora = REGRAS.MATIZES.filter((m) => !permitidas.includes(m)).map(nomeCor);
+    const eq = a.eq || {}, pct = (v) => `+${Math.round(v * 100)}%`;
+    const soma2 = [
+      ['Dano pelo seu nível', pct((a.multNivel || 1) - 1)], ['Dano dos equipamentos', pct(eq.dano || 0)], ['Skills sem cor', `+${forca(a, 'neutra')}%`],
+      ['Dano que você deixa de levar', `${Math.round((a.reducao || 0) * 100)}%`], eq.vida ? ['Vida dos equipamentos', `+${eq.vida}`] : null, eq.critico ? ['Crítico dos equipamentos', pct(eq.critico)] : null,
+    ].filter(Boolean);
+    const pr = p.profissoes.minerador || { nivel: 1, xp: 0 }, prof = REGRAS.PROFICIENCIA_CLASSE?.[p.classe];
+    const mudaNum = (x, y, suf = '') => (y !== x ? `<b class="sobe">${y}${suf}</b>` : `<b>${x}${suf}</b>`);
+
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2></h2><small class="linha-ico-cl">${icoCl} ${subAtualP ? `${subAtualP.nome} (${classe.nome})` : classe.nome} · Nível ${p.nivel}</small></div>
+        <div><h2></h2><small class="linha-ico-cl">${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(subAtualP ? subAtualP.id : p.classe, 16) : ''} ${subAtualP ? `${subAtualP.nome} (${classe.nome})` : classe.nome} · Nível ${p.nivel}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
-      <div class="xp"><i style="width:${p.nivel >= REGRAS.NIVEL_MAX ? 100 : (100 * p.xp / prox)}%"></i></div>
-      <small class="xp-txt">${p.nivel >= REGRAS.NIVEL_MAX ? 'Nível máximo' : `${p.xp} / ${prox} XP para o nível ${p.nivel + 1}`}</small>
+      <div class="xp"><i style="width:${max ? 100 : (100 * p.xp / prox)}%"></i></div>
+      <small class="xp-txt">${max ? 'Nível máximo' : `${Math.floor(100 * p.xp / prox)}% · faltam ${num(prox - p.xp)} XP para o nível ${p.nivel + 1}`}</small>
       <div class="numeros">
-        <div><b>${a.vidaMax}${eq.vida ? ` <em class="eq-bonus">(+${eq.vida})</em>` : ''}</b><small>vida</small></div>
-        <div><b>${a.energiaMax}${eq.energia ? ` <em class="eq-bonus">(+${eq.energia})</em>` : ''}</b><small>energia</small></div>
-        <div><b>+${Math.round((a.multDano - 1) * 100)}%${eq.dano ? ` <em class="eq-bonus">(+${Math.round(eq.dano * 100)}%)</em>` : ''}</b><small>poder geral</small></div>
-        <div><b>${Math.round(a.critico * 100)}%${eq.critico ? ` <em class="eq-bonus">(+${Math.round(eq.critico * 100)}%)</em>` : ''}</b><small>crítico</small></div>
+        <div>${mudaNum(a.vidaMax, depois.vidaMax)}<small>vida</small></div>
+        <div>${mudaNum(a.energiaMax, depois.energiaMax)}<small>energia</small></div>
+        <div>${mudaNum(Math.round((a.multDano - 1) * 100), Math.round((depois.multDano - 1) * 100), '%')}<small>dano a mais</small></div>
+        <div>${mudaNum(Math.round(a.critico * 100), Math.round(depois.critico * 100), '%')}<small>crítico</small></div>
       </div>
-      <small class="forca-strip">${resumoForca}</small>
-      <h3>Pontos de Cor <span class="livres">${p.pontos_livres} ponto${p.pontos_livres === 1 ? '' : 's'} livre${p.pontos_livres === 1 ? '' : 's'}</span></h3>
-      <p class="nota">${notaMatiz}</p>
-      <div class="matizes">${matizes}</div>
-      <p class="nota">Para resetar seus pontos de matiz, fale com a <b>Mercadora Ilsa</b> ou o <b>Ferreiro</b> na praça da cidade (custa <b>${REGRAS.custoResetPontos ? REGRAS.custoResetPontos(p) : 30} moedas</b>).</p>
-      <h3>Profissão</h3>
-      <div class="lista">${prof('minerador', 'Minerador')}</div>
-      ${REGRAS.PROFICIENCIA_CLASSE?.[p.classe] ? `<p class="nota" style="margin-top:8px"><b>Uso de ${classe.nome}:</b> ${REGRAS.PROFICIENCIA_CLASSE[p.classe].resumo} (+ Capas e Joias).</p>` : ''}`;
+      <h3>Pontos de cor <span class="livres">${p.pontos_livres ? `${livres} para distribuir` : 'tudo distribuído'}</span></h3>
+      <p class="nota">${permitidas.length > 2 ? 'Cada ponto dá +1% de força nas skills daquela cor. No nível 20 você escolhe a subclasse, fica com 2 cores e recebe de volta os pontos das outras.'
+        : 'Cada ponto dá +1% de força nas skills daquela cor. Usar as duas cores juntas dá +6% nas duas, e a skill mista soma as duas.'}${p.pontos_livres ? '' : ' Você ganha mais pontos ao subir de nível.'}</p>
+      <div class="matizes">${cartoes}</div>
+      ${fora.length ? `<p class="cores-fora">🔒 ${fora.join(' e ')}: fora da subclasse ${subAtualP ? subAtualP.nome : ''}, que luta com ${permitidas.map(nomeCor).join(' e ')}.</p>` : ''}
+      ${soma ? `<div class="barra-plano" role="status"><span>Gastar <b>${soma} ponto${soma > 1 ? 's' : ''}</b>?<br>${Object.entries(plano).filter(([, n]) => n).map(([m, n]) => `${n} em ${nomeCor(m)}`).join(', ')}</span><button type="button" data-desfazer>Desfazer</button><button type="button" class="destaque" data-confirmar ${gastando ? 'disabled' : ''}>Confirmar</button></div>` : ''}
+      <details class="mais" ${maisAberto ? 'open' : ''}><summary>De onde vem a sua força</summary><div>
+        <table class="tabela-soma">${soma2.map(([n, v]) => `<tr><td>${n}</td><td>${v}</td></tr>`).join('')}<tr><td>Minerador, nível ${pr.nivel}</td><td>${pr.xp}/${REGRAS.xpProfissao(pr.nivel)} XP</td></tr></table>
+        ${prof ? `<p class="nota" style="margin:8px 0 0"><b>${classe.nome} usa:</b> ${prof.resumo}, capas e joias.</p>` : ''}
+        <p class="nota" style="margin:8px 0 0">Quer refazer os pontos? Fale com a <b>Mercadora Ilsa</b> ou com o <b>Ferreiro</b> na praça. Custa <b>${num(REGRAS.custoResetPontos ? REGRAS.custoResetPontos(p) : 30)} moedas</b>.</p>
+      </div></details>`;
     painel.querySelector('h2').textContent = p.nome;
-
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
-    const pedir = async (acao, dados) => {
-      painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
-      const r = await SERVIDOR.acao(cena, acao, dados);
-      if (r.erro) cena.mostrarAviso(r.erro);
+    painel.querySelector('details.mais').ontoggle = (ev) => { maisAberto = ev.target.open; };
+    painel.querySelectorAll('[data-poe]').forEach((b) => { b.onclick = () => { const m = b.dataset.poe; plano[m] = (plano[m] || 0) + Math.min(Number(b.dataset.qtd), livres); desenhar(); }; });
+    painel.querySelectorAll('[data-tira]').forEach((b) => { b.onclick = () => { const m = b.dataset.tira; plano[m] = Math.max(0, (plano[m] || 0) - 1); desenhar(); }; });
+    painel.querySelector('[data-desfazer]')?.addEventListener('click', () => { plano = {}; desenhar(); });
+    painel.querySelector('[data-confirmar]')?.addEventListener('click', async () => {
+      if (gastando) return;
+      gastando = true; painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
+      const feito = [];
+      for (const [m, n] of Object.entries(plano)) {
+        if (!n) continue;
+        const r = await SERVIDOR.acao(cena, 'investir', { matiz: m, qtd: n });
+        if (r.erro) { cena.mostrarAviso(r.erro); break; }
+        feito.push(`${n} em ${nomeCor(m)}`);
+      }
+      gastando = false; plano = {};
+      if (feito.length) cena.mostrarAviso(`Pontos aplicados: ${feito.join(' e ')}.`);
       cena.salvarProgresso(); cena.atualizarHud();
       if (document.body.contains(painel)) desenhar();
-    };
-    painel.querySelectorAll('[data-matiz]').forEach((b) => b.onclick = () => pedir('investir', { matiz: b.dataset.matiz, qtd: Number(b.dataset.qtd || 1) }));
+    });
   };
 
   desenhar();
@@ -140,6 +179,24 @@ function alternarPainelSkills(cena) {
   let ramoAba = cena.personagem?.estado_servidor?.ramo || 'A';
   let skillAberta = null, abrirTodas = false; // consulta das skills na árvore
   let ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
+  let vaga = null;    // vaga tocada na barra
+  let entrando = null; // skill esperando você tocar na que vai sair
+  let skillLida = null, subAberta = null, travadasAbertas = false, salvando = false;
+  const barraMudou = () => ordemAtivas.length > 0 && ordemAtivas.join() !== REGRAS.ativasDe(cena.personagem).join();
+  const salvarBarra = async () => {
+    if (salvando || !barraMudou()) return;
+    salvando = true;
+    const envio = SERVIDOR.acao(cena, 'ativas', { lista: ordemAtivas.slice() });
+    cena.salvandoBarra = Promise.race([envio, new Promise((ok) => setTimeout(ok, 4000))]);
+    const r = await envio;
+    cena.salvandoBarra = null; salvando = false;
+    if (r.erro) cena.mostrarAviso(r.erro); else cena.mostrarAviso('Barra de skills salva.');
+    ordemAtivas = REGRAS.ativasDe(cena.personagem).slice(); vaga = null; entrando = null;
+    cena.salvarProgresso(); cena.atualizarHud();
+    if (document.body.contains(painel)) desenhar();
+  };
+  // fechou ou trocou de janela sem salvar: a barra nova vale assim mesmo. Com uma luta começando, não mexe em nada.
+  painel.aoFechar = () => { if (!cena.emCombate && !cena.iniciandoCombate) salvarBarra(); };
 
   const desenhar = () => {
     const p = cena.personagem;
@@ -150,39 +207,16 @@ function alternarPainelSkills(cena) {
     const pasAtivas = REGRAS.passivasDe(p.classe, p.nivel, p);
     const COR_HAB = { neutra: '#8a857c', rubro: '#d9573f', anil: '#7da6d8', aureo: '#e2c77e', violeta: '#a88ad0' };
     const NOME_COR = { neutra: 'neutra', rubro: 'Rubro', anil: 'Anil', aureo: 'Áureo', violeta: 'Violeta' };
-    const selecionadas = new Set(ordemAtivas);
-
-    const filtros = [
-      ['todas', 'Todas'],
-      ['ativas', `Ativas (${ordemAtivas.length})`],
-      ['neutra', 'Neutras'],
-      ['rubro', 'Rubro'],
-      ['aureo', 'Áureo'],
-      ['anil', 'Anil'],
-      ['violeta', 'Violeta'],
-    ];
-
-    const listaKit = kit.filter(([, id, cor]) => {
-      if (filtroCor === 'todas') return true;
-      if (filtroCor === 'ativas') return selecionadas.has(id);
-      return cor === filtroCor || REGRAS.HABILIDADES[id].cor2 === filtroCor;
-    });
-
-    const barraOrdem = ordemAtivas.map((id, idx) => {
-      const h = REGRAS.HABILIDADES[id];
-      if (!h) return '';
-      const cor = COR_HAB[h.cor] || COR_HAB.neutra;
-      return `<div class="ordem-item" style="--c:${cor}">
-        <kbd>${idx + 1}</kbd>
-        <img src="arte/habilidades/${h.icone}.png" alt="">
-        <b>${h.nome}</b>
-        <div class="ordem-btns">
-          <button type="button" data-subir="${idx}" ${idx === 0 ? 'disabled' : ''} title="Mover para cima">▲</button>
-          <button type="button" data-descer="${idx}" ${idx === ordemAtivas.length - 1 ? 'disabled' : ''} title="Mover para baixo">▼</button>
-          <button type="button" data-remover="${id}" ${ordemAtivas.length <= 1 ? 'disabled' : ''} title="Remover da barra">×</button>
-        </div>
-      </div>`;
+    const vagas = Array.from({ length: REGRAS.MAX_ATIVAS }, (_, i) => {
+      const h = REGRAS.HABILIDADES[ordemAtivas[i]];
+      if (!h) return `<button type="button" class="vaga-skill livre" data-vaga="${i}" disabled aria-label="Vaga ${i + 1}, livre"><kbd>${i + 1}</kbd></button>`;
+      return `<button type="button" class="vaga-skill ${vaga === i ? 'ativa' : ''} ${entrando ? 'troca' : ''}" data-vaga="${i}" style="--c:${COR_HAB[h.cor] || COR_HAB.neutra}" title="${h.nome}" aria-label="Vaga ${i + 1}: ${h.nome}"><img src="arte/habilidades/${h.icone}.png" alt=""><kbd>${i + 1}</kbd></button>`;
     }).join('');
+    const hVaga = vaga !== null && REGRAS.HABILIDADES[ordemAtivas[vaga]];
+    const linhaVaga = entrando
+      ? `<div class="linha-vaga chama" role="status"><span>Toque na skill que vai sair para entrar <b>${REGRAS.HABILIDADES[entrando].nome}</b>.</span><button type="button" data-cancelar-troca>Cancelar</button></div>`
+      : hVaga ? `<div class="linha-vaga"><span><b>${hVaga.nome}</b> na tecla ${vaga + 1}</span><button type="button" data-mover="-1" ${vaga ? '' : 'disabled'} aria-label="Mover para a esquerda">◀</button><button type="button" data-mover="1" ${vaga < ordemAtivas.length - 1 ? '' : 'disabled'} aria-label="Mover para a direita">▶</button><button type="button" data-tirar-vaga ${ordemAtivas.length > 1 ? '' : 'disabled'}>Tirar</button></div>`
+        : `<p class="nota">${ordemAtivas.length < REGRAS.MAX_ATIVAS ? `${((n) => n > 1 ? `Há ${n} vagas livres` : 'Há 1 vaga livre')(REGRAS.MAX_ATIVAS - ordemAtivas.length)}. Escolha uma skill na lista abaixo.` : 'Toque numa skill da barra para mudar de lugar ou tirar.'}</p>`;
 
     const aprendidasSet = new Set(REGRAS.aprendidas(p.classe, p.nivel, p));
     const permitidas = REGRAS.coresPermitidas(p);
@@ -219,28 +253,34 @@ function alternarPainelSkills(cena) {
         ${nums.length ? `<div class="agora">${nums.join(' · ')} <small>com seus atributos de hoje</small></div>` : ''}
         ${EFEITOS.filter(([re]) => re.test(h.desc)).map(([, c, n, t]) => `<div class="efeito"><b style="color:${COR_HAB[c]}">${n}:</b> ${t}</div>`).join('')}`;
     };
-    const habilidades = listaKit.map(([nv, id, cor, sub, ramo]) => {
-      const h = REGRAS.HABILIDADES[id];
-      const rObj = ramo && ramosClasse[ramo];
-      const scObj = rObj ? (sub === 2 ? rObj.sub2 : rObj.sub1) : null;
+    // Lista: primeiro as que você já sabe, depois as próximas e, fechadas, as que nunca serão suas
+    const ficha = ([nv, id, cor, sub, ramo]) => {
+      const rObj = ramo && ramosClasse[ramo], sc = rObj ? (sub === 2 ? rObj.sub2 : rObj.sub1) : null;
+      const outroRamo = !!(ramo && ramoAtual && ramo !== ramoAtual), outraCor = cor !== 'neutra' && !permitidas.includes(cor);
       const tem = aprendidasSet.has(id);
-      const marcada = selecionadas.has(id);
-      const icone = `<img src="arte/habilidades/${h.icone}.png" alt="">`;
-      const prevs = numerosDe(h, cor);
-      const alcTxt = h.alcance ? (h.alcance[0] === h.alcance[1] ? ` · alc ${h.alcance[1]}` : ` · alc ${h.alcance[0]}–${h.alcance[1]}`) : '';
-      const desabilitada = !tem || (!marcada && ordemAtivas.length >= REGRAS.MAX_ATIVAS);
-      const tagSub = scObj ? ` <small class="tag-sub">★ ${scObj.nome}</small>` : '';
-      let motivoTranca = `aprende no nível ${nv}`;
-      if (p.nivel >= nv) {
-        if (ramo && ramoAtual && ramo !== ramoAtual) motivoTranca = `só para ${scObj?.nome || ramo}`;
-        else if (ramo && !ramoAtual) motivoTranca = `escolha a subclasse ${ramosClasse[ramo].sub1.nome} no Nv 20`;
-        else if (sub && !REGRAS.temMissaoSubclasse(p, sub)) motivoTranca = `requer Prova da ${sub}ª Subclasse`;
-        else if (cor !== 'neutra' && !permitidas.includes(cor)) motivoTranca = `fora dos seus elementos (${permitidas.map((c) => NOME_COR[c]).join(' e ')})`;
+      let falta = '';
+      if (!tem) {
+        if (outroRamo) falta = `Só para ${sc?.nome || 'a outra subclasse'}`;
+        else if (outraCor) falta = `Fora das suas cores (${permitidas.map((c) => NOME_COR[c]).join(' e ')})`;
+        else if (p.nivel < nv) falta = `Aprende no nível ${nv}`;
+        else if (ramo && !ramoAtual) falta = `Precisa da subclasse ${ramosClasse[ramo].sub1.nome}`;
+        else if (sub) falta = `Precisa da prova da ${sub}ª subclasse`;
       }
-      return `<label class="hab ${tem ? '' : 'trancada'}" style="--c:${COR_HAB[cor]}">
-        <input type="checkbox" data-ativa="${id}" ${marcada ? 'checked' : ''} ${desabilitada ? 'disabled' : ''}>
-        ${icone}<span><b>${h.nome}</b> ${tagsCor(h)}${tagSub}<small>${tem ? `${h.custo} EN${alcTxt}${h.recarga ? ` · recarga ${h.recarga}t` : ''}` : motivoTranca}</small>${prevs.length ? `<small class="dano-live">${prevs.join(' · ')}</small>` : ''}<em>${h.desc}</em></span></label>`;
-    }).join('') || '<p class="nota">Nenhuma habilidade neste filtro.</p>';
+      return { nv, id, cor, h: REGRAS.HABILIDADES[id], sc, tem, falta, nunca: !tem && (outroRamo || outraCor) };
+    };
+    const todas = kit.map(ficha), sabe = todas.filter((o) => o.tem), proximas = todas.filter((o) => !o.tem && !o.nunca).sort((x, y) => x.nv - y.nv), nunca = todas.filter((o) => o.nunca);
+    const cartaoSkill = ({ id, cor, h, sc, tem, falta }) => {
+      const na = ordemAtivas.indexOf(id), aberta = skillLida === id, nums = numerosDe(h, cor);
+      return `<div class="sk ${tem ? '' : 'fechada'} ${na >= 0 ? 'na-barra' : ''}" style="--c:${COR_HAB[cor]}">
+        <button type="button" class="sk-corpo" data-ler="${id}" aria-expanded="${aberta}"><img src="arte/habilidades/${h.icone}.png" alt="">
+          <span><b>${h.nome}</b><small>${h.cor === 'neutra' ? 'sem cor' : tagsCor(h)}${tem ? ` · ${h.custo} de energia` : sc ? ` · ${sc.nome}` : ''}</small>${tem ? '' : `<small>🔒 ${falta}</small>`}${aberta ? '' : `<small class="sk-desc">${h.desc}</small>`}${tem && nums.length ? `<small class="dano-live">${nums.join(' · ')}</small>` : ''}</span></button>
+        ${tem ? `<button type="button" class="sk-por" data-usar="${id}" aria-pressed="${na >= 0}">${na >= 0 ? `✓ Tecla ${na + 1}` : 'Pôr na barra'}</button>` : ''}
+        ${aberta ? `<div class="ver-skill" style="--c:${COR_HAB[cor]}">${detalheSkill(h, cor)}</div>` : ''}
+      </div>`;
+    };
+    const filtros = [['todas', 'Todas'], ['neutra', 'Sem cor'], ...permitidas.map((c) => [c, NOME_COR[c]])];
+    if (!filtros.some(([id]) => id === filtroCor)) filtroCor = 'todas';
+    const passa = (o) => filtroCor === 'todas' || o.cor === filtroCor || o.h.cor2 === filtroCor;
 
     const m1 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub1');
     const m2 = REGRAS.MISSOES.find((m) => m.id === 'despertar_sub2_nv50');
@@ -307,27 +347,49 @@ function alternarPainelSkills(cena) {
     })();
     const subclasses = `${bannerProvas}<div class="abas-ramo">${abasRamos}</div>${cardRamoAtivo}`;
 
-    const mudou = ordemAtivas.length > 0 && ordemAtivas.join() !== ativasSalvas.join();
+    const subAt = REGRAS.subclassesDe(p.classe, p.nivel, p).at(-1), mudou = barraMudou();
+    const escolher = prova1Feita && !ramoAtual, provaPronta = st1?.pronta || (prova1Feita && ramoAtual && st2?.pronta);
+    if (subAberta === null) subAberta = !!(escolher || provaPronta);
+    const chamada = escolher ? ['Sua prova foi entregue', 'Compare as duas subclasses e escolha a sua.'] : provaPronta ? ['Prova concluída', 'Entregue para liberar as skills novas.'] : null;
 
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2>Skills · ${classe.nome}</h2><small>Ativas na barra: ${ordemAtivas.length}/${REGRAS.MAX_ATIVAS} · Nível ${p.nivel}</small></div>
+        <div><h2>Skills</h2><small>${subAt ? `${subAt.nome} (${classe.nome})` : classe.nome} · Nível ${p.nivel}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
-      <div class="barra-salvar-skills">
-        <span class="livres">${ordemAtivas.length}/${REGRAS.MAX_ATIVAS} equipadas</span>
-        <button class="salvar-ativas" ${mudou ? '' : 'disabled'}>Salvar ordem e skills</button>
-      </div>
-      <h3>Ramificação de Subclasses · Nv 20–60</h3>
-      <div class="habs-ramos">${subclasses}</div>
-      <h3>Ordem na Barra (teclas 1 a 6)</h3>
-      <div class="ordem-skills">${barraOrdem || '<p class="nota">Selecione ao menos 1 habilidade abaixo.</p>'}</div>
-      <div class="filtros-skills">
-        ${filtros.map(([id, nome]) => `<button type="button" data-fcor="${id}" class="${filtroCor === id ? 'ativa' : ''}">${nome}</button>`).join('')}
-      </div>
-      <p class="nota">Marque até ${REGRAS.MAX_ATIVAS} habilidades e use ▲/▼ para definir a ordem na barra de combate.</p>
-      <div class="kit">${habilidades}</div>`;
+      ${chamada ? `<button type="button" class="chama-sub" data-ir-sub><b>★ ${chamada[0]}</b><small>${chamada[1]}</small></button>` : ''}
+      <h3>Sua barra <span class="livres">${ordemAtivas.length} de ${REGRAS.MAX_ATIVAS}</span></h3>
+      <div class="barra-skills">${vagas}</div>
+      ${linhaVaga}
+      ${mudou ? `<div class="barra-plano" role="status"><span>Você mudou a barra.</span><button type="button" data-desfazer-barra>Desfazer</button><button type="button" class="destaque" data-salvar-barra>Salvar</button></div>` : ''}
+      <h3>Skills que você sabe <span class="livres">${sabe.length}</span></h3>
+      <div class="filtros-skills">${filtros.map(([id, nome]) => `<button type="button" data-fcor="${id}" class="${filtroCor === id ? 'ativa' : ''}" aria-pressed="${filtroCor === id}">${nome}</button>`).join('')}</div>
+      <div class="lista-sk">${sabe.filter(passa).map(cartaoSkill).join('') || '<p class="nota">Você ainda não sabe nenhuma skill desta cor.</p>'}</div>
+      ${proximas.length ? `<h3>Próximas <span class="livres">${proximas.length}</span></h3><div class="lista-sk">${proximas.slice(0, 3).map(cartaoSkill).join('')}</div>` : ''}
+      <details class="mais" data-det="sub" ${subAberta ? 'open' : ''}><summary>${ramoAtual ? `Subclasse: ${ramosClasse[ramoAtual].sub1.nome}` : 'Subclasses do nível 20'}</summary><div class="habs-ramos">${subclasses}</div></details>
+      ${nunca.length ? `<details class="mais" data-det="nunca" ${travadasAbertas ? 'open' : ''}><summary>Fora do seu caminho (${nunca.length})</summary><div class="lista-sk">${nunca.map(cartaoSkill).join('')}</div></details>` : ''}`;
 
+    painel.querySelectorAll('details[data-det]').forEach((d) => { d.ontoggle = () => { if (d.dataset.det === 'sub') subAberta = d.open; else travadasAbertas = d.open; }; });
+    painel.querySelector('[data-ir-sub]')?.addEventListener('click', () => { const d = painel.querySelector('[data-det=sub]'); d.open = subAberta = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    painel.querySelector('[data-salvar-barra]')?.addEventListener('click', salvarBarra);
+    painel.querySelector('[data-desfazer-barra]')?.addEventListener('click', () => { ordemAtivas = ativasSalvas.slice(); vaga = entrando = null; desenhar(); });
+    painel.querySelector('[data-cancelar-troca]')?.addEventListener('click', () => { entrando = null; desenhar(); });
+    painel.querySelectorAll('[data-vaga]').forEach((b) => { b.onclick = () => {
+      const i = Number(b.dataset.vaga);
+      if (entrando) { ordemAtivas[i] = entrando; entrando = null; vaga = i; } else vaga = vaga === i ? null : i;
+      desenhar();
+    }; });
+    painel.querySelectorAll('[data-mover]').forEach((b) => { b.onclick = () => { const j = vaga + Number(b.dataset.mover); [ordemAtivas[vaga], ordemAtivas[j]] = [ordemAtivas[j], ordemAtivas[vaga]]; vaga = j; desenhar(); }; });
+    painel.querySelector('[data-tirar-vaga]')?.addEventListener('click', () => { ordemAtivas.splice(vaga, 1); vaga = null; desenhar(); });
+    painel.querySelectorAll('[data-ler]').forEach((b) => { b.onclick = () => { skillLida = skillLida === b.dataset.ler ? null : b.dataset.ler; desenhar(); }; });
+    painel.querySelectorAll('[data-usar]').forEach((b) => { b.onclick = () => {
+      const id = b.dataset.usar, i = ordemAtivas.indexOf(id);
+      entrando = null;
+      if (i >= 0) { vaga = i; painel.scrollTop = 0; } // já está na barra: mostra onde, para mover ou tirar
+      else if (ordemAtivas.length < REGRAS.MAX_ATIVAS) { ordemAtivas.push(id); vaga = null; }
+      else { entrando = id; vaga = null; painel.scrollTop = 0; }
+      desenhar();
+    }; });
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelectorAll('[data-aba-ramo]').forEach((b) => b.onclick = () => { ramoAba = b.dataset.abaRamo; desenhar(); });
     // Consulta: abre a explicação no lugar, sem redesenhar o painel (a rolagem não pula)
@@ -346,28 +408,6 @@ function alternarPainelSkills(cena) {
     });
     painel.querySelector('[data-abrir-todas]')?.addEventListener('click', () => { abrirTodas = !abrirTodas; skillAberta = null; mostrarSkills(); });
     painel.querySelectorAll('[data-fcor]').forEach((b) => b.onclick = () => { filtroCor = b.dataset.fcor; desenhar(); });
-    painel.querySelectorAll('[data-subir]').forEach((b) => b.onclick = () => {
-      const i = Number(b.dataset.subir);
-      if (i > 0) { [ordemAtivas[i - 1], ordemAtivas[i]] = [ordemAtivas[i], ordemAtivas[i - 1]]; desenhar(); }
-    });
-    painel.querySelectorAll('[data-descer]').forEach((b) => b.onclick = () => {
-      const i = Number(b.dataset.descer);
-      if (i < ordemAtivas.length - 1) { [ordemAtivas[i], ordemAtivas[i + 1]] = [ordemAtivas[i + 1], ordemAtivas[i]]; desenhar(); }
-    });
-    painel.querySelectorAll('[data-remover]').forEach((b) => b.onclick = () => {
-      if (ordemAtivas.length <= 1) return;
-      ordemAtivas = ordemAtivas.filter((x) => x !== b.dataset.remover);
-      desenhar();
-    });
-    painel.querySelectorAll('[data-ativa]').forEach((c) => c.addEventListener('change', () => {
-      const id = c.dataset.ativa;
-      if (c.checked) {
-        if (!ordemAtivas.includes(id) && ordemAtivas.length < REGRAS.MAX_ATIVAS) ordemAtivas.push(id);
-      } else {
-        ordemAtivas = ordemAtivas.filter((x) => x !== id);
-      }
-      desenhar();
-    }));
     painel.querySelectorAll('[data-pedir-ramo]').forEach((b) => b.onclick = () => { confirmarRamo = b.dataset.pedirRamo; desenhar(); painel.querySelector('.confirma-ramo')?.scrollIntoView({ block: 'nearest' }); painel.querySelector('[data-voltar-ramo]')?.focus({ preventScroll: true }); });
     painel.querySelector('[data-voltar-ramo]')?.addEventListener('click', () => { confirmarRamo = null; desenhar(); });
     painel.querySelectorAll('[data-escolher-ramo]').forEach((b) => {
@@ -394,16 +434,6 @@ function alternarPainelSkills(cena) {
         if (document.body.contains(painel)) desenhar();
       };
     });
-    painel.querySelector('.salvar-ativas').onclick = async () => {
-      if (!ordemAtivas.length) return;
-      painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
-      const r = await SERVIDOR.acao(cena, 'ativas', { lista: ordemAtivas });
-      if (r.erro) cena.mostrarAviso(r.erro);
-      else cena.mostrarAviso('Ordem e habilidades salvas!');
-      cena.salvarProgresso(); cena.atualizarHud();
-      ordemAtivas = REGRAS.ativasDe(cena.personagem).slice();
-      if (document.body.contains(painel)) desenhar();
-    };
   };
 
   desenhar();
@@ -465,9 +495,13 @@ function alternarBolsa(cena) {
     return (porClasse[classe] && porClasse[classe][slot]) || 'Oficinas da praça';
   };
   let idxAng = 0;
-  let slotFoco = 'arma';
-  let itemMochilaFoco = null;
-  let pagMochila = 0;
+  let slotFoco = null, itemMochilaFoco = null; // um dos dois: peça vestida ou peça da mochila
+  let aba = 'itens', filtro = 'tudo', ordem = 'novas', conjAberto = false;
+  const GRUPO_SLOT = { arma: 'armas', secundaria: 'armas', elmo: 'roupas', armadura: 'roupas', botas: 'roupas', capa: 'roupas', anel: 'joias', anel2: 'joias', amuleto: 'joias' };
+  const PESO_RARO = { incomum: 1, raro: 2, epico: 3, lendario: 4, mitico: 5 };
+  // Só marca como melhor o que ganha sem perder nada: nenhum atributo menor e pelo menos um maior.
+  const forcaItem = (it) => Object.fromEntries(Object.keys(it.atributos || {}).map((k) => [k === 'matiz' && it.matiz ? 'cor_' + it.matiz : k, Array.isArray(it.atributos[k]) ? (it.atributos[k][0] + it.atributos[k][1]) / 2 : REGRAS.valorItem(it, k)]));
+  const superaItem = (novo, atual) => { if (!atual) return true; const n = forcaItem(novo), v = forcaItem(atual); return Object.keys(v).every((k) => (n[k] || 0) >= v[k] - 1e-9) && Object.keys(n).some((k) => n[k] > (v[k] || 0) + 1e-9); };
 
   const desenhar = () => {
     const p = cena.personagem, inv = p.inventario;
@@ -493,89 +527,63 @@ function alternarBolsa(cena) {
       const ativo = slotFoco === slot ? 'ativo' : '';
       const titulo = item ? `${item.nome}${item.aprimoramento ? ' +' + item.aprimoramento : ''} — ${REGRAS.descreverItem(item)}` : `${nomeSlot} (vazio) — ${dicaSlotClasse(p.classe, slot)}`;
       const aprCls = item && (item.aprimoramento || 0) >= 5 ? 'aprim-5' : '';
-      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${item?.raridade || ''} ${aprCls} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}">
+      return `<button type="button" class="doll-slot ${item ? '' : 'vazia'} ${item?.raridade || ''} ${aprCls} ${ativo}" data-slot="${slot}" style="grid-area:${area};--c:${corBorda}" title="${titulo}" aria-pressed="${slotFoco === slot}">
         ${item ? iconeEquipamentoHtml(item) : iconeSlotVazioHtml(slot, nomeSlot)}
         ${item && item.aprimoramento ? `<em class="aprim">+${item.aprimoramento}</em>` : ''}
         <span class="rotulo-slot">${nomeSlot === 'Mão secundária' ? 'Secund.' : nomeSlot}</span>
       </button>`;
     };
 
-    const focoItem = itemNoSlot(slotFoco);
-    const inspetor = focoItem
-      ? `<div class="doll-inspetor ${focoItem.raridade || ''}" style="--c:${corBordaItem(focoItem)}">
-          ${iconeEquipamentoHtml(focoItem)}
-          <div class="insp-txt">
-            <b>${focoItem.nome}${focoItem.aprimoramento ? ' +' + focoItem.aprimoramento : ''}${badgeRaridade(focoItem)} ${etiquetaNivelEquipHtml(focoItem, p.nivel)} ${etiquetaTipoEquipHtml(focoItem, p.classe)}</b>
-            <small>${REGRAS.SLOTS[slotFoco]} · ${REGRAS.descreverItem(focoItem)}${focoItem.origem ? ` · Drop: ${focoItem.origem}` : ''}</small>
-          </div>
-          <button type="button" data-tirar="${slotFoco}">Tirar</button>
-        </div>`
-      : `<div class="doll-inspetor vazio">
-          ${iconeSlotVazioHtml(slotFoco, REGRAS.SLOTS[slotFoco])}
-          <div class="insp-txt">
-            <b>${REGRAS.SLOTS[slotFoco]} · vazio</b>
-            <small>Pode usar: ${dicaSlotClasse(p.classe, slotFoco)} (ou Relíquias)</small>
-          </div>
-        </div>`;
-
-    const livresMochila = inv.itens.filter((i) => !equipados.has(i.id));
+    const focoItem = slotFoco && itemNoSlot(slotFoco);
+    const livresMochila = inv.itens.filter((i) => !equipados.has(i.id)), maxMochila = REGRAS.MAX_MOCHILA || 50;
     if (itemMochilaFoco && !livresMochila.some((i) => i.id === itemMochilaFoco)) itemMochilaFoco = null;
-    if (!itemMochilaFoco && livresMochila.length) itemMochilaFoco = livresMochila[0].id;
-
-    const maxMochila = REGRAS.MAX_MOCHILA || 50;
-    const porPagina = 25;
-    const totalPagsMochila = Math.max(1, Math.ceil(maxMochila / porPagina));
-    if (pagMochila >= totalPagsMochila) pagMochila = totalPagsMochila - 1;
-    if (pagMochila < 0) pagMochila = 0;
-    const inicioPag = pagMochila * porPagina;
-    const qtdPag = Math.min(porPagina, maxMochila - inicioPag);
-    const slotsMochilaHtml = Array.from({ length: qtdPag }, (_, idx) => {
-      const it = livresMochila[inicioPag + idx];
-      if (!it) return '<div class="mochila-slot vazia"></div>';
-      const bloq = REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : (it.classe && it.classe !== p.classe ? 'De outra classe.' : null);
-      const ativo = itemMochilaFoco === it.id ? 'ativo' : '';
-      const corB = corBordaItem(it);
-      const req = REGRAS.nivelRequeridoEquip ? REGRAS.nivelRequeridoEquip(it) : 1;
-      const aprCls = (it.aprimoramento || 0) >= 5 ? 'aprim-5' : '';
-      return `<button type="button" class="mochila-slot ${it.raridade || ''} ${aprCls} ${bloq ? 'incompativel' : ''} ${ativo}" data-mslot="${it.id}" style="--c:${corB}" title="${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''} (${REGRAS.descreverItem(it)})">
+    const bloqueio = (it) => (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, it) : (it.classe && it.classe !== p.classe ? 'De outra classe.' : null));
+    // onde a peça entraria, para comparar com o que está vestido (anel e adaga têm dois lugares)
+    const lugaresDe = (it) => (it.slot === 'anel' ? ['anel', 'anel2'] : p.classe === 'lamina' && REGRAS.tipoEquipDe?.(it) === 'adagas' ? ['arma', 'secundaria'] : [it.slot]);
+    const cabeNo = (it, slot) => lugaresDe(it).includes(slot);
+    const melhor = (it) => !bloqueio(it) && lugaresDe(it).some((sl) => superaItem(it, itemNoSlot(sl)));
+    const noFiltro = (it) => (slotFoco ? cabeNo(it, slotFoco) : filtro === 'tudo' || (filtro === 'uso' ? !bloqueio(it) : filtro === 'melhor' ? melhor(it) : GRUPO_SLOT[it.slot] === filtro));
+    const nivelDe = (it) => (REGRAS.nivelRequeridoEquip ? REGRAS.nivelRequeridoEquip(it) : 1);
+    const mostrados = livresMochila.map((it, i) => ({ it, i })).filter(({ it }) => noFiltro(it))
+      .sort((x, y) => (ordem === 'raras' ? (PESO_RARO[y.it.raridade] || 0) - (PESO_RARO[x.it.raridade] || 0) || nivelDe(y.it) - nivelDe(x.it) : ordem === 'nivel' ? nivelDe(y.it) - nivelDe(x.it) : 0) || y.i - x.i).map(({ it }) => it);
+    const quantosMelhores = livresMochila.filter(melhor).length;
+    const vazias = Math.max(0, Math.max(5, Math.ceil(mostrados.length / 5) * 5) - mostrados.length);
+    const slotsMochilaHtml = mostrados.map((it) => {
+      const bloq = bloqueio(it), req = nivelDe(it);
+      return `<button type="button" class="mochila-slot ${it.raridade || ''} ${(it.aprimoramento || 0) >= 5 ? 'aprim-5' : ''} ${bloq ? 'incompativel' : ''} ${itemMochilaFoco === it.id ? 'ativo' : ''}" data-mslot="${it.id}" aria-pressed="${itemMochilaFoco === it.id}" style="--c:${corBordaItem(it)}" title="${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''} (${REGRAS.descreverItem(it)})">
         ${iconeEquipamentoHtml(it)}
         ${it.aprimoramento ? `<em class="aprim">+${it.aprimoramento}</em>` : ''}
+        ${melhor(it) ? '<span class="sobe" title="Melhor que a peça vestida">▲</span>' : ''}
         <span class="mini-nv ${p.nivel < req ? 'bloq' : ''}">${req}</span>
-        ${bloq ? '<span class="mini-lock" title="Bloqueado">🔒</span>' : ''}
+        ${bloq ? '<span class="mini-lock" title="Você não pode usar">🔒</span>' : ''}
       </button>`;
-    }).join('');
-    const navMochilaHtml = totalPagsMochila > 1
-      ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 6px;font-size:11.5px;color:#e5d3a7">
-          <button type="button" class="btn-tut" data-mpag="-1" ${pagMochila <= 0 ? 'disabled' : ''}>◀ Anterior</button>
-          <span>Slots ${inicioPag + 1}–${inicioPag + qtdPag} (Pág ${pagMochila + 1}/${totalPagsMochila})</span>
-          <button type="button" class="btn-tut" data-mpag="1" ${pagMochila >= totalPagsMochila - 1 ? 'disabled' : ''}>Próxima ▶</button>
-        </div>`
-      : '';
+    }).join('') + '<div class="mochila-slot vazia"></div>'.repeat(vazias);
 
-    const itemSel = livresMochila.find((i) => i.id === itemMochilaFoco);
-    const eqSlotSel = itemSel
-      ? (itemSel.slot === 'anel'
-          ? (!itemNoSlot('anel') || !itemNoSlot('anel2') ? null : itemNoSlot('anel'))
-          : (p.classe === 'lamina' && REGRAS.tipoEquipDe?.(itemSel) === 'adagas'
-              ? (!itemNoSlot('arma') || !itemNoSlot('secundaria') ? null : itemNoSlot('arma'))
-              : itemNoSlot(itemSel.slot)))
-      : null;
-    const bloqSel = itemSel ? (REGRAS.motivoBloqueioEquip ? REGRAS.motivoBloqueioEquip(p, itemSel) : null) : null;
-    const engasteHtml=it=>it?.generalista?'<section class="engaste-px"><b>◆ '+(REGRAS.RUNAS_ITEM[it.runa]?.nome||'Encaixe livre')+'</b><small>Visite a bigorna do ferreiro para engastar, trocar ou retirar. A runa colore a aura no +5.</small></section>':'';
-    const inspetorMochila = itemSel
-      ? `<div class="doll-inspetor mochila-inspetor ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
-          ${iconeEquipamentoHtml(itemSel)}
-          <div class="insp-txt">
-            <b>${itemSel.nome}${itemSel.aprimoramento ? ' +' + itemSel.aprimoramento : ''}${badgeRaridade(itemSel)} ${etiquetaNivelEquipHtml(itemSel, p.nivel)} ${etiquetaTipoEquipHtml(itemSel, p.classe)}</b>
-            <small>${REGRAS.SLOTS[itemSel.slot] || itemSel.slot} · ${REGRAS.descreverItem(itemSel)}${itemSel.origem ? ` · ${itemSel.origem}` : ''}</small>
-            ${typeof compararItensHtml === 'function' ? compararItensHtml(itemSel, eqSlotSel) : ''}
-            ${bloqSel ? `<small class="aviso-classe">⛔ ${bloqSel}</small>` : ''}
-          </div>
-          <div class="acoes-item"><button type="button" data-equipar="${itemSel.id}" ${bloqSel ? `disabled title="${bloqSel}"` : ''}>Equipar</button><button type="button" data-descartar="${itemSel.id}" title="Jogar fora">×</button></div>
+    const itemSel = itemMochilaFoco && livresMochila.find((i) => i.id === itemMochilaFoco);
+    const eqSlotSel = itemSel ? (lugaresDe(itemSel).some((sl) => !itemNoSlot(sl)) ? null : itemNoSlot(lugaresDe(itemSel)[0])) : null;
+    const bloqSel = itemSel ? bloqueio(itemSel) : null;
+    const runaDe = (it) => (it?.generalista ? `<small class="runa-item">◆ ${REGRAS.RUNAS_ITEM[it.runa]?.nome || 'Encaixe de runa livre: engaste na bigorna do ferreiro'}</small>` : '');
+    const tituloItem = (it) => `<b>${it.nome}${it.aprimoramento ? ' +' + it.aprimoramento : ''}${badgeRaridade(it)}</b><div class="etiquetas">${etiquetaNivelEquipHtml(it, p.nivel)} ${etiquetaTipoEquipHtml(it, p.classe)}</div>`;
+    // folha presa embaixo: sempre à vista, sem rolar para achar o botão
+    const folha = itemSel ? `<div class="folha-item ${itemSel.raridade || ''}" style="--c:${corBordaItem(itemSel)}">
+          <button type="button" class="folha-fechar" data-soltar aria-label="Fechar detalhes">×</button>
+          <div class="folha-topo">${iconeEquipamentoHtml(itemSel)}<div class="insp-txt">${tituloItem(itemSel)}</div></div>
+          <small class="folha-bonus">${REGRAS.SLOTS[itemSel.slot] || itemSel.slot} · ${REGRAS.descreverItem(itemSel)}${itemSel.origem ? ` · ${itemSel.origem}` : ''}</small>${runaDe(itemSel)}
+          ${bloqSel ? `<small class="aviso-classe">⛔ ${bloqSel}</small>` : typeof compararItensHtml === 'function' ? compararItensHtml(itemSel, eqSlotSel) : ''}
+          <div class="folha-botoes"><button type="button" data-descartar="${itemSel.id}">Jogar fora</button><button type="button" class="destaque" data-equipar="${itemSel.id}" ${bloqSel ? 'disabled' : ''}>${eqSlotSel ? 'Trocar' : 'Equipar'}</button></div>
         </div>`
-      : '<p class="nota">Passe o mouse ou toque num slot da mochila para ver atributos e equipar.</p>';
-    const profClasse = REGRAS.PROFICIENCIA_CLASSE?.[p.classe];
-    const faixaProf = profClasse ? `<div class="faixa-prof"><b>Uso (${REGRAS.CLASSES[p.classe]?.nome}):</b> ${profClasse.resumo}</div>` : '';
+      : slotFoco ? `<div class="folha-item ${focoItem?.raridade || ''}" style="--c:${focoItem ? corBordaItem(focoItem) : '#4a3f31'}">
+          <button type="button" class="folha-fechar" data-soltar aria-label="Fechar detalhes">×</button>
+          <div class="folha-topo">${focoItem ? iconeEquipamentoHtml(focoItem) : iconeSlotVazioHtml(slotFoco, REGRAS.SLOTS[slotFoco])}<div class="insp-txt">${focoItem ? tituloItem(focoItem) : `<b>${REGRAS.SLOTS[slotFoco]}: vazio</b><small>${dicaSlotClasse(p.classe, slotFoco)}</small>`}</div></div>
+          ${focoItem ? `<small class="folha-bonus">${REGRAS.descreverItem(focoItem)}${focoItem.origem ? ` · ${focoItem.origem}` : ''}</small>${runaDe(focoItem)}` : ''}
+          ${focoItem ? `<div class="folha-botoes"><button type="button" data-tirar="${slotFoco}">Tirar</button></div>` : ''}
+        </div>` : '';
+    const chips = [['tudo', 'Tudo'], ['uso', 'Posso usar'], ...(quantosMelhores ? [['melhor', `▲ Melhores (${quantosMelhores})`]] : []), ['armas', 'Armas'], ['roupas', 'Roupas'], ['joias', 'Joias']];
+    const NOME_ORDEM = { novas: 'mais novas', raras: 'mais raras', nivel: 'maior nível' };
+    const blocoMochila = `<h3>Mochila <span class="livres ${livresMochila.length >= maxMochila - 5 ? 'cheia' : ''}">${livresMochila.length} de ${maxMochila}</span></h3>
+      ${slotFoco ? `<div class="so-slot"><span>Mostrando só: <b>${REGRAS.SLOTS[slotFoco]}</b></span><button type="button" data-soltar>Ver tudo</button></div>`
+        : !livresMochila.length ? '' : `<div class="filtros-skills">${chips.map(([id, nome]) => `<button type="button" data-fbolsa="${id}" class="${filtro === id ? 'ativa' : ''}" aria-pressed="${filtro === id}">${nome}</button>`).join('')}<button type="button" class="ordem-bolsa" data-ordem title="Trocar a ordem">⇅ ${NOME_ORDEM[ordem]}</button></div>`}
+      ${mostrados.length ? `<div class="mochila-grid">${slotsMochilaHtml}</div>` : `<p class="nota">${livresMochila.length ? 'Nada na mochila com esse filtro.' : 'A mochila está vazia. Monstros e baús dão peças.'}</p>`}`;
     const mats = Object.entries(inv.materiais || {}).filter(([, q]) => q > 0).map(([m, q]) => `<div class="mat" style="--c:${COR_MATERIAL[m] || '#a8a29a'}">
         ${typeof iconeMaterialHtml === 'function' ? iconeMaterialHtml(m) : '<i></i>'}<b>${q}</b><span>${REGRAS.MATERIAIS[m] ? REGRAS.MATERIAIS[m].nome : m}<small>${ORIGEM_MATERIAL[m] || 'mundo cinza'}</small></span></div>`).join('')
       || '<p class="nota">Nenhum material. Monstros e veios dão materiais.</p>';
@@ -611,16 +619,17 @@ function alternarBolsa(cena) {
       return `<div class="linha-xp"><span>${nome} ${falta ? `<b>+${c.pct * 100}% XP ativo</b> (${tempo})` : `+${c.pct * 100}% XP das lutas`}${qtd ? ` · <b>${qtd}x</b>` : ''}</span>${qtd ? `<button type="button" class="btn-beber-bolsa" data-usar-xp="${id}">Usar (${mais})</button>` : ''}</div>`;
     }).join('');
 
+    const cjAtivos = conjuntos.filter((cj) => cj.ativo).length;
+    const abas = [['itens', 'Equipamento'], ['materiais', 'Materiais'], ['visual', 'Aparência']];
     painel.innerHTML = `
-      <div class="cabeca"><div><h2>Bolsa</h2><small class="linha-ico-cl">${icoClB} ${p.nome} · ${subAtualB ? subAtualB.nome : (REGRAS.CLASSES[p.classe]?.nome || p.classe)} · Nv ${p.nivel}</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-abrir-compendio>📚 Compêndio</button><button class="fechar" aria-label="Fechar">×</button></div></div>
-      <div class="tesouro"><div><span class="moeda grande"></span><b>${inv.moedas || 0}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b><small>poções (${vidaAtual}/${vidaMax})</small>${podeBeberBolsa ? '<button type="button" class="btn-beber-bolsa" data-beber-pocao>Beber</button>' : ''}</div></div>
-      ${blocoElixir}
-      <div class="titulo-equipamento">
-        <h3>Equipamento</h3>
-        <button type="button" data-elmo-visual title="Só altera a aparência. Os bônus continuam ativos.">${ap?.ocultarElmo ? 'Mostrar elmo' : 'Ocultar elmo'}</button>
-      </div>
-      ${faixaProf}
-      <div class="doll-grid">
+      <div class="cabeca"><div><h2>Bolsa</h2><small class="linha-ico-cl">${icoClB} ${p.nome} · ${subAtualB ? subAtualB.nome : (REGRAS.CLASSES[p.classe]?.nome || p.classe)} · Nv ${p.nivel}</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-abrir-compendio title="Todos os itens do jogo e onde conseguir">📚 Catálogo</button><button class="fechar" aria-label="Fechar">×</button></div></div>
+      <div class="tesouro"><div><span class="moeda grande"></span><b>${(inv.moedas || 0).toLocaleString('pt-BR')}</b><small>moedas</small></div><div><span class="frasco grande"></span><b>${inv.pocoes || 0}</b>${podeBeberBolsa ? '<button type="button" class="btn-beber-bolsa" data-beber-pocao>Beber</button>' : '<small>poções</small>'}</div></div>
+      ${blocoElixir || ''}
+      <div class="abas-bolsa" role="group" aria-label="Partes da bolsa">${abas.map(([id, nome]) => `<button type="button" data-aba-bolsa="${id}" class="${aba === id ? 'ativa' : ''}" aria-pressed="${aba === id}">${nome}</button>`).join('')}</div>
+      ${aba === 'materiais' ? `<h3>Materiais</h3><div class="grade-mats">${mats}</div>`
+        : aba === 'visual' ? `<div class="linha" style="margin-top:10px"><div class="txt"><b>Elmo</b><small>Só muda a aparência. Os bônus continuam.</small></div><button type="button" data-elmo-visual>${ap?.ocultarElmo ? 'Mostrar elmo' : 'Ocultar elmo'}</button></div>
+          ${blocoCosmeticos || '<p class="nota" style="margin-top:10px">Você ainda não tem capas, mascotes nem auras. O Ateliê das cores, em Missões, troca gotas por eles, e os chefões do mundo dão os mais raros.</p>'}`
+          : `<div class="doll-grid">
         ${desenharSlot('capa', 'capa')}
         ${desenharSlot('elmo', 'elmo')}
         ${desenharSlot('amuleto', 'amuleto')}
@@ -635,23 +644,20 @@ function alternarBolsa(cena) {
         ${desenharSlot('botas', 'botas')}
         <div class="doll-giro" style="grid-area:dir"><button class="girar-esq" type="button" title="Girar esquerda" aria-label="Girar esquerda">◀</button><button class="girar-dir" type="button" title="Girar direita" aria-label="Girar direita">▶</button></div>
       </div>
-      ${inspetor}${engasteHtml(focoItem)}
-      ${blocoConjuntos}
-      <h3>Mochila <small>(${livresMochila.length}/${maxMochila} slots · 25 por página)</small></h3>
-      ${navMochilaHtml}
-      <div class="mochila-grid">${slotsMochilaHtml}</div>
-      ${inspetorMochila}${engasteHtml(itemSel)}
-      ${blocoCosmeticos}
-      <h3>Materiais</h3>
-      <div class="grade-mats">${mats}</div>`;
+      ${conjuntos.length ? `<details class="mais" ${conjAberto ? 'open' : ''}><summary>Conjuntos ${cjAtivos ? `(${cjAtivos} ativo${cjAtivos > 1 ? 's' : ''})` : ''}</summary><div>${blocoConjuntos}</div></details>` : ''}
+      ${blocoMochila}`}
+      ${aba === 'itens' ? folha : ''}`;
+    const vestir = (it) => { slotFoco = null; itemMochilaFoco = null; pedir('equipar', { item: it.id }, `${it.nome} equipada.`); };
+    painel.querySelectorAll('[data-aba-bolsa]').forEach((b) => { b.onclick = () => { aba = b.dataset.abaBolsa; slotFoco = itemMochilaFoco = null; painel.scrollTop = 0; desenhar(); }; });
+    painel.querySelectorAll('[data-fbolsa]').forEach((b) => { b.onclick = () => { filtro = b.dataset.fbolsa; itemMochilaFoco = null; desenhar(); }; });
+    painel.querySelectorAll('[data-soltar]').forEach((b) => { b.onclick = () => { slotFoco = itemMochilaFoco = null; desenhar(); }; });
+    painel.querySelector('[data-ordem]')?.addEventListener('click', () => { const l = Object.keys(NOME_ORDEM); ordem = l[(l.indexOf(ordem) + 1) % l.length]; desenhar(); });
+    const det = painel.querySelector('details.mais'); if (det) det.ontoggle = () => { conjAberto = det.open; };
     painel.querySelector('.fechar').onclick = () => fecharPaineisLaterais();
     painel.querySelector('[data-abrir-compendio]').onclick = () => abrirCompendio(cena);
     painel.querySelectorAll('[data-usar-xp]').forEach((b) => { b.onclick = () => { b.disabled = true; pedir('usarElixirXp', { id: b.dataset.usarXp }); }; });
-    painel.querySelectorAll('[data-mpag]').forEach((b) => {
-      b.onclick = () => { pagMochila = Math.max(0, Math.min(totalPagsMochila - 1, pagMochila + Number(b.dataset.mpag))); desenhar(); };
-    });
     const girar = (d) => { idxAng = (idxAng + d + ANGULOS.length) % ANGULOS.length; desenhar(); };
-    painel.querySelector('[data-elmo-visual]').onclick = () => {
+    painel.querySelector('[data-elmo-visual]')?.addEventListener('click', () => {
       const salvo = VISUAL.definirElmoOculto(p, !VISUAL.elmoOculto(p));
       const aparencia = VISUAL.aparenciaDe(p);
       if (cena.jogador?.visual) VISUAL.trocarAparencia(cena, cena.jogador, aparencia);
@@ -659,21 +665,19 @@ function alternarBolsa(cena) {
       if (!salvo) cena.mostrarAviso('Preferência de elmo válida só nesta sessão.');
       desenhar();
       painel.querySelector('[data-elmo-visual]').focus({ preventScroll: true });
-    };
-    painel.querySelector('.girar-esq').onclick = () => girar(-1);
-    painel.querySelector('.girar-dir').onclick = () => girar(1);
-    painel.querySelector('.img-boneco').onclick = () => girar(1);
-    const pedir = async (acao, dados) => {
+    });
+    for (const [sel, d] of [['.girar-esq', -1], ['.girar-dir', 1], ['.img-boneco', 1]]) painel.querySelector(sel)?.addEventListener('click', () => girar(d));
+    const pedir = async (acao, dados, deuCerto) => {
       painel.querySelectorAll('button:not(.fechar)').forEach((b) => { b.disabled = true; });
       const r = await SERVIDOR.acao(cena, acao, dados);
-      if (r.erro) cena.mostrarAviso(r.erro);
+      if (r.erro) cena.mostrarAviso(r.erro); else if (deuCerto) cena.mostrarAviso(deuCerto);
       cena.salvarProgresso(); cena.atualizarHud();
       if (document.body.contains(painel)) desenhar();
     };
 
     painel.querySelectorAll('[data-cosm]').forEach((b) => { b.onclick = () => pedir('cosmetico', { tipo: REGRAS.COSMETICOS[b.dataset.cosm].tipo, id: b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.cosm }); });
     painel.querySelectorAll('.doll-slot').forEach((b) => {
-      b.onclick = () => { slotFoco = b.dataset.slot; desenhar(); };
+      b.onclick = () => { slotFoco = slotFoco === b.dataset.slot ? null : b.dataset.slot; itemMochilaFoco = null; desenhar(); };
       b.ondblclick = () => { if (itemNoSlot(b.dataset.slot)) pedir('desequipar', { slot: b.dataset.slot }); };
       let longPress = null;
       b.onpointerdown = () => {
@@ -687,10 +691,10 @@ function alternarBolsa(cena) {
       };
     });
     painel.querySelectorAll('[data-mslot]').forEach((b) => {
-      b.onclick = () => { itemMochilaFoco = b.dataset.mslot; desenhar(); };
+      b.onclick = () => { itemMochilaFoco = itemMochilaFoco === b.dataset.mslot ? null : b.dataset.mslot; desenhar(); };
       b.ondblclick = () => {
         const it = livresMochila.find((i) => i.id === b.dataset.mslot);
-        if (it && !(REGRAS.motivoBloqueioEquip && REGRAS.motivoBloqueioEquip(p, it))) { slotFoco = it.slot; pedir('equipar', { item: it.id }); }
+        if (it && !bloqueio(it)) vestir(it);
       };
       let longPress = null;
       b.onpointerdown = () => {
@@ -705,10 +709,9 @@ function alternarBolsa(cena) {
     });
     painel.querySelectorAll('[data-equipar]').forEach((b) => b.onclick = () => {
       const it = inv.itens.find((i) => i.id === b.dataset.equipar);
-      if (it) slotFoco = it.slot;
-      pedir('equipar', { item: b.dataset.equipar });
+      if (it) vestir(it);
     });
-    painel.querySelectorAll('[data-tirar]').forEach((b) => b.onclick = () => pedir('desequipar', { slot: b.dataset.tirar }));
+    painel.querySelectorAll('[data-tirar]').forEach((b) => b.onclick = () => { slotFoco = null; pedir('desequipar', { slot: b.dataset.tirar }); });
     painel.querySelector('[data-beber-pocao]')?.addEventListener('click', () => pedir('usarPocaoMundo', {}));
     painel.querySelectorAll('[data-descartar]').forEach((b) => b.onclick = () => {
       if (confirm('Jogar este item fora? Não dá para desfazer.')) pedir('descartar', { item: b.dataset.descartar });
@@ -771,7 +774,7 @@ function abrirCompendio(cena) {
         </article>`;
       }).join('');
 
-    painel.innerHTML = `<div class="cabeca"><div><h2>Compêndio</h2><small>Comum–Raro (Nv 1–29) · Épico (Nv 30+) · Mítico (Nv 40+) · Lendário (Nv 45+) · Conjuntos Nv 55+ sempre Épico+</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-voltar-bolsa>← Bolsa</button><button class="fechar" aria-label="Fechar">×</button></div></div>
+    painel.innerHTML = `<div class="cabeca"><div><h2>Catálogo de itens</h2><small>Comum–Raro (Nv 1–29) · Épico (Nv 30+) · Mítico (Nv 40+) · Lendário (Nv 45+) · Conjuntos Nv 55+ sempre Épico+</small></div><div class="cabeca-acoes"><button type="button" class="btn-tut" data-voltar-bolsa>← Bolsa</button><button class="fechar" aria-label="Fechar">×</button></div></div>
       <input class="compendio-busca" type="search" placeholder="Buscar item, conjunto ou origem" value="${escapar(busca)}">
       <div class="compendio-filtros"><button type="button" data-filtro-comp="itens" class="${filtro === 'itens' ? 'ativa' : ''}">Todos</button><button type="button" data-filtro-comp="reliquias" class="${filtro === 'reliquias' ? 'ativa' : ''}">Relíquias</button><button type="button" data-filtro-comp="conjuntos" class="${filtro === 'conjuntos' ? 'ativa' : ''}">Conjuntos</button><button type="button" data-filtro-comp="runas" class="${filtro==='runas'?'ativa':''}">Runas</button></div>
       ${filtro==='runas'?'<section class="engaste-px"><b>Runas das masmorras · Engaste na bigorna</b><small>Um encaixe por peça. A remoção devolve a runa. Boss Raid 35%, Chefes de Dungeon 30%, Elites/Errantes 6%, Comuns 0%. Pequena até Nv 19, média do 20 ao 39 e grande a partir do 40. A cor depende da masmorra.</small>'+Object.values(REGRAS.RUNAS_ITEM).filter(r=>achou(r.nome)).map(r=>'<small><span style="color:'+({rubro:'#ff8175',aureo:'#ffd476',anil:'#71ccff',violeta:'#cd9aff'})[r.cor]+'">◆ '+r.nome+'</span>'+' · '+REGRAS.descreverBonus(r.bonus)+' · '+Object.values(ZONAS).filter(z=>z.dungeon&&z.corDungeon===r.cor).map(z=>z.nome).join(', ')+'</small>').join('')+'</section>':''}

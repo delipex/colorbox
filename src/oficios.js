@@ -497,7 +497,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b141';
+      s.src = 'src/icones-colecoes.js?v=b142';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -1037,10 +1037,28 @@ function abrirOficina(cena, oficina = 'ferreiro') {
 }
 
 // ---------- Pedra de Teleporte entre Cidades (gasta ouro) ----------
+// Situação do teleporte para uma região. null = ali não tem pedra de teleporte.
+function estadoTeleporte(cena, zona) {
+  const pt = REGRAS.PONTOS_TELEPORTE.find((t) => t.zona === zona), p = cena.personagem;
+  if (!pt || !p) return null;
+  const aqui = cena.zona === zona, visitada = zona === 'clareira' || !!p.estado_servidor?.tps_desbloqueados?.[zona] || aqui, custo = REGRAS.custoTeleporte(p, zona), falta = custo - (p.inventario?.moedas || 0);
+  const motivo = aqui ? 'você está aqui' : (p.nivel || 1) < pt.nivelMin ? `abre no nível ${pt.nivelMin}` : !visitada ? 'vá a pé uma vez para liberar' : falta > 0 ? `faltam ${falta.toLocaleString('pt-BR')} moedas` : '';
+  return { pt, aqui, visitada, custo, motivo, pode: !motivo };
+}
+// Viaja e devolve o erro, se houver
+async function viajarPara(cena, dest) {
+  let r = await SERVIDOR.acao(cena, 'teleporte', { zona: dest });
+  // a primeira resposta se perdeu, mas a viagem já foi paga: segue para a cidade
+  if (r.erro === 'Você já está nessa cidade.' && cena.zona !== dest) { const ini = gerarZona(dest).inicio; r = { resposta: { zona: dest, nome: ZONAS[dest].nome, x: ini.x, y: ini.y, custo: 0 } }; }
+  if (r.erro) return r.erro;
+  fecharPaineisLaterais(); HUD.fecharMapa();
+  cena.mostrarAviso(`Teleportado para ${r.resposta.nome} (-${r.resposta.custo} moedas)!`, 2600);
+  cena.atravessar({ para: r.resposta.zona, chega: { x: r.resposta.x, y: r.resposta.y } });
+  return null;
+}
 function alternarTeleporte(cena) {
   const antigo = document.getElementById('painel-teleporte');
-  if (typeof fecharPaineisLaterais === 'function') fecharPaineisLaterais();
-  else document.querySelectorAll('.painel-lateral').forEach((p) => p.remove());
+  fecharPaineisLaterais();
   if (antigo || cena.emCombate) return;
   const painel = document.createElement('div');
   painel.id = 'painel-teleporte';
@@ -1049,50 +1067,32 @@ function alternarTeleporte(cena) {
   let msg = '';
 
   const desenhar = () => {
-    const p = cena.personagem;
-    const moedas = (p.inventario && p.inventario.moedas) || 0;
-    const tps = (p.estado_servidor && p.estado_servidor.tps_desbloqueados) || { clareira: true };
-    const lista = REGRAS.PONTOS_TELEPORTE.map((pt) => {
-      const aqui = cena.zona === pt.zona;
-      const descoberto = pt.zona === 'clareira' || !!tps[pt.zona] || aqui;
-      const custo = REGRAS.custoTeleporte(p, pt.zona);
-      const travNv = (p.nivel || 1) < pt.nivelMin;
-      const semOuro = moedas < custo;
-      const dis = aqui || !descoberto || travNv || semOuro;
-      const txtBtn = aqui ? 'Local atual'
-        : !descoberto ? '🔒 Visite esta cidade primeiro'
-          : travNv ? `Bloqueado (Nv ${pt.nivelMin})`
-            : `Teleportar (${custo} 🪙)`;
-      return `<div class="receita tele-card ${aqui ? 'atual' : ''} ${!descoberto ? 'bloqueada' : ''}" style="border-left:3px solid ${pt.cor}">
-        <div class="receita-corpo">
-          <div><b>✦ ${pt.nome}</b> ${aqui ? '<span class="tag-nivel-equip ok">Você está aqui</span>' : !descoberto ? '<span class="tag-nivel-equip bloq">Não visitado</span>' : `<span class="tag-nivel-equip ${travNv ? 'bloq' : 'ok'}">Nv ${pt.nivelMin}+</span>`}</div>
-          <small>${pt.desc}</small>
-          <button type="button" data-tp="${pt.zona}" ${dis ? 'disabled' : ''}>${txtBtn}</button>
-        </div>
-      </div>`;
-    }).join('');
+    const p = cena.personagem, nv = p.nivel || 1, moedas = p.inventario?.moedas || 0, ideal = HUD.regiaoIdeal(nv);
+    const todos = REGRAS.PONTOS_TELEPORTE.map((pt) => ({ ...estadoTeleporte(cena, pt.zona), zona: pt.zona })), longe = (o) => { const f = ZONAS[o.zona].faixa || [1, 1]; return Math.abs((f[0] + f[1]) / 2 - nv); };
+    // as cidades onde dá para ir ficam em cima, da que mais combina com o nível para a que menos combina
+    const abertas = todos.filter((o) => o.visitada && !o.aqui && nv >= o.pt.nivelMin).sort((a, b) => (b.zona === ideal) - (a.zona === ideal) || longe(a) - longe(b));
+    const fechadas = todos.filter((o) => !o.aqui && !abertas.includes(o)), aqui = todos.find((o) => o.aqui);
+    const dungeonsDe = (z) => Object.keys(ZONAS).filter((d) => ZONAS[d].dungeon && ZONAS[d].saiPara === z).map((d) => ZONAS[d].nome).join(' e ');
+    const linha = (o) => `<div class="tp-linha ${o.zona === ideal ? 'ideal' : ''}" style="--c:${o.pt.cor}"><div><b>${o.pt.nome}</b>${o.zona === ideal ? '<em>boa para o seu nível</em>' : ''}<small>${HUD.faixaTxt(o.zona)}${dungeonsDe(o.zona) ? ` · ☠ ${dungeonsDe(o.zona)}` : ''}</small></div>
+        <button type="button" class="${o.zona === ideal ? 'destaque' : ''}" data-tp="${o.zona}" ${o.pode ? '' : 'disabled'} aria-label="Ir para ${o.pt.nome} por ${o.custo} moedas">Ir<small><span class="moeda"></span>${o.custo}</small></button>${o.pode ? '' : `<small class="falta">${o.motivo}</small>`}</div>`;
     painel.innerHTML = `
       <div class="cabeca">
-        <div><h2>✦ Teleporte · Cidades</h2><small>Viaje instantaneamente para a praça das cidades</small></div>
+        <div><h2>Teleporte</h2><small>${aqui ? `Você está em ${aqui.pt.nome}.` : `Você está em ${ZONAS[cena.zona]?.nome || ''}.`}</small></div>
         <button class="fechar" aria-label="Fechar">×</button>
       </div>
-      <div class="bolsa"><span class="moeda"></span><b>${moedas}</b> moedas disponíveis</div>
+      <div class="bolsa"><span class="moeda"></span><b>${moedas.toLocaleString('pt-BR')}</b> moedas</div>
       ${msg ? `<p class="msg-painel">${msg}</p>` : ''}
-      ${cena.sementeDungeon ? '' : `<button type="button" class="torre-porta" data-torre><img src="arte/ui/torre.png?v=b1" alt=""><span><b>Torre do Prisma</b><small>${(p.nivel || 1) >= REGRAS.TORRE.NIVEL ? 'Andares sem fim, sozinho. Ranking da semana.' : `Abre no nível ${REGRAS.TORRE.NIVEL}.`}</small></span></button>`}
-      <div class="receitas">${lista}</div>`;
+      ${abertas.length ? `<h3>Para onde ir</h3><div class="tp-lista">${abertas.map(linha).join('')}</div>` : '<p class="nota" style="margin-top:12px">Você ainda não liberou outra cidade. Visite uma a pé e ela aparece aqui para sempre.</p>'}
+      ${cena.sementeDungeon ? '' : `<button type="button" class="torre-porta" data-torre><img src="arte/ui/torre.png?v=b1" alt=""><span><b>Torre do Prisma</b><small>${nv >= REGRAS.TORRE.NIVEL ? 'Andares sem fim, sozinho. Ranking da semana.' : `Abre no nível ${REGRAS.TORRE.NIVEL}.`}</small></span></button>`}
+      ${fechadas.length ? `<h3>Ainda fechadas <span class="livres">${fechadas.length}</span></h3><p class="nota">Ande até a cidade uma vez para liberar o teleporte. Toque para ver o caminho.</p><div class="tp-fechadas">${fechadas.map((o) => `<button type="button" data-caminho="${o.zona}" style="--c:${o.pt.cor}"><b>🔒 ${o.pt.nome}</b><small>${nv < o.pt.nivelMin ? `abre no nível ${o.pt.nivelMin}` : `${HUD.faixaTxt(o.zona)} · ver caminho ›`}</small></button>`).join('')}</div>` : ''}`;
     painel.querySelector('.fechar').onclick = () => painel.remove();
     const bt = painel.querySelector('[data-torre]'); if (bt) bt.onclick = () => TORRE_PRISMA.abrir(cena);
+    painel.querySelectorAll('[data-caminho]').forEach((b) => { b.onclick = () => HUD.alternarMapa('mundo', b.dataset.caminho); });
     painel.querySelectorAll('[data-tp]').forEach((b) => {
       b.onclick = async () => {
-        const dest = b.dataset.tp;
         painel.querySelectorAll('button:not(.fechar)').forEach((x) => { x.disabled = true; });
-        let r = await SERVIDOR.acao(cena, 'teleporte', { zona: dest });
-        // a primeira resposta se perdeu, mas a viagem já foi paga: segue para a cidade
-        if (r.erro === 'Você já está nessa cidade.' && cena.zona !== dest) { const ini = gerarZona(dest).inicio; r = { resposta: { zona: dest, nome: ZONAS[dest].nome, x: ini.x, y: ini.y, custo: 0 } }; }
-        if (r.erro) { msg = r.erro; desenhar(); return; }
-        painel.remove();
-        cena.mostrarAviso(`Teleportado para ${r.resposta.nome} (-${r.resposta.custo} moedas)!`, 2600);
-        cena.atravessar({ para: r.resposta.zona, chega: { x: r.resposta.x, y: r.resposta.y } });
+        const erro = await viajarPara(cena, b.dataset.tp);
+        if (erro && document.body.contains(painel)) { msg = erro; desenhar(); }
       };
     });
   };
