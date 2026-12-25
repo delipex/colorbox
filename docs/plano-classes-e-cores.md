@@ -80,7 +80,7 @@ Escolhe um inimigo, incendeia e finaliza de frente.
 | 28 | Golpe justo | Áureo | Quebra o selo e ganha escudo | 3 energia · 1 vez por turno · alcance 1 · dano 28 a 38 · escudo 48 |
 | 30 | Corte solar | Rubro + Áureo | Deixa 1 brasa. Se o alvo estiver selado, deixa 2 | 3 energia · 1 vez por turno · alcance 1 · dano 30 a 40 |
 | 33 | Contragolpe | Áureo | Ganha um pouco de escudo. Quem te bater de perto apanha e fica selado | 2 energia · espera 2 turnos · escudo 14 a 19 |
-| 38 | Sangue quente | Rubro | Gasta 5% da vida e ganha 4 de energia | 0 energia · espera 2 turnos |
+| 38 | Sangue quente | Rubro | Gasta 3% da vida e ganha 5 de energia | 0 energia · espera 2 turnos |
 | 41 | Cinzas sagradas | Rubro + Áureo | Por 3 turnos, o fogo no selado vira escudo para você | 1 energia · espera 3 turnos |
 | 44 | Guarda do duelo | Áureo | Por 2 turnos, colado no selado, você sofre 25% menos dano dele | 2 energia · espera 3 turnos |
 | 50 | Dança carmesim | Rubro | Três golpes seguidos, 1 brasa em cada | 5 energia · espera 2 turnos · alcance 1 · dano 24 a 32 por golpe |

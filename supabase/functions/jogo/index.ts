@@ -987,7 +987,7 @@ const REGRAS = (() => {
     lamina: {
       A: {
         codigo: 'A', titulo: 'Caminho da Precisão', resumo: 'Duelista ágil: combos diretos, crítico elevado e sustento em combate.',
-        sub1: { id: 'duelista', nome: 'Duelista', nivel: 20, passiva: 'Primeiro sangue', desc: 'O primeiro golpe de cada turno causa +20% de dano.' },
+        sub1: { id: 'duelista', nome: 'Duelista', nivel: 20, passiva: 'Primeiro sangue', desc: 'O primeiro golpe de cada turno causa +20% de dano. Recebe 15% menos dano de quem está colado e chama menos atenção em grupo.' },
         sub2: { id: 'mestreLaminas', nome: 'Mestre das Lâminas', nivel: 50, passiva: 'Dança Letal', desc: '+8% de crítico e Purgação: brasas que explodem num selado curam 2% da vida.' },
       },
       B: {
@@ -1004,7 +1004,7 @@ const REGRAS = (() => {
       },
       B: {
         codigo: 'B', titulo: 'Caminho do Sniper', resumo: 'Atirador de Elite: alcance ampliado e disparos críticos devastadores.',
-        sub1: { id: 'batedor', nome: 'Atirador de Elite', nivel: 20, passiva: 'Olhos atentos', desc: '+1 de alcance em todas as habilidades à distância.' },
+        sub1: { id: 'batedor', nome: 'Atirador de Elite', nivel: 20, passiva: 'Olhos atentos', desc: '+1 de alcance em todas as habilidades à distância. Recebe 15% menos dano de quem está a 3 casas ou mais.' },
         sub2: { id: 'olhoFalcao', nome: 'Olho de Falcão', nivel: 50, passiva: 'Mira certeira', desc: '+15% de chance de crítico à distância e Eclipse: se o selado morrer, selo e veneno pulam para o inimigo mais perto.' },
       },
     },
@@ -1016,7 +1016,7 @@ const REGRAS = (() => {
       },
       B: {
         codigo: 'B', titulo: 'Caminho das Invocações', resumo: 'Invocador ofensivo: invoca Totens e Sentinelas na arena que atacam todo turno!',
-        sub1: { id: 'invocador', nome: 'Invocador', nivel: 20, passiva: 'Vínculo Prismático', desc: 'Suas invocações (Totens/Sentinelas) causam +25% de dano.' },
+        sub1: { id: 'invocador', nome: 'Invocador', nivel: 20, passiva: 'Vínculo Prismático', desc: 'Suas invocações (Totens/Sentinelas) causam +25% de dano. Com uma delas em campo, você recebe 15% menos dano.' },
         sub2: { id: 'arquimago', nome: 'Arquimago Invocador', nivel: 50, passiva: 'Domínio Arcano', desc: '+15% dano mágico, invocações duram +1 turno e Febre: brasas que explodem espalham o veneno do alvo.' },
       },
     },
@@ -1273,7 +1273,7 @@ const REGRAS = (() => {
     n_golpe_justo: { nome: 'Golpe justo', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [11, 15], recarga: 1, quebra: { escudo: 20 }, desc: 'Quebra o selo e ganha escudo.' },
     n_corte_solar: { nome: 'Corte solar', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, brasas: 1, seSelado: { brasas: 2 }, cor2: 'aureo', desc: 'Deixa 1 brasa. Se o alvo estiver selado, deixa 2.' },
     n_contragolpe: { nome: 'Contragolpe', custo: 2, alvo: 'si', recarga: 2, buff: { contra: 1 }, escudo: [5, 7], desc: 'Ganha um pouco de escudo. Quem te bater de perto apanha e fica selado.' },
-    n_sangue_quente: { nome: 'Sangue quente', custo: 0, alvo: 'si', recarga: 2, vidaPct: 0.05, energia: 4, desc: 'Gasta 5% da vida e ganha 4 de energia.' },
+    n_sangue_quente: { nome: 'Sangue quente', custo: 0, alvo: 'si', recarga: 2, vidaPct: 0.03, energia: 5, desc: 'Gasta 3% da vida e ganha 5 de energia.' },
     n_cinzas_sagradas: { nome: 'Cinzas sagradas', custo: 1, alvo: 'si', recarga: 3, buff: { cinzas: 3 }, cor2: 'aureo', desc: 'Por 3 turnos, o fogo no selado vira escudo para você.' },
     n_guarda_do_duelo: { nome: 'Guarda do duelo', custo: 2, alvo: 'si', recarga: 3, buff: { guarda: 2 }, desc: 'Por 2 turnos, colado no selado, você sofre 25% menos dano dele.' },
     n_danca_carmesim: { nome: 'Dança carmesim', custo: 5, alvo: 'inimigo', alcance: [1, 1], dano: [6, 8], recarga: 2, golpes: 3, brasas: 1, desc: 'Três golpes seguidos, 1 brasa em cada.' },
@@ -4562,7 +4562,7 @@ const REGRAS = (() => {
       if (h.visao && !temVisao(estado, ator, c) && !(buff(ator, 'rastrear') && (atorEm(estado, x, y) || {}).marca)) continue;
       if (h.alvo === 'zona') { alcance.push(c); alvos.push(c); continue; }
       if (h.alvo === 'casa') {
-        if (h.teleporte || h.estandarte || h.planta || h.invocar || h.fonte || h.muro) { if (!livre(estado, x, y)) continue; }
+        if (h.teleporte || h.estandarte || h.planta || h.invocar || h.fonte || h.muro) { if (!livre(estado, x, y) || (h.invocar && estado.chao[chave(x, y)]?.invocacao)) continue; }
         else if (passosMax ? !passosMax.has(chave(x, y)) : !(livre(estado, x, y) && linhaLivre(estado, ator, c))) continue;
         alcance.push(c); alvos.push(c);
         continue;
@@ -4686,6 +4686,10 @@ const REGRAS = (() => {
       if (buff(alvo, 'espelho')) multN *= 0.5;
       if (buff(alvo, 'juramento')) multN *= 0.8;
       if (alvo.invisivel) multN *= 0.7;
+      // defesa própria das subclasses frágeis: colado, de longe ou com invocação em campo
+      if (pas(alvo, 'duelista') && dist(atacante, alvo) === 1) multN *= 0.85;
+      if (pas(alvo, 'batedor') && dist(atacante, alvo) >= 3) multN *= 0.85;
+      if (pas(alvo, 'invocador') && invocs(estado).some(([, c]) => donoDa(estado, c.invocacao) === alvo)) multN *= 0.85;
       if (buff(alvo, 'guarda') && atacante.marca && dist(atacante, alvo) === 1) multN *= 0.75;
       if (pertoDoEstandarte(estado, alvo)) multN *= 0.85;
       if ((ch[chave(alvo.x, alvo.y)] || {}).santuario) multN *= 0.8;
@@ -5638,7 +5642,8 @@ const REGRAS = (() => {
       const base = m * (1 - red) * fatorNivel(ator, alvo) * (costas && ator.classe === 'lamina' ? 1.18 : 1), multCrit = 1.5 - Math.min(0.25, resCrit * 0.8);
       res.dano = [Math.round(h.dano[0] * base), Math.round(h.dano[1] * base)];
       res.danoCrit = [Math.round(h.dano[0] * base * multCrit), Math.round(h.dano[1] * base * multCrit)];
-      let chance = ator.atrib.critico || 0;
+      // veneno com Toxina pura e o conjunto de veneno também contam no golpe de verdade
+      let chance = (ator.atrib.critico || 0) + (buff(ator, 'toxina') ? 0.03 * alvo.veneno : 0) + (alvo.veneno >= 5 && veste(ator, 25) ? 0.12 : 0);
       if (pas(ator, 'lamina_violeta') && ator.primeiroGolpe) chance += 0.25 * pas(ator, 'lamina_violeta');
       if (!perto && pas(ator, 'olhoFalcao')) chance += 0.15;
       if (ator.focoCrit) chance += ator.focoCrit;
@@ -5647,6 +5652,7 @@ const REGRAS = (() => {
       chance = Math.max(0.05, chance - resCrit);
       if (h.critico || (h.critSeTeleportou && ator.teleportou)) chance = 1;
       res.critPct = Math.min(100, Math.round(chance * 100));
+      res.cascaDura = resCrit > 0 && !h.critico;
       res.flanco = flanco;
       const el = fatorElemental(ator, alvo, h);
       res.deltaElem = Math.round(el.delta * 100);
@@ -5832,7 +5838,7 @@ const REGRAS = (() => {
         const provocacao = a.provocou === estado.turno ? 1000 : 0;
         const alcancavel = perto <= alcMax + passosDisp ? 45 : 0;
         const jaFocado = (!provocacao && !(a.guardaAtiva && a.classe === 'guardiao')) ? (alvosEscolhidos[a.id] || 0) * 35 : 0;
-        return provocacao + guarda + alcancavel + Math.min(90, Math.sqrt(a.ameaca || 0) * 4.5) - perto * 18 - jaFocado - (a.invisivel ? 1500 : 0);
+        return provocacao + guarda + alcancavel + Math.min(90, Math.sqrt(a.ameaca || 0) * 4.5) - perto * 18 - jaFocado - (a.invisivel ? 1500 : 0) - (pas(a, 'duelista') ? 30 : 0);
       };
       const escolhido = candidatos.slice().sort((a, b) => prioridade(b) - prioridade(a))[0];
       if (escolhido) alvosEscolhidos[escolhido.id] = (alvosEscolhidos[escolhido.id] || 0) + 1;

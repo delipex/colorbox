@@ -122,7 +122,7 @@ t('chão',()=>{for(const [c,r,h,k] of [['lamina','B','nevoa_fria',['frio','venen
 t('invocações',()=>{for(const [h,vezes,ef] of [['totem_de_fogo',3,'brasas'],['espectro',3,'veneno'],['sentinela',3,'brasas'],['olho_do_abismo',3,'veneno'],['cria_da_peste',1,'brasas']]){const L=luta('tecelao','B');L.j.passivas={};L.m.x=6;L.usa(h,{x:5,y:4});let n=0;for(let i=0;i<6;i++){L.m.brasas=L.m.veneno=0;const r=R.passarTurno(L.e);if(r.eventos.some(q=>q.tipo==='tiroInvocacao')){n++;ok(h+' deixa '+ef,L.m[ef]>=1)}R.passarTurno(L.e)}ok(h+' age '+vezes+'x',n===vezes,n)}
  let d=(h,prep)=>{const L=luta('tecelao','B');L.j.passivas={};L.m.x=6;L.usa(h,{x:5,y:4});prep&&prep(L);const r=R.passarTurno(L.e);return r.eventos.find(q=>q.tipo==='dano')?.dano};const a=d('totem_de_fogo');ok('alimentar 80%',perto(d('totem_de_fogo',L=>L.usa('alimentar')),a*1.8),a+' '+d('totem_de_fogo',L=>L.usa('alimentar')));
  let L=luta('tecelao','B');L.j.passivas={};L.m.x=6;L.usa('totem_de_fogo',{x:5,y:4});L.usa('fenix');let tot=0;for(let i=0;i<8;i++){if(R.passarTurno(L.e).eventos.some(q=>q.tipo==='tiroInvocacao'))tot++;R.passarTurno(L.e)}ok('fênix volta uma vez',tot===6||tot===5,tot);
- L=luta('tecelao','B');L.usa('totem_de_fogo',{x:5,y:4});L.usa('espectro',{x:3,y:5});L.usa('quimera');ok('quimera funde',inv(L.e).length===1&&inv(L.e)[0][1].invocacao.nome==='Quimera');L=luta('tecelao','B');L.usa('totem_de_fogo',{x:3,y:5});L.usa('troca_espectral');ok('troca espectral',L.j.x===3&&!!L.e.chao['4,5']?.invocacao);
+ L=luta('tecelao','B');L.usa('totem_de_fogo',{x:5,y:4});L.usa('espectro',{x:3,y:5});ok('criatura não cai em cima de outra',!R.areaHabilidade(L.e,L.j,'n_espectro').alvos.some(c=>c.x===5&&c.y===4));L.usa('quimera');ok('quimera funde',inv(L.e).length===1&&inv(L.e)[0][1].invocacao.nome==='Quimera');L=luta('tecelao','B');L.usa('totem_de_fogo',{x:3,y:5});L.usa('troca_espectral');ok('troca espectral',L.j.x===3&&!!L.e.chao['4,5']?.invocacao);
  const c=q=>{const L=luta('tecelao','B');L.j.passivas={};L.j.combo=0;if(q){L.e.chao['1,1']={invocacao:{lado:'jogador',ord:1,turnos:3}};L.e.chao['1,2']={invocacao:{lado:'jogador',ord:2,turnos:3}}}const v=L.m.vida;L.usa('cataclismo',{x:5,y:5});return[v-L.m.vida,inv(L.e).length]};ok('cataclismo 40% cada',perto(c(1)[0],c(0)[0]*1.8)&&c(1)[1]===0,c(0)+' '+c(1));
  L=luta('tecelao','B',{tipos:['lobo_desbotado','lobo_desbotado']});L.usa('enxame');ok('enxame copia',L.ms[1].veneno>=2);const s=b=>{const L=luta('tecelao','B');L.j.vida=5000;L.j.passivas={};if(b)L.m.brasas=1;L.usa('sangria');return L.j.vida-5000};ok('sangria dobra',perto(s(1),s(0)*2,.06),s(0)+' '+s(1))});
 // cura em grupo
@@ -211,6 +211,22 @@ t('dono do efeito',()=>{
  ok('Eclipse vale quando o aliado derruba',L.m.vida===0&&L.ms[1].marca?.por==='eu',JSON.stringify(L.ms[1].marca));
  L=luta('lamina','A',{aliado:1});L.usa('cinzas_sagradas');L.m.marca={por:'eu',bonus:0};L.m.brasas=3;L.m.brasaDano=20;[a,b]=troca(L);a.escudo=b.escudo=0;R.passarTurno(L.e);if(L.e.vez!=='monstro')R.passarTurno(L.e);
  ok('cinzas dá escudo a quem lançou',a.escudo>0&&!b.escudo,a.escudo+' '+b.escudo);
+});
+// ---------- defesa própria do Duelista, do Atirador de Elite e do Invocador ----------
+t('defesa das subclasses frágeis',()=>{
+ const p=(a,b)=>Math.abs(a-b*.85)<=3;
+ const leva=(cl,ramo,pas,prep,o)=>{const L=luta(cl,ramo,o);L.j.passivas=pas;prep&&prep(L);const v=L.j.vida,E=L.j.escudo;L.passa();L.m.enraizado=3;L.monstro();return v-L.j.vida+E-L.j.escudo};
+ const par=(nome,cl,ramo,id,prep,vale,o)=>{const a=leva(cl,ramo,{},prep,o),b=leva(cl,ramo,{[id]:1},prep,o);ok(nome,a>30&&(vale?p(b,a):a===b),a+' → '+b)};
+ const longe=x=>L=>{L.m.x=x},arq={tipos:['arq']};
+ par('Duelista 15% menos colado','lamina','A','duelista',null,true);par('Duelista de longe não muda','lamina','A','duelista',longe(8),false,arq);
+ par('Atirador de Elite 15% menos a 3 casas','atirador','B','batedor',longe(7),true,arq);par('Atirador de Elite a 2 casas não muda','atirador','B','batedor',longe(6),false,arq);
+ par('Invocador sem criatura não muda','tecelao','B','invocador',null,false);
+ const cria=L=>{L.usa('totem_de_fogo',{x:3,y:5});L.e.chao['3,5'].invocacao.vida=1e6};par('Invocador 15% menos com criatura','tecelao','B','invocador',cria,true);
+ // a criatura do aliado não protege: só a própria
+ par('criatura do aliado não protege','tecelao','B','invocador',L=>{cria(L);L.e.chao['3,5'].invocacao.dono='ali';L.e.chao['3,5'].invocacao.por='ali';L.al.x=9;L.al.y=9},false,{aliado:1});
+ // em grupo, com a mesma distância e a mesma ameaça, o monstro escolhe o outro
+ const foco=pas=>{const L=luta('lamina','A',{aliado:1});L.j.passivas=pas;L.al.passivas={};L.al.x=5;L.al.y=4;L.al.vida=10000;L.m.x=5;L.m.y=5;L.j.x=4;L.j.y=5;L.j.ameaca=150;L.al.ameaca=100;R.passarTurno(L.e);if(L.e.vez!=='monstro')R.passarTurno(L.e);L.m.enraizado=3;R.turnoMonstro(L.e,()=>.5);return [10000-L.j.vida,10000-L.al.vida]};
+ const f0=foco({}),f1=foco({duelista:1});ok('Duelista chama menos atenção',f0[0]>0&&f1[0]<f0[0]&&f1[1]>f0[1],f0+' | '+f1);
 });
 console.log('Efeitos',falhas.length?'COM FALHA':'OK',n,'conferências');for(const f of falhas)console.log(' ✗ '+f);
 process.exit(falhas.length?1:0);

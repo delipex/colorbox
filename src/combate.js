@@ -780,7 +780,7 @@ class CenaCombate extends Phaser.Scene {
     if (est.dano) {
       const tagEl = est.deltaElem > 0 ? ` <em class="pv-bom">▲+${est.deltaElem}%</em>` : est.deltaElem < 0 ? ` <em class="pv-ruim">▼${est.deltaElem}%</em>` : '';
       nums.push(`<span class="pv-dano">⚔ ${est.dano[0]}–${est.dano[1]}${h.golpes > 1 ? ` ×${h.golpes}` : ''}${tagEl}</span>`);
-      if (est.danoCrit) nums.push(`<span class="pv-crit">💥 ${est.critPct}% Crit (${est.danoCrit[0]}–${est.danoCrit[1]})</span>`);
+      if (est.danoCrit) nums.push(`<span class="pv-crit">💥 ${est.critPct}% Crit (${est.danoCrit[0]}–${est.danoCrit[1]})${est.cascaDura ? ' <em class="pv-ruim">casca dura</em>' : ''}</span>`);
     }
     if (est.escudo) nums.push(`<span class="pv-esc">🛡 ${est.escudo[0]}–${est.escudo[1]}</span>`);
     if (est.cura) nums.push(`<span class="pv-cura">💚 ${est.cura[0]}–${est.cura[1]}</span>`);
@@ -1264,11 +1264,11 @@ class CenaCombate extends Phaser.Scene {
     if (!this.habSelecionada) { this.mensagem(''); return; }
     const h = REGRAS.HABILIDADES[this.habSelecionada];
     const dica = {
-      inimigo: 'Toque no alvo em vermelho para atacar · Esc cancela.',
+      inimigo: REGRAS.areaHabilidade(e, e.atores.jogador, this.habSelecionada).alvos.length ? 'Toque no alvo em vermelho. Para cancelar, toque de novo na habilidade.' : this.motivoSemAlvo(this.monstroFoco()),
       si: 'Toque no seu personagem (ou aperte o botão de novo) para usar.',
-      casa: 'Toque numa casa destacada · Esc cancela.',
+      casa: 'Toque numa casa destacada. Para cancelar, toque de novo na habilidade.',
       area: 'Toque no seu personagem (ou aperte o botão de novo) para usar em área.',
-      zona: 'Toque no centro da área · Esc cancela.',
+      zona: 'Toque no centro da área. Para cancelar, toque de novo na habilidade.',
     }[h.alvo];
     this.mensagem(dica || '');
   }
@@ -1395,7 +1395,7 @@ class CenaCombate extends Phaser.Scene {
   motivoSemAlvo(c) {
     const e = this.estado, h = REGRAS.HABILIDADES[this.habSelecionada], j = e.atores.jogador;
     const m = REGRAS.monstrosVivos(e).find((a) => a.x === c.x && a.y === c.y);
-    if (!m || h.alvo !== 'inimigo' || !h.alcance) return 'Toque numa casa destacada · Esc cancela.';
+    if (!m || h.alvo !== 'inimigo' || !h.alcance) return 'Toque numa casa destacada. Para cancelar, toque de novo na habilidade.';
     const d = hexDist(j, m), max = REGRAS.alcanceReal(j, h)[1];
     if (d > max) return `${m.nome} está longe: chegue ${d - max} casa${d - max > 1 ? 's' : ''} mais perto. Toque de novo na habilidade para andar.`;
     if (d < h.alcance[0]) return `${m.nome} está perto demais para ${h.nome}.`;
