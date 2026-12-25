@@ -2,7 +2,9 @@
 // A função jogo usa aqui um banco em memória. Não abre sessão nem altera contas.
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),read=f=>fs.readFileSync(f,'utf8');
 for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js'))) new vm.Script(read('src/'+f),{filename:f});
-const ctx=vm.createContext({console,structuredClone,crypto,Response,URL,Date, Deno:{serve(){}}});
+const avisos=[]; // o que o servidor manda pronto para quem está na luta em grupo
+const ctx=vm.createContext({console,structuredClone,crypto,Response,URL,Date,AbortSignal,Deno:{serve(){},env:{get:()=>'https://x.test'}},
+  fetch:async(url,o)=>{assert.equal(url,'https://x.test/realtime/v1/api/broadcast');avisos.push(...JSON.parse(o.body).messages);return {ok:true}}});
 vm.runInContext(['src/mapa.js','src/regras.js','src/acoes.js','supabase/funcao-entrada.js'].map(read).join('\n')+'\nglobalThis.reg=REGRAS;globalThis.mb=mulberry32;globalThis.z=ZONAS_DADOS;globalThis.ac=ACOES;',ctx);
 const R=ctx.reg;
 console.log('Catálogo',R.ARSENAL.length,'Zonas',Object.keys(ctx.z).length);
@@ -225,13 +227,24 @@ let enviar=async(i,op,extra={})=>r=await post(i,{sala:r.sala,v:r.v,op,tipo:r.tip
 await enviar(1,'entrar');for(let i of [0,1]) await enviar(i,'ofertar',{itens:[ids[i]]});
 await enviar(0,'confirmar'); await enviar(1,'ofertar',{itens:[ids[1]]});assert.ok(!r.ok[ids[0]]);
 await enviar(0,'confirmar');await enviar(1,'confirmar');assert.equal(r.fim,'Troca concluída');
+assert.equal(avisos.length,0,'a troca não vai pelo canal da luta');
 console.log('Troca OK');
 const batalha={zona,monstros:[idx]};
 await assert.rejects(post(0,{op:'party',destinos:[ids[1]],batalha}),/Raid/);
 r=await post(0,{op:'party',destinos:ids.slice(1),batalha});
 for(let i=1;i<4;i++)await enviar(i,'entrar');
 assert.ok(r.arena,'sem arena '+r.fim);await assert.rejects(enviar(2,'jogar',{acao:'p'}),/vez/);
-await enviar(0,'jogar',{acao:'d'});await enviar(0,'jogar',{acao:'p'});assert.equal(r.ativo,ids[1]);
+{ // a jogada chega pronta: mesma versão, mesma vez e a mesma luta que cada um leria
+  avisos.length=0;await enviar(0,'jogar',{acao:'d'});assert.equal(avisos.length,1);
+  const a=avisos[0],n=a.payload;assert.deepEqual([a.topic,a.event,a.private],['px-luta-'+r.sala,'e',true]);
+  const lida=await post(2,{op:'ler',sala:r.sala,v:n.v-1}),porUid=e=>Object.fromEntries(Object.values(e.atores).filter(x=>x.uid).map(x=>[x.uid,{...x,id:0}]));
+  assert.deepEqual([n.v,n.ativo,n.ate,n.ordem],[lida.v,lida.ativo,lida.ate,lida.inicio.ordem]);
+  assert.deepEqual(porUid(n.arena),porUid(lida.arena));assert.deepEqual(n.arena.casas,lida.arena.casas);assert.deepEqual(n.efeitos.filter(f=>f.v>=n.v),lida.efeitos);
+  assert.ok(JSON.stringify(a).length<120000,'aviso grande demais');assert.ok(!/inventario|user_id|estado_servidor|equipados/.test(JSON.stringify(a)),'a ficha não pode ir no aviso');
+  avisos.length=0;await post(3,{op:'ler',sala:r.sala,v:n.v});assert.equal(avisos.length,0,'ler não avisa ninguém');
+  await enviar(0,'ler');
+}
+await enviar(0,'jogar',{acao:'p'});assert.equal(r.ativo,ids[1]);
 await enviar(1,'cancelar');assert.equal(r.fim,'abandono');assert.ok(!rows.get(ids[1]).estado_servidor.combate);
 r=await post(2,{op:'ler',sala:r.sala});assert.equal(r.ativo,ids[2]);
 await enviar(2,'jogar',{acao:'p'});await enviar(3,'jogar',{acao:'p'});
@@ -252,6 +265,7 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
   const sala=arena();sala.atores.monstro.vida=1;sala.atores.monstro.escudo=0;const eu=Object.values(sala.atores).find(a=>a.uid===ids[0]),mo=sala.atores.monstro;
   Object.assign(eu,{x:mo.x-1,y:mo.y,energia:30});sala.casas[eu.y][eu.x]=0;
   for(const h of eu.habilidades){if(r.fim)break;try{await enviar(0,'jogar',{acao:'h',hab:h,x:mo.x,y:mo.y})}catch{}}
+  assert.deepEqual(avisos.at(-1).payload,{v:r.v,fim:true},'no fim vai só o aviso: o prêmio é de cada um');
   { // ranking: chega junto com o fim, soma certo e põe quem bateu em primeiro
     const rk=R.rankingDano(r.arena,r.membros);assert.equal(rk.lista.length,4);assert.equal(rk.lista[0].id,ids[0]);assert.ok(rk.lista[0].dano>=1&&rk.lista.every(a=>a.nome));
     assert.equal(rk.lista.reduce((s,a)=>s+a.dano,0),rk.total);assert.equal(R.rankingDano({atores:{},stats:{}}),null);

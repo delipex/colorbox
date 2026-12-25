@@ -1,5 +1,6 @@
 // Simula o jogo online neste computador: o servidor de verdade (supabase/functions/jogo) com um banco de mentira na memória.
 // Uso: node tools/simular-online.cjs → http://localhost:8090/?u=1 (abra duas abas; ?u=2, ?u=3... são outras contas)
+// http://localhost:8090/quatro abre quatro contas lado a lado. ATRASO=1 imita a distância até o servidor; AVISO=nao perde de propósito a jogada pronta.
 // Nada aqui fala com o Supabase nem com o jogo no ar. Rode "node supabase/montar-funcao.js" antes, se mudou o servidor.
 const http=require('http'),fs=require('fs'),path=require('path'),vm=require('vm');
 const RAIZ=path.join(__dirname,'..'),PORTA=Number(process.env.PORTA)||8090;
@@ -52,13 +53,22 @@ function rpcNavegador(uid,nome,d){
   if(nome==='px_ver_jogador')return {...publico(p),equipados:p.equipados,inventario:{materiais:{},itens:(p.inventario.itens||[]).filter(i=>Object.values(p.equipados).includes(i.id))},estado_servidor:{ramo:p.estado_servidor.ramo}};
   return null;
 }
+// a jogada pronta da luta em grupo: do servidor para quem está na sala (supabase/etapa19.sql)
+const ouvintes=new Set(),LONGE=process.env.ATRASO?70:0,espera=ms=>new Promise(ok=>setTimeout(ok,ms));
+const naLuta=(uid,topico)=>T.prizmax_salas.some(s=>'px-luta-'+s.id===topico&&T.personagens.some(p=>p.user_id===uid&&s.dados.convites.includes(p.id)));
+async function avisar(url,{body}){
+  if(!url.endsWith('/realtime/v1/api/broadcast'))throw Error('endereço desconhecido: '+url);
+  if(process.env.AVISO!=='nao')for(const m of JSON.parse(body).messages)setTimeout(()=>{for(const o of ouvintes)if(m.private&&naLuta(o.uid,m.topic))o.res.write('data: '+JSON.stringify(m)+'\n\n')},LONGE+LONGE/2);
+  return {ok:true};
+}
 let atender;
 const createClient=()=>({from:vm.runInNewContext(CLIENTE)(async c=>consulta(c)),rpc:async(nome,d)=>nome==='px_salvar'?pxSalvar(d):{data:/^px_reino/.test(nome)?rpcReino(nome,d):null,error:null},auth:{async getUser(t){return {data:{user:/^\d+$/.test(t)?usuario(t):null}}},admin:{async getUserById(id){return {data:{user:usuario(id.slice(1))}}}}}});
 vm.runInContext(fs.readFileSync(path.join(RAIZ,'supabase/functions/jogo/index.ts'),'utf8').replace(/^import .*createClient.*$/m,''),
-  vm.createContext({console,createClient,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
-const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};
+  vm.createContext({console,createClient,fetch:avisar,AbortSignal,crypto,Response,TextEncoder,Uint8Array,Uint32Array,structuredClone,setTimeout,clearTimeout,Deno:{env:{get:()=>'x'},serve:f=>{atender=f}}}));
+const NAVEGADOR=`window.cena=n=>jogo.scene.getScene(n);window.supabase={createClient(){const u=new URLSearchParams(location.search).get('u')||'1',user={id:'u'+u,email:'jogador'+u+'@exemplo.com',app_metadata:{pergunta:true}},session={access_token:u,user};
  const from=(${CLIENTE})(c=>fetch('/__db',{method:'POST',body:JSON.stringify({...c,dados:c.op==='insert'?{...c.dados,user_id:user.id}:c.dados})}).then(r=>r.json()));
  const rpc=(nome,d)=>fetch('/__rpc',{method:'POST',body:JSON.stringify({uid:user.id,nome,d})}).then(r=>r.json()).then(data=>{if(data?.__envio){const b=new BroadcastChannel('sim:'+'px-chat');for(const payload of [].concat(data.__envio))b.postMessage({t:'b',p:{event:data.__evento||'chat',payload}});b.close();data=null}return {data,error:null}});
+ const abertos=new Set();new EventSource('/__avisos?u='+u).onmessage=({data})=>{const m=JSON.parse(data);for(const c of abertos)if(c.nome===m.topic&&c.privado)c.disp('broadcast',m.event,{event:m.event,payload:m.payload})};
  return {from,rpc,realtime:{setAuth(){}},auth:{getSession:async()=>({data:{session}}),refreshSession:async()=>({data:{session,user}}),getUser:async()=>({data:{user}}),signOut:async()=>{},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  functions:{async invoke(nome,{body}){const r=await fetch('/functions/v1/'+nome,{method:'POST',headers:{Authorization:'Bearer '+u},body:JSON.stringify(body)});return r.ok?{data:await r.json(),error:null}:{data:null,error:{name:'FunctionsHttpError',context:r}}}},
  channel(nome,op={}){const eu=Math.random().toString(36).slice(2),chave=op.config?.presence?.key||eu,bc=new BroadcastChannel('sim:'+nome),ou=[],est=new Map();let meu=null;
@@ -66,8 +76,9 @@ const NAVEGADOR=`window.supabase={createClient(){const u=new URLSearchParams(loc
   const estado=()=>{const r={};for(const v of est.values())(r[v.k]||(r[v.k]=[])).push(v.d);return r};
   const muda=(id,k,d)=>{if(d)est.set(id,{k,d});else est.delete(id);disp('presence',d?'join':'leave',{key:k,newPresences:d?[d]:[]});disp('presence','sync',{})};
   bc.onmessage=({data:m})=>{if(m.t==='b')disp('broadcast',m.p.event,m.p);else if(m.t==='oi'){if(meu)bc.postMessage({t:'p',id:eu,k:chave,d:meu})}else muda(m.id,m.k,m.d)};
-  const c={topic:'realtime:'+nome,on(t,{event},f){ou.push({t,e:event,f});return c},subscribe(f){setTimeout(()=>{bc.postMessage({t:'oi'});f&&f('SUBSCRIBED')},60);return c},async send(p){if(op.config?.private)return 'error';bc.postMessage({t:'b',p});return 'ok'},
-   async track(d){meu=d;muda(eu,chave,d);bc.postMessage({t:'p',id:eu,k:chave,d})},async untrack(){meu=null;bc.postMessage({t:'p',id:eu,k:chave,d:null})},presenceState:estado,async unsubscribe(){c.fim()},fim(){try{bc.close()}catch{}}};
+  const reg={nome,disp,privado:!!op.config?.private};abertos.add(reg);
+  const c={topic:'realtime:'+nome,on(t,{event},f){ou.push({t,e:event,f});return c},subscribe(f){setTimeout(()=>{bc.postMessage({t:'oi'});f&&f('SUBSCRIBED')},60);return c},async send(p){if(op.config?.private)return 'error';await new Promise(ok=>setTimeout(ok,${LONGE*2}));bc.postMessage({t:'b',p});return 'ok'},
+   async track(d){meu=d;muda(eu,chave,d);bc.postMessage({t:'p',id:eu,k:chave,d})},async untrack(){meu=null;bc.postMessage({t:'p',id:eu,k:chave,d:null})},presenceState:estado,async unsubscribe(){c.fim()},fim(){abertos.delete(reg);try{bc.close()}catch{}}};
   addEventListener('pagehide',()=>{if(meu)bc.postMessage({t:'p',id:eu,k:chave,d:null})});return c},async removeChannel(c){await c.untrack();c.fim()}}}};`;
 const TIPOS={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.css':'text/css','.webmanifest':'application/json','.woff2':'font/woff2'};
 http.createServer(async(req,res)=>{
@@ -78,9 +89,16 @@ http.createServer(async(req,res)=>{
     if(u.pathname==='/__rpc'){const {uid,nome,d}=JSON.parse(corpo);return manda(200,'application/json',JSON.stringify(rpcNavegador(uid,nome,d||{})));}
     if(u.pathname.startsWith('/functions/v1/')){
       if(req.method==='OPTIONS')return manda(200,'text/plain','ok');
+      if(LONGE)await espera(LONGE*2);
       const r=await atender({method:'POST',headers:{get:h=>req.headers[h.toLowerCase()]||''},text:async()=>corpo});
-      return manda(r.status,'application/json',await r.text());
+      const texto=await r.text();if(LONGE)await espera(LONGE);
+      return manda(r.status,'application/json',texto);
     }
+    if(u.pathname==='/__avisos'){
+      res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'});res.write(':\n\n');
+      const o={uid:'u'+(u.searchParams.get('u')||'1'),res};ouvintes.add(o);req.on('close',()=>ouvintes.delete(o));return;
+    }
+    if(u.pathname==='/quatro')return manda(200,TIPOS['.html'],'<body style="margin:0;display:grid;grid-template:1fr 1fr/1fr 1fr;height:100vh">'+[1,2,3,4].map(n=>'<iframe style="border:0;width:100%;height:100%" src="/?u='+n+'"></iframe>').join(''));
     if(u.pathname==='/__navegador.js')return manda(200,TIPOS['.js'],NAVEGADOR);
     if(u.pathname==='/config.js')return manda(200,TIPOS['.js'],fs.readFileSync(path.join(RAIZ,'config.js'),'utf8').replace(/SUPABASE_URL\s*:\s*(['"]).*?\1/,`SUPABASE_URL:'http://localhost:${PORTA}'`).replace(/SUPABASE_KEY\s*:\s*(['"]).*?\1/,"SUPABASE_KEY:'simulado'"));
     const arq=path.join(RAIZ,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));

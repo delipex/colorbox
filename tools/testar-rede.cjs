@@ -92,6 +92,31 @@ await k.clicouCasa({x:5,y:6});assert.equal(fila.length,1,'o golpe dado durante a
 k.pxLeitura=false;await k.clicouCasa({x:5,y:6});assert.equal(fila.length,1,'mandou dois golpes de uma vez');
 k.pxOcupado=false;m.y=1;await k.clicouCasa({x:5,y:1});assert.match(avisos.at(-1),/está longe: chegue 5 casas/);
 }
+// luta em grupo: a jogada chega pronta, cada um se vê como "jogador", e só o que faltar é lido da sala
+{
+const doc={hidden:false,addEventListener(){},removeEventListener(){}},c={console,structuredClone,setTimeout,clearTimeout,document:doc,window:{addEventListener(){},removeEventListener(){}},TILE_W:64,TILE_H:36,DPR:()=>1,Phaser:{Scene:class{}}};vm.createContext(c);
+vm.runInContext(['mapa','regras','social','combate'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+';this.C=CenaCombate;this.S=SOCIAL',c);
+const luta=(v,ativo='A',ef=[])=>({v,ativo,ate:2e4,agora:1e4,ordem:['A','B'],efeitos:ef,arena:{atores:{jogador:{id:'jogador',uid:'A',vida:v},B:{id:'B',uid:'B',vida:9},monstro:{id:'monstro',lado:'monstro'}}}});
+const k=Object.create(c.C.prototype),feitas=[];let lidas=0;
+Object.assign(k,{rede:{userId:'B'},sessaoPX:{sala:'s',v:5,ativo:'A',membros:{A:{},B:{}},inicio:{ordem:['A','B']}},canalPX:{conectado:()=>true},lutaPX:{entregando:()=>true},esperandoAliado:true,aplicarPX(r){feitas.push(r);k.sessaoPX=r},sincronizarPX(){lidas++}});
+k.receberPX(luta(6,'A',[{nome:'velho',v:5},{nome:'novo',v:6}]));
+assert.equal(feitas.length,1);const f=feitas[0];assert.equal(f.arena.atores.jogador.uid,'B');assert.equal(f.arena.atores.jogador.id,'jogador');assert.equal(f.arena.atores.A.id,'A');assert.equal(Object.keys(f.arena.atores).length,3);
+assert.equal(f.efeitos.map(e=>e.nome).join(),'novo');assert.ok(f.membros.A&&f.sala==='s'&&!f.mudou);
+k.receberPX(luta(6));k.receberPX(luta(4));assert.equal(feitas.length,1,'aplicou jogada repetida ou antiga');
+k.pxOcupado=true;k.receberPX(luta(7));k.receberPX(luta(9));k.receberPX(luta(8));assert.equal(feitas.length,1,'passou por cima da minha ação');assert.equal(k.pxAviso.v,9);
+k.pxOcupado=false;k.pxAviso=null;doc.hidden=true;k.receberPX(luta(9));assert.equal(feitas.length,1);doc.hidden=false;assert.equal(lidas,0);
+k.receberPX({v:10,fim:true});assert.equal(lidas,1,'no fim precisa ler o prêmio');k.receberPX({v:11,arena:{atores:{jogador:{uid:'A'}}}});assert.equal(lidas,2);assert.equal(feitas.length,1);
+assert.equal(k.folgaPX(),5000);k.lutaPX.entregando=()=>false;assert.equal(k.folgaPX(),2500);k.canalPX.conectado=()=>false;assert.equal(k.folgaPX(),1500);
+// canal: o aviso de versão só gera leitura quando a jogada pronta não veio
+const canais={},sb={channel(n,o){const h={};return canais[n]={o,h,on(t,e,x){h[e.event]=x;return this},subscribe(x){h.st=x;return this},send:async()=>{}}},removeChannel:async()=>{}};
+let v=5,leu=0,veio=0;const ob=c.S.observar({rede:{sb}},'s',()=>v,()=>leu++,()=>30),ac=c.S.acompanhar({rede:{sb}},'s',n=>{veio++;v=n.v});
+assert.equal(canais['px-luta-s'].o.config.private,true);assert.equal(ac.entregando(),false);canais['px-luta-s'].h.st('SUBSCRIBED');assert.equal(ac.entregando(),false);
+canais['px-sala-s'].h.v({payload:{v:6}});canais['px-luta-s'].h.e({payload:{v:6}});await new Promise(r=>setTimeout(r,160));assert.deepEqual([veio,leu],[1,0],'leu a sala à toa');assert.equal(ac.entregando(),true);
+canais['px-sala-s'].h.v({payload:{v:7}});await new Promise(r=>setTimeout(r,160));assert.equal(leu,1,'a jogada perdida não foi lida');
+canais['px-sala-s'].h.v({payload:{v:8}});canais['px-sala-s'].h.v({payload:{v:7}});v=7;await new Promise(r=>setTimeout(r,160));assert.equal(leu,2,'aviso velho apagou o novo');
+canais['px-sala-s'].h.st('SUBSCRIBED');canais['px-sala-s'].h.v({payload:{v:9}});v=9;await new Promise(r=>setTimeout(r,160));assert.equal(leu,3,'voltar à conexão precisa ler');
+canais['px-luta-s'].h.st('CHANNEL_ERROR');assert.equal(ac.entregando(),false);ob.fechar();ac.fechar();canais['px-luta-s'].h.e({payload:{v:20}});assert.equal(veio,1);
+}
 // outros jogadores: sempre no passo normal, nunca correndo para alcançar; longe demais ou em segundo plano, aparecem no lugar
 {
 const doc={hidden:false,addEventListener(){}},c={console,structuredClone,document:doc,window:{addEventListener(){}},location:{search:''},navigator:{},localStorage,DPR:()=>1,Phaser:{Scene:class{}}};vm.createContext(c);

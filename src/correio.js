@@ -11,8 +11,8 @@
 // (d25-1 vira d25-2), para o aviso voltar a aparecer. No máximo 9 linhas curtas por dia.
 const CORREIO = (() => {
   const NOVIDADES = [
-    { id: 'd25-3', data: '25/12/2026', titulo: 'Missões, Torre, reino e telas novas', itens: [
-      'Lutas: ficam mais difíceis aos poucos, do nível 10 ao 60. Monstro sozinho tem mais vida, bate mais e entra em fúria.',
+    { id: 'd25-4', data: '25/12/2026', titulo: 'Missões, Torre, reino e telas novas', itens: [
+      'Lutas: ficam mais difíceis aos poucos, do nível 10 ao 60. Monstro sozinho tem mais vida, bate mais e entra em fúria. Em grupo, a jogada dos aliados aparece bem mais rápido.',
       'Habilidades: cada cor e cada classe tem o próprio efeito. Os personagens armam o golpe, e os monstros pulam, voam ou pisam firme ao andar.',
       'Missões: dão peça, runa e material. Todo dia há três missões novas, e as conquistas dão títulos.',
       'Experiência: a barra sobe lisa. Fácil até o 20, médio até o 45 e difícil daí ao 60. O que você já tinha foi recontado.',

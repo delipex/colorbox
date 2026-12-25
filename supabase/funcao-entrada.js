@@ -108,6 +108,17 @@ function turnoPX(s,ctx) {
   if(!e.fim) heroiPX(e,s.ativo);
   s.ate=ctx.agora+45000;
 }
+// Manda a jogada pronta para quem está na luta, no lugar de cada um vir ler a sala. Quem escuta: supabase/etapa19.sql.
+// Vai sem segurar a resposta; se um aviso se perder, o jogo lê a sala. Prêmio e ficha nunca passam por aqui.
+function avisarLutaPX(id,v,s,agora) {
+  if(s.tipo!=='party' || !(s.arena || s.fim)) return;
+  const payload=s.fim?{v,fim:true}:{v,agora,ativo:s.ativo,ate:s.ate,ordem:s.ordem,efeitos:s.efeitos||[],arena:s.arena};
+  const envio=fetch(Deno.env.get('SUPABASE_URL')+'/realtime/v1/api/broadcast',{
+    method:'POST',headers:{apikey:segredoPX,'Content-Type':'application/json'},signal:AbortSignal.timeout(4000),
+    body:JSON.stringify({messages:[{topic:'px-luta-'+id,event:'e',payload,private:true}]}),
+  }).then(r=>{if(!r.ok)console.error('aviso da luta não saiu',r.status);}).catch(err=>console.error('aviso da luta não saiu',err?.message));
+  globalThis.EdgeRuntime?.waitUntil?.(envio);
+}
 async function sessaoPX(admin,p,d,ctx) {
   const u=p.id, agora=ctx.agora, op=d.op;
   const nova=['party','troca'].includes(op);
@@ -277,7 +288,7 @@ async function sessaoPX(admin,p,d,ctx) {
     }
   }
   if(s.efeitos) s.efeitos=s.efeitos.slice(-8);
-  if(gravar) {await salvarPX(admin,id,v,s,fichas); v++;}
+  if(gravar) {await salvarPX(admin,id,v,s,fichas); v++; avisarLutaPX(id,v,s,agora);}
   const eu=fichas.find(q=>q.id===u)||p;
   if(s.arena) heroiPX(s.arena,u);
   const resposta={sala:id,v,mudou:gravar,efeitos:(s.efeitos||[]).filter(f=>f.v>(d.v??v)),tipo:s.tipo,membros:s.membros,ate:s.ate,agora,ativo:s.ativo,

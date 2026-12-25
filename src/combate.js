@@ -293,7 +293,7 @@ class CenaCombate extends Phaser.Scene {
         return;
       }
       this.errosPX=0;
-      this.consultaPX=Date.now()+(this.canalPX?.conectado()?2500:1500);
+      this.consultaPX=Date.now()+this.folgaPX();
       if(r.mudou)this.canalPX?.publicar(r.v);
       if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'},REGRAS.rankingDano(r.arena||this.estado,r.membros||s.membros));
       if(typeof r.v==='number' && typeof s.v==='number' && r.v<s.v) return;
@@ -310,9 +310,36 @@ class CenaCombate extends Phaser.Scene {
         if(cmd && this.ocupado){this.ocupado=false;if(!this.esperandoAliado && !this.fimMostrado)this.mostrarRealces();}
         const fila=this.pxFila, ler=this.pxPendente;
         this.pxFila=null;this.pxPendente=false;
+        const aviso=this.pxAviso;this.pxAviso=null;
+        if(aviso)this.receberPX(aviso);
         if((fila||ler)&&!this.fimMostrado)this.time.delayedCall(25,()=>this.sincronizarPX(fila));
       }
     }
+  }
+  // de quanto em quanto tempo conferir a sala por garantia: menos quando as jogadas já chegam prontas
+  folgaPX(){
+    if(!this.canalPX?.conectado())return 1500;
+    return !this.lutaPX?.entregando()?2500:this.esperandoAliado?5000:9000;
+  }
+  // a jogada chegou pronta do servidor
+  receberPX(n){
+    const s=this.sessaoPX;
+    if(!s || this.fimMostrado || document.hidden || !(n.v>s.v))return;
+    if(this.pxOcupado){if(!(this.pxAviso?.v>=n.v))this.pxAviso=n;return;} // uma ação minha está indo: guarda
+    const eu=this.meuIdCombate(), atores=n.arena?.atores;
+    // fim da luta ou algo que não entendi: lê a sala, que traz o prêmio e a ficha
+    if(n.fim || !atores || !Object.values(atores).some(a=>a.uid===eu)){this.sincronizarPX();return;}
+    if(atores.jogador?.uid!==eu){ // cada um se vê como "jogador"
+      const outro=atores.jogador, meu=atores[eu];
+      if(!meu || !outro){this.sincronizarPX();return;}
+      delete atores[eu];
+      outro.id=outro.uid;atores[outro.id]=outro;
+      meu.id='jogador';atores.jogador=meu;
+    }
+    if(n.ativo!==eu)this.habSelecionada=null;
+    this.aplicarPX({...s,v:n.v,mudou:false,ativo:n.ativo,ate:n.ate,agora:n.agora,arena:n.arena,
+      efeitos:(n.efeitos||[]).filter(f=>f.v>s.v),inicio:{...s.inicio,ordem:n.ordem||s.inicio.ordem}});
+    this.consultaPX=Date.now()+this.folgaPX();
   }
   sairPX(resultado,ranking=null){
     this.fimMostrado=true;
@@ -410,10 +437,11 @@ class CenaCombate extends Phaser.Scene {
     this.mensagem((this.esperandoAliado?'Vez de '+(r.membros?.[r.ativo]?.nome||'Aliado'):'Sua vez')+' · '+Math.max(0,Math.ceil((r.ate-r.agora)/1000))+'s');
   }
   iniciarPX(){
-    this.pxFila=null;this.pxPendente=false;this.errosPX=0;
+    this.pxFila=null;this.pxPendente=false;this.pxAviso=null;this.errosPX=0;
     this.consultaPX=Date.now()+1800;
     this.aplicarPX(this.sessaoPX);
-    this.canalPX=SOCIAL.observar(this.dados.mundo,this.sessaoPX.sala,()=>this.sessaoPX.v,()=>this.sincronizarPX());
+    this.canalPX=SOCIAL.observar(this.dados.mundo,this.sessaoPX.sala,()=>this.sessaoPX.v,()=>this.sincronizarPX(),()=>this.lutaPX?.entregando()?220:0);
+    this.lutaPX=SOCIAL.acompanhar(this.dados.mundo,this.sessaoPX.sala,n=>this.receberPX(n));
     if(this.sessaoPX.mudou)this.canalPX.publicar(this.sessaoPX.v);
     this.timerPX=setInterval(()=>{
       const t=this.ui?.querySelector('[data-turno]');
@@ -425,7 +453,7 @@ class CenaCombate extends Phaser.Scene {
         this.sincronizarPX();
       }
     },800);
-    this.events.once('shutdown',()=>{clearInterval(this.timerPX);this.canalPX?.fechar();});
+    this.events.once('shutdown',()=>{clearInterval(this.timerPX);this.canalPX?.fechar();this.lutaPX?.fechar();});
   }
   iniciarPreparacao(segundos = 5) {
     this.emPreparacao = true;

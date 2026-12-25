@@ -1847,10 +1847,7 @@ class CenaMundo extends Phaser.Scene {
       }
       if(ev?.tipo==='convite' && !this.estaNaParty(ev.de))return;
       if (!ev) return;
-      if (this.emCombate) {
-        this.scene.getScene('combate')?.receberEventoParty?.(ev);
-        return;
-      }
+      if (this.emCombate) return; // já está lutando: o convite de outra luta não vale
       if (ev.tipo === 'convite' && !this.iniciandoCombate && ev.zona === this.zona) {
         const alvoM = (this.monstros || []).find((x) => x.indice === ev.monstroIdx)
           || (this.monstros || []).find((x) => x.vivo);

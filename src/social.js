@@ -8,17 +8,23 @@
 // Comandos de sala são validados pela função jogo. Broadcast só serve de aviso.
 const SOCIAL = {
   // O canal carrega apenas a versão. Estado, resultados e ofertas vêm da função jogo.
-  observar(c,sala,versao,avisar) {
+  // "folga": espera a mais antes de ler, para a jogada pronta (acompanhar) chegar antes.
+  observar(c,sala,versao,avisar,folga=()=>0) {
     const sb=c.rede.sb;
     const canal=sb.channel('px-sala-'+sala,{config:{broadcast:{self:false}}});
-    let pronto=false,fechado=false,ping=0,timer,ultimo=0;
-    const ler=()=>{
+    let pronto=false,fechado=false,ping=0,timer,ultimo=0,semFalta=false,visto=0;
+    const ler=v=>{
       if(fechado || document.hidden) return;
+      const aviso=Number.isSafeInteger(v);
+      if(aviso)visto=Math.max(visto,v);
+      else semFalta=true; // voltou à tela ou à internet: lê de qualquer jeito
       clearTimeout(timer);
       timer=setTimeout(()=>{
+        if(!semFalta && visto<=versao())return; // a jogada já chegou pronta
+        semFalta=false;
         ultimo=Date.now();
         avisar();
-      },Math.max(15,60-(Date.now()-ultimo)));
+      },Math.max(15,60-(Date.now()-ultimo))+(aviso?folga():0));
     };
     function publicar(v) {
       if(fechado)return;
@@ -26,7 +32,7 @@ const SOCIAL = {
       canal.send({type:'broadcast',event:'v',payload:{v}}).catch(()=>{});
     }
     canal.on('broadcast',{event:'v'},({payload})=>{
-      if(Number.isSafeInteger(payload?.v) && payload.v>versao()) ler();
+      if(Number.isSafeInteger(payload?.v) && payload.v>versao()) ler(payload.v);
     }).subscribe(status=>{
       pronto=status==='SUBSCRIBED';
       if(pronto && !fechado) {
@@ -45,6 +51,20 @@ const SOCIAL = {
       setTimeout(()=>sb.removeChannel(canal).catch(()=>{}),350);
     }
     return {publicar,fechar,conectado:()=>pronto&&!fechado};
+  },
+  // Aqui o servidor entrega a jogada pronta. Só quem está na luta escuta, e nenhum navegador escreve.
+  acompanhar(c,sala,receber) {
+    const sb=c.rede.sb, canal=sb.channel('px-luta-'+sala,{config:{private:true}});
+    let entregou=false,fechado=false;
+    canal.on('broadcast',{event:'e'},({payload})=>{
+      if(fechado || !Number.isSafeInteger(payload?.v)) return;
+      entregou=true;
+      receber(payload);
+    }).subscribe(status=>{ if(status!=='SUBSCRIBED') entregou=false; });
+    return {
+      entregando:()=>entregou&&!fechado, // só confia depois de receber a primeira
+      fechar(){ if(fechado)return; fechado=true; setTimeout(()=>sb.removeChannel(canal).catch(()=>{}),350); },
+    };
   },
   async pedir(c,d) {
     if(SERVIDOR.perdeuPosse)return {erro:'Sua conta entrou em outro lugar.'};
