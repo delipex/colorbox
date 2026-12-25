@@ -427,8 +427,8 @@ function alternarPainelSkills(cena) {
         const r = await SERVIDOR.acao(cena, 'resgatarMissao', { id: b.dataset.resgatarSub });
         if (r.erro) cena.mostrarAviso(r.erro);
         else {
-          cena.mostrarAviso(`★ Subclasse desbloqueada! (+${r.resposta.xp} XP · +${r.resposta.moedas} moedas)`, 4000);
-          HUD.sistema(`★ Subclasse desbloqueada: +${r.resposta.xp} XP${r.resposta.moedas ? ` · +${r.resposta.moedas} moedas` : ''}`);
+          cena.mostrarAviso(`★ Subclasse desbloqueada! ${REGRAS.ganhoMissaoTexto(r.resposta).join(' · ')}`, 5000);
+          HUD.sistema(`★ Subclasse desbloqueada: ${REGRAS.ganhoMissaoTexto(r.resposta).join(' · ')}`);
         }
         cena.salvarProgresso(); cena.atualizarHud();
         if (document.body.contains(painel)) desenhar();

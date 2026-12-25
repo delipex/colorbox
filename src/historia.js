@@ -102,11 +102,7 @@ const HISTORIA = (() => {
         const totalPag = Math.max(1, Math.ceil(daVez.length / POR_PAG));
         pagMis = Math.max(0, Math.min(pagMis, totalPag - 1));
         const cartao = ({ m, st }) => {
-          const rec = [
-            m.rec.xp ? `+${m.rec.xp} XP` : '',
-            m.rec.moedas ? `+${m.rec.moedas} moedas` : '',
-            m.rec.pocoes ? `+${m.rec.pocoes} poções` : '',
-          ].filter(Boolean).join(' · ');
+          const rec = REGRAS.premioMissaoTexto(m).map((t) => m.rec.peca && t.startsWith('1 peça') ? `<b style="color:${REGRAS.RARIDADES[m.rec.peca].cor}">${t}</b>` : /^1 runa/.test(t) ? `<b class="mis-runa">${t}</b>` : t).join(' · ');
           const estado = st.feita ? 'Concluída ✓' : !st.okNivel ? `🔒 Abre no Nv ${m.nv}` : `Nv ${m.nv} · ${m.etapas ? `etapa ${st.etapa < 0 ? st.etapas.length : st.etapa + 1} de ${st.etapas.length}` : `${st.atual}/${st.meta}`}`;
           return `<div class="card-missao ${st.feita ? 'feita' : !st.okNivel ? 'trancada' : st.pronta ? 'pronta' : ''}">
             <div class="mis-topo"><b>${m.nome}</b><small>${estado}</small></div>
@@ -342,8 +338,9 @@ const HISTORIA = (() => {
         if (r.erro) msg = r.erro;
         else {
           const d = r.resposta;
-          msg = `Missão "${d.nome}" resgatada! +${d.xp} XP${d.moedas ? `, +${d.moedas} moedas` : ''}${d.pocoes ? `, +${d.pocoes} poções` : ''}${d.subiu ? ` · Subiu para o nível ${cena.personagem.nivel}!` : ''}`;
-          HUD.sistema(`📜 Missão "${d.nome}": +${d.xp} XP${d.moedas ? ` · +${d.moedas} moedas` : ''}${d.subiu ? ` · Subiu para Nv ${cena.personagem.nivel}!` : ''}`);
+          const ganho = REGRAS.ganhoMissaoTexto(d).join(' · ');
+          msg = `Missão "${d.nome}" resgatada! ${ganho}${d.subiu ? ` · Subiu para o nível ${cena.personagem.nivel}!` : ''}${d.item ? '. A peça está na sua Bolsa.' : ''}`;
+          HUD.sistema(`📜 Missão "${d.nome}": ${ganho}${d.subiu ? ` · Subiu para Nv ${cena.personagem.nivel}!` : ''}`);
           cena.salvarProgresso(); cena.atualizarHud();
           if (d.id === 'despertar_sub1') { painel.remove(); alternarPainelSkills(cena); return; } // entregou a prova: vai direto escolher
         }

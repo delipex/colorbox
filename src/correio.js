@@ -10,6 +10,12 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n14', data: '25/12/2026', titulo: 'Missões agora dão peça, runa e material', itens: [
+      'As missões principais dão uma peça para a sua classe: rara até o nível 19, épica do 20 em diante e lendária na última. Ela sai na parte em que você está mais fraco.',
+      'As missões de chefe dão uma runa. As outras dão material para aprimorar.',
+      'Do nível 31 em diante, as missões pagam mais moedas.',
+      'Quem já tinha cumprido recebeu os prêmios novos. E as missões criadas depois que você já tinha passado do nível contaram como cumpridas, com XP e tudo.',
+    ] },
     { id: 'n13', data: '25/12/2026', titulo: 'Experiência recontada e missões niveladas', itens: [
       'Todo o XP que você já tinha juntado foi recontado na barra nova. Muita gente subiu de nível e ganhou os pontos. Ninguém perdeu nada.',
       'A barra de XP ficou mais lisa: cada nível pede um pouco mais que o anterior, sem solavanco. Fácil até o 20, médio até o 45 e difícil daí até o 60.',

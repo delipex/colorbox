@@ -505,6 +505,16 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   { // meta antiga pela metade entra na mesma proporção na primeira etapa, e o próximo monstro soma em cima
     const m=M.find(x=>x.id==='forte_congelado'),q=novo(49,{forte_congelado:5,forte_congelado_et:2});assert.equal(R.progressoMissao(q,m).atual,25);R.registrarProgressoMissao(q,'matar',{tipo:'cavaleiro_congelado'});assert.equal(R.progressoMissao(q,m).atual,26);
   }
+  // prêmio além do XP: principal dá peça que a classe usa, chefe dá runa, comum dá material; mochila cheia não perde a peça
+  { const conta={peca:0,runa:0,materiais:0};
+    for(const m of M){const t=['peca','runa','materiais'].filter(k=>m.rec[k]!==undefined);assert.equal(t.length,1,m.id+' '+t);conta[t[0]]++;assert.ok(R.premioMissaoTexto(m).length>=2)}
+    for(const classe of ['guardiao','lamina','atirador','tecelao'])for(const m of M.filter(m=>m.rec.peca)){const q=R.normalizar({nome:'x',classe,nivel:Math.max(10,m.nv),matizes:{},inventario:{},equipados:{},estado_servidor:{ramo:'A',missoes:{feitas:{}}}}),vistos=new Set();
+      for(let i=0;i<7;i++){const it=R.pecaDaMissao(q,m,()=>(i*.37)%1);assert.equal(it.raridade,m.rec.peca);assert.ok(!R.motivoBloqueioEquip(q,it),m.id+' '+classe+' '+it.nome);assert.ok(it.nivelReq<=Math.max(10,m.nv)&&it.nivelReq>=Math.min(45,m.nv-10),m.id+' Nv '+it.nivelReq);vistos.add(it.slot);q.inventario.itens.push(it)}
+      assert.ok(vistos.size>=6,m.id+' repete a parte: '+[...vistos])}
+    const m=M.find(x=>x.id==='gelo_mare'),q=novo(12,{[m.chave||m.id]:99});while(R.itensNaMochila(q)<R.MAX_MOCHILA)q.inventario.itens.push({id:'c'+q.inventario.itens.length,nome:'x',slot:'elmo'});
+    assert.ok(/mochila/.test(R.resgatarMissao(q,m.id).erro));assert.ok(!q.estado_servidor.missoes.feitas[m.id]);q.inventario.itens.pop();const r=R.resgatarMissao(q,m.id,()=>.3);assert.equal(q.inventario.itens.at(-1),r.item);assert.ok(R.ganhoMissaoTexto(r).some(t=>t.includes(r.item.nome)));
+    const c=M.find(x=>x.id==='fundo_poco'),z=novo(10,{[c.chave||c.id]:99}),rr=R.resgatarMissao(z,c.id,()=>.3);assert.equal(z.inventario.materiais[rr.runa],1);assert.ok(/_pequena$/.test(rr.runa));
+    console.log('Prêmios das missões',conta) }
   console.log('Missões OK',M.length,'XP do Nv 31 ao 60:',(100*dado/preciso).toFixed(1)+'%');
 }
 // Revisão geral: o que já falhou uma vez não volta.

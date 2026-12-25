@@ -225,7 +225,7 @@ const ACOES = (() => {
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
       case 'resgatarMissao': {
-        const r = REGRAS.resgatarMissao(p, String(dados.id || ''));
+        const r = REGRAS.resgatarMissao(p, String(dados.id || ''), ctx.rnd);
         return r.erro ? { erro: r.erro } : { resposta: r };
       }
 

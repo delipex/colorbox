@@ -3479,6 +3479,44 @@ const REGRAS = (() => {
     { id: 'ultima_cor', nv: 60, nome: 'A Última Cor', desc: 'Alcance o nível 60 e devolva a última cor ao reino.', tipo: 'nivel', meta: 60, rec: { moedas: 8000, pocoes: 20 } },
   ];
 
+  // Além de XP, moedas e poções: missão principal dá uma peça da classe, missão de chefe dá uma runa e missão comum dá material de aprimorar.
+  // Raridade da peça: rara até o Nv 19, épica do 20 em diante e lendária só na última. O material paga perto de três melhorias numa peça do nível.
+  const MISSAO_PECA = new Set(['vigias_cinza', 'gelo_mare', 'senhor_fornalha', 'arauto_cripta', 'senhora_santuario', 'sol_solaria', 'despertar_sub1', 'arconte_zenite', 'noite_vesperia', 'fundo_terra',
+    'lorde_fenda', 'conquista_serra', 'cristal_vivo', 'mao_mestre', 'elite_prisma', 'mae_prisma_q', 'silencio_picos', 'forte_congelado', 'despertar_sub2_nv50', 'devorador_final', 'conquista_astral',
+    'elites_astrais', 'bastilha_pesada', 'horizonte', 'claustro_etereo', 'arquiteto_final', 'ultima_cor']);
+  const MISSAO_RUNA = new Set(['fundo_poco', 'brutos_magma', 'guardiao_cripta', 'abissais', 'sala_guarda', 'guardioes_dourados', 'grifo_cidadela', 'tres_tronos', 'viuvas_crepusculo', 'hidras_fenda', 'rubrak_q',
+    'zenkar_q', 'sem_passagem', 'quatro_tronos', 'hrimvar_q', 'thalgor_q', 'andarilhos_vidro', 'cacadores_eclipse', 'tronos_altos', 'vigia_nucleo_q', 'astreon_q', 'vorgath_q', 'errantes_astrais',
+    'leviata_ceu', 'cinco_tronos', 'inquisidores_eternos', 'sol_negro_q', 'lunara_q', 'ignaroth_q']);
+  for (const m of MISSOES) {
+    // as moedas ficavam para trás da caça do Nv 30 em diante: sobem aos poucos, até +75% do Nv 50 ao 60
+    if (m.nv > 30) m.rec.moedas = Math.round(m.rec.moedas * (1 + 0.75 * Math.min(1, (m.nv - 30) / 20)) / 10) * 10;
+    if (MISSAO_PECA.has(m.id)) m.rec.peca = m.id === 'ultima_cor' ? 'mitico' : m.nv >= 20 ? 'epico' : 'raro';
+    else if (MISSAO_RUNA.has(m.id)) m.rec.runa = m.nv >= 40 ? '_grande' : m.nv >= 20 ? '' : '_pequena';
+    else if (m.nv < 10) m.rec.materiais = { ferro: 3 + Math.floor(m.nv / 3), po: 3 + Math.floor(m.nv / 3) };
+    else { const c = custoAprimorar({ base: 'cristal', nivelReq: m.nv, aprimoramento: 2 }); m.rec.materiais = { cristal: 2 * c.cristal, po: 2 * c.po }; }
+  }
+  // A peça é do nível da missão e sai na parte do corpo em que a pessoa está mais fraca, contando o que ela tem na mochila.
+  function pecaDaMissao(p, m, rnd) {
+    const teto = Math.max(10, m.nv), L = ARSENAL.filter((it) => !motivoBloqueioEquip(p, it, true) && it.nivelReq <= teto && (teto < NIVEL_VARIACAO || it.nivelReq >= NIVEL_VARIACAO));
+    const topo = Math.max(...L.map((it) => it.nivelReq)), todas = L.filter((it) => it.nivelReq >= topo - 5), raras = Object.keys(MULT_RARIDADE);
+    const tem = new Set(p.inventario.itens.map((i) => i.codigo)), ineditas = todas.filter((it) => !tem.has(it.codigo)), bons = ineditas.length ? ineditas : todas; // sem repetir a que ela já tem
+    const forca = (slot) => Math.max(0, ...p.inventario.itens.filter((i) => i.slot === slot && !motivoBloqueioEquip(p, i, true)).map((i) => nivelRequeridoEquip(i) + raras.indexOf(i.raridade) / 10));
+    const slot = [...new Set(bons.map((it) => it.slot))].sort((a, b) => forca(a) - forca(b))[0], daVez = bons.filter((it) => it.slot === slot), alto = Math.max(...daVez.map((it) => it.nivelReq)), servem = daVez.filter((it) => it.nivelReq === alto);
+    return pecaDoArsenal(servem[Math.floor(rnd() * servem.length)], m.rec.peca, 'Missão: ' + m.nome, rnd);
+  }
+  const PECA_TEXTO = { raro: 'rara', epico: 'épica', lendario: 'mítica', mitico: 'lendária' };
+  function premioMissaoTexto(m) {
+    const r = m.rec, mat = Object.entries(r.materiais || {}).map(([k, q]) => `+${q} ${MATERIAIS[k].nome}`);
+    return [r.xp && `+${r.xp} XP`, r.moedas && `+${r.moedas} moedas`, r.pocoes && `+${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}`,
+      r.peca && `1 peça ${PECA_TEXTO[r.peca]} para a sua classe`, r.runa !== undefined && `1 runa ${{ _pequena: 'pequena', _grande: 'grande' }[r.runa] || 'média'}`, ...mat].filter(Boolean);
+  }
+
+  // O que a pessoa acabou de receber, com o nome certo da peça e da runa.
+  function ganhoMissaoTexto(d) {
+    return [d.xp && `+${d.xp} XP`, d.moedas && `+${d.moedas} moedas`, d.pocoes && `+${d.pocoes} ${d.pocoes > 1 ? 'poções' : 'poção'}`,
+      d.item && `${d.item.nome} (${RARIDADES[d.item.raridade].nome})`, d.runa && MATERIAIS[d.runa].nome, ...Object.entries(d.materiais || {}).map(([k, q]) => `+${q} ${MATERIAIS[k].nome}`)].filter(Boolean);
+  }
+
   function podeContarMissao(p, m) {
     if ((p.nivel || 1) < m.nv) return false;
     if (m.id !== 'despertar_sub2_nv50') return true;
@@ -3530,13 +3568,14 @@ const REGRAS = (() => {
     }
   }
 
-  function resgatarMissao(p, id) {
+  function resgatarMissao(p, id, rnd = Math.random) {
     const m = MISSOES.find((x) => x.id === id);
     if (!m) return { erro: 'Missão desconhecida.' };
     const st = progressoMissao(p, m);
     if (st.feita) return { erro: 'Missão já resgatada.' };
     if (!st.okNivel) return { erro: `Esta missão abre no nível ${m.nv}.` };
     if (!st.pronta) return { erro: 'Missão ainda não concluída.' };
+    if (m.rec.peca && itensNaMochila(p) >= MAX_MOCHILA) return { erro: 'Libere um espaço na mochila: esta missão dá uma peça de equipamento.' };
     const est = p.estado_servidor = p.estado_servidor || {};
     const ms = est.missoes = est.missoes || { prog: {}, feitas: {} };
     ms.feitas = ms.feitas || {};
@@ -3544,7 +3583,11 @@ const REGRAS = (() => {
     const subiu = ganharXp(p, m.rec.xp || 0);
     if (m.rec.moedas) p.inventario.moedas = (p.inventario.moedas || 0) + m.rec.moedas;
     if (m.rec.pocoes) p.inventario.pocoes = (p.inventario.pocoes || 0) + m.rec.pocoes;
-    return { id, nome: m.nome, xp: m.rec.xp || 0, moedas: m.rec.moedas || 0, pocoes: m.rec.pocoes || 0, subiu };
+    const item = m.rec.peca ? pecaDaMissao(p, m, rnd) : null, runa = m.rec.runa === undefined ? null : 'runa_' + MATIZES[Math.floor(rnd() * MATIZES.length)] + m.rec.runa;
+    if (item) p.inventario.itens.push(item);
+    if (runa) adicionarMaterial(p, runa, 1);
+    for (const [k, q] of Object.entries(m.rec.materiais || {})) adicionarMaterial(p, k, q);
+    return { id, nome: m.nome, xp: m.rec.xp || 0, moedas: m.rec.moedas || 0, pocoes: m.rec.pocoes || 0, item, runa, materiais: { ...m.rec.materiais }, subiu };
   }
 
   // Missões separadas para o menu: prontas primeiro e depois as mais perto do nível atual; trancadas na ordem em que abrem
@@ -5657,7 +5700,7 @@ const REGRAS = (() => {
     SLOTS, OFICINAS, CONJUNTOS, RECEITAS, APRIMORAMENTO_MAX, ARMAS_CLASSE, MISSOES, missaoEmFoco, missoesPorGrupo, PLANO_UP,
     xpProfissao, ganharXpProfissao, adicionarMaterial, temMateriais, minerar, sortearDrops, valorItem, descreverItem, descreverBonus, conjuntosAtivos,
     NATAL, ehNatal, POCOES_XP, bonusPocaoXp, usarPocaoXp, PRESENTES, presenteAberto, presentesPendentes, anotarPresenca, itemPresente, receberPresente,
-    progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
+    progressoMissao, registrarProgressoMissao, resgatarMissao, pecaDaMissao, premioMissaoTexto, ganhoMissaoTexto, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
     vizinhas, vagaPerto, premioBau, premioBauDungeon, premiosDeHoje, BAU_DUNGEON, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
