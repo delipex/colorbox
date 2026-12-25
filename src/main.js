@@ -13,6 +13,7 @@ const TILE_W = 64;          // largura do hexágono
 const TILE_H = 36;          // altura do hexágono (achatado, visto de cima em ângulo)
 const LINHA_H = 27;         // distância vertical entre fileiras (3/4 da altura)
 const STEP_MS = 160;        // tempo para andar uma casa
+const OUTRO_RESPIRO = 200;  // respiro que emenda os passos dos outros jogadores
 
 // ---------- Utilidades ----------
 
@@ -1950,12 +1951,7 @@ class CenaMundo extends Phaser.Scene {
       if (!this.outros.has(d.id)) { this.adicionarOutro(d.id, d); continue; }
       const o = this.outros.get(d.id);
       if (o && o.sprite && o.sprite.scene) {
-        const pos = this.casaLivre(d.x, d.y);
-        const p = isoParaTela(pos.x, pos.y);
-        o.pos = pos; o.fila = []; o.andando = false;
-        this.tweens.killTweensOf(o.sprite);
-        o.sprite.setPosition(p.x, p.y + 6).setDepth(prof(pos.x, pos.y) + 0.4);
-        VISUAL.parar(o.sprite);
+        this.porOutro(o, this.casaLivre(d.x, d.y));
       }
     }
     this.rede.anunciarAgora?.();
@@ -2110,6 +2106,7 @@ class CenaMundo extends Phaser.Scene {
     if (!o) return;
     const b = this.baloes?.get(id);
     if (b) { b.timer?.remove(false); b.cont?.destroy(); this.baloes.delete(id); }
+    o.espera?.remove(false);
     o.sprite.destroy();
     o.nome.destroy();
     o.aura?.destroy();
@@ -2123,13 +2120,26 @@ class CenaMundo extends Phaser.Scene {
     const dest = this.casaLivre(x, y);
     const d = hexDist(o.pos, dest);
     if (d === 0) {o.fila=[];return;}
-    if (d > 1) {
-      const cam = acharCaminho(this.mapa, o.pos, dest);
-      o.fila = cam && cam.length ? cam : [dest];
-    } else {
-      o.fila=[dest];
-    }
-    if (!o.andando) this.andarOutro(o);
+    const cam = d > 1 ? acharCaminho(this.mapa, o.pos, dest) : [dest];
+    // sem caminho, longe demais ou jogo em segundo plano: aparece no lugar certo, em vez de atravessar o mapa correndo
+    if (!cam?.length || cam.length > 40 || document.hidden) { this.porOutro(o, dest); return; }
+    o.fila = cam;
+    if (o.andando) return;
+    // Quem anda pelo teclado chega aos poucos: um respiro antes do primeiro passo emenda os próximos.
+    // Quem toca no chão manda o destino inteiro e sai na hora.
+    if (cam.length > 1 || o.espera?.fim) this.andarOutro(o);
+    else if (!o.espera) o.espera = this.time.delayedCall(OUTRO_RESPIRO, () => this.andarOutro(o));
+  }
+
+  // põe outro jogador direto numa casa, sem caminhar
+  porOutro(o, pos) {
+    const p = isoParaTela(pos.x, pos.y);
+    o.espera?.remove(false); o.espera = null;
+    o.pos = pos; o.fila = []; o.andando = false;
+    this.tweens.killTweensOf(o.sprite);
+    o.sprite.setPosition(p.x, p.y + 6).setDepth(prof(pos.x, pos.y) + 0.4);
+    o.aura?.setDepth(prof(pos.x, pos.y) - 0.1);
+    VISUAL.parar(o.sprite);
   }
 
   outroEm(x, y) {
@@ -2140,19 +2150,25 @@ class CenaMundo extends Phaser.Scene {
   }
 
   andarOutro(o) {
+    o.espera?.remove(false); o.espera = null;
+    if (!o.sprite.scene) return;
     const prox = o.fila.shift();
-    if (!prox) { o.andando = false; VISUAL.parar(o.sprite); return; }
+    if (!prox) {
+      // segura a pose por um instante: se o próximo passo vier logo, a caminhada não pisca
+      o.andando = false;
+      o.espera = this.time.delayedCall(OUTRO_RESPIRO, () => { o.espera = null; if (o.sprite.scene && !o.andando) VISUAL.parar(o.sprite); });
+      o.espera.fim = true;
+      return;
+    }
     o.andando = true;
     const atual = isoParaTela(o.pos.x, o.pos.y);
     const destino = isoParaTela(prox.x, prox.y);
-    const longe = hexDist(prox, o.pos) > 1;
     VISUAL.andar(o.sprite, destino.x - atual.x, destino.y - atual.y);
     o.pos = prox;
     o.sprite.setDepth(prof(prox.x, prox.y) + 0.4);
     o.aura?.setDepth(prof(prox.x, prox.y) - 0.1);
-    // Se acumulou passos (aba em segundo plano, rede lenta), anda mais rápido para alcançar
-    const dur = longe ? 0 : STEP_MS / Math.min(3, 1 + o.fila.length * 0.5);
-    this.tweens.add({ targets: o.sprite, x: destino.x, y: destino.y + 6, duration: dur, onComplete: () => this.andarOutro(o) });
+    // sempre no passo normal do jogo, para ninguém passar correndo
+    this.tweens.add({ targets: o.sprite, x: destino.x, y: destino.y + 6, duration: STEP_MS, onComplete: () => this.andarOutro(o) });
   }
 
   atualizarOnline() {

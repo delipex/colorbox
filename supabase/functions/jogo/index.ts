@@ -7189,6 +7189,8 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  // o navegador guarda esta permissão em vez de perguntar antes de cada ação (cada um tem seu teto; no Chrome são 2 horas)
+  'Access-Control-Max-Age': '86400',
 };
 
 function responder(corpo, status = 200) {

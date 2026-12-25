@@ -92,5 +92,18 @@ await k.clicouCasa({x:5,y:6});assert.equal(fila.length,1,'o golpe dado durante a
 k.pxLeitura=false;await k.clicouCasa({x:5,y:6});assert.equal(fila.length,1,'mandou dois golpes de uma vez');
 k.pxOcupado=false;m.y=1;await k.clicouCasa({x:5,y:1});assert.match(avisos.at(-1),/está longe: chegue 5 casas/);
 }
+// outros jogadores: sempre no passo normal, nunca correndo para alcançar; longe demais ou em segundo plano, aparecem no lugar
+{
+const doc={hidden:false,addEventListener(){}},c={console,structuredClone,document:doc,window:{addEventListener(){}},location:{search:''},navigator:{},localStorage,DPR:()=>1,Phaser:{Scene:class{}}};vm.createContext(c);
+vm.runInContext(['mapa','main'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+';var VISUAL={andar(s){s.anda=true},parar(s){s.anda=false}};this.M=CenaMundo;this.S=STEP_MS',c);
+const tw=[],esp=[],k=Object.create(c.M.prototype),s={scene:{},setDepth(){return this},setPosition(){return this}},o={sprite:s,pos:{x:5,y:40},fila:[],andando:false};
+Object.assign(k,{mapa:Array.from({length:84},()=>Array(84).fill(0)),outros:new Map([['a',o]]),casaLivre:(x,y)=>({x,y}),tweens:{add:t=>tw.push(t),killTweensOf(){}},time:{delayedCall:(t,f)=>{const e={t,f,remove(){e.f=()=>{}}};esp.push(e);return e}}});
+k.passoDoOutro('a',17,40);for(let i=0;i<tw.length;i++)tw[i].onComplete();
+assert.equal(tw.length,12);assert.ok(tw.every(t=>t.duration===c.S),'outro jogador correu');assert.equal(o.pos.x,17);assert.equal(s.anda,true);esp.at(-1).f();assert.equal(s.anda,false);
+o.espera=null;tw.length=0;k.passoDoOutro('a',18,40);assert.equal(tw.length,0,'saiu sem o respiro');k.passoDoOutro('a',19,40);esp.at(-1).f();assert.equal(tw.length,1);tw[0].onComplete();tw[1].onComplete();assert.equal(o.pos.x,19);
+tw.length=0;k.passoDoOutro('a',75,40);assert.equal(tw.length,0,'atravessou o mapa correndo');assert.equal(o.pos.x,75);doc.hidden=true;k.passoDoOutro('a',70,40);assert.equal(tw.length,0);assert.equal(o.pos.x,70);
+}
+// o navegador guarda a permissão do servidor em vez de perguntar a cada ação
+assert.match(fs.readFileSync(__dirname+'/../supabase/funcao-entrada.js','utf8').match(/const CORS = \{[\s\S]*?\};/)[0],/'Access-Control-Max-Age': '\d{4,}'/);
 console.log('Rede simulada OK');
 }finally{await a.sair();await b.sair();assert.equal(channels.length,0)}})()

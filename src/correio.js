@@ -11,7 +11,7 @@
 // (d25-1 vira d25-2), para o aviso voltar a aparecer. No máximo 9 linhas curtas por dia.
 const CORREIO = (() => {
   const NOVIDADES = [
-    { id: 'd25-2', data: '25/12/2026', titulo: 'Missões, Torre, reino e telas novas', itens: [
+    { id: 'd25-3', data: '25/12/2026', titulo: 'Missões, Torre, reino e telas novas', itens: [
       'Lutas: ficam mais difíceis aos poucos, do nível 10 ao 60. Monstro sozinho tem mais vida, bate mais e entra em fúria.',
       'Habilidades: cada cor e cada classe tem o próprio efeito. Os personagens armam o golpe, e os monstros pulam, voam ou pisam firme ao andar.',
       'Missões: dão peça, runa e material. Todo dia há três missões novas, e as conquistas dão títulos.',
@@ -19,7 +19,7 @@ const CORREIO = (() => {
       'Torre do Prisma, para nível ' + REGRAS.TORRE.NIVEL + ' ou mais: suba sozinho, andar por andar. A entrada fica no Teleporte.',
       'O reino recupera a cor: todos juntos pintam uma região por semana, com prêmio para quem ajudar.',
       'Dungeons: prêmio cheio ' + REGRAS.BAU_DUNGEON.CHEIOS + ' vezes por dia em cada uma, e um bônus na dungeon do dia.',
-      'Mundo: os quatro mapas de nível alto ganharam acampamento, e agora são oito chefões gigantes.',
+      'Mundo: os quatro mapas de nível alto ganharam acampamento, agora são oito chefões gigantes, e os outros jogadores andam no passo normal.',
       'Bolsa, skills, pontos, mapa e teleporte ganharam telas novas, e 43 habilidades ganharam ícone novo.',
     ] },
     { id: 'd24-1', data: '24/12/2026', titulo: 'Natal, chefões mortais e dungeons', itens: [
