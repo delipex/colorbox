@@ -523,7 +523,7 @@ const HUD = (() => {
       const eu = z === aqui ? '<i class="eu" aria-hidden="true"></i>' : '';
       if (!inteiro) return `<span class="reg aqui" style="left:${x}%;top:${y}%">${eu}</span>`;
       const risco = fx[0] > nivel + 4 ? 'alto' : fx[1] < nivel - 5 ? 'baixo' : 'bom';
-      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? `☠ Nv ${fx[0]}+` : `Nv ${fx[0]}–${fx[1]}`}</small></button>`;
+      return `<button type="button" class="reg ${Z.dungeon ? 'dung' : ''} ${z === aqui ? 'aqui' : ''}" data-reg="${z}" style="left:${x}%;top:${y}%${cor ? ';--c:#' + REGRAS.INFO_MATIZ[cor].cor.toString(16).padStart(6, '0') : ''}">${eu}<b>${escapar(NOME_MUNDO[z] || Z.nome)}</b><small class="${risco}">${Z.dungeon ? `${z === dungeonDoDia(Date.now()) ? '<u title="Dungeon do dia">✦ do dia</u> ' : ''}☠ Nv ${fx[0]}+` : `Nv ${fx[0]}–${fx[1]}`}</small></button>`;
     }).join('');
     return `<div class="mundo-arte"><img src="arte/ui/mapa-mundo.png?v=b27" alt="Mapa do mundo" draggable="false">${pinos}</div>`;
   }
@@ -553,7 +553,7 @@ const HUD = (() => {
             const zD = ZONAS[pt.para] || {};
             const corD = zD.dungeon ? '#d69cff' : '#ffe7a0';
             const fx = zD.dungeon ? (zD.faixaMin ? ` (Nv ${FAIXAS_DUNGEON[zD.faixaMin].min}+)` : ' (escolha o nível)') : zD.faixa ? ` (Nv ${zD.faixa[0]}–${zD.faixa[1]})` : '';
-            itensS.push(`<button type="button" data-ir-portal="${pt.x},${pt.y}" style="display:flex;align-items:center;gap:6px;padding:4px 7px;background:#1c1610;border:1px solid #5a4628;color:${corD};font-size:12px;cursor:pointer;text-align:left">${zD.dungeon ? '☠' : '✦'} ${escapar(zD.nome || pt.para)}${escapar(fx)}</button>`);
+            itensS.push(`<button type="button" data-ir-portal="${pt.x},${pt.y}" style="display:flex;align-items:center;gap:6px;padding:4px 7px;background:#1c1610;border:1px solid #5a4628;color:${corD};font-size:12px;cursor:pointer;text-align:left">${zD.dungeon ? '☠' : '✦'} ${escapar(zD.nome || pt.para)}${escapar(fx)}${pt.para === dungeonDoDia(Date.now()) ? ' · dungeon do dia' : ''}</button>`);
           }
           return itensS.join('') || '<small>Nenhuma saída marcada.</small>';
         })()}</div></div>
@@ -567,7 +567,7 @@ const HUD = (() => {
       const Z = ZONAS[z]; if (!Z) return;
       div.querySelectorAll('[data-reg]').forEach((b) => b.classList.toggle('escolhida', b.dataset.reg === z));
       const vizinhas = (Z.saidas || []).map((s) => ZONAS[s.para]?.nome).filter(Boolean).join(', ');
-      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível na porta'}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
+      div.querySelector('.ficha-reg').innerHTML = `<b>${escapar(Z.nome)}</b> ${Z.dungeon ? `☠ dungeon · ${Z.faixaMin ? `Nv ${FAIXAS_DUNGEON[Z.faixaMin].min}+` : 'escolha o nível na porta'}${z === dungeonDoDia(Date.now()) ? ' · <em>✦ dungeon do dia</em>' : ''}${c.personagem ? ` · prêmio cheio hoje: ${((h) => h.restam ? `${h.restam === 1 ? 'resta 1' : 'restam ' + h.restam} de ${h.total}` : 'acabou')(REGRAS.premiosDeHoje(c.personagem, z, Date.now()))}` : ''}` : `Nv ${Z.faixa?.[0] || 1}–${Z.faixa?.[1] || 1}`}${z === c.zona ? ' · <em>você está aqui</em>' : ''}<br>${escapar((typeof HISTORIA !== 'undefined' && HISTORIA.REGIOES[z]) || '')}${vizinhas ? ` <small>Liga com ${escapar(vizinhas)}.</small>` : ''}`;
     };
     const aba = (nome) => {
       const mundo = nome === 'mundo';

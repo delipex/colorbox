@@ -609,6 +609,46 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.ok(R.premioBauDungeon({...novo(),nivel:60},{chefe:'senhor_brasa_n10',qual:'chefe',limpo:true},()=>.5).moedas<20);
   console.log('Dungeons por povo, faixa e baús OK',casos,'mapas');
 }
+{ // prêmio cheio 3 vezes por dia em cada dungeon, e a dungeon do dia
+  const D=vm.runInContext('({gerarZona,listaMonstros,DUNGEON_V,dungeonDoDia,RODA_DUNGEONS,eventoDungeon,ZONAS})',ctx),A=ctx.ac,H=36e5,meia=Math.floor(Date.now()/864e5)*864e5+3*H; // meia-noite de Brasília
+  const roda=[0,1,2,3,4].map(d=>D.dungeonDoDia(meia+d*864e5));assert.equal(new Set(roda).size,5);assert.ok(roda.every(z=>D.ZONAS[z].dungeon&&!D.ZONAS[z].faixaMin&&(D.ZONAS[z].faixa[0]<50)),'todo nível entra na dungeon do dia');
+  assert.equal(D.dungeonDoDia(meia+24*H-1),roda[0]);assert.equal(D.dungeonDoDia(meia+24*H),roda[1]);
+  let sem=5e5;const novo=(nivel=28)=>R.normalizar({id:crypto.randomUUID(),nome:'T',classe:'guardiao',nivel,matizes:{anil:20},inventario:{itens:[],materiais:{},pocoes:0,moedas:0},estado_servidor:{}});
+  const chefe=(q,z,agora,{f=3,rnd=()=>0,soOutro=false}={})=>{while(D.eventoDungeon(++sem));const seed=sem,g=D.gerarZona(z,seed),l=D.listaMonstros(g.mapa,z,seed,f),o={...opts,agora,rnd},i=soOutro?0:l.length-1;
+    let r=A.executar(q,'iniciarCombate',{zona:z,monstro:i,sementeDungeon:seed,faixaTier:f,mapaV:D.DUNGEON_V},o);assert.ok(!r.erro,r.erro);
+    r=A.executar(q,'finalizarCombate',{},{...o,resultadoParty:{rnd,estado:{fim:'vitoria',atores:{jogador:{vida:50}}}}}).resposta;
+    return{r,bau:(ag=agora)=>A.executar(q,'abrirBauDungeon',{zona:z,sementeDungeon:seed,qual:'chefe'},{...o,agora:ag})}};
+  const outra=roda[1],q=novo(),t=meia+10*H;let xp=null,raros=0;
+  for(let n=1;n<=5;n++){
+    assert.equal(chefe(q,outra,t,{soOutro:true}).r.dungeon,undefined,'monstro comum não gasta prêmio');
+    q.nivel=28;q.xp=0;q.inventario.itens=[];const v=chefe(q,outra,t),b=v.bau().resposta,runas=o=>Object.keys(o).filter(k=>k.startsWith('runa_')).length;
+    assert.equal(v.r.dungeon.cheio,n<=3,'vez '+n);assert.equal(v.r.dungeon.feitos,Math.min(n,3));assert.equal(b.cheio,n<=3);xp??=v.r.xp;assert.equal(v.r.xp,xp,'experiência igual');assert.ok(v.r.moedas>0&&b.moedas>0&&Object.values(b.materiais)[0]>0);assert.ok(Object.keys(v.r.drops).some(k=>!k.startsWith('runa_')),'material do chefe continua');
+    if(n<=3){assert.ok(v.r.reliquias.length&&b.item&&b.pocoes>0);raros++}else{assert.equal(v.r.reliquias.length+runas(v.r.drops)+b.pocoes+b.gotas,0);assert.ok(!b.item&&!b.runa)}
+  }
+  assert.equal(raros,3);assert.ok(chefe(q,roda[2],t).r.dungeon.cheio,'outra dungeon tem a conta dela');
+  assert.ok(chefe(q,outra,t,{f:2}).r.dungeon.cheio===false,'outra faixa da mesma dungeon não abre conta nova');
+  assert.ok(chefe(q,outra,meia+24*H+1).r.dungeon.cheio,'à meia-noite volta');
+  { // mochila cheia só atrapalha quem ainda tem prêmio cheio
+    const w=novo();for(let n=0;n<3;n++)chefe(w,outra,t);const c4=chefe(w,outra,t);while(R.itensNaMochila(w)<R.MAX_MOCHILA)w.inventario.itens.push({id:'x'+w.inventario.itens.length,nome:'x',slot:'anel',atributos:{}});assert.ok(!c4.bau().erro);
+    const y=novo(),c1=chefe(y,outra,t);while(R.itensNaMochila(y)<R.MAX_MOCHILA)y.inventario.itens.push({id:'x'+y.inventario.itens.length,nome:'x',slot:'anel',atributos:{}});assert.match(c1.bau().erro,/espaço/);
+  }
+  { // dungeon do dia: runa certa e gotas só no primeiro baú; chefe muito abaixo do nível não conta; vale a hora em que o chefe caiu
+    const alto=()=>.999;for(const z of D.RODA_DUNGEONS){const dia=meia+D.RODA_DUNGEONS.map((_,d)=>d).find(d=>D.dungeonDoDia(meia+d*864e5)===z)*864e5,w=novo();
+      const a=chefe(w,z,dia+5*H,{rnd:alto}).bau().resposta;assert.ok(R.MATERIAIS[a.runa],z+' '+a.runa);assert.equal(a.gotas,2);assert.equal(w.estado_servidor.gotas>=2,true);
+      const b=chefe(w,z,dia+6*H,{rnd:alto}).bau().resposta;assert.ok(!b.runa&&!b.gotas&&b.doDia);
+      const c=novo(),d=chefe(c,z,dia-24*H+5*H,{rnd:alto}).bau().resposta;assert.ok(!d.doDia&&!d.runa&&b.moedas>=Math.floor(d.moedas*1.45),z);
+      const e=novo(60);assert.equal(chefe(e,z,dia+H,{f:2,rnd:alto}).bau().resposta.gotas,0);assert.equal(chefe(e,z,dia+H,{f:6,rnd:alto}).bau().resposta.gotas,2,'o primeiro que vale continua guardado');
+      const n=novo(),v=chefe(n,z,dia+24*H-1000,{rnd:alto});assert.equal(v.bau(dia+24*H+60000).resposta.gotas,2,'chefe caiu antes da meia-noite')}
+  }
+  { // incursão que estava aberta quando o jogo atualizou: o baú sai cheio
+    const w=novo(),v=chefe(w,outra,t);delete w.estado_servidor.masmorra.cheio;delete w.estado_servidor.masmorra.doDia;delete w.estado_servidor.dungeons_dia;const b=v.bau().resposta;assert.ok(b.cheio&&b.item&&!b.gotas);
+  }
+  { // conta do dia: quanto a dungeon do dia melhora o baú
+    let sd=9;const rn=()=>((sd=Math.imul(sd,1664525)+1013904223>>>0)/4294967296),N=6000,m=(x)=>{let p=0,o=0;for(let i=0;i<N;i++){const r=R.premioBauDungeon(novo(),{chefe:'lorde_crepusculo',qual:'chefe',limpo:true,evento:null,corRuna:'violeta',...x},rn);p+=!!r.item;o+=r.moedas}return[p/N,o/N]},[p0,o0]=m({}),[p1,o1]=m({doDia:true}),[p2]=m({cheio:false,doDia:true});
+    assert.ok(p1>.26&&p1<.34&&p0<.23&&p2===0,p0+' '+p1);assert.ok(Math.abs(o1/o0-1.5)<.05);
+  }
+  console.log('Prêmio cheio e dungeon do dia OK');
+}
 { // missões do dia, conquistas, títulos e gotas de cor
   const A=ctx.ac,M=R.MONSTROS,D0=Math.floor(Date.now()/864e5)*864e5+15*36e5,op=(d=0)=>({...opts,agora:D0+d*864e5});
   const novo=(nivel,mais={})=>R.normalizar({id:crypto.randomUUID(),nome:'QA',classe:'lamina',nivel,matizes:{},inventario:{itens:[],materiais:{},pocoes:0,moedas:0},estado_servidor:{},...mais});

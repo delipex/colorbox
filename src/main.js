@@ -797,6 +797,9 @@ class CenaMundo extends Phaser.Scene {
             const corTexto = { rubro: '#ff9a7a', aureo: '#ffe08a', anil: '#b8dcff', violeta: '#dcb8ff', cripta: '#c8a8e8' }[tom] || '#fff2cf';
             const prefDest = dest.dungeon ? '☠ ' : '✦ ';
             const faixaDest = dest.dungeon ? (dest.faixaMin ? ` · Nv ${FAIXAS_DUNGEON[dest.faixaMin].min}+` : ' · escolha o nível') : dest.faixa ? ` · Nv ${dest.faixa[0]}–${dest.faixa[1]}` : '';
+            if (dest.dungeon && portal.para === dungeonDoDia(Date.now())) {
+              this.add.text(p.x, p.y - 137, '✦ Dungeon do dia', { fontFamily: '"Jersey 15", monospace', fontSize: '18px', color: '#ffd86c', stroke: '#120c06', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
+            }
             this.add.text(p.x, p.y - 114, prefDest + (dest.nome || '') + faixaDest, {
               fontFamily: '"Jersey 15", monospace', fontSize: '20px', color: corTexto, stroke: '#120c06', strokeThickness: 4,
             }).setOrigin(0.5, 1).setDepth(49000).setResolution(2);
@@ -1642,6 +1645,7 @@ class CenaMundo extends Phaser.Scene {
       }
       const TXT_CHEFAO = { carona: 'Você ganhou pouco: estava mais de 8 níveis abaixo do chefão ou agiu menos de 4 vezes na luta.', veterano: 'Prêmio reduzido: havia alguém no grupo mais de 9 níveis acima do chefão.', repetido: 'Prêmio de 30%: o prêmio cheio deste chefão vale uma vez a cada 4 horas.', ajuda: 'Você já tinha ganhado o prêmio desta aparição. Valeu a ajuda!' };
       if (TXT_CHEFAO[res.chefao]) HUD.sistema(`⚔ ${TXT_CHEFAO[res.chefao]}`);
+      if (res.dungeon) HUD.sistema(res.dungeon.cheio ? `☠ Prêmio cheio desta dungeon hoje: ${res.dungeon.feitos} de ${res.dungeon.total}${res.dungeon.doDia ? ' · é a dungeon do dia, o baú rende mais' : ''}.` : '☠ Os prêmios cheios de hoje nesta dungeon acabaram: chefe e baú dão só moedas e material. As outras dungeons ainda têm os delas.');
       const cosm = REGRAS.COSMETICOS[res.cosmetico];
       if (cosm) {
         HUD.sistema(`✨ Cosmético raríssimo: ${cosm.nome}! Use pela Bolsa.`);

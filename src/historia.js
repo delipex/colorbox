@@ -48,6 +48,14 @@ const HISTORIA = (() => {
   ];
 
   const COR_CONQ = { rubro: '#e0503c', aureo: '#f2dc96', anil: '#7da6d8', violeta: '#be96e6' };
+  // Cartão da dungeon do dia: onde fica e quantos prêmios cheios ainda há nela
+  function dungeonDoDiaHtml(p) {
+    const z = dungeonDoDia(Date.now()), Z = ZONAS[z], h = REGRAS.premiosDeHoje(p, z, Date.now());
+    return `<div class="card-missao dia-dung" style="--c:${COR_CONQ[Z.corDungeon] || '#c8a35a'}">
+        <div class="mis-topo"><b>✦ Dungeon do dia: ${Z.nome}</b><small>${h.restam ? `${h.feitos}/${h.total}` : 'Feita ✓'}</small></div>
+        <p>${h.restam ? `Entrada em ${ZONAS[Z.saiPara].nome}. O baú do chefe traz 50% mais moedas e mais chance de peça.${h.extra ? ` O primeiro ainda dá uma runa certa e ${REGRAS.BAU_DUNGEON.DIA_GOTAS} gotas de cor.` : ''}` : 'Você já pegou os prêmios cheios dela hoje. Amanhã é outra.'}</p>
+      </div>`;
+  }
   // Missões do dia e, logo abaixo, o que as gotas de cor compram
   function painelDoDia(p, lista) {
     const est = p.estado_servidor || {}, gotas = est.gotas || 0, tem = est.cosmeticos?.tem || [];
@@ -58,6 +66,7 @@ const HISTORIA = (() => {
         <div class="mis-barra"><i style="width:${Math.round((t.feito / t.meta) * 100)}%"></i></div>
         <div class="mis-rodape"><small class="mis-rec">+${t.moedas} moedas · +${t.xp} XP · <span class="gota-txt">+1 <i class="gota"></i><span class="so-leitor">gota de cor</span></span></small>${t.pago || t.feito < t.meta ? '' : `<button type="button" data-do-dia="${t.id}" data-dia="${t.dia}">Receber</button>`}</div>
       </div>`).join('')}</div>
+      ${dungeonDoDiaHtml(p)}
       <div class="gotas-topo"><b>Ateliê das cores</b><span><i class="gota"></i>${gotas} ${gotas === 1 ? 'gota' : 'gotas'}</span></div>
       <p class="nota">As gotas compram só aparência.</p>
       <div class="gotas-loja">${Object.entries(REGRAS.COSMETICOS).filter(([, k]) => k.gotas).map(([id, k]) => `<div class="gota-item" style="--c:${COR_CONQ[k.cor]}"><i style="background-image:url(arte/cosmeticos/${id}.png?v=b1)"></i><b>${k.nome}</b><small>${k.desc}</small>${tem.includes(id) ? '<span class="ja-tem">Já é seu ✓</span>' : `<button type="button" data-gotas="${id}" ${gotas < k.gotas ? 'disabled' : ''}><i class="gota"></i>${k.gotas}</button>`}</div>`).join('')}</div>`;

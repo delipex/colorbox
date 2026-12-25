@@ -254,13 +254,14 @@ Object.assign(CenaMundo.prototype, {
     if (this.emCombate || this.iniciandoCombate || this.atravessando) return;
     fecharPaineisLaterais();
     const Z = ZONAS[this.zona], f = this.faixaDungeon || Z.faixaMin || 1, fx = FAIXAS_DUNGEON[f], prox = FAIXAS_DUNGEON[f + 1], total = this.monstros.length, mortos = this.monstros.filter((m) => !m.vivo).length;
-    const fechado = (q) => this.baus.some((b) => b.masmorra === q && !b.aberto), linha = (nome, q) => `<small><b>${nome}:</b> ${fechado(q) ? 'ainda fechado' : 'aberto'}</small>`;
+    const fechado = (q) => this.baus.some((b) => b.masmorra === q && !b.aberto), linha = (nome, q) => `<small><b>${nome}:</b> ${fechado(q) ? `ainda fechado${q === 'chefe' ? (this.personagem?.estado_servidor?.masmorra?.cheio === false ? ' · só moedas e material' : ' · com prêmio cheio') : ''}` : 'aberto'}</small>`;
     const painel = document.createElement('div');
     painel.id = 'painel-fim-dungeon'; painel.className = 'painel-lateral';
     painel.innerHTML = `<div class="cabeca"><div><h2>☠ ${Z.nome}</h2><small>Chefe derrotado · ${fx.nome}</small></div><button class="fechar" aria-label="Fechar">×</button></div>
       <div class="box-faixa-info" style="border-left:3px solid ${fx.cor}">
         <small><b>Monstros derrotados:</b> ${mortos} de ${total}${mortos === total ? ' · dungeon limpa' : ''}</small>${linha('Baú do chefe', 'chefe')}${linha('Baú do tesouro', 'tesouro')}
       </div>
+      ${premioDungeonHtml(this.personagem, this.zona)}
       <button type="button" class="btn-entrar-dung" data-fim="sair">Sair para ${ZONAS[Z.saiPara].nome}</button>
       <button type="button" class="btn-entrar-dung" data-fim="${f}" style="margin-top:6px">Nova incursão · ${fx.nome}</button>
       ${prox && dungeonLiberada(this.personagem, this.zona, f + 1) ? `<button type="button" class="btn-entrar-dung" data-fim="${f + 1}" style="margin-top:6px">Subir para ${prox.nome}</button>` : ''}
@@ -297,8 +298,8 @@ Object.assign(CenaMundo.prototype, {
       const g = this.add.rectangle(p.x, p.y - 14, 4, 4, i % 3 ? 0xffd86c : 0xfff6d0).setDepth(60000), a = Math.random() * Math.PI;
       this.tweens.add({ targets: g, x: p.x + Math.cos(a) * (18 + Math.random() * 30), y: p.y - 24 - Math.sin(a) * (20 + Math.random() * 26), alpha: 0, duration: 520 + Math.random() * 380, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
     }
-    const partes = [r.moedas && `+${r.moedas} moedas`, r.pocoes && `+${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}`, r.runa && (REGRAS.MATERIAIS[r.runa]?.nome || 'uma runa'), r.item && `${r.item.nome} (${REGRAS.RARIDADES?.[r.item.raridade]?.nome || r.item.raridade})`].filter(Boolean).join(' · ');
-    HUD.sistema((b.masmorra === 'chefe' ? `☠ Baú do chefe${r.limpo ? ' (dungeon limpa)' : ''}: ` : b.masmorra ? 'Baú do tesouro: ' : 'Baú: ') + partes);
+    const partes = [r.moedas && `+${r.moedas} moedas`, r.pocoes && `+${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}`, ...Object.entries(r.materiais || {}).map(([m, q]) => `${q}x ${REGRAS.MATERIAIS[m]?.nome || m}`), r.runa && (REGRAS.MATERIAIS[r.runa]?.nome || 'uma runa'), r.gotas && `+${r.gotas} gotas de cor`, r.item && `${r.item.nome} (${REGRAS.RARIDADES?.[r.item.raridade]?.nome || r.item.raridade})`].filter(Boolean).join(' · ');
+    HUD.sistema((b.masmorra === 'chefe' ? `☠ Baú do chefe${r.cheio === false ? ' (sem prêmio cheio)' : r.limpo ? ' (dungeon limpa)' : ''}: ` : b.masmorra ? 'Baú do tesouro: ' : 'Baú: ') + partes);
     this.mostrarAviso(partes, r.item ? 6000 : 2600);
     if (r.item) { this.cameras.main.flash(450, 255, 225, 140); this.droparLootNoChao(b.x, b.y, '', r.item); }
     this.salvarProgresso();
@@ -496,7 +497,7 @@ const MINIATURAS = {
   carregar() {
     return this.pedido ||= new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = 'src/icones-colecoes.js?v=b138';
+      s.src = 'src/icones-colecoes.js?v=b139';
       s.onload = () => { this.preencher(); ok(true); };
       s.onerror = () => { s.remove(); setTimeout(() => { this.pedido = null; }, 3000); ok(false); };
       document.head.append(s);
@@ -1098,6 +1099,15 @@ function alternarTeleporte(cena) {
   desenhar();
 }
 
+// Prêmio cheio de hoje nesta dungeon (3 por dia) e o que muda quando ela é a dungeon do dia
+function premioDungeonHtml(p, zona) {
+  const h = REGRAS.premiosDeHoje(p, zona, Date.now()), falta = 86400000 - ((Date.now() - 10800000) % 86400000), hr = Math.floor(falta / 3600000), min = Math.max(1, Math.floor((falta % 3600000) / 60000));
+  const pinos = Array.from({ length: h.total }, (_, i) => `<i class="${i < h.restam ? 'cheio' : ''}"></i>`).join('');
+  const chefe = h.restam ? 'O chefe e o baú dele podem trazer peça e runa.' : 'Nas próximas voltas de hoje aqui, o chefe e o baú dele dão só moedas e material. A experiência é a mesma, e cada dungeon tem a sua conta.';
+  const dia = h.doDia && h.restam ? `<p class="dung-dia"><b>✦ Dungeon do dia</b>O baú do chefe traz 50% mais moedas e mais chance de peça.${h.extra ? ` O primeiro ainda dá uma runa certa e ${REGRAS.BAU_DUNGEON.DIA_GOTAS} <i class="gota"></i><span class="so-leitor">gotas de cor</span>, se o chefe não estiver mais de ${REGRAS.BAU_DUNGEON.DIA_ABAIXO} níveis abaixo de você.` : ''}</p>` : '';
+  return `<div class="dung-premio ${h.restam ? '' : 'gasto'}"><div class="dung-premio-topo"><b>Prêmio cheio hoje</b><span class="dung-pinos" role="img" aria-label="Restam ${h.restam} de ${h.total}">${pinos}</span><small>${h.restam ? `${h.restam === 1 ? 'resta 1' : `restam ${h.restam}`} de ${h.total}` : `volta em ${hr ? hr + 'h ' : ''}${min}min`}</small></div><small>${chefe}</small>${dia}</div>`;
+}
+
 // Faixa liberada: nível mínimo e a faixa anterior concluída (a primeira faixa da dungeon não pede a anterior)
 function dungeonLiberada(p, zona, id) {
   const min = ZONAS[zona]?.faixaMin || 1;
@@ -1191,6 +1201,7 @@ function alternarSeletorDungeon(cena, dungeonInicial = null) {
         <small><b>Baús:</b> um no fim, com o chefe, e um na câmara do tesouro. Limpar a dungeon inteira melhora o do chefe.</small>
         <small class="party-bonus">⚔ Batalha em turnos sequenciais: ${partyN > 1 ? `Grupo (${partyN}/4) entra junto com +${(partyN - 1) * 10}% XP e +${(partyN - 1) * 10}% sorte!` : 'Chame até 3 amigos abaixo para fazer em grupo (4 jogadores)!'}</small>
       </div>
+      ${premioDungeonHtml(cena.personagem, dungeonInicial)}
       <h3>Grupo da Dungeon (${partyN}/4)</h3>
       <div class="dung-grupo-box">
         <div class="dung-membros">${membrosHtml}</div>

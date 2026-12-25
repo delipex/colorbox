@@ -577,6 +577,9 @@ function eventoDungeon(sementeRun) {
   const r = mulberry32((Number(sementeRun) ^ 0x5bd1e995) >>> 0)();
   return r < 0.28 ? 'ronda' : r < 0.56 ? 'cofre' : null;
 }
+// Dungeon do dia: a mesma para todo mundo, troca à meia-noite de Brasília. Só entram na roda as que abrem em qualquer nível.
+const RODA_DUNGEONS = ['santuario', 'fornalha', 'abismo_vesp', 'cripta', 'cidadela_sol'];
+const dungeonDoDia = (agora) => RODA_DUNGEONS[Math.floor((agora - 10800000) / 86400000) % RODA_DUNGEONS.length];
 // Muda quando o desenho ou os monstros das dungeons mudam: página antiga não entra em luta trocada
 const DUNGEON_V = 2;
 

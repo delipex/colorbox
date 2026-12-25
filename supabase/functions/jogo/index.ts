@@ -582,6 +582,9 @@ function eventoDungeon(sementeRun) {
   const r = mulberry32((Number(sementeRun) ^ 0x5bd1e995) >>> 0)();
   return r < 0.28 ? 'ronda' : r < 0.56 ? 'cofre' : null;
 }
+// Dungeon do dia: a mesma para todo mundo, troca à meia-noite de Brasília. Só entram na roda as que abrem em qualquer nível.
+const RODA_DUNGEONS = ['santuario', 'fornalha', 'abismo_vesp', 'cripta', 'cidadela_sol'];
+const dungeonDoDia = (agora) => RODA_DUNGEONS[Math.floor((agora - 10800000) / 86400000) % RODA_DUNGEONS.length];
 // Muda quando o desenho ou os monstros das dungeons mudam: página antiga não entra em luta trocada
 const DUNGEON_V = 2;
 
@@ -3299,19 +3302,31 @@ const REGRAS = (() => {
   }
   // Baús da dungeon: o do chefe (aparece onde ele caiu) e o da câmara do tesouro (abre quando os guardas dela caem).
   // Quem limpou a dungeon inteira tira mais do baú do chefe. Bem abaixo do próprio nível, o baú também rende pouco.
-  const BAU_DUNGEON = { PECA: 0.10, PECA_LIMPO: 0.20, PECA_RONDA: 0.06, RUNA: 0.10, LIMPO: 1.5 };
-  function premioBauDungeon(p, { chefe, qual, limpo, evento, corRuna }, rnd) {
+  // Prêmio cheio: CHEIOS por dia em cada dungeon, em qualquer nível dela. Depois disso o chefe e o baú dele dão só moedas e material.
+  // Dungeon do dia: mais moedas e mais chance de peça; o primeiro baú traz ainda uma runa certa e gotas de cor.
+  const BAU_DUNGEON = { PECA: 0.10, PECA_LIMPO: 0.20, PECA_RONDA: 0.06, RUNA: 0.10, LIMPO: 1.5, CHEIOS: 3, DIA_MOEDAS: 1.5, DIA_PECA: 1.5, DIA_GOTAS: 2, DIA_ABAIXO: 10 };
+  function premiosDeHoje(p, zona, agora) {
+    const dia = new Date(agora - 10800000).toISOString().slice(0, 10), d = p.estado_servidor?.dungeons_dia, hoje = d?.dia === dia ? d : { dia, n: {} };
+    const feitos = Math.min(BAU_DUNGEON.CHEIOS, Number(hoje.n?.[zona]) || 0);
+    return { hoje, feitos, total: BAU_DUNGEON.CHEIOS, restam: BAU_DUNGEON.CHEIOS - feitos, doDia: zona === dungeonDoDia(agora), extra: !hoje.extra };
+  }
+  function premioBauDungeon(p, { chefe, qual, limpo, evento, corRuna, cheio = true, doDia = false, primeiro = false }, rnd) {
     const m = MONSTROS[chefe], nv = m.nivel, [lo, hi] = MOEDAS_MONSTRO[chefe], sobra = Math.max(0, p.nivel - nv - 5), fator = Math.max(0.2, 1 - sobra * 0.08);
-    const premio = { moedas: 0, pocoes: 0, item: null, runa: null };
+    const premio = { moedas: 0, pocoes: 0, item: null, runa: null, materiais: {}, gotas: 0 };
+    doDia = doDia && cheio; primeiro = primeiro && doDia && nv >= p.nivel - BAU_DUNGEON.DIA_ABAIXO;
     if (qual === 'tesouro') {
       premio.moedas = Math.max(5, Math.round((lo + hi) / 2 * (0.3 + rnd() * 0.2) * (evento === 'cofre' ? 2 : 1) * fator));
       premio.pocoes = rnd() < 0.5 ? 1 : 0;
       return premio;
     }
-    premio.moedas = Math.max(10, Math.round((lo + hi) / 2 * (0.6 + rnd() * 0.3) * (limpo ? BAU_DUNGEON.LIMPO : 1) * (evento === 'ronda' ? 1.25 : 1) * fator));
+    premio.moedas = Math.max(10, Math.round((lo + hi) / 2 * (0.6 + rnd() * 0.3) * (limpo ? BAU_DUNGEON.LIMPO : 1) * (evento === 'ronda' ? 1.25 : 1) * (doDia ? BAU_DUNGEON.DIA_MOEDAS : 1) * fator));
+    const mat = (DROPS[chefe] || DROPS[m.baseTipo] || [])[0];
+    if (mat) premio.materiais[mat.material] = Math.max(1, Math.round(sortear(rnd, mat.qtd) * fator));
+    if (!cheio) return premio;
     premio.pocoes = 1 + (limpo ? 1 : 0);
-    if (corRuna && rnd() < BAU_DUNGEON.RUNA * fator) premio.runa = 'runa_' + corRuna + (nv >= 40 ? '_grande' : nv >= 20 ? '' : '_pequena');
-    if (rnd() < ((limpo ? BAU_DUNGEON.PECA_LIMPO : BAU_DUNGEON.PECA) + (evento === 'ronda' ? BAU_DUNGEON.PECA_RONDA : 0)) * fator) {
+    if (primeiro) { premio.gotas = BAU_DUNGEON.DIA_GOTAS; corRuna ||= MATIZES[Math.floor(rnd() * MATIZES.length)]; }
+    if (corRuna && (rnd() < BAU_DUNGEON.RUNA * fator || primeiro)) premio.runa = 'runa_' + corRuna + (nv >= 40 ? '_grande' : nv >= 20 ? '' : '_pequena');
+    if (rnd() < ((limpo ? BAU_DUNGEON.PECA_LIMPO : BAU_DUNGEON.PECA) + (evento === 'ronda' ? BAU_DUNGEON.PECA_RONDA : 0)) * (doDia ? BAU_DUNGEON.DIA_PECA : 1) * fator) {
       const teto = Math.min(nv, p.nivel), sorte = rnd();
       const raridade = nv >= 40 ? (sorte < 0.02 ? 'mitico' : sorte < 0.10 ? 'lendario' : sorte < 0.40 ? 'epico' : 'raro') : nv >= 30 ? (sorte < 0.25 ? 'epico' : 'raro') : sorte < 0.6 ? 'raro' : 'incomum';
       const L = ARSENAL.filter((it) => !motivoBloqueioEquip(p, it, true) && it.nivelReq <= teto && (teto < NIVEL_VARIACAO || it.nivelReq >= NIVEL_VARIACAO)), topo = Math.max(...L.map((it) => it.nivelReq));
@@ -3326,7 +3341,8 @@ const REGRAS = (() => {
     return { ...base, atributos, raridade, origem, generalista: true, id: 'px_' + Date.now().toString(36) + '_' + n + '_' + Math.floor(rnd() * 1e9).toString(36) };
   }
 
-  function premios(p,tipos,rnd,sorte,zona,niveis,jogadas=null,repetido=false) {
+  // semRaro: o chefe da dungeon já deu os prêmios cheios de hoje, então ele não solta peça nem runa. O resto da luta rende igual.
+  function premios(p,tipos,rnd,sorte,zona,niveis,jogadas=null,repetido=false,semRaro=false) {
     const drops={}, reliquias=[];
     let moedas=0, xpBase=0, cosmetico=null, faixa=null, perdidos=0; // perdidos: peça que caiu e não coube na mochila
     const escolher=lista=>lista[Math.floor(rnd()*lista.length)];
@@ -3416,7 +3432,7 @@ const REGRAS = (() => {
           const corR=MATIZES[Math.floor(rnd()*MATIZES.length)];
           adicionar('runa_'+corR+(nv>=40?'_grande':nv>=20?'':'_pequena'));
         }
-      } else {
+      } else if(!(semRaro&&mon.chefe)) {
         const chanceEquip=(mon.chefe?0.28:(mon.variante||mon.minichefe||mon.campo)?0.14:0.035)*sorte;
         if(rnd()<Math.min(0.45,chanceEquip)) {
           if(reliquias.length>=vagas) perdidos++;
@@ -6409,7 +6425,7 @@ const REGRAS = (() => {
     NATAL, ehNatal, POCOES_XP, bonusPocaoXp, usarPocaoXp, PRESENTES, presenteAberto, presentesPendentes, anotarPresenca, itemPresente, receberPresente,
     progressoMissao, registrarProgressoMissao, resgatarMissao, missoesProntas,
     podeForjar, forjar, custoAprimorar, aprimorar, equipar, desequipar, descartar, bonusEquipamento,
-    vizinhas, vagaPerto, premioBau, premioBauDungeon, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
+    vizinhas, vagaPerto, premioBau, premioBauDungeon, premiosDeHoje, BAU_DUNGEON, xpParaSubir, xpMonstro, xpMonstroGrupo, normalizar, ganharXp, matizesUsadas, podeInvestir, investir, custoResetPontos, redistribuir, atributos,
     PONTOS_TELEPORTE, custoTeleporte, monstrosDe, monstrosVivos,
     criarCombate, alcancaveis, areaHabilidade, temVisao, chave, alcanceReal, zonaPerigo, energiaProximoTurno, especialInfo, estimarHabilidade, notaCombate, rankingDano,
     fatorElemental, resumoRes,
@@ -6700,17 +6716,21 @@ const ACOES = (() => {
         const Z = daZona(ctx, run.zona, run.semente, run.faixa), caiu = (i) => !!est.monstros[Z.chave(i)], ultimo = Z.monstros.length - 1;
         if (run.baus[qual]) return { erro: 'Você já abriu esse baú.' };
         if (qual === 'chefe' ? !caiu(ultimo) : !Z.monstros.every((m, i) => m.sala !== 3 || caiu(i))) return { erro: qual === 'chefe' ? 'Derrote o chefe para abrir o baú.' : 'Derrote os guardas desta sala para abrir o baú.' };
-        if (qual === 'chefe' && REGRAS.itensNaMochila(p) >= REGRAS.MAX_MOCHILA) return { erro: 'Libere um espaço na mochila para abrir o baú.' };
+        // sem prêmio cheio, o baú do chefe não traz peça: não precisa de espaço
+        const cheio = run.cheio !== false;
+        if (qual === 'chefe' && cheio && REGRAS.itensNaMochila(p) >= REGRAS.MAX_MOCHILA) return { erro: 'Libere um espaço na mochila para abrir o baú.' };
         const limpo = Z.monstros.every((_, i) => caiu(i));
-        const r = REGRAS.premioBauDungeon(p, { chefe: Z.monstros[ultimo].tipo, qual, limpo, evento: eventoDungeon(run.semente), corRuna: ZONAS[run.zona].corDungeon }, ctx.rnd);
+        const r = REGRAS.premioBauDungeon(p, { chefe: Z.monstros[ultimo].tipo, qual, limpo, evento: eventoDungeon(run.semente), corRuna: ZONAS[run.zona].corDungeon, cheio, doDia: !!run.doDia, primeiro: !est.dungeons_dia?.extra }, ctx.rnd);
         p.inventario.moedas = (p.inventario.moedas || 0) + r.moedas;
         p.inventario.pocoes = (p.inventario.pocoes || 0) + r.pocoes;
         if (r.runa) REGRAS.adicionarMaterial(p, r.runa, 1);
+        for (const [mat, q] of Object.entries(r.materiais)) REGRAS.adicionarMaterial(p, mat, q);
+        if (r.gotas) { est.gotas = (est.gotas || 0) + r.gotas; est.dungeons_dia.extra = true; }
         if (r.item) (p.inventario.itens ||= []).push(r.item);
         run.baus[qual] = true;
         REGRAS.registrarProgressoMissao(p, 'bauDungeon');
         REGRAS.contratos(p, ctx.agora, 'bau');
-        return { resposta: { ...r, qual, limpo } };
+        return { resposta: { ...r, qual, limpo, cheio, doDia: !!run.doDia } };
       }
 
       case 'iniciarCombate': {
@@ -6804,9 +6824,12 @@ const ACOES = (() => {
         const extrasParty = Math.max(0, (Number(c.partyTam) || (c.emDupla ? 2 : 1)) - 1);
         const multParty = 1 + 0.10 * extrasParty;
         // Chefão de raid: cada personagem ganha uma vez por aparição. Depois disso pode voltar só para ajudar os amigos.
+        // Chefe de dungeon: prêmio cheio 3 vezes por dia em cada uma. Conta quando ele cai, e o baú desta incursão segue o que valia nessa hora.
+        const naDungeon = !!ZONAS[c.zona]?.dungeon, caiuChefe = naDungeon && c.chefeFinal !== false && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe);
+        const vez = caiuChefe ? REGRAS.premiosDeHoje(p, c.zona, ctx.agora) : null;
         const ajuda = c.chefao != null && est.chefoes?.[c.tipo] === c.chefao;
         const {xpBase, moedas, reliquias, drops, perdidos, cosmetico, faixa}=ajuda ? {xpBase:0,moedas:0,reliquias:[],drops:{},perdidos:0,faixa:'ajuda'}
-          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null, c.chefao != null && ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS);
+          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null, c.chefao != null && ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS, !!vez && !vez.restam);
         if (c.chefao != null) (est.chefoes ||= {})[c.tipo] = c.chefao;
         if (faixa === 'cheio' || (faixa === 'veterano' && !(ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS))) (est.chefoesCheio ||= {})[c.tipo] = ctx.agora;
         if (cosmetico) { const cs = est.cosmeticos ||= { tem: [], usa: {} }; (cs.tem ||= []).push(cosmetico); }
@@ -6821,13 +6844,15 @@ const ACOES = (() => {
         for (const [mat, q] of Object.entries(drops)) REGRAS.adicionarMaterial(p, mat, q);
         p.inventario.moedas = (p.inventario.moedas || 0) + moedas;
         for (const ch of chaves) est.monstros[ch] = ctx.agora;
-        if (ZONAS[c.zona]?.dungeon) {
+        if (naDungeon) {
           const semente = c.sementeRun || 0, faixa = c.faixaTier || 0;
           if (est.masmorra?.zona !== c.zona || est.masmorra.semente !== semente) est.masmorra = { zona: c.zona, semente, faixa, baus: {} };
           else est.masmorra.faixa = Math.min(est.masmorra.faixa, faixa);
         }
         // Registra conclusão da faixa da dungeon ao derrotar o chefe (libera a próxima faixa!)
-        if (ZONAS[c.zona]?.dungeon && c.chefeFinal!==false && tipos.some((t) => REGRAS.MONSTROS[t]?.chefe)) {
+        if (caiuChefe) {
+          est.masmorra.cheio = vez.restam > 0; est.masmorra.doDia = vez.doDia && vez.restam > 0;
+          if (vez.restam) { est.dungeons_dia = vez.hoje; vez.hoje.n[c.zona] = vez.feitos + 1; }
           const fxFeita = Math.max(1, Number(c.faixaTier) || 1);
           est.dungeons_feitas = est.dungeons_feitas || {};
           est.dungeons_feitas[fxFeita] = true;
@@ -6836,7 +6861,7 @@ const ACOES = (() => {
         const vMaxNovo = REGRAS.atributos(p).vidaMax;
         est.vida = Math.min(vMaxNovo, vidaRestante + (subiu > 0 ? Math.round(vMaxNovo * 0.3) : 0));
         est.vida_em = ctx.agora;
-        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
+        return fechar({ fim: 'vitoria', xp, drops, subiu, moedas, reliquia, reliquias, perdidos, vida: est.vida, grupo: tipos.length, ...(vez ? { dungeon: { cheio: vez.restam > 0, feitos: Math.min(vez.total, vez.feitos + 1), total: vez.total, doDia: vez.doDia } } : {}), ...(c.chefao == null ? {} : { chefao: faixa, cosmetico: cosmetico || null }) });
       }
 
       // Torre do Prisma: subir (começa ou continua), largar a subida e receber o prêmio do pódio da semana passada

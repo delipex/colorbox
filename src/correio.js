@@ -10,6 +10,13 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n9', data: '25/12/2026', titulo: 'Dungeon do dia e prêmio cheio', itens: [
+      'Cada dungeon dá prêmio cheio ' + REGRAS.BAU_DUNGEON.CHEIOS + ' vezes por dia, contadas quando o chefe cai. Trocou de dungeon, a conta é outra.',
+      'Depois disso o chefe e o baú dele dão só moedas e material. Experiência, monstros e baú do tesouro continuam iguais.',
+      'Toda meia-noite muda a dungeon do dia. O baú do chefe dela traz 50% mais moedas e mais chance de peça.',
+      'O primeiro baú do dia nela dá também uma runa certa e ' + REGRAS.BAU_DUNGEON.DIA_GOTAS + ' gotas de cor.',
+      'Para saber qual é a de hoje, abra as Missões, na parte Do dia, ou o mapa do mundo.',
+    ] },
     { id: 'n8', data: '25/12/2026', titulo: 'Torre do Prisma e quatro chefões novos', itens: [
       'A Torre do Prisma abriu para quem é nível ' + REGRAS.TORRE.NIVEL + ' ou mais. A entrada fica no menu Teleporte. É sozinho, sem poção, e a vida não volta entre os andares.',
       'A cada andar vencido você escolhe uma bênção. O ranking da semana zera toda segunda, e o andar ' + REGRAS.TORRE.MANTO + ' dá o Manto do Prisma.',
