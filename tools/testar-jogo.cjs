@@ -226,6 +226,14 @@ opts.agora+=1500000; await enviar(0,'ler');assert.equal(r.fim,'abandono');
   const sala=arena();sala.atores.monstro.vida=1;sala.atores.monstro.escudo=0;const eu=Object.values(sala.atores).find(a=>a.uid===ids[0]),mo=sala.atores.monstro;
   Object.assign(eu,{x:mo.x-1,y:mo.y,energia:30});sala.casas[eu.y][eu.x]=0;
   for(const h of eu.habilidades){if(r.fim)break;try{await enviar(0,'jogar',{acao:'h',hab:h,x:mo.x,y:mo.y})}catch{}}
+  { // ranking: chega junto com o fim, soma certo e põe quem bateu em primeiro
+    const rk=R.rankingDano(r.arena,r.membros);assert.equal(rk.lista.length,4);assert.equal(rk.lista[0].id,ids[0]);assert.ok(rk.lista[0].dano>=1&&rk.lista.every(a=>a.nome));
+    assert.equal(rk.lista.reduce((s,a)=>s+a.dano,0),rk.total);assert.equal(R.rankingDano({atores:{},stats:{}}),null);
+    // o veneno e o fogo contam para quem pôs, mesmo com outro na vez
+    const e2=copy(r.arena),m2=e2.atores.monstro;e2.fim=null;m2.vida=m2.vidaMax=9e5;m2.escudo=0;m2.congelado=false;m2.banido=0;m2.brasas=0;m2.queimadura=m2.sangramento=null;m2.veneno=3;m2.venenoDano=10;m2.autor={veneno:ids[2]};
+    const jog=e2.atores.jogador.uid;assert.notEqual(jog,ids[2]);const a0=(e2.stats.por[ids[2]]||0),b0=(e2.stats.por[jog]||0);e2.vez='jogador';R.passarTurno(e2);
+    assert.equal(e2.stats.por[ids[2]]-a0,30,'veneno do aliado');assert.equal(e2.stats.por[jog]||0,b0);
+  }
   assert.equal(r.fim,'vitoria');const pr=[];for(let n=0;n<4;n++){await enviar(n,'ler');pr.push(r.resultado)}
   assert.deepEqual(pr.map(x=>x.chefao),['cheio','cheio','cheio','carona']);assert.ok(pr[0].reliquias.length&&!pr[3].reliquias.length&&pr[3].xp<pr[0].xp);
   console.log('Chefão com 4 jogadores OK',pr.map(x=>x.xp+' XP '+x.moedas+' moedas').join(' | '));
@@ -456,6 +464,9 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   const caca=(a,b)=>{const l=M.filter(m=>m.nv>=a&&m.nv<=b).filter(m=>{const t=(m.etapas||[m])[0].tipos;return t&&m.meta>=5&&!R.MONSTROS[t[0]].minichefe&&!R.MONSTROS[t[0]].chefe}).map(m=>m.meta);return l.reduce((x,y)=>x+y,0)/l.length};
   const cs=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,60]].map(f=>caca(...f));cs.forEach((c,i)=>i&&assert.ok(c>cs[i-1],'dificuldade cai: '+cs));console.log('Meta média por faixa',cs.map(Math.round).join(' → '));
   for(const m of M.filter(m=>m.antes)){const [k,n]=m.antes;assert.ok(R.progressoMissao(novo(m.nv,{[k]:n},{despertar_sub1:true}),m).atual===m.meta,m.id);if(!m.etapas)assert.equal(R.progressoMissao(novo(m.nv,{[k]:1}),m).atual,1)}
+  { // meta antiga pela metade entra na mesma proporção na primeira etapa, e o próximo monstro soma em cima
+    const m=M.find(x=>x.id==='forte_congelado'),q=novo(49,{forte_congelado:5,forte_congelado_et:2});assert.equal(R.progressoMissao(q,m).atual,25);R.registrarProgressoMissao(q,'matar',{tipo:'cavaleiro_congelado'});assert.equal(R.progressoMissao(q,m).atual,26);
+  }
   console.log('Missões OK',M.length,'XP do Nv 31 ao 60:',(100*dado/preciso).toFixed(1)+'%');
 }
 // Revisão geral: o que já falhou uma vez não volta.

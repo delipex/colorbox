@@ -1574,6 +1574,7 @@ class CenaMundo extends Phaser.Scene {
     }
     const res = r.resposta;
     if(resultado.oficial) this.mostrarAviso(res.fim==='vitoria'?'Vitória da Party · +'+res.xp+' XP · '+res.moedas+' moedas · '+(res.reliquias||[]).map(i=>i.nome).join(', '):'Party · '+res.fim,6500);
+    if (resultado.ranking) HUD.rankingDano(resultado.ranking, String(this.personagem.id), res.fim === 'vitoria');
     if (res.fim === 'vitoria') {
       const ehDung = !!ZONAS[this.zona]?.dungeon;
       for (const gm of lista) {

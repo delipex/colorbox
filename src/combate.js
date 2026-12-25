@@ -289,7 +289,7 @@ class CenaCombate extends Phaser.Scene {
       this.errosPX=0;
       this.consultaPX=Date.now()+(this.canalPX?.conectado()?2500:1500);
       if(r.mudou)this.canalPX?.publicar(r.v);
-      if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'});
+      if(r.fim) return this.sairPX(r.resultado||{fim:'abandono'},REGRAS.rankingDano(r.arena||this.estado,r.membros||s.membros));
       if(typeof r.v==='number' && typeof s.v==='number' && r.v<s.v) return;
       if(r.arena) {
         if(cmd || r.ativo!==this.meuIdCombate()) this.habSelecionada=null;
@@ -308,10 +308,10 @@ class CenaCombate extends Phaser.Scene {
       }
     }
   }
-  sairPX(resultado){
+  sairPX(resultado,ranking=null){
     this.fimMostrado=true;
     clearInterval(this.timerPX);
-    this.dados.aoTerminar({fim:resultado.fim,oficial:resultado});
+    this.dados.aoTerminar({fim:resultado.fim,oficial:resultado,ranking:resultado.fim==='abandono'?null:ranking});
   }
   efeitosPartyPX(r,antes) {
     const localizar=a=>this.sprites[a.id]||this.aliados.get(a.uid)?.sprite;

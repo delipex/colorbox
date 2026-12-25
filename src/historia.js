@@ -78,7 +78,7 @@ const HISTORIA = (() => {
             m.rec.moedas ? `+${m.rec.moedas} moedas` : '',
             m.rec.pocoes ? `+${m.rec.pocoes} poções` : '',
           ].filter(Boolean).join(' · ');
-          const estado = st.feita ? 'Concluída ✓' : !st.okNivel ? `🔒 Abre no Nv ${m.nv}` : `Nv ${m.nv} · ${m.etapas ? `etapa ${st.pronta ? st.etapas.length : st.etapa + 1} de ${st.etapas.length}` : `${st.atual}/${st.meta}`}`;
+          const estado = st.feita ? 'Concluída ✓' : !st.okNivel ? `🔒 Abre no Nv ${m.nv}` : `Nv ${m.nv} · ${m.etapas ? `etapa ${st.etapa < 0 ? st.etapas.length : st.etapa + 1} de ${st.etapas.length}` : `${st.atual}/${st.meta}`}`;
           return `<div class="card-missao ${st.feita ? 'feita' : !st.okNivel ? 'trancada' : st.pronta ? 'pronta' : ''}">
             <div class="mis-topo"><b>${m.nome}</b><small>${estado}</small></div>
             <p>${m.desc}</p>${m.etapas && !st.feita ? etapasProvaHtml(st) : ''}

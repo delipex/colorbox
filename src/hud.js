@@ -282,7 +282,7 @@ const HUD = (() => {
         pill.classList.toggle('pronta', st.pronta);
         pill.innerHTML = !st.okNivel ? `<b>🔒 ${escapar(mAtiva.nome)}</b><small>Abre no Nv ${mAtiva.nv}</small>` : st.pronta
           ? `<b>★ ${escapar(mAtiva.nome)}</b><small>Pronta! Clique para resgatar</small>`
-          : st.etapas ? `<b>${escapar(mAtiva.nome)}</b><small>Etapa ${st.etapa + 1} de ${st.etapas.length} · ${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</small>`
+          : st.etapas?.[st.etapa] ? `<b>${escapar(mAtiva.nome)}</b><small>Etapa ${st.etapa + 1} de ${st.etapas.length} · ${st.etapas[st.etapa].atual}/${st.etapas[st.etapa].meta}</small>`
             : `<b>${escapar(mAtiva.nome)}</b><small>${st.atual}/${st.meta}</small>`;
       }
     }
@@ -439,6 +439,21 @@ const HUD = (() => {
   function sistema(texto) {
     if (!texto) return;
     chat({ sistema: true, texto });
+  }
+  // fim de raid ou chefão em grupo: quem bateu mais
+  function rankingDano(r, eu, venceu) {
+    document.getElementById('ranking-dano')?.remove();
+    const n = (v) => Number(v).toLocaleString('pt-BR'), maior = Math.max(1, r.lista[0].dano);
+    const el = document.createElement('div');
+    el.id = 'ranking-dano'; el.className = 'fim-combate';
+    el.innerHTML = `<h2>Quem bateu mais</h2>
+      <p>${venceu ? 'Vitória contra' : 'Derrota para'} ${escapar(r.chefe)} · ${r.rodadas} rodada${r.rodadas > 1 ? 's' : ''}</p>
+      <ol>${r.lista.map((a, i) => `<li class="${String(a.id) === eu ? 'eu' : ''}${i ? '' : ' topo'}"><i style="width:${Math.round(a.dano / maior * 100)}%"></i>
+        <span class="rd-pos">${i + 1}º</span>${typeof iconeClasseHtml === 'function' ? iconeClasseHtml(a.classe, 18) : ''}<span class="rd-nome">${escapar(a.nome)}${a.saiu ? '<small>saiu</small>' : a.caiu ? '<small>caiu</small>' : ''}</span><b>${n(a.dano)}</b><em>${a.pct}%</em></li>`).join('')}</ol>
+      <p class="rd-total">Dano do grupo: <b>${n(r.total)}</b></p><button type="button">Continuar</button>`;
+    el.querySelector('button').onclick = () => el.remove();
+    document.body.appendChild(el);
+    sistema('⚔ Dano contra ' + r.chefe + ': ' + r.lista.map((a, i) => `${i + 1}º ${a.nome} ${n(a.dano)} (${a.pct}%)`).join(' · '));
   }
   function enviarChat(textoPronto) {
     const campo = $('hud-chat-texto');
@@ -661,5 +676,5 @@ const HUD = (() => {
     if (abaChatAtiva !== 'loot') $('btn-aba-loot')?.classList.add('novo');
   }
 
-  return { ligar, abrirChat: () => abrirChat(), aviso, chat, sistema, registrarCombateLoot, alternarMapa, fecharMapa };
+  return { ligar, abrirChat: () => abrirChat(), aviso, chat, sistema, rankingDano, registrarCombateLoot, alternarMapa, fecharMapa };
 })();
