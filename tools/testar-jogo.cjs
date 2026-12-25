@@ -69,6 +69,7 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   for(let n=1;n<60;n++){
     if(n<59)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1),'curva cai no '+n);
     if(n>1&&n<59)assert.ok(R.xpParaSubir(n+1)-R.xpParaSubir(n)>R.xpParaSubir(n)-R.xpParaSubir(n-1),'acréscimo não cresce no '+(n+1));
+    if(n>1&&n<59)assert.ok(R.xpParaSubir(n+1)/R.xpParaSubir(n)<R.xpParaSubir(n)/R.xpParaSubir(n-1)+.0015,'o aumento em porcentagem volta a subir no '+(n+1));
     const l=R.xpParaSubir(n)/Math.max(...abertos.filter(m=>m.nivel<=n+2).map(m=>R.xpMonstro({nivel:n},m)));lutas+=l;fez[n]=l;
     if(n>=20)assert.ok(l>=18&&l<=180,'nivel '+n+' pede '+l+' lutas');
     if(n>5)assert.ok(l>fez[n-5]*1.03,'do '+(n-5)+' ao '+n+' não ficou mais demorado: '+fez[n-5]+' → '+l);
@@ -477,7 +478,12 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   M.forEach((m,i)=>{assert.ok(m.nv>=1&&m.nv<=60,m.id+' sem nível');if(i)assert.ok(m.nv-M[i-1].nv<=6,'buraco antes de '+m.id);
     if(m.etapas)assert.equal(m.meta,m.etapas.reduce((s,e)=>s+e.meta,0),m.id+' soma das etapas');
     for(const t of [m,...m.etapas||[]].flatMap(e=>e.tipos||[]))assert.ok(R.MONSTROS[t]&&vivos.has(t),m.id+' pede '+t+', que não aparece no mundo');
-    if(m.nv>30)assert.ok((m.rec.xp||0)<=R.xpParaSubir(Math.min(59,m.nv))*.08,m.id+' dá XP demais')});
+    // XP: fatia da barra do nível, que diminui aos poucos e sem degrau (comum 8% → 2% no 45, principal 22% → 6%); do 45 em diante nunca passa de 6%
+    const fatia=(m.rec.xp||0)/R.xpParaSubir(Math.min(59,m.nv)),comumXp=m.nv<=9?.08:.08*Math.pow(.019/.08,(m.nv-9)/36);
+    if(m.nv>5&&m.nv<45)assert.ok(fatia>=comumXp*.95&&fatia<=(m.nv<=22?.25:.23*Math.pow(.056/.22,(m.nv-22)/23)),m.id+' fora da curva: '+(100*fatia).toFixed(1)+'%');
+    if(m.nv>=45)assert.ok(fatia<=.06,m.id+' dá XP demais')});
+  // nenhum nível fica só com uma missão pequena, e a parte das missões na barra só cai, de dez em dez níveis
+  {const fx=[];for(let a=1;a<60;a+=10){let x=0,b=0;for(let n=a;n<Math.min(60,a+10);n++){x+=M.filter(m=>m.nv===n).reduce((s,m)=>s+(m.rec.xp||0),0);b+=R.xpParaSubir(n)}fx.push(x/b)}fx.forEach((f,i)=>i&&assert.ok(f<fx[i-1],'missões voltam a pesar mais: '+fx.map(v=>(100*v).toFixed(1))));console.log('Parte das missões na barra',fx.map(v=>(100*v).toFixed(1)+'%').join(' → '))}
   let preciso=0;for(let n=31;n<60;n++)preciso+=R.xpParaSubir(n);
   const dado=M.filter(m=>m.nv>30).reduce((s,m)=>s+(m.rec.xp||0),0);assert.ok(dado<preciso*.065,'missões altas dão '+(100*dado/preciso).toFixed(1)+'%');
   assert.equal(M.at(-1).nv,60);
@@ -667,12 +673,12 @@ for(const f of fs.readdirSync('src').filter(f=>f.endsWith('.js')))
   const novo=(nivel,mais={})=>R.normalizar({id:crypto.randomUUID(),nome:'QA',classe:'lamina',nivel,matizes:{},inventario:{itens:[],materiais:{},pocoes:0,moedas:0},estado_servidor:{},...mais});
   const noMapa=new Set(Object.values(ctx.z).flatMap(z=>z.monstros.map(m=>m.tipo)));
   // todo nível, 12 dias seguidos: três tarefas possíveis perto do nível, sem peso demais na experiência
-  let tarefas=new Set();
+  let tarefas=new Set(),diaXp=[];
   for(let nv=1;nv<=60;nv++)for(let d=0;d<12;d++){
     const q=novo(nv),l=R.contratos(q,D0+d*864e5);assert.equal(l.length,3);
     const min=nv<30?Math.max(1,nv-5):Math.max(22,nv-8),perto=[...noMapa].filter(t=>M[t].nivel>=min&&M[t].nivel<=nv+4&&!M[t].raid);
     assert.ok(perto.filter(t=>!M[t].chefe&&!M[t].minichefe).length>=l[2].meta||!l[2].nome.includes('Espécies'),'espécies Nv '+nv);
-    const xp=l.reduce((s,t)=>s+t.xp,0)/R.xpParaSubir(nv);assert.ok(xp<=(nv<30?.13:.23),nv+' '+xp);
+    const xp=l.reduce((s,t)=>s+t.xp,0)/R.xpParaSubir(nv);assert.ok(xp<=(nv<=15?.13:.11*(1+Math.min(1,(nv-15)/20))+.012),nv+' '+xp);diaXp[nv]=xp;if(nv>2&&nv<45)assert.ok(Math.abs(xp-diaXp[nv-1])<.012,'missão do dia salta no '+nv);
     for(const t of l){tarefas.add(t.nome.replace(/ · .*/,''));assert.ok(t.meta>=1&&t.moedas>0&&t.feito===0)}
   }
   assert.equal(tarefas.size,6);

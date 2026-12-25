@@ -1991,14 +1991,14 @@ const REGRAS = (() => {
 
   // ---------- Progressão ----------
 
-  // XP para sair de cada nível, do 1 ao 59. Regra do Felipe: fácil no começo e difícil só no fim. Até o 45 é 10% mais fácil que a barra
-  // da manhã de 25/12/2026 (XP_BASE), do 55 ao 59 é 10% mais difícil e o último nível, 15%; do 46 ao 54 passa de uma à outra sem degrau.
-  // Cada nível pede mais que o anterior: perto de 11 minutos no Nv 10, 22 no 20, 42 no 30, 64 no 40, 105 no 50 e 3h35 no 59.
-  // No total, cerca de 60 horas só caçando. Mudou o XP de um monstro comum ou entrou um novo? Confira o total em tools/testar-jogo.cjs.
+  // XP para sair de cada nível, do 1 ao 59. Regra do Felipe: fácil até o 20, médio até o 45 e difícil daí em diante. Como nos jogos grandes,
+  // o aumento em porcentagem sobre o nível anterior só diminui, sem voltar a subir: 70% no Nv 2, 16% no 20, 13% no 35 e sempre 12% do 46 ao 59.
+  // Os pontos do 20, do 45 e do 59 são os combinados em 25/12/2026; o resto liga um ao outro por igual. No total, cerca de 56 horas só caçando.
+  // Mudou o XP de um monstro comum ou entrou um novo? Confira o total em tools/testar-jogo.cjs.
   const XP_NIVEL = [
-    90, 153, 225, 306, 396, 504, 648, 810, 1000, 1215, 1460, 1735, 2060, 2440, 2880, 3400, 4015, 4725, 5490, 6390,
-    7335, 8370, 9540, 10800, 12285, 13995, 16020, 18405, 21240, 24660, 28710, 33435, 38880, 45090, 52020, 59670, 67860, 76770, 86220, 96120,
-    106470, 117360, 128790, 140940, 154080, 169500, 185800, 206800, 233000, 265000, 303000, 347000, 395500, 445800, 496650, 547800, 602250, 660550, 753825,
+    90, 153, 225, 306, 396, 506, 645, 810, 1000, 1218, 1465, 1748, 2077, 2460, 2905, 3420, 4015, 4695, 5475, 6390,
+    7330, 8400, 9610, 11000, 12570, 14360, 16390, 18690, 21300, 24250, 27580, 31350, 35610, 40420, 45830, 51930, 58790, 66500, 75160, 84890,
+    95790, 108000, 121700, 137000, 154080, 172600, 193300, 216500, 242500, 271650, 304250, 340800, 381750, 427550, 478900, 536450, 600850, 673000, 753825,
   ];
   // Os prêmios que são parte da barra (missões do dia, chefões do mundo) contam por esta; a missão do dia usa a menor das duas.
   const XP_BASE = [
@@ -3197,7 +3197,7 @@ const REGRAS = (() => {
     return aplicarRuna(it,item.runa);
   }
 
-  // Missões do dia: três por dia, em todos os níveis. Contam sozinhas e renovam à meia-noite de Brasília.
+  // Missões do dia: três por dia, em todos os níveis. O XP vai de 11% do nível (até o Nv 15) a 22% (do 35 em diante), subindo aos poucos. Contam sozinhas e renovam à meia-noite de Brasília.
   // Evento: tipo do monstro vencido, 'minerar', 'bau' ou 'grupo' (venceu uma luta contra 2 ou mais).
   const GOTA_TAREFA = 1, GOTA_TODAS = 2, GOTA_CONQUISTA = 3;
   function contratos(p,agora=Date.now(),evento=null) {
@@ -3224,7 +3224,7 @@ const REGRAS = (() => {
       :['Espécies diferentes · Nv '+d.min+'+',d.tipos.length,cedo?3:3+indice%2];
     return [['Derrote monstros · Nv '+d.min+'+',d.cacadas,8+indice%5],segunda,terceira]
       .map(([nome,feito,meta],id)=>({nome,feito:Math.min(meta,feito),meta,id,dia,pago:d.pagos.includes(id),
-        xp:Math.round(Math.min(xpBase(nivel),xpParaSubir(nivel))*(nivel<30?[.04,.02,.05]:[.08,.04,.1])[id]),moedas:nivel*(id+3),
+        xp:Math.round(Math.min(xpBase(nivel),xpParaSubir(nivel))*[.04,.02,.05][id]*(1+Math.min(1,Math.max(0,(nivel-15)/20)))),moedas:nivel*(id+3),
         }));
   }
   function receberContrato(p,id,dia,agora) {
@@ -4055,7 +4055,9 @@ const REGRAS = (() => {
   ];
 
   // ---------- Missões guiadas (Provas de Prisma — salvas em estado_servidor.missoes) ----------
-  // nv: a missão só abre nesse nível. Antes dele, nada conta e não dá para resgatar. Do Nv 31 em diante, a missão principal paga de 3% a 6% do nível e a secundária de 1,5% a 3%, para missão não substituir a caça.
+  // nv: a missão só abre nesse nível. Antes dele, nada conta e não dá para resgatar. O XP é uma fatia da barra daquele nível, igual para
+  // missões do mesmo tipo e que diminui aos poucos, sem degrau. Comum: 8% até o Nv 9, 5% no 20, 3,5% no 30 e 2% no 45. Chefe: uma vez e meia a comum.
+  // Principal: 22% até o Nv 22, 13% no 30 e 6% no 45. Do 45 em diante a principal paga de 3% a 6% e a comum menos de 2%, para missão não substituir a caça.
   const MISSOES = [
     { id: 'primeira_luta', nv: 1, nome: 'Primeiros Passos no Cinza', desc: 'Derrote 3 monstros em qualquer região.',                        tipo: 'matar',     meta: 3,  rec: { xp: 55,   moedas: 35,  pocoes: 2 } },
     { id: 'primeiro_minerio', nv: 1, nome: 'Sondando o Solo',           desc: 'Minere 3 veios de minério pelo mapa.',                          tipo: 'minerar',   meta: 3,  rec: { xp: 45,   moedas: 30 } },
@@ -4065,8 +4067,8 @@ const REGRAS = (() => {
     { id: 'tampa_entreaberta', nv: 2, nome: 'Tampa Entreaberta', desc: 'Abra 1 baú que aparece pelo mapa.', tipo: 'bau', meta: 1, rec: { xp: 15, moedas: 15, pocoes: 1 } },
     { id: 'caca_borroes', nv: 3, nome: 'Fome de Cor',               desc: 'Derrote 3 Borrões, Lobos Desbotados ou Desbotados Grandes.',    tipo: 'matarTipo', tipos: ['borrao', 'lobo_desbotado', 'grande', 'espectro_tinta'], meta: 3, rec: { xp: 120, moedas: 80 } },
     { id: 'fome_margem', nv: 3, nome: 'Fome na Margem', desc: 'Derrote 6 Borrões na Margem Anil ou na Clareira.', tipo: 'matarTipo', tipos: ['borrao'], meta: 6, rec: { xp: 20, moedas: 25, pocoes: 1 } },
-    { id: 'matilha_sem_cor', nv: 4, nome: 'Matilha sem Cor', desc: 'Derrote 8 Lobos Desbotados.', tipo: 'matarTipo', tipos: ['lobo_desbotado'], meta: 8, rec: { xp: 20, moedas: 30, pocoes: 1 } },
-    { id: 'bolsos_minerio', nv: 4, nome: 'Bolsos de Minério', desc: 'Minere 6 veios de minério.', tipo: 'minerar', meta: 6, rec: { xp: 20, moedas: 30, pocoes: 1 } },
+    { id: 'matilha_sem_cor', nv: 4, nome: 'Matilha sem Cor', desc: 'Derrote 8 Lobos Desbotados.', tipo: 'matarTipo', tipos: ['lobo_desbotado'], meta: 8, rec: { xp: 25, moedas: 30, pocoes: 1 } },
+    { id: 'bolsos_minerio', nv: 4, nome: 'Bolsos de Minério', desc: 'Minere 6 veios de minério.', tipo: 'minerar', meta: 6, rec: { xp: 25, moedas: 30, pocoes: 1 } },
     { id: 'prova_cidades', nv: 5, nome: 'As Quatro Cidades',         desc: 'Derrote 5 monstros nas cidades das cores.',                     tipo: 'matarTipo', tipos: ['salamandra', 'cao_brasa', 'golem_brasa', 'mariposa', 'falcao_solar', 'sentinela', 'caranguejo', 'espirito', 'serpente_gelo', 'sombra', 'cogumelo_esporo', 'aranha'], meta: 5, rec: { xp: 210, moedas: 140, pocoes: 3 } },
     { id: 'mestre_forja', nv: 5, nome: 'Aprimorando o Aço',         desc: 'Aprimore 1 equipamento (+1 ou mais) em uma oficina.',           tipo: 'aprimorar', meta: 1,  rec: { xp: 130,  moedas: 90 } },
     { id: 'rabo_brasa', nv: 5, nome: 'Rabo de Brasa', desc: 'Derrote 6 Salamandras de cinza em Brasaforte.', tipo: 'matarTipo', tipos: ['salamandra'], meta: 6, rec: { xp: 30, moedas: 40, pocoes: 1 } },
@@ -4074,92 +4076,92 @@ const REGRAS = (() => {
     { id: 'fim_da_trilha', nv: 6, nome: 'Fim da Trilha', desc: 'Derrote 8 criaturas cinzas Ferozes (Nv 7 ou maior) na Mata Profunda, no Bosque das Cinzas, ou no Estuário Cinza, na Margem Anil.', tipo: 'matarTipo', tipos: ['lobo_desbotado_n7', 'grande_n7', 'borrao_n7', 'espectro_tinta_n9', 'grande_n9'], meta: 8, rec: { xp: 40, moedas: 50, pocoes: 1 } },
     { id: 'focinho_chamas', nv: 7, nome: 'Focinho em Chamas', desc: 'Derrote 9 Cães de brasa em Brasaforte.', tipo: 'matarTipo', tipos: ['cao_brasa'], meta: 9, rec: { xp: 50, moedas: 60, pocoes: 1 } },
     { id: 'aprendiz_bancada', nv: 7, nome: 'Aprendiz de Bancada', desc: 'Produza 3 equipamentos nas oficinas.', tipo: 'forjar', meta: 3, rec: { xp: 50, moedas: 60, pocoes: 1 } },
-    { id: 'vigias_cinza', nv: 8, nome: 'Os Vigias do Cinza', desc: 'Derrote 2 minichefes que rondam as primeiras regiões: Alfa Cinzento, Corvo Ancião, Espectro da Maré ou Colosso de Brasa (Nv 6–11).', tipo: 'matarTipo', tipos: ['alfa_cinzento', 'corvo_ancio', 'espectro_mare', 'colosso_brasa'], meta: 2, rec: { xp: 140, moedas: 180, pocoes: 3 } },
+    { id: 'vigias_cinza', nv: 8, nome: 'Os Vigias do Cinza', desc: 'Derrote 2 minichefes que rondam as primeiras regiões: Alfa Cinzento, Corvo Ancião, Espectro da Maré ou Colosso de Brasa (Nv 6–11).', tipo: 'matarTipo', tipos: ['alfa_cinzento', 'corvo_ancio', 'espectro_mare', 'colosso_brasa'], meta: 2, rec: { xp: 180, moedas: 180, pocoes: 3 } },
     { id: 'veia_basalto', nv: 8, nome: 'Veia de Basalto', desc: 'Minere 12 veios de minério.', tipo: 'minerar', meta: 12, rec: { xp: 65, moedas: 70, pocoes: 1 } },
     { id: 'golens_basalto', nv: 9, nome: 'Pedra que Queima', desc: 'Derrote 11 Golens de Basalto em Brasaforte.', tipo: 'matarTipo', tipos: ['golem_brasa'], meta: 11, rec: { xp: 80, moedas: 80, pocoes: 1 } },
     { id: 'primeiro_tesouro', nv: 9, nome: 'Tesouro Guardado', desc: 'Abra 1 baú dentro de uma dungeon.', tipo: 'bauDungeon', meta: 1, rec: { xp: 80, moedas: 80, pocoes: 1 } },
     { id: 'espiritos_mare', nv: 10, nome: 'Vozes da Maré', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'espiritos_mare_et', meta: 14, etapas: [
       { txt: 'Derrote 9 Espíritos da maré', onde: 'Maré Funda', meta: 9, tipos: ['espirito'] },
       { txt: 'Minere 5 veios de minério', onde: 'qualquer região', meta: 5, tipo: 'minerar' },
-    ], rec: { xp: 60, moedas: 90, pocoes: 2 } },
-    { id: 'fundo_poco', nv: 10, nome: 'O Primeiro Trono', desc: 'Derrote o chefe de qualquer dungeon.', tipo: 'matarVale', vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 10, meta: 1, rec: { xp: 90, moedas: 130, pocoes: 2 } },
-    { id: 'brutos_magma', nv: 11, nome: 'Punho de Magma', desc: 'Derrote 3 Brutos de Magma em Brasaforte ou na Fornalha Profunda.', tipo: 'matarTipo', tipos: ['colosso_brasa'], meta: 3, rec: { xp: 110, moedas: 140, pocoes: 2 } },
-    { id: 'guardiao_cripta', nv: 11, nome: 'Quem Guarda a Cripta', desc: 'Derrote o Guardião da Cripta, faixa Nv 10–19 da Cripta Desbotada.', tipo: 'matarTipo', tipos: ['guardiao_cinza'], meta: 1, rec: { xp: 110, moedas: 140, pocoes: 2 } },
-    { id: 'gelo_mare', chave: 'gelo_mare_v2', antes: ['gelo_mare', 8], nv: 12, nome: 'Gelo que Anda', desc: 'Derrote 13 monstros de Maré Funda ou do Santuário Submerso.', tipo: 'matarTipo', tipos: ['espirito', 'caranguejo', 'serpente_gelo', 'leviata_geada'], meta: 13, rec: { xp: 260, moedas: 260, pocoes: 4 } },
+    ], rec: { xp: 95, moedas: 90, pocoes: 2 } },
+    { id: 'fundo_poco', nv: 10, nome: 'O Primeiro Trono', desc: 'Derrote o chefe de qualquer dungeon.', tipo: 'matarVale', vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 10, meta: 1, rec: { xp: 140, moedas: 130, pocoes: 2 } },
+    { id: 'brutos_magma', nv: 11, nome: 'Punho de Magma', desc: 'Derrote 3 Brutos de Magma em Brasaforte ou na Fornalha Profunda.', tipo: 'matarTipo', tipos: ['colosso_brasa'], meta: 3, rec: { xp: 160, moedas: 140, pocoes: 2 } },
+    { id: 'guardiao_cripta', nv: 11, nome: 'Quem Guarda a Cripta', desc: 'Derrote o Guardião da Cripta, faixa Nv 10–19 da Cripta Desbotada.', tipo: 'matarTipo', tipos: ['guardiao_cinza'], meta: 1, rec: { xp: 160, moedas: 140, pocoes: 2 } },
+    { id: 'gelo_mare', chave: 'gelo_mare_v2', antes: ['gelo_mare', 8], nv: 12, nome: 'Gelo que Anda', desc: 'Derrote 13 monstros de Maré Funda ou do Santuário Submerso.', tipo: 'matarTipo', tipos: ['espirito', 'caranguejo', 'serpente_gelo', 'leviata_geada'], meta: 13, rec: { xp: 380, moedas: 260, pocoes: 4 } },
     { id: 'senhor_fornalha', nv: 12, nome: 'Coração da Fornalha',       desc: 'Derrote o Senhor da Fornalha na dungeon sob Brasaforte, faixa Nv 10–19 (Nv 12).', tipo: 'matarTipo', tipos: ['senhor_brasa'], meta: 1, rec: { xp: 410, moedas: 260, pocoes: 4 } },
     { id: 'pincas_geada', nv: 12, nome: 'Pinças de Geada', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'pincas_geada_et', meta: 11, etapas: [
       { txt: 'Derrote 10 Caranguejos de geada', onde: 'Maré Funda', meta: 10, tipos: ['caranguejo'] },
       { txt: 'Abra 1 baú de dungeon', onde: 'a câmara do tesouro e o chefe deixam um cada', meta: 1, tipo: 'bauDungeon' },
-    ], rec: { xp: 90, moedas: 120, pocoes: 2 } },
+    ], rec: { xp: 120, moedas: 120, pocoes: 2 } },
     { id: 'arauto_cripta', nv: 13, nome: 'O Segredo da Cripta',       desc: 'Derrote o Arauto Desbotado no fundo da Cripta Desbotada, faixa Nv 10–19 (Nv 13).', tipo: 'matarTipo', tipos: ['arauto'], meta: 1, rec: { xp: 510, moedas: 320, pocoes: 5 } },
-    { id: 'caca_tesouro', nv: 13, nome: 'Caça ao Tesouro', desc: 'Abra 6 baús que aparecem pelo mapa.', tipo: 'bau', meta: 6, rec: { xp: 100, moedas: 130, pocoes: 2 } },
-    { id: 'fissuras_acesas', nv: 13, nome: 'Fissuras Acesas', desc: 'Derrote 11 feras de fogo Ferozes (Nv 12 ou maior) nas Fissuras de Magma, a sudoeste de Brasaforte.', tipo: 'matarTipo', tipos: ['golem_brasa_n12', 'cao_brasa_n12', 'golem_brasa_n14', 'cao_brasa_n15'], meta: 11, rec: { xp: 120, moedas: 130, pocoes: 2 } },
+    { id: 'caca_tesouro', nv: 13, nome: 'Caça ao Tesouro', desc: 'Abra 6 baús que aparecem pelo mapa.', tipo: 'bau', meta: 6, rec: { xp: 140, moedas: 130, pocoes: 2 } },
+    { id: 'fissuras_acesas', nv: 13, nome: 'Fissuras Acesas', desc: 'Derrote 11 feras de fogo Ferozes (Nv 12 ou maior) nas Fissuras de Magma, a sudoeste de Brasaforte.', tipo: 'matarTipo', tipos: ['golem_brasa_n12', 'cao_brasa_n12', 'golem_brasa_n14', 'cao_brasa_n15'], meta: 11, rec: { xp: 140, moedas: 130, pocoes: 2 } },
     { id: 'serpentes_geada', nv: 14, nome: 'Escamas de Gelo', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'serpentes_geada_et', meta: 12, etapas: [
       { txt: 'Derrote 11 Serpentes de Geada', onde: 'Maré Funda', meta: 11, tipos: ['serpente_gelo'] },
       { txt: 'Derrote 1 Serpente Abissal', onde: 'Maré Funda ou Santuário Submerso', meta: 1, tipos: ['leviata_geada'] },
-    ], rec: { xp: 120, moedas: 140, pocoes: 2 } },
-    { id: 'fio_da_lamina', nv: 14, nome: 'No Fio da Lâmina', desc: 'Aprimore equipamentos 3 vezes nas oficinas.', tipo: 'aprimorar', meta: 3, rec: { xp: 120, moedas: 140, pocoes: 2 } },
+    ], rec: { xp: 160, moedas: 140, pocoes: 2 } },
+    { id: 'fio_da_lamina', nv: 14, nome: 'No Fio da Lâmina', desc: 'Aprimore equipamentos 3 vezes nas oficinas.', tipo: 'aprimorar', meta: 3, rec: { xp: 160, moedas: 140, pocoes: 2 } },
     { id: 'mariposas_luz', nv: 15, nome: 'Atraídas pela Luz', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'mariposas_luz_et', meta: 19, etapas: [
       { txt: 'Derrote 11 Mariposas de luz', onde: 'Solária', meta: 11, tipos: ['mariposa'] },
       { txt: 'Minere 8 veios de minério', onde: 'qualquer região', meta: 8, tipo: 'minerar' },
-    ], rec: { xp: 140, moedas: 160, pocoes: 2 } },
-    { id: 'abissais', nv: 15, nome: 'O que Nada Embaixo', desc: 'Derrote 3 Serpentes Abissais em Maré Funda ou no Santuário Submerso.', tipo: 'matarTipo', tipos: ['leviata_geada'], meta: 3, rec: { xp: 220, moedas: 220, pocoes: 2 } },
-    { id: 'senhora_santuario', nv: 16, nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso, faixa Nv 10–19 (Nv 16).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 630, moedas: 400, pocoes: 5 } },
-    { id: 'saqueador_ruinas', nv: 16, nome: 'Saqueador de Ruínas', desc: 'Abra 4 baús dentro de dungeons.', tipo: 'bauDungeon', meta: 4, rec: { xp: 170, moedas: 170, pocoes: 2 } },
-    { id: 'sol_solaria', chave: 'sol_solaria_v2', antes: ['sol_solaria', 10], nv: 17, nome: 'Contra o Sol', desc: 'Derrote 17 monstros de Solária ou da Cidadela do Zênite.', tipo: 'matarTipo', tipos: ['mariposa', 'falcao_solar', 'sentinela', 'cavaleiro_solar', 'guardiao_sol', 'grifo_dourado'], meta: 17, rec: { xp: 530, moedas: 450, pocoes: 5 } },
+    ], rec: { xp: 180, moedas: 160, pocoes: 2 } },
+    { id: 'abissais', nv: 15, nome: 'O que Nada Embaixo', desc: 'Derrote 3 Serpentes Abissais em Maré Funda ou no Santuário Submerso.', tipo: 'matarTipo', tipos: ['leviata_geada'], meta: 3, rec: { xp: 270, moedas: 220, pocoes: 2 } },
+    { id: 'senhora_santuario', nv: 16, nome: 'Trono da Maré Congelada',   desc: 'Derrote a Senhora da Maré no Santuário Submerso, faixa Nv 10–19 (Nv 16).',      tipo: 'matarTipo', tipos: ['senhora_mare'], meta: 1, rec: { xp: 750, moedas: 400, pocoes: 5 } },
+    { id: 'saqueador_ruinas', nv: 16, nome: 'Saqueador de Ruínas', desc: 'Abra 4 baús dentro de dungeons.', tipo: 'bauDungeon', meta: 4, rec: { xp: 210, moedas: 170, pocoes: 2 } },
+    { id: 'sol_solaria', chave: 'sol_solaria_v2', antes: ['sol_solaria', 10], nv: 17, nome: 'Contra o Sol', desc: 'Derrote 17 monstros de Solária ou da Cidadela do Zênite.', tipo: 'matarTipo', tipos: ['mariposa', 'falcao_solar', 'sentinela', 'cavaleiro_solar', 'guardiao_sol', 'grifo_dourado'], meta: 17, rec: { xp: 880, moedas: 450, pocoes: 5 } },
     { id: 'falcoes_solares', nv: 17, nome: 'Sombra no Trigo', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'falcoes_solares_et', meta: 15, etapas: [
       { txt: 'Derrote 12 Falcões Solares', onde: 'Solária', meta: 12, tipos: ['falcao_solar'] },
       { txt: 'Abra 3 baús do mapa', onde: 'aparecem de tempos em tempos em cada região', meta: 3, tipo: 'bau' },
-    ], rec: { xp: 200, moedas: 190, pocoes: 2 } },
-    { id: 'sala_guarda', nv: 18, nome: 'A Sala da Guarda', desc: 'Derrote 4 minichefes de nível 15 ou maior, no mundo ou em dungeons.', tipo: 'matarVale', vale: (m) => !!m.minichefe && m.nivel >= 15, meta: 4, rec: { xp: 350, moedas: 290, pocoes: 2 } },
-    { id: 'veio_profundo', nv: 18, nome: 'Veio Profundo', desc: 'Minere 25 veios de minério.', tipo: 'minerar', meta: 25, rec: { xp: 240, moedas: 210, pocoes: 2 } },
+    ], rec: { xp: 230, moedas: 190, pocoes: 2 } },
+    { id: 'sala_guarda', nv: 18, nome: 'A Sala da Guarda', desc: 'Derrote 4 minichefes de nível 15 ou maior, no mundo ou em dungeons.', tipo: 'matarVale', vale: (m) => !!m.minichefe && m.nivel >= 15, meta: 4, rec: { xp: 390, moedas: 290, pocoes: 2 } },
+    { id: 'veio_profundo', nv: 18, nome: 'Veio Profundo', desc: 'Minere 25 veios de minério.', tipo: 'minerar', meta: 25, rec: { xp: 260, moedas: 210, pocoes: 2 } },
     { id: 'sentinelas_pedra', nv: 19, nome: 'Pedra em Vigília', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'sentinelas_pedra_et', meta: 16, etapas: [
       { txt: 'Derrote 14 Sentinelas de pedra', onde: 'Solária', meta: 14, tipos: ['sentinela'] },
       { txt: 'Derrote 2 Guardiões Dourados', onde: 'Solária', meta: 2, tipos: ['guardiao_sol'] },
-    ], rec: { xp: 280, moedas: 220, pocoes: 2 } },
+    ], rec: { xp: 290, moedas: 220, pocoes: 2 } },
     { id: 'mare_alta', nv: 19, nome: 'Maré Alta', desc: 'Derrote 14 criaturas do gelo (Nv 17 ou maior) no Abismo Gelado, a sudoeste de Maré Funda.', tipo: 'matarTipo', tipos: ['caranguejo_n17', 'serpente_gelo_n19', 'caranguejo_n20'], meta: 14, rec: { xp: 300, moedas: 220, pocoes: 2 } },
     { id: 'despertar_sub1', chave: 'prova1_etapas', nv: 20, nome: 'Prova da 1ª Subclasse', desc: 'Três etapas, uma de cada vez. Só conta o que você derrotar a partir do nível 20. No fim, você escolhe sua subclasse, e a escolha é para sempre.', tipo: 'provas', meta: 15, etapas: [
       { txt: 'Derrote 12 monstros de nível 18 ou maior', onde: 'Solária, Vespéria ou dungeons', meta: 12, vale: (m) => m.nivel >= 18 },
       { txt: 'Derrote 2 minichefes de nível 15 ou maior', onde: 'Guardião do Sol em Solária, Leviatã de Geada em Maré Funda ou a sala da guarda de uma dungeon', meta: 2, vale: (m) => !!m.minichefe && m.nivel >= 15 },
       { txt: 'Derrote o chefe de uma dungeon, nível 16 ou maior', onde: 'faixa Nv 10–19 do Santuário, da Cidadela ou da Fenda, ou qualquer faixa acima', meta: 1, vale: (m) => !!m.chefe && !m.raid && m.nivel >= 16 },
-    ], rec: { xp: 1300, moedas: 500, pocoes: 6 } },
+    ], rec: { xp: 1400, moedas: 500, pocoes: 6 } },
     { id: 'cavaleiros_solares', nv: 20, nome: 'Juramento Dourado', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'cavaleiros_solares_et', meta: 15, etapas: [
       { txt: 'Derrote 14 Cavaleiros Solares', onde: 'Solária', meta: 14, tipos: ['cavaleiro_solar'] },
       { txt: 'Derrote 1 chefe de dungeon de nível 16 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 1, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 16 },
-    ], rec: { xp: 210, moedas: 240, pocoes: 2 } },
-    { id: 'guardioes_dourados', nv: 20, nome: 'Ouro que Anda', desc: 'Derrote 4 Guardiões Dourados em Solária.', tipo: 'matarTipo', tipos: ['guardiao_sol'], meta: 4, rec: { xp: 320, moedas: 340, pocoes: 2 } },
+    ], rec: { xp: 330, moedas: 240, pocoes: 2 } },
+    { id: 'guardioes_dourados', nv: 20, nome: 'Ouro que Anda', desc: 'Derrote 4 Guardiões Dourados em Solária.', tipo: 'matarTipo', tipos: ['guardiao_sol'], meta: 4, rec: { xp: 490, moedas: 340, pocoes: 2 } },
     { id: 'sombras_vesperia', nv: 21, nome: 'Sem Dono', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'sombras_vesperia_et', meta: 24, etapas: [
       { txt: 'Derrote 14 Sombras', onde: 'Vespéria', meta: 14, tipos: ['sombra'] },
       { txt: 'Minere 10 veios de minério', onde: 'qualquer região', meta: 10, tipo: 'minerar' },
-    ], rec: { xp: 250, moedas: 260, pocoes: 2 } },
-    { id: 'grifo_cidadela', nv: 21, nome: 'Asas do Zênite', desc: 'Derrote o Grifo Dourado 2 vezes na Cidadela do Zênite, faixa Nv 20–29.', tipo: 'matarTipo', tipos: ['grifo_dourado'], meta: 2, rec: { xp: 370, moedas: 360, pocoes: 2 } },
+    ], rec: { xp: 360, moedas: 260, pocoes: 2 } },
+    { id: 'grifo_cidadela', nv: 21, nome: 'Asas do Zênite', desc: 'Derrote o Grifo Dourado 2 vezes na Cidadela do Zênite, faixa Nv 20–29.', tipo: 'matarTipo', tipos: ['grifo_dourado'], meta: 2, rec: { xp: 540, moedas: 360, pocoes: 2 } },
     { id: 'arconte_zenite', nv: 22, nome: 'Queda do Zênite', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'arconte_zenite_et', antes: ['arconte_zenite', 1], meta: 16, etapas: [
       { txt: 'Derrote 14 Falcões, Sentinelas ou Cavaleiros Solares', onde: 'Solária ou Cidadela do Zênite', meta: 14, tipos: ['falcao_solar', 'sentinela', 'cavaleiro_solar'] },
       { txt: 'Derrote 1 Grifo Dourado', onde: 'Cidadela do Zênite, faixa Nv 20–29', meta: 1, tipos: ['grifo_dourado'] },
       { txt: 'Derrote o Arconte Solar', onde: 'no fundo da mesma dungeon', meta: 1, tipos: ['arconte_solar'] },
-    ], rec: { xp: 1800, moedas: 600, pocoes: 6 } },
-    { id: 'mestre_bancada', nv: 22, nome: 'Mestre de Bancada', desc: 'Produza 6 equipamentos nas oficinas.', tipo: 'forjar', meta: 6, rec: { xp: 280, moedas: 280, pocoes: 2 } },
-    { id: 'noite_vesperia', chave: 'noite_vesperia_v2', antes: ['noite_vesperia', 10], nv: 23, nome: 'Noite em Vespéria', desc: 'Derrote 22 monstros de Vespéria ou da Fenda.', tipo: 'matarTipo', tipos: ['sombra', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio', 'viuva_eclipse', 'coruja_penumbra', 'sapo_devorador', 'hidra_esporos'], meta: 22, rec: { xp: 1200, moedas: 650, pocoes: 6 } },
+    ], rec: { xp: 1850, moedas: 600, pocoes: 6 } },
+    { id: 'mestre_bancada', nv: 22, nome: 'Mestre de Bancada', desc: 'Produza 6 equipamentos nas oficinas.', tipo: 'forjar', meta: 6, rec: { xp: 400, moedas: 280, pocoes: 2 } },
+    { id: 'noite_vesperia', chave: 'noite_vesperia_v2', antes: ['noite_vesperia', 10], nv: 23, nome: 'Noite em Vespéria', desc: 'Derrote 22 monstros de Vespéria ou da Fenda.', tipo: 'matarTipo', tipos: ['sombra', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio', 'viuva_eclipse', 'coruja_penumbra', 'sapo_devorador', 'hidra_esporos'], meta: 22, rec: { xp: 2000, moedas: 650, pocoes: 6 } },
     { id: 'cogumelos_errantes', nv: 23, nome: 'Pés de Esporo', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'cogumelos_errantes_et', meta: 20, etapas: [
       { txt: 'Derrote 16 Cogumelos Errantes', onde: 'Vespéria', meta: 16, tipos: ['cogumelo_esporo'] },
       { txt: 'Abra 4 baús do mapa', onde: 'aparecem de tempos em tempos em cada região', meta: 4, tipo: 'bau' },
-    ], rec: { xp: 320, moedas: 300, pocoes: 2 } },
-    { id: 'dez_tampas', nv: 24, nome: 'Quinze Tampas', desc: 'Abra 15 baús que aparecem pelo mapa.', tipo: 'bau', meta: 15, rec: { xp: 360, moedas: 320, pocoes: 2 } },
-    { id: 'tres_tronos', nv: 24, nome: 'Três Tronos', desc: 'Derrote 3 chefes de dungeon de nível 20 ou maior.', tipo: 'matarVale', vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 20, meta: 3, rec: { xp: 540, moedas: 440, pocoes: 2 } },
-    { id: 'sol_a_pino', nv: 24, nome: 'Sol a Pino', desc: 'Derrote 16 guardas do sol Selvagens (Nv 21 ou maior) nas Dunas Douradas, a noroeste de Solária.', tipo: 'matarTipo', tipos: ['falcao_solar_n21', 'mariposa_n21', 'cavaleiro_solar_n23', 'sentinela_n25'], meta: 16, rec: { xp: 420, moedas: 320, pocoes: 2 } },
-    { id: 'fundo_terra', chave: 'fundo_terra_v2', antes: ['fundo_terra', 25], nv: 25, nome: 'Fundo da Terra', desc: 'Minere 35 veios de minério em qualquer região.', tipo: 'minerar', meta: 35, rec: { xp: 1350, moedas: 700, pocoes: 4 } },
+    ], rec: { xp: 440, moedas: 300, pocoes: 2 } },
+    { id: 'dez_tampas', nv: 24, nome: 'Quinze Tampas', desc: 'Abra 15 baús que aparecem pelo mapa.', tipo: 'bau', meta: 15, rec: { xp: 480, moedas: 320, pocoes: 2 } },
+    { id: 'tres_tronos', nv: 24, nome: 'Três Tronos', desc: 'Derrote 3 chefes de dungeon de nível 20 ou maior.', tipo: 'matarVale', vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 20, meta: 3, rec: { xp: 730, moedas: 440, pocoes: 2 } },
+    { id: 'sol_a_pino', nv: 24, nome: 'Sol a Pino', desc: 'Derrote 16 guardas do sol Selvagens (Nv 21 ou maior) nas Dunas Douradas, a noroeste de Solária.', tipo: 'matarTipo', tipos: ['falcao_solar_n21', 'mariposa_n21', 'cavaleiro_solar_n23', 'sentinela_n25'], meta: 16, rec: { xp: 480, moedas: 320, pocoes: 2 } },
+    { id: 'fundo_terra', chave: 'fundo_terra_v2', antes: ['fundo_terra', 25], nv: 25, nome: 'Fundo da Terra', desc: 'Minere 35 veios de minério em qualquer região.', tipo: 'minerar', meta: 35, rec: { xp: 2300, moedas: 700, pocoes: 4 } },
     { id: 'aranhas_veneno', nv: 25, nome: 'Teia Amarga', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'aranhas_veneno_et', meta: 17, etapas: [
       { txt: 'Derrote 16 Aranhas de veneno', onde: 'Vespéria', meta: 16, tipos: ['aranha'] },
       { txt: 'Derrote 1 Viúva do Crepúsculo', onde: 'Vespéria', meta: 1, tipos: ['viuva_eclipse'] },
-    ], rec: { xp: 410, moedas: 340, pocoes: 2 } },
+    ], rec: { xp: 530, moedas: 340, pocoes: 2 } },
     { id: 'teceloes_sombrios', nv: 26, nome: 'Fios da Noite', desc: 'Duas etapas, uma de cada vez.', tipo: 'etapas', chave: 'teceloes_sombrios_et', meta: 19, etapas: [
       { txt: 'Derrote 17 Tecelões Sombrios', onde: 'Vespéria', meta: 17, tipos: ['tecelao_sombrio'] },
       { txt: 'Abra 2 baús de dungeon', onde: 'a câmara do tesouro e o chefe deixam um cada', meta: 2, tipo: 'bauDungeon' },
-    ], rec: { xp: 470, moedas: 360, pocoes: 2 } },
-    { id: 'viuvas_crepusculo', nv: 26, nome: 'A Viúva', desc: 'Derrote 4 Viúvas do Crepúsculo em Vespéria.', tipo: 'matarTipo', tipos: ['viuva_eclipse'], meta: 4, rec: { xp: 700, moedas: 500, pocoes: 2 } },
-    { id: 'hidras_fenda', nv: 27, nome: 'Muitas Cabeças', desc: 'Derrote 3 Hidras de Esporos na Fenda de Vespéria, faixa Nv 20–29.', tipo: 'matarTipo', tipos: ['hidra_esporos'], meta: 3, rec: { xp: 790, moedas: 530, pocoes: 2 } },
-    { id: 'cofres_antigos', nv: 27, nome: 'Cofres Antigos', desc: 'Abra 10 baús dentro de dungeons.', tipo: 'bauDungeon', meta: 10, rec: { xp: 540, moedas: 380, pocoes: 2 } },
-    { id: 'pe_da_serra', nv: 27, nome: 'Ao Pé da Serra', desc: 'Derrote 17 criaturas de cristal (Nv 25 a 29) no Desfiladeiro das Gárgulas, a sudoeste da Serra do Prisma.', tipo: 'matarTipo', tipos: ['gargula_prisma_n25', 'carneiro_cristal_n25', 'gargula_prisma_n28', 'carneiro_cristal_n28', 'escorpiao_quartzo_n29'], meta: 17, rec: { xp: 620, moedas: 380, pocoes: 2 } },
+    ], rec: { xp: 580, moedas: 360, pocoes: 2 } },
+    { id: 'viuvas_crepusculo', nv: 26, nome: 'A Viúva', desc: 'Derrote 4 Viúvas do Crepúsculo em Vespéria.', tipo: 'matarTipo', tipos: ['viuva_eclipse'], meta: 4, rec: { xp: 870, moedas: 500, pocoes: 2 } },
+    { id: 'hidras_fenda', nv: 27, nome: 'Muitas Cabeças', desc: 'Derrote 3 Hidras de Esporos na Fenda de Vespéria, faixa Nv 20–29.', tipo: 'matarTipo', tipos: ['hidra_esporos'], meta: 3, rec: { xp: 960, moedas: 530, pocoes: 2 } },
+    { id: 'cofres_antigos', nv: 27, nome: 'Cofres Antigos', desc: 'Abra 10 baús dentro de dungeons.', tipo: 'bauDungeon', meta: 10, rec: { xp: 640, moedas: 380, pocoes: 2 } },
+    { id: 'pe_da_serra', nv: 27, nome: 'Ao Pé da Serra', desc: 'Derrote 17 criaturas de cristal (Nv 25 a 29) no Desfiladeiro das Gárgulas, a sudoeste da Serra do Prisma.', tipo: 'matarTipo', tipos: ['gargula_prisma_n25', 'carneiro_cristal_n25', 'gargula_prisma_n28', 'carneiro_cristal_n28', 'escorpiao_quartzo_n29'], meta: 17, rec: { xp: 640, moedas: 380, pocoes: 2 } },
     { id: 'lorde_fenda', nv: 28, nome: 'Fim do Crepúsculo', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'lorde_fenda_et', antes: ['lorde_fenda', 1], meta: 18, etapas: [
       { txt: 'Derrote 16 criaturas de Vespéria', onde: 'Vespéria ou Fenda de Vespéria', meta: 16, tipos: ['sombra', 'cogumelo_esporo', 'aranha', 'tecelao_sombrio'] },
       { txt: 'Derrote 1 Hidra de Esporos', onde: 'Fenda de Vespéria, faixa Nv 20–29', meta: 1, tipos: ['hidra_esporos'] },
@@ -4169,52 +4171,55 @@ const REGRAS = (() => {
       { txt: 'Derrote 14 Corujas da Penumbra', onde: 'Vespéria', meta: 14, tipos: ['coruja_penumbra'] },
       { txt: 'Derrote 10 Sapos Devoradores', onde: 'Vespéria', meta: 10, tipos: ['sapo_devorador'] },
       { txt: 'Abra 5 baús do mapa', onde: 'aparecem de tempos em tempos em cada região', meta: 5, tipo: 'bau' },
-    ], rec: { xp: 610, moedas: 400, pocoes: 2 } },
+    ], rec: { xp: 700, moedas: 400, pocoes: 2 } },
     { id: 'sapos_devoradores', nv: 29, nome: 'Língua Comprida', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'sapos_devoradores_et', meta: 20, etapas: [
       { txt: 'Derrote 16 Sapos Devoradores', onde: 'Vespéria', meta: 16, tipos: ['sapo_devorador'] },
       { txt: 'Derrote 2 Viúvas do Crepúsculo', onde: 'Vespéria', meta: 2, tipos: ['viuva_eclipse'] },
       { txt: 'Derrote 2 chefes de dungeon de nível 20 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 2, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 20 },
-    ], rec: { xp: 720, moedas: 430, pocoes: 2 } },
-    { id: 'rubrak_q', nv: 30, nome: 'A Montanha Viva', desc: 'Derrote o chefão Rubrak na Serra do Prisma. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_serra'], meta: 1, rec: { xp: 1200, moedas: 630, pocoes: 4 } },
-    { id: 'zenkar_q', nv: 30, nome: 'O Escaravelho do Sol', desc: 'Derrote o chefão Zenkar em Solária. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_solaria'], meta: 1, rec: { xp: 1200, moedas: 630, pocoes: 4 } },
-    { id: 'contratos_ilsa', nv: 30, nome: 'Palavra de Ilsa', desc: 'Receba o prêmio de 5 missões do dia.', tipo: 'contrato', meta: 5, rec: { xp: 830, moedas: 450, pocoes: 4 } },
+    ], rec: { xp: 770, moedas: 430, pocoes: 2 } },
+    { id: 'fundo_da_fenda', nv: 29, nome: 'Fundo da Fenda', desc: 'Minere 42 veios de minério.', tipo: 'minerar', meta: 42, rec: { xp: 770, moedas: 430, pocoes: 4 } },
+    { id: 'rubrak_q', nv: 30, nome: 'A Montanha Viva', desc: 'Derrote o chefão Rubrak na Serra do Prisma. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_serra'], meta: 1, rec: { xp: 1250, moedas: 630, pocoes: 4 } },
+    { id: 'zenkar_q', nv: 30, nome: 'O Escaravelho do Sol', desc: 'Derrote o chefão Zenkar em Solária. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_solaria'], meta: 1, rec: { xp: 1250, moedas: 630, pocoes: 4 } },
+    { id: 'contratos_ilsa', nv: 30, nome: 'Palavra de Ilsa', desc: 'Receba o prêmio de 5 missões do dia.', tipo: 'contrato', meta: 5, rec: { xp: 840, moedas: 450, pocoes: 4 } },
     { id: 'conquista_serra', nv: 31, nome: 'Guardiões do Prisma', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'conquista_serra_et', antes: ['conquista_serra', 8], meta: 23, etapas: [
       { txt: 'Derrote 18 monstros da Serra do Prisma', onde: 'Serra do Prisma', meta: 18, tipos: ['gargula_prisma', 'carneiro_cristal', 'tita_cristal', 'escorpiao_quartzo', 'quimera_cores'] },
       { txt: 'Abra 3 baús de dungeon', onde: 'a câmara do tesouro e o chefe deixam um cada', meta: 3, tipo: 'bauDungeon' },
       { txt: 'Derrote 2 minichefes de nível 30 ou maior', onde: 'no mundo ou na sala da guarda de uma dungeon', meta: 2, vale: (m) => !!m.minichefe && m.nivel >= 30 },
-    ], rec: { xp: 1900, moedas: 1400, pocoes: 8 } },
-    { id: 'penumbra_funda', nv: 31, nome: 'Penumbra Funda', desc: 'Derrote 18 criaturas do pântano Ancestrais (Nv 31 ou maior) na Beira do Abismo, a sudeste de Vespéria.', tipo: 'matarTipo', tipos: ['coruja_penumbra_n31', 'cogumelo_esporo_n33', 'aranha_n33', 'sapo_devorador_n35', 'aranha_n35'], meta: 18, rec: { xp: 800, moedas: 490, pocoes: 4 } },
+    ], rec: { xp: 3550, moedas: 1400, pocoes: 8 } },
+    { id: 'penumbra_funda', nv: 31, nome: 'Penumbra Funda', desc: 'Derrote 18 criaturas do pântano Ancestrais (Nv 31 ou maior) na Beira do Abismo, a sudeste de Vespéria.', tipo: 'matarTipo', tipos: ['coruja_penumbra_n31', 'cogumelo_esporo_n33', 'aranha_n33', 'sapo_devorador_n35', 'aranha_n35'], meta: 18, rec: { xp: 920, moedas: 490, pocoes: 4 } },
     { id: 'gargulas_prisma', nv: 32, nome: 'Asas de Prisma', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'gargulas_prisma_et', meta: 32, etapas: [
       { txt: 'Derrote 18 Gárgulas Prismáticas', onde: 'Serra do Prisma', meta: 18, tipos: ['gargula_prisma'] },
       { txt: 'Minere 12 veios de minério', onde: 'qualquer região', meta: 12, tipo: 'minerar' },
       { txt: 'Derrote 2 minichefes de nível 30 ou maior', onde: 'no mundo ou na sala da guarda de uma dungeon', meta: 2, vale: (m) => !!m.minichefe && m.nivel >= 30 },
-    ], rec: { xp: 740, moedas: 500, pocoes: 4 } },
+    ], rec: { xp: 1000, moedas: 500, pocoes: 4 } },
+    { id: 'tampas_serra', nv: 32, nome: 'Vinte e Duas Tampas', desc: 'Abra 22 baús que aparecem pelo mapa.', tipo: 'bau', meta: 22, rec: { xp: 1000, moedas: 500, pocoes: 4 } },
     { id: 'carneiros_cristal', nv: 33, nome: 'Chifres de Vidro', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'carneiros_cristal_et', meta: 36, etapas: [
       { txt: 'Derrote 18 Carneiros de Cristal', onde: 'Serra do Prisma', meta: 18, tipos: ['carneiro_cristal'] },
       { txt: 'Minere 15 veios de minério', onde: 'qualquer região', meta: 15, tipo: 'minerar' },
       { txt: 'Abra 3 baús de dungeon', onde: 'a câmara do tesouro e o chefe deixam um cada', meta: 3, tipo: 'bauDungeon' },
-    ], rec: { xp: 850, moedas: 520, pocoes: 4 } },
-    { id: 'oficio_fino', nv: 33, nome: 'Ofício Fino', desc: 'Produza 8 equipamentos nas oficinas.', tipo: 'forjar', meta: 8, rec: { xp: 850, moedas: 520, pocoes: 4 } },
-    { id: 'sem_passagem', nv: 34, nome: 'Sem Passagem', desc: 'Derrote 6 minichefes de nível 30 ou maior, no mundo ou em dungeons.', tipo: 'matarVale', vale: (m) => !!m.minichefe && m.nivel >= 30, meta: 6, rec: { xp: 1500, moedas: 770, pocoes: 4 } },
-    { id: 'cofres_da_serra', nv: 34, nome: 'Cofres da Serra', desc: 'Abra 6 baús dentro de dungeons.', tipo: 'bauDungeon', meta: 6, rec: { xp: 990, moedas: 560, pocoes: 4 } },
+    ], rec: { xp: 1100, moedas: 520, pocoes: 4 } },
+    { id: 'oficio_fino', nv: 33, nome: 'Ofício Fino', desc: 'Produza 8 equipamentos nas oficinas.', tipo: 'forjar', meta: 8, rec: { xp: 1100, moedas: 520, pocoes: 4 } },
+    { id: 'sem_passagem', nv: 34, nome: 'Sem Passagem', desc: 'Derrote 6 minichefes de nível 30 ou maior, no mundo ou em dungeons.', tipo: 'matarVale', vale: (m) => !!m.minichefe && m.nivel >= 30, meta: 6, rec: { xp: 1800, moedas: 770, pocoes: 4 } },
+    { id: 'cofres_da_serra', nv: 34, nome: 'Cofres da Serra', desc: 'Abra 6 baús dentro de dungeons.', tipo: 'bauDungeon', meta: 6, rec: { xp: 1200, moedas: 560, pocoes: 4 } },
     { id: 'titas_cristal', nv: 35, nome: 'Gigantes que Refletem', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'titas_cristal_et', meta: 32, etapas: [
       { txt: 'Derrote 18 Titãs de Cristal', onde: 'Serra do Prisma', meta: 18, tipos: ['tita_cristal'] },
       { txt: 'Derrote 12 Gárgulas Prismáticas', onde: 'Serra do Prisma', meta: 12, tipos: ['gargula_prisma'] },
       { txt: 'Derrote 2 chefes de dungeon de nível 28 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 2, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 28 },
-    ], rec: { xp: 1150, moedas: 580, pocoes: 4 } },
+    ], rec: { xp: 1300, moedas: 580, pocoes: 4 } },
+    { id: 'oito_contratos', nv: 35, nome: 'Cliente Antigo de Ilsa', desc: 'Receba o prêmio de 8 missões do dia.', tipo: 'contrato', meta: 8, rec: { xp: 1300, moedas: 580, pocoes: 4 } },
     { id: 'cristal_vivo', nv: 36, nome: 'Cristal Vivo', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'cristal_vivo_et', antes: ['cristal_vivo', 10], meta: 36, etapas: [
       { txt: 'Derrote 20 Titãs, Escorpiões ou Quimeras', onde: 'Serra do Prisma', meta: 20, tipos: ['tita_cristal', 'escorpiao_quartzo', 'quimera_cores', 'andarilho_vidro'] },
       { txt: 'Minere 15 veios de minério', onde: 'qualquer região', meta: 15, tipo: 'minerar' },
       { txt: 'Derrote 1 chefe de dungeon de nível 35 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 1, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 35 },
-    ], rec: { xp: 3150, moedas: 1500, pocoes: 8 } },
-    { id: 'primeira_neve', nv: 36, nome: 'Primeira Neve', desc: 'Derrote 20 Linces ou Gigantes da Nevasca na Encosta dos Linces, a sudoeste dos Picos do Silêncio.', tipo: 'matarTipo', tipos: ['lince_neve_n36', 'gigante_nevasca_n38', 'lince_neve_n40'], meta: 20, rec: { xp: 1350, moedas: 600, pocoes: 4 } },
+    ], rec: { xp: 4950, moedas: 1500, pocoes: 8 } },
+    { id: 'primeira_neve', nv: 36, nome: 'Primeira Neve', desc: 'Derrote 20 Linces ou Gigantes da Nevasca na Encosta dos Linces, a sudoeste dos Picos do Silêncio.', tipo: 'matarTipo', tipos: ['lince_neve_n36', 'gigante_nevasca_n38', 'lince_neve_n40'], meta: 20, rec: { xp: 1400, moedas: 600, pocoes: 4 } },
     { id: 'escorpioes_quartzo', nv: 37, nome: 'Ferrão de Quartzo', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'escorpioes_quartzo_et', meta: 29, etapas: [
       { txt: 'Derrote 20 Escorpiões de Quartzo', onde: 'Serra do Prisma', meta: 20, tipos: ['escorpiao_quartzo'] },
       { txt: 'Abra 6 baús do mapa', onde: 'aparecem de tempos em tempos em cada região', meta: 6, tipo: 'bau' },
       { txt: 'Derrote 3 minichefes de nível 35 ou maior', onde: 'no mundo ou na sala da guarda de uma dungeon', meta: 3, vale: (m) => !!m.minichefe && m.nivel >= 35 },
-    ], rec: { xp: 1500, moedas: 630, pocoes: 4 } },
-    { id: 'coracao_pedra', nv: 37, nome: 'Coração de Pedra', desc: 'Minere 50 veios de minério.', tipo: 'minerar', meta: 50, rec: { xp: 1500, moedas: 630, pocoes: 4 } },
-    { id: 'mao_mestre', chave: 'mao_mestre_v2', antes: ['mao_mestre', 6], nv: 38, nome: 'Mão de Mestre', desc: 'Aprimore equipamentos 8 vezes nas oficinas.', tipo: 'aprimorar', meta: 8, rec: { xp: 3700, moedas: 1600, pocoes: 6 } },
+    ], rec: { xp: 1550, moedas: 630, pocoes: 4 } },
+    { id: 'coracao_pedra', nv: 37, nome: 'Coração de Pedra', desc: 'Minere 50 veios de minério.', tipo: 'minerar', meta: 50, rec: { xp: 1550, moedas: 630, pocoes: 4 } },
+    { id: 'mao_mestre', chave: 'mao_mestre_v2', antes: ['mao_mestre', 6], nv: 38, nome: 'Mão de Mestre', desc: 'Aprimore equipamentos 8 vezes nas oficinas.', tipo: 'aprimorar', meta: 8, rec: { xp: 5650, moedas: 1600, pocoes: 6 } },
     { id: 'passo_nevado', nv: 38, nome: 'O Passo Nevado', desc: 'Derrote 20 Carpideiras, Linces ou Mamutes (Nv 40 ou maior) no sul dos Picos do Silêncio.', tipo: 'matarTipo', tipos: ['carpideira_gelo_n40', 'lince_neve_n40', 'mamute_ancestral_n42'], meta: 20, rec: { xp: 1700, moedas: 660, pocoes: 4 } },
     { id: 'quimeras_cores', nv: 39, nome: 'Todas as Cores de Uma Vez', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'quimeras_cores_et', meta: 37, etapas: [
       { txt: 'Derrote 20 Quimeras das Cores', onde: 'Serra do Prisma', meta: 20, tipos: ['quimera_cores'] },
@@ -4222,32 +4227,32 @@ const REGRAS = (() => {
       { txt: 'Derrote 2 chefes de dungeon de nível 35 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 2, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 35 },
     ], rec: { xp: 1900, moedas: 690, pocoes: 4 } },
     { id: 'quatro_tronos', nv: 39, nome: 'Cinco Tronos', desc: 'Derrote 5 chefes de dungeon de nível 35 ou maior.', tipo: 'matarVale', vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 35, meta: 5, rec: { xp: 2900, moedas: 970, pocoes: 4 } },
-    { id: 'hrimvar_q', nv: 40, nome: 'O Louva-a-Deus do Gelo', desc: 'Derrote o chefão Hrimvar nos Picos do Silêncio. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_picos'], meta: 1, rec: { xp: 2650, moedas: 1010, pocoes: 4 } },
-    { id: 'thalgor_q', nv: 40, nome: 'O Terror da Maré', desc: 'Derrote o chefão Thalgor em Maré Funda. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_mare'], meta: 1, rec: { xp: 2650, moedas: 1010, pocoes: 4 } },
+    { id: 'hrimvar_q', nv: 40, nome: 'O Louva-a-Deus do Gelo', desc: 'Derrote o chefão Hrimvar nos Picos do Silêncio. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_picos'], meta: 1, rec: { xp: 2950, moedas: 1010, pocoes: 4 } },
+    { id: 'thalgor_q', nv: 40, nome: 'O Terror da Maré', desc: 'Derrote o chefão Thalgor em Maré Funda. Feito para 4 jogadores. Veja os horários no Mapa.', tipo: 'matarTipo', tipos: ['chefao_mare'], meta: 1, rec: { xp: 2950, moedas: 1010, pocoes: 4 } },
     { id: 'cacadores_cinzento', nv: 40, nome: 'Caça ao Caçador', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'cacadores_cinzento_et', meta: 41, etapas: [
       { txt: 'Derrote 27 Caçadores do Cinzento', onde: 'Serra do Prisma', meta: 27, tipos: ['cacador_cinzento'] },
       { txt: 'Derrote 12 Quimeras das Cores', onde: 'Serra do Prisma', meta: 12, tipos: ['quimera_cores'] },
       { txt: 'Derrote 2 Andarilhos de Vidro', onde: 'Serra do Prisma', meta: 2, tipos: ['andarilho_vidro'] },
-    ], rec: { xp: 1850, moedas: 720, pocoes: 4 } },
-    { id: 'andarilhos_vidro', nv: 41, nome: 'Passos de Vidro', desc: 'Derrote 6 Andarilhos de Vidro na Serra do Prisma.', tipo: 'matarTipo', tipos: ['andarilho_vidro'], meta: 6, rec: { xp: 3000, moedas: 1050, pocoes: 4 } },
-    { id: 'vinte_tampas', nv: 41, nome: 'Trinta Tampas', desc: 'Abra 30 baús que aparecem pelo mapa.', tipo: 'bau', meta: 30, rec: { xp: 2000, moedas: 750, pocoes: 4 } },
-    { id: 'elite_prisma', chave: 'elite_prisma_v2', antes: ['elite_prisma', 3], nv: 42, nome: 'Eco do Prisma Antigo',      desc: 'Derrote 6 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 6, rec: { xp: 6400, moedas: 1800, pocoes: 10 } },
-    { id: 'portao_nucleo', nv: 42, nome: 'O Portão do Núcleo', desc: 'Derrote 27 Caçadores ou Monges (Nv 42 ou maior) no Portão do Núcleo, a nordeste da Serra do Prisma.', tipo: 'matarTipo', tipos: ['monge_vazio', 'cacador_cinzento_n43'], meta: 27, rec: { xp: 2200, moedas: 780, pocoes: 4 } },
+    ], rec: { xp: 1950, moedas: 720, pocoes: 4 } },
+    { id: 'andarilhos_vidro', nv: 41, nome: 'Passos de Vidro', desc: 'Derrote 6 Andarilhos de Vidro na Serra do Prisma.', tipo: 'matarTipo', tipos: ['andarilho_vidro'], meta: 6, rec: { xp: 3200, moedas: 1050, pocoes: 4 } },
+    { id: 'vinte_tampas', nv: 41, nome: 'Trinta Tampas', desc: 'Abra 30 baús que aparecem pelo mapa.', tipo: 'bau', meta: 30, rec: { xp: 2150, moedas: 750, pocoes: 4 } },
+    { id: 'elite_prisma', chave: 'elite_prisma_v2', antes: ['elite_prisma', 3], nv: 42, nome: 'Eco do Prisma Antigo',      desc: 'Derrote 6 variantes elite raras na Serra do Prisma ou no Coração do Cinzento (Nv 40+).', tipo: 'matarTipo', tipos: ['gargula_prisma_elite', 'tita_cristal_elite', 'cacador_cinzento_elite', 'sentinela_astral_elite', 'quimera_abissal_elite', 'inquisidor_eclipse_elite'], meta: 6, rec: { xp: 7250, moedas: 1800, pocoes: 10 } },
+    { id: 'portao_nucleo', nv: 42, nome: 'O Portão do Núcleo', desc: 'Derrote 27 Caçadores ou Monges (Nv 42 ou maior) no Portão do Núcleo, a nordeste da Serra do Prisma.', tipo: 'matarTipo', tipos: ['monge_vazio', 'cacador_cinzento_n43'], meta: 27, rec: { xp: 2300, moedas: 780, pocoes: 4 } },
     { id: 'monges_sem_cor', nv: 43, nome: 'O Voto Vazio', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'monges_sem_cor_et', meta: 32, etapas: [
       { txt: 'Derrote 28 Monges sem Cor', onde: 'Serra do Prisma', meta: 28, tipos: ['monge_vazio'] },
       { txt: 'Derrote 2 Gárgulas Prismáticas Ancestrais', onde: 'Serra do Prisma ou dungeons Nv 40–49', meta: 2, tipos: ['gargula_prisma_elite'] },
       { txt: 'Derrote 2 chefes de dungeon de nível 39 ou maior', onde: 'no fundo de qualquer dungeon desse nível', meta: 2, vale: (m) => !!m.chefe && !m.raid && !m.variante && m.nivel >= 39 },
-    ], rec: { xp: 2450, moedas: 810, pocoes: 4 } },
+    ], rec: { xp: 2500, moedas: 810, pocoes: 4 } },
     { id: 'linces_neves', nv: 43, nome: 'Pegadas na Neve', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'linces_neves_et', meta: 50, etapas: [
       { txt: 'Derrote 28 Linces das Neves', onde: 'Picos do Silêncio', meta: 28, tipos: ['lince_neve'] },
       { txt: 'Minere 20 veios de minério', onde: 'qualquer região', meta: 20, tipo: 'minerar' },
       { txt: 'Derrote 2 Titãs de Cristal Antigos', onde: 'Serra do Prisma ou Picos do Silêncio', meta: 2, tipos: ['tita_cristal_elite'] },
-    ], rec: { xp: 2450, moedas: 810, pocoes: 4 } },
+    ], rec: { xp: 2500, moedas: 810, pocoes: 4 } },
     { id: 'mae_prisma_q', nv: 44, nome: 'A Mãe do Prisma', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'mae_prisma_q_et', antes: ['mae_prisma_q', 1], meta: 30, etapas: [
       { txt: 'Derrote 26 Caçadores, Monges ou Quimeras', onde: 'Serra do Prisma', meta: 26, tipos: ['cacador_cinzento', 'monge_vazio', 'quimera_cores'] },
       { txt: 'Derrote 3 Titãs de Cristal Antigos', onde: 'Serra do Prisma', meta: 3, tipos: ['tita_cristal_elite'] },
       { txt: 'Derrote a Matriarca do Prisma', onde: 'Serra do Prisma', meta: 1, tipos: ['mae_prisma'] },
-    ], rec: { xp: 7800, moedas: 2000, pocoes: 10 } },
+    ], rec: { xp: 8150, moedas: 2000, pocoes: 10 } },
     { id: 'silencio_picos', nv: 45, nome: 'O Som que Sumiu', desc: 'Três etapas, uma de cada vez.', tipo: 'etapas', chave: 'silencio_picos_et', antes: ['silencio_picos', 10], meta: 40, etapas: [
       { txt: 'Derrote 30 monstros dos Picos do Silêncio', onde: 'Picos do Silêncio', meta: 30, tipos: ['lince_neve', 'gigante_nevasca', 'carpideira_gelo', 'mamute_ancestral'] },
       { txt: 'Abra 8 baús do mapa', onde: 'aparecem de tempos em tempos em cada região', meta: 8, tipo: 'bau' },

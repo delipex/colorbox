@@ -10,6 +10,13 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n13', data: '25/12/2026', titulo: 'Experiência recontada e missões niveladas', itens: [
+      'Todo o XP que você já tinha juntado foi recontado na barra nova. Muita gente subiu de nível e ganhou os pontos. Ninguém perdeu nada.',
+      'A barra de XP ficou mais lisa: cada nível pede um pouco mais que o anterior, sem solavanco. Fácil até o 20, médio até o 45 e difícil daí até o 60.',
+      'Do nível 4 ao 44, 69 missões passaram a pagar mais XP. Quem já tinha cumprido recebeu a diferença.',
+      'O XP das missões do dia agora cresce aos poucos, do nível 15 ao 35. Antes dobrava de uma vez no 30.',
+      'Chegaram três missões novas, nos níveis 29, 32 e 35.',
+    ] },
     { id: 'n12', data: '25/12/2026', titulo: 'Telas novas: bolsa, skills, pontos, mapa e teleporte', itens: [
       'Com uma janela aberta, a faixa de botões no alto leva direto para as outras, sem fechar e abrir de novo.',
       'Bolsa: a mochila tem filtros e ordem, e a seta verde marca a peça que é melhor que a sua. Toque na peça e os botões aparecem embaixo.',
