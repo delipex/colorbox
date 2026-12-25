@@ -396,7 +396,7 @@ const ACOES = (() => {
         const vez = caiuChefe ? REGRAS.premiosDeHoje(p, c.zona, ctx.agora) : null;
         const ajuda = c.chefao != null && est.chefoes?.[c.tipo] === c.chefao;
         const {xpBase, moedas, reliquias, drops, perdidos, cosmetico, faixa}=ajuda ? {xpBase:0,moedas:0,reliquias:[],drops:{},perdidos:0,faixa:'ajuda'}
-          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null, c.chefao != null && ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS, !!vez && !vez.restam);
+          : REGRAS.premios(p,tipos,rnd,multParty,c.zona,c.niveis,ctx.resultadoParty ? estado.atores.jogador.agiu || 0 : null, c.chefao != null && ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS, !!vez && !vez.restam, naDungeon ? c.faixaTier || 0 : 0);
         if (c.chefao != null) (est.chefoes ||= {})[c.tipo] = c.chefao;
         if (faixa === 'cheio' || (faixa === 'veterano' && !(ctx.agora - (est.chefoesCheio?.[c.tipo] || 0) < REGRAS.CHEFAO_CHEIO_MS))) (est.chefoesCheio ||= {})[c.tipo] = ctx.agora;
         if (cosmetico) { const cs = est.cosmeticos ||= { tem: [], usa: {} }; (cs.tem ||= []).push(cosmetico); }

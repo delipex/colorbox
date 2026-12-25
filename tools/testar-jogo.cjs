@@ -63,14 +63,15 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   q.inventario.itens=[lamina];
   assert.ok(ctx.ac.executar(q,'engastar',{item:'teste',oficina:'ferreiro',runa:null},opts).erro);
   console.log('Neutralidade, equivalência PX e 12 runas OK');
-  // curva: sempre sobe, com acréscimo cada vez maior, e pede de 30 a 130 lutas por nível do 20 ao 59 contra o melhor monstro comum dos mapas abertos
+  // curva: sempre sobe, com acréscimo cada vez maior, fácil no começo e difícil só no fim: umas 20 lutas no Nv 20, 60 no 40 e 160 no 59, contra o melhor monstro comum dos mapas abertos
   const abertos=[...new Set(Object.values(ctx.z).filter(z=>!z.dungeon).flatMap(z=>z.monstros.map(m=>m.tipo)))].map(t=>R.MONSTROS[t]).filter(m=>!m.raid&&!m.chefe&&!m.minichefe&&!m.variante);
-  let lutas=0;
+  let lutas=0;const fez=[];
   for(let n=1;n<60;n++){
     if(n<59)assert.ok(R.xpParaSubir(n)<R.xpParaSubir(n+1),'curva cai no '+n);
     if(n>1&&n<59)assert.ok(R.xpParaSubir(n+1)-R.xpParaSubir(n)>R.xpParaSubir(n)-R.xpParaSubir(n-1),'acréscimo não cresce no '+(n+1));
-    const l=R.xpParaSubir(n)/Math.max(...abertos.filter(m=>m.nivel<=n+2).map(m=>R.xpMonstro({nivel:n},m)));lutas+=l;
-    if(n>=20)assert.ok(l>=30&&l<=130,'nivel '+n+' pede '+l+' lutas');
+    const l=R.xpParaSubir(n)/Math.max(...abertos.filter(m=>m.nivel<=n+2).map(m=>R.xpMonstro({nivel:n},m)));lutas+=l;fez[n]=l;
+    if(n>=20)assert.ok(l>=18&&l<=180,'nivel '+n+' pede '+l+' lutas');
+    if(n>5)assert.ok(l>fez[n-5]*1.03,'do '+(n-5)+' ao '+n+' não ficou mais demorado: '+fez[n-5]+' → '+l);
   }
   assert.ok(lutas>2600&&lutas<3200,'lutas até o 60: '+lutas);
   // grupo: até 5 níveis de diferença, mesmo XP; acima disso ninguém é carregado
@@ -79,6 +80,16 @@ let opts={zonas:ctx.z,rnd:()=>.32,agora:Date.now(),novaSemente:()=>4321};
   assert.notEqual(...xpG([40,47],mam));
   assert.ok(xpG([10,60],R.MONSTROS.serafim_caido)[0]<R.xpMonstro({nivel:10},R.MONSTROS.serafim_caido));
   assert.equal(R.xpMonstroGrupo({nivel:47},mam,[47]),R.xpMonstro({nivel:47},mam));
+  // dungeon: dentro da faixa o monstro vale pelo nível de quem luta, sem salto quando a faixa abre nem queda quando ela acaba
+  const pm=(nv,t,f)=>R.xpMonstroGrupo({nivel:nv},R.MONSTROS[t],null,f)/R.xpParaSubir(nv);
+  {const antes=pm(29,'lobo_desbotado_n25',3),depois=pm(30,'gargula_prisma',4);assert.ok(depois/antes>.7&&depois/antes<1.35,'salto do 29 para o 30: '+depois/antes)}
+  {const antes=pm(49,'lobo_desbotado_n43',5),depois=pm(50,'lobo_desbotado_n53',6);assert.ok(depois/antes>.7&&depois/antes<1.35,'salto do 49 para o 50: '+depois/antes)}
+  assert.equal(R.xpMonstroGrupo({nivel:12},R.MONSTROS.gargula_prisma,null,4),R.xpMonstroGrupo({nivel:12},R.MONSTROS.gargula_prisma,null),'abaixo da faixa vale a regra comum');
+  assert.equal(R.xpMonstroGrupo({nivel:45},R.MONSTROS.gargula_prisma,null,4),R.xpMonstroGrupo({nivel:45},R.MONSTROS.gargula_prisma,null),'acima da faixa vale a regra comum');
+  assert.equal(new Set([31,33,35].map(nivel=>R.xpMonstroGrupo({nivel},R.MONSTROS.gargula_prisma,[31,33,35],4))).size,1,'grupo junto recebe igual');
+  // barra nova: quem já jogava fica com a mesma porcentagem e o mesmo nível, uma vez só
+  {const v={classe:'lamina',nivel:20,xp:6455,estado_servidor:{ramo:'A'}},n=R.normalizar(v);assert.equal(n.nivel,20);assert.ok(Math.abs(n.xp/R.xpParaSubir(20)-.5)<.002);assert.equal(n.estado_servidor.ramo,'A');assert.equal(R.normalizar(n).xp,n.xp);assert.equal(v.estado_servidor.barra,undefined);
+   assert.ok(R.normalizar({classe:'lamina',nivel:5,xp:704,estado_servidor:{}}).xp<R.xpParaSubir(5));assert.equal(R.normalizar({classe:'lamina',nivel:60,xp:5,estado_servidor:{}}).xp,0);assert.equal(R.normalizar({classe:'lamina',nivel:1,xp:0}).xp,0)}
   // vida por aliado: +60% no comum, +35% nos chefes
   for(const [t,k] of [['mamute_ancestral',.6],['arquiteto_eclipse',.35],['mae_prisma',.35]]){
     const e=R.criarCombate(ctx.z.serra_prisma.mapa,{x:8,y:8},R.normalizar({classe:'guardiao',nivel:50}),[t],1,null,4);

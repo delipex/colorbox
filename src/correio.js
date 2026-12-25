@@ -10,6 +10,12 @@
 // Novidade nova: acrescente no TOPO da lista abaixo, com um id que nunca foi usado.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'n11', data: '25/12/2026', titulo: 'Experiência mais justa', itens: [
+      'Subir de nível ficou rápido no começo e vai ficando mais demorado aos poucos. O difícil mesmo fica para os últimos níveis.',
+      'Seu nível não mudou, e a sua barra continua na mesma porcentagem.',
+      'As dungeons agora pagam bem do primeiro ao último nível de cada faixa, sempre um pouco mais que o mapa. Antes pagavam demais quando a faixa abria e quase nada no fim.',
+      'O prêmio das missões acompanhou a barra nova.',
+    ] },
     { id: 'n10', data: '25/12/2026', titulo: 'O reino recupera a cor', itens: [
       'Toda semana uma região cinza volta a ter cor, com a ajuda de todos os jogadores juntos. A primeira é a Clareira Cinzenta, até 3 de janeiro.',
       'Vencer lutas em qualquer lugar, entregar missões do dia e subir na Torre dá pinceladas. Monstro muito abaixo do seu nível não conta.',
