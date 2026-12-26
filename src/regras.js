@@ -121,9 +121,9 @@ const REGRAS = (() => {
   const RAMOS_SUBCLASSE = {
     guardiao: {
       A: {
-        codigo: 'A', titulo: 'Caminho da Defesa', resumo: 'Tanque puro: escudos reforçados, redução de dano e resistência inabalável.',
-        sub1: { id: 'baluarte', nome: 'Baluarte', nivel: 20, passiva: 'Muralha Viva', desc: 'Recebe 12% menos dano e seus escudos são 15% maiores.' },
-        sub2: { id: 'colosso', nome: 'Colosso Prismático', nivel: 50, passiva: 'Inabalável', desc: '+20% de vida máxima, imune a empurrão/puxão e Cristal: congelar um alvo selado dá escudo de 12% da vida.' },
+        codigo: 'A', titulo: 'Caminho do Templo', resumo: 'Luta na frente e protege o grupo: escudos fortes, juramento e golpes que curam aliados.',
+        sub1: { id: 'baluarte', nome: 'Templário', nivel: 20, passiva: 'Voto de Proteção', desc: 'Recebe 12% menos dano, seus escudos são 15% maiores e o Martelo de luz também cura o aliado mais ferido a até 3 casas.' },
+        sub2: { id: 'colosso', nome: 'Paladino', nivel: 50, passiva: 'Inabalável', desc: '+20% de vida máxima, imune a empurrão/puxão e Cristal: congelar um alvo selado dá escudo de 12% da vida.' },
       },
       B: {
         codigo: 'B', titulo: 'Caminho da Fúria', resumo: 'Lutador ofensivo: pressão corpo a corpo, impacto brutal e execução.',
@@ -450,23 +450,23 @@ const REGRAS = (() => {
     n_egide: { nome: 'Égide', custo: 3, alvo: 'si', recarga: 1, escudo: [12, 16], buff: { egide: 1 }, desc: 'Ganha escudo e sela o primeiro que te bater.' },
     n_ressaca: { nome: 'Ressaca', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [9, 12], recarga: 1, visao: true, puxar: 2, frio: 1, desc: 'Puxa 2 casas e deixa 1 de frio.' },
     n_passo_do_vazio: { nome: 'Passo do vazio', custo: 3, alvo: 'inimigo', alcance: [1, 5], dano: [8, 11], recarga: 1, teleAdj: true, veneno: 2, desc: 'Surge ao lado do alvo, até 5 casas, com 2 doses.' },
-    n_martelo_de_luz: { nome: 'Martelo de luz', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, marcar: true, curaPct: 0.2, desc: 'Golpe que sela o alvo e cura você um pouco.' },
+    n_martelo_de_luz: { nome: 'Martelo de luz', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [9, 12], recarga: 1, marcar: true, curaPct: 0.2, curaVoto: 0.5, desc: 'Golpe que sela o alvo e cura você um pouco. O Templário também cura um aliado.' },
     n_investida: { nome: 'Investida', custo: 3, alvo: 'inimigo', alcance: [2, 4], dano: [10, 14], recarga: 1, linha: true, avancar: true, desc: 'Corre em linha reta e bate.' },
     n_pisao_em_brasa: { nome: 'Pisão em brasa', custo: 4, alvo: 'area', dano: [9, 12], recarga: 1, brasas: 1, desc: 'Acerta todos em volta e deixa 1 brasa em cada um.' },
     n_casco_de_gelo: { nome: 'Casco de gelo', custo: 3, alvo: 'si', recarga: 2, escudo: [12, 16], chaoVoltaSi: { gelo: 2 }, desc: 'Ganha escudo e congela o chão em volta.' },
     n_desafio: { nome: 'Desafio', custo: 2, alvo: 'inimigo', alcance: [1, 3], dano: [5, 7], recarga: 1, visao: true, provocar: true, desc: 'O alvo bate 20% mais fraco no próximo turno e vem em você.' },
     n_grilhao_sombrio: { nome: 'Grilhão sombrio', custo: 3, alvo: 'inimigo', alcance: [1, 3], dano: [8, 11], recarga: 2, visao: true, enraizar: 1, veneno: 1, desc: 'O alvo não anda no próximo turno e leva 1 dose.' },
-    // Guardião: Baluarte, depois Colosso Prismático
+    // Guardião: Templário, depois Paladino
     n_onda: { nome: 'Onda', custo: 3, alvo: 'inimigo', alcance: [1, 2], dano: [12, 16], recarga: 1, empurrar: 2, frio: 1, chaoAlvo: { poca: 2 }, desc: 'Empurra 2 casas, deixa 1 de frio e molha o chão.' },
     n_represalia: { nome: 'Represália', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [16, 21], recarga: 1, quebra: { porEscudo: 0.6 }, desc: 'Quebra o selo e bate também com 60% do seu escudo.' },
-    n_bastiao: { nome: 'Bastião', custo: 4, alvo: 'si', recarga: 2, escudo: [18, 24], reflexo: 0.6, desc: 'Escudo que devolve 60% do dano de perto.' },
+    n_juramento: { nome: 'Juramento', custo: 2, alvo: 'si', recarga: 3, buff: { juramento: 3 }, desc: 'Por 3 turnos, você sofre 20% menos dano e leva 40% dos golpes de aliados a até 3 casas.' },
     n_correnteza: { nome: 'Correnteza', custo: 3, alvo: 'inimigo', alcance: [1, 4], dano: [13, 17], recarga: 1, linha: true, linhaToda: true, puxar: 1, frio: 1, desc: 'Arrasta todos de uma linha 1 casa até você, com 1 de frio.' },
     n_golpe_glacial: { nome: 'Golpe glacial', custo: 3, alvo: 'inimigo', alcance: [1, 1], dano: [12, 16], recarga: 1, marcar: true, frio: 1, cor2: 'anil', desc: 'Sela o alvo e deixa 1 de frio.' },
-    n_juramento: { nome: 'Juramento', custo: 2, alvo: 'si', recarga: 3, buff: { juramento: 3 }, desc: 'Por 3 turnos, você sofre 20% menos dano e leva 40% dos golpes de aliados a até 3 casas.' },
+    n_bastiao: { nome: 'Bastião', custo: 4, alvo: 'si', recarga: 2, escudo: [18, 24], reflexo: 0.6, desc: 'Escudo que devolve 60% do dano de perto.' },
     n_muro_de_gelo: { nome: 'Muro de gelo', custo: 2, alvo: 'casa', alcance: [1, 4], recarga: 4, muro: 2, desc: 'Fecha 3 casas por 2 turnos. Inimigo encostado no muro leva 1 de frio.' },
-    n_muralha_viva: { nome: 'Muralha viva', custo: 3, alvo: 'si', recarga: 2, escudo: [12, 16], buff: { muralhaViva: 1 }, cor2: 'anil', desc: 'Escudo. Quem te bater leva 1 de frio.' },
-    n_estandarte: { nome: 'Estandarte', custo: 3, alvo: 'casa', alcance: [1, 3], recarga: 4, livreDeVisao: true, estandarte: 3, desc: 'Por 3 turnos, quem está a até 2 casas sofre 15% menos, bate 10% mais e recupera vida.' },
-    n_vontade_inabalavel: { nome: 'Vontade inabalável', custo: 4, alvo: 'si', recarga: 3, escudo: [24, 32], purificar: true, desc: 'Limpa efeitos ruins e dá um escudo enorme.' },
+    n_mao_consagrada: { nome: 'Mão consagrada', custo: 3, alvo: 'si', recarga: 3, cura: [8, 11], curaAliado: 2, buffCurado: { muralhaViva: 1 }, cor2: 'anil', desc: 'Cura o mais ferido, você ou aliado a até 2 casas. Quem bater nele leva 1 de frio.' },
+    n_estandarte: { nome: 'Estandarte', custo: 3, alvo: 'casa', alcance: [1, 3], recarga: 4, livreDeVisao: true, estandarte: 3, desc: 'Por 3 turnos, você e aliados a até 2 casas sofrem 15% menos, batem 10% mais e recuperam vida.' },
+    n_absolvicao: { nome: 'Absolvição', custo: 4, alvo: 'si', recarga: 3, escudo: [24, 32], purificar: true, purificarGrupo: 2, desc: 'Escudo enorme em você. Limpa os efeitos ruins seus e dos aliados a até 2 casas.' },
     n_congelar: { nome: 'Congelar', custo: 4, alvo: 'inimigo', alcance: [1, 3], dano: [17, 22], recarga: 3, geleiraSeFrio: true, desc: 'Congela na hora quem já tem frio.' },
     n_geada: { nome: 'Geada', custo: 4, alvo: 'area', dano: [16, 21], recarga: 2, raioArea: 2, frio: 1, chao: { gelo: 2 }, desc: 'Acerta até 2 casas em volta com 1 de frio e congela o chão.' },
     n_espelho_d_agua: { nome: 'Espelho d’água', custo: 4, alvo: 'si', recarga: 3, buff: { espelho: 1 }, cor2: 'anil', desc: 'O próximo golpe vem pela metade, volta inteiro e deixa 2 de frio.' },
@@ -632,17 +632,17 @@ const REGRAS = (() => {
       [12, 'n_casco_de_gelo', 'anil', 0, null],
       [14, 'n_desafio', 'neutra', 0, null],
       [16, 'n_grilhao_sombrio', 'violeta', 0, null],
-      // Baluarte, depois Colosso Prismático
+      // Templário, depois Paladino
       [20, 'n_onda', 'anil', 1, 'A'],
       [20, 'n_represalia', 'aureo', 1, 'A'],
-      [24, 'n_bastiao', 'aureo', 1, 'A'],
+      [24, 'n_juramento', 'aureo', 1, 'A'],
       [28, 'n_correnteza', 'anil', 1, 'A'],
       [30, 'n_golpe_glacial', 'aureo', 1, 'A'],
-      [33, 'n_juramento', 'aureo', 1, 'A'],
+      [33, 'n_bastiao', 'aureo', 1, 'A'],
       [38, 'n_muro_de_gelo', 'anil', 1, 'A'],
-      [41, 'n_muralha_viva', 'aureo', 1, 'A'],
+      [41, 'n_mao_consagrada', 'aureo', 1, 'A'],
       [44, 'n_estandarte', 'aureo', 1, 'A'],
-      [50, 'n_vontade_inabalavel', 'aureo', 2, 'A'],
+      [50, 'n_absolvicao', 'aureo', 2, 'A'],
       [50, 'n_congelar', 'anil', 2, 'A'],
       [54, 'n_geada', 'anil', 2, 'A'],
       [57, 'n_espelho_d_agua', 'aureo', 2, 'A'],
@@ -4864,7 +4864,9 @@ const REGRAS = (() => {
       }
       if (h.polvora) for (const c of Object.values(estado.chao)) { delete c.armadilha; delete c.mina; delete c.chamas; }
       if (h.escudo) { ator.escudo += Math.round(sortear(rnd, h.escudo) * ef * forca(ator, h) * (ator.atrib.multEscudo || 1)); eventos.push({ tipo: 'escudo', alvo: atorId, valor: ator.escudo }); }
+      const curado = h.curaAliado ? maisFerido([ator, ...colegas(estado, ator, h.curaAliado)]) : ator; // quem recebe, antes de a cura mudar a conta
       if (h.cura) curaHabilidade(estado, ator, sortear(rnd, h.cura) * forca(ator, h) * (pas(ator, 'arquimago') ? 1.15 : 1), eventos, h);
+      if (h.buffCurado) for (const b in h.buffCurado) (curado.buffs ||= {})[b] = h.buffCurado[b];
       if (h.escudoAliado) { const f = maisFerido(colegas(estado, ator, h.escudoAliado)); if (f) { f.escudo += ator.escudo; limparEfeitosRuins(f, eventos); } }
       if (h.regen && h.grupo) for (const a of colegas(estado, ator, h.grupo)) a.regen.push({ valor: Math.max(1, Math.round(h.regen.valor * escalaCura(ator, h))), turnos: h.regen.turnos });
       if (h.pacto) ator.pacto = h.pacto;
@@ -4877,6 +4879,7 @@ const REGRAS = (() => {
       if (h.reerguer) { ator.reerguer = { ...h.reerguer }; eventos.push({ tipo: 'status', alvo: atorId, texto: 'Pronto para reerguer' }); }
       if (h.proximoBonus) ator.proximoBonus = h.proximoBonus;
       if (h.purificar) limparEfeitosRuins(ator, eventos);
+      if (h.purificarGrupo) for (const a of colegas(estado, ator, h.purificarGrupo)) limparEfeitosRuins(a, eventos);
       const dChama = Math.max(4, Math.round(4 * escalaDoT(ator, h)));
       if (h.chamasVolta) { for (const c of vizinhas8(ator)) porNoChao(estado, c.x, c.y, 'chamas', { turnos: h.chamasVolta, dano: dChama }); eventos.push({ tipo: 'chao' }); }
     } else if (h.alvo === 'casa') {
@@ -5047,6 +5050,7 @@ const REGRAS = (() => {
       }
       if (h.respingo) for (const outro of vivos(estado)) if (outro.lado !== ator.lado && outro.id !== alvo.id && cheb(outro, alvo) === 1) causarDano(estado, ator, outro, h.respingo, rnd, eventos, opcGolpe);
       if (h.curaPct && dano > 0) curar(ator, Math.round(dano * h.curaPct * (h.sangria && antes0.brasas ? h.sangria : 1)), eventos, estado);
+      if (h.curaVoto && dano > 0 && pas(ator, 'baluarte')) { const f = maisFerido(colegas(estado, ator, 3)); if (f) escudoDaCura(ator, f, curar(f, Math.round(dano * h.curaVoto), eventos, estado), eventos); } // voto do Templário
       efeitosNoAlvo(estado, ator, alvo, hx, eventos, ef);
       if (segundo?.vida > 0) selar(estado, ator, segundo, eventos, true); // depois do primeiro, que apaga os selos antigos
       if (alvo.vida > 0) {

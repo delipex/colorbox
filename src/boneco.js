@@ -373,6 +373,14 @@ const BONECO = (() => {
         a('x', M.metal, caixa(v(-5.3, 38.9, -9.5), v(-5.35, 39.7, -8.3), 3, 2.5, 0.3, [1, 0, 0]));
         a('x', M.metal, caixa(v(-5.6, 42, -4.4), v(-5.6, 42.8, -3.2), 3, 2.5, 0.3, [1, 0, 0]));
         a('x', M.brilho, p => sdEllipsoid(p, v(-8.2, 40.7, -6.4), v(0.4, 1.3, 1.3)));
+        // as duas faces de bater: chapa rebaixada, cravos nos cantos e a cor no meio
+        for (const [cy, cz, s] of [[42.95, -2.98, 1], [38.75, -9.72, -1]]) {
+          const ny = 0.53 * s, nz = 0.85 * s, face = (x, h, e) => v(-5.5 + x, cy + h * 0.85 + ny * e, cz - h * 0.53 + nz * e);
+          a('x', M.metalEsc, caixa(face(0, 0, -0.2), face(0, 0, 0.3), 2.15, 1.7, 0.3, [1, 0, 0]));
+          a('x', M.metal, caixa(face(0, 0, 0.1), face(0, 0, 0.5), 1.45, 1.1, 0.3, [1, 0, 0]));
+          a('x', M.brilho, p => sdEllipsoid(p, face(0, 0, 0.7), v(0.62, 0.62, 0.62)));
+          for (const x of [-2.5, 2.5]) for (const h of [-2, 2]) a('x', M.metalEsc, p => sdEllipsoid(p, face(x, h, 0.2), v(0.42, 0.42, 0.42)));
+        }
       } },
       adagasPrismas: { nome: 'Adagas Prismáticas', nivel: 'épico', pose: 'adagas', poseE: 'adagas', f: (a, M, ctx = {}) => {
         const sx = ctx.F ? 5.15 : 5.45;
@@ -1003,6 +1011,7 @@ const BONECO = (() => {
     const light=emissivo('#ffdf8b');
     const red=material('#bd233b');
     const bone=material('#ffe3af');
+    const marfim=material('#e9e2d0',{tipo:'metal',brilho:'#ffffff'});
     const scar=material('#982424',{luz:'#b8342d',linha:'#61182c'});
     const vio=material('#57358f');
     const rod=(m,a,b,r,t=r)=>add_('x',m,p=>sdRoundCone(p,a,b,r,t));
@@ -1030,10 +1039,12 @@ const BONECO = (() => {
         break;
       case 'baluarte':
       case 'colosso':
-        rod(steel,P(.1,38.7,5),P(5.1,39.5,2.2),.55,.75);
-        rod(g,P(4.7,39,2.2),P(6,42,1),.8,.15);
-        if (k==='colosso') {rod(steel,P(4.7,39,1),P(8.3,43,-2),1.45,.95);
-          rod(ice,P(8.3,43,-2),P(8,47,-3),.96,.06)}
+        // Templário: tiara de aço claro. Paladino: diadema de ouro com pontas baixas e luz
+        rod(k==='colosso'?g:marfim,P(.1,38.7,5),P(5.1,39.5,2.2),.55,.72);
+        rod(g,P(5.1,39.5,2.2),P(6,39.6,-1.4),.62,.4);
+        if (k==='colosso') {rod(g,P(1.9,39.4,4.9),P(2.2,41.9,4.7),.62,.16);
+          rod(g,P(4.3,39.7,3.2),P(4.9,41.6,3.1),.6,.14);
+          rod(light,P(3.1,39.9,4.35),P(3.1,40.5,4.35),.42)}
         break;
       case 'duelista':
       case 'mestreLaminas':
@@ -1086,7 +1097,8 @@ const BONECO = (() => {
     if (['batedor','olhoFalcao'].includes(k))box(g,0,36.6,5.4,.6,.24,.28);
     if (k==='olhoFalcao') {halo(ice,2.04,36.6,6,1.08,.1);
       box(ice,2.04,36.6,6,.14,.14,.15)}
-    if (['baluarte','colosso'].includes(k))gem(ice,0,39,5.6,.72);
+    if (['baluarte','colosso'].includes(k)) {gem(light,0,39.1,5.7,k==='colosso'?.86:.68);
+      if (k==='colosso')rod(g,v(0,39.8,5.2),v(0,43.1,4.9),.78,.18)}
     CABECA=false;
     // Acessórios do tronco e auréolas dorsais.
     for (const s of [-1,1]) {
@@ -1097,11 +1109,35 @@ const BONECO = (() => {
         const calota=(m,y,h,raio,base)=>add_('x',m,p=>Math.max(base-p[1],sdEllipsoid(p,P(x,y,0),v(w*raio,h,z*raio))));
         calota(dark,29.44,1.68,1,28.35);
         calota(torre?g:steel,29.94,1.74,1.04,29.14);
-        calota(torre?steel:red,30.25,2.03,1,29.78);
+        calota(torre?marfim:red,30.25,2.03,1,29.78);
         disk(torre?g:dark,x*s,30.12,z,.84);
-        gem(k==='colosso'?ice:torre?steel:fire,x*s,30.15,z+.15,.46);
+        gem(torre?light:fire,x*s,30.15,z+.15,.46);
         if(k==='destruidor')for(let j=0;j<2;j++)rod(fire,P(x+1.4,30.5,-j),P(x+3.5+j,33.8-j*2,-j),.72,.06);
       }
+      // Templário & Paladino: tabardo claro do cinto para baixo, com o prisma de luz, barra azul e livro no cinto
+      if (torre&&s===1) {
+        const pal=k==='colosso', q=F?.86:1, pano=material('#ece3cf',{tipo:'pano'}), azul=material('#2f5f9e',{tipo:'pano'}), couro=material('#6b3f25',{tipo:'couro'}), z0=F?3.3:3.75, y1=pal?6.5:9;
+        if (pal) add_('x',azul,panoSolto({y0:21.6,y1:y1-1.6,z0:z0-.5,z1:4.7,w:[2.9*q,3.5*q,3.9*q],abraca:-.07,onda:.15,barra:x=>-Math.abs(x)*.42}));
+        add_('x',pano,panoSolto({y0:22,y1,z0,z1:5.3,w:[2.3*q,2.7*q,3*q],abraca:-.07,onda:.15,barra:x=>-Math.abs(x)*.5}));
+        add_('x',pal?g:azul,panoSolto({y0:y1+2.4,y1:y1+1.1,z0:5.15,z1:5.35,w:[2.95*q,3*q],abraca:-.07,onda:.15,esp:.42,barra:x=>-Math.abs(x)*.5}));
+        // prisma com quatro raios, na altura da coxa
+        for (const [a,b] of [[0,2.3],[0,-2.3],[1.5,0],[-1.5,0]]) rod(g,v(0,15.6,z0+1.25),v(a*q,15.6+b,z0+1.2),.46,.2);
+        gem(light,0,15.6,z0+1.55,.62);
+        // sem capa, o tabardo também cai nas costas
+        if (!temCapa) {
+          const zc=F?-3.75:-4.25, yc=pal?8.5:11;
+          if (pal) add_('x',azul,panoSolto({y0:21.4,y1:yc-1.5,z0:zc+.4,z1:-5.2,w:[2.7*q,3.3*q,3.6*q],abraca:.07,onda:-.15,barra:x=>-Math.abs(x)*.42}));
+          add_('x',pano,panoSolto({y0:21.8,y1:yc,z0:zc,z1:-5.8,w:[2.1*q,2.5*q,2.8*q],abraca:.07,onda:-.15,barra:x=>-Math.abs(x)*.5}));
+          add_('x',pal?g:azul,panoSolto({y0:yc+2.3,y1:yc+1.1,z0:-5.65,z1:-5.85,w:[2.75*q,2.8*q],abraca:.07,onda:-.15,esp:.42,barra:x=>-Math.abs(x)*.5}));
+          for (const [a,b] of [[0,2.1],[0,-2.1],[1.4,0],[-1.4,0]]) rod(g,v(0,16.4,zc-1.35),v(a*q,16.4+b,zc-1.3),.44,.2);
+        }
+        // cinto com fivela de luz e livro preso do lado
+        for (const d of [-1,1]) rod(couro,v(0,22.3,F?2.95:3.35),v(d*(F?3.6:4.2),22.1,.3),.74,.68);
+        gem(g,0,22.3,F?3.45:3.85,.74); gem(light,0,22.3,F?3.95:4.35,.36);
+        box(couro,F?4.1:4.9,18.9,1.3,.75,1.75,1.45); box(pano,F?4.25:5.05,18.9,1.45,.6,1.5,1.3); box(g,F?4.75:5.6,18.9,1.3,.2,.5,.5);
+      }
+      // Paladino: medalhão redondo em pé em cada ombro, com aro de ouro e o prisma de luz
+      if (k==='colosso') {const x=F?5.1:6; add_('x',marfim,p=>sdEllipsoid(p,v(s*x,32.7,-1.2),v(1.75,1.85,.55))); halo(g,s*x,32.7,-1.2,1.8,.36); for (const [z,m] of [[-.55,1],[-1.85,-1]]) gem(light,s*x,32.7,z,.5);}
       // Duelista & Mestre das Lâminas: ombreira de esgrima, meia-capa assimétrica e faixa escarlate
       if (k==='duelista'||k==='mestreLaminas') {
         if (s===-1) {

@@ -11,6 +11,11 @@
 // (d25-1 vira d25-2), para o aviso voltar a aparecer. No máximo 9 linhas curtas por dia.
 const CORREIO = (() => {
   const NOVIDADES = [
+    { id: 'd26-1', data: '26/12/2026', titulo: 'Templário e o chão das lutas', itens: [
+      'Guardião: o Baluarte agora é Templário, e no nível 50 vira Paladino. Ele luta na frente e também cura aliados.',
+      'Habilidades novas do Templário: Mão consagrada (nível 41) e Absolvição (nível 50). Armadura, símbolo e efeitos também são novos.',
+      'Lutas: chamas, gelo, água, armadilhas, estandarte e criaturas invocadas ganharam desenho novo.',
+    ] },
     { id: 'd25-4', data: '25/12/2026', titulo: 'Missões, Torre, reino e telas novas', itens: [
       'Lutas: ficam mais difíceis aos poucos, do nível 10 ao 60. Monstro sozinho tem mais vida, bate mais e entra em fúria. Em grupo, a jogada dos aliados aparece bem mais rápido.',
       'Habilidades: cada cor e cada classe tem o próprio efeito. Os personagens armam o golpe, e os monstros pulam, voam ou pisam firme ao andar.',

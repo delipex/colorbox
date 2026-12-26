@@ -67,7 +67,7 @@ function virarMonstro(s, direita) {
 const alturaMonstro = (tipo) => { const a = origemMonstro(tipo); return Math.round(a.h * a.oy * escalaMonstro(tipo)); };
 
 // efeitos temporários das skills, como aparecem na etiqueta do personagem
-const NOME_BUFF = { aparar: 'Aparar', acesa: 'Lâmina acesa', contra: 'Contragolpe', cinzas: 'Cinzas sagradas', guarda: 'Guarda do duelo', egide: 'Égide', juramento: 'Juramento', muralhaViva: 'Muralha viva', espelho: 'Espelho d’água', escudoChamas: 'Escudo em chamas', veu: 'Véu', mira: 'Mira firme', rastrear: 'Rastrear', corvo: 'Olhar do corvo', toxina: 'Toxina pura', vinculo: 'Vínculo', pactoInv: 'Pacto', alimentar: 'Alimentar', fenix: 'Fênix' };
+const NOME_BUFF = { aparar: 'Aparar', acesa: 'Lâmina acesa', contra: 'Contragolpe', cinzas: 'Cinzas sagradas', guarda: 'Guarda do duelo', egide: 'Égide', juramento: 'Juramento', muralhaViva: 'Proteção gelada', espelho: 'Espelho d’água', escudoChamas: 'Escudo em chamas', veu: 'Véu', mira: 'Mira firme', rastrear: 'Rastrear', corvo: 'Olhar do corvo', toxina: 'Toxina pura', vinculo: 'Vínculo', pactoInv: 'Pacto', alimentar: 'Alimentar', fenix: 'Fênix' };
 
 class CenaCombate extends Phaser.Scene {
   constructor() { super('combate'); }
@@ -209,6 +209,7 @@ class CenaCombate extends Phaser.Scene {
     }
     this.camadaChao = this.add.graphics().setDepth(-9500);
     this.runasVis = [];
+    this.chaoVis = new Map(); this.chaoRelogio = null;
     this.desenharChao();
     this.posicionar('jogador');
     for (const mid of this.monstrosIds) {
@@ -356,14 +357,16 @@ class CenaCombate extends Phaser.Scene {
       if(!g || !novo || novo.vida<=0 || m.congelado || m.selado>0 || m.banido || (novo.golpeAvisado && novo.golpeAvisado.vez===g.vez))continue;
       this.animarEstouro({casas:g.casas,ator:m.id,tipoChefe:m.tipo});
     }
+    // alguém do grupo usou habilidade áurea: a cura e o escudo dela aparecem como luz
+    const luz=(r.efeitos||[]).some(f=>EFEITOS.deLuz(Object.values(REGRAS.HABILIDADES).find(o=>o.nome===f.nome&&(!f.cor||o.cor===f.cor))));
     for(const a of Object.values(r.arena.atores)){
       const old=antes.atores[a.id], sprite=localizar(a);
       if(!old || !sprite)continue;
       const delta=a.vida-old.vida;
       if(delta)this.texto(sprite,(delta>0?'+':'')+delta,delta>0?'#82fbc3':'#ff9984',20,-48);
       else if(a.escudo>old.escudo)this.texto(sprite,'+'+(a.escudo-old.escudo)+' escudo','#9fd3ff',16,-48);
-      if(delta>0)EFEITOS.cura(this,sprite);
-      else if(a.escudo>old.escudo)EFEITOS.redoma(this,sprite);
+      if(delta>0)EFEITOS.cura(this,sprite,a.lado==='jogador'&&luz);
+      else if(a.escudo>old.escudo)EFEITOS.redoma(this,sprite,a.lado==='jogador'&&luz?0xffe08a:undefined);
       if(a.lado==='monstro' && a.vida<=0 && old.vida>0)EFEITOS.desfazer(this,sprite,EFEITOS.monstroElem(a.tipo));
       if(old.x!==a.x || old.y!==a.y){
         const de=this.tela(old.x,old.y), x=sprite.x,y=sprite.y;
@@ -1770,6 +1773,7 @@ class CenaCombate extends Phaser.Scene {
       }
       const distancia = ev.distancia || (h && (h.visao || h.alvo === 'zona' || (h.alvo === 'inimigo' && h.alcance && h.alcance[1] > 1 && !h.teleAdj && !h.avancar)));
       const pl = EFEITOS.plano(h, ev.hab, this.estado.atores[ev.ator]);
+      this.curaDeLuz = ev.ator === 'jogador' && EFEITOS.deLuz(h);
       if (h && (h.alvo === 'zona' || h.alvo === 'area')) await this.efeitoDeArea(ev.ator, de, h, ev, pl); // mesmo com um inimigo no centro
       else if (alvoAtor && distancia) {
         const para = this.sprites[alvoAtor.id];
@@ -1825,13 +1829,13 @@ class CenaCombate extends Phaser.Scene {
       await this.esperar(300);
     } else if (ev.tipo === 'cura') {
       this.texto(this.sprites[ev.alvo], '+' + ev.valor, '#7ee08a', 20, -48);
-      EFEITOS.cura(this, this.sprites[ev.alvo]);
+      EFEITOS.cura(this, this.sprites[ev.alvo], this.curaDeLuz);
       this.registrarLog('cura', `${ev.alvo === 'jogador' ? 'Você' : this.estado.atores[ev.alvo]?.nome} curou <b>+${ev.valor}</b>.`);
       this.atualizarUi();
       await this.esperar(280);
     } else if (ev.tipo === 'escudo') {
       this.texto(this.sprites[ev.alvo], '🛡 Escudo ' + ev.valor, '#9fd3ff', 16, -48);
-      EFEITOS.redoma(this, this.sprites[ev.alvo]);
+      EFEITOS.redoma(this, this.sprites[ev.alvo], this.curaDeLuz ? 0xffe08a : undefined);
       this.atualizarUi();
       await this.esperar(260);
     } else if (ev.tipo === 'runa') {
@@ -2008,42 +2012,9 @@ class CenaCombate extends Phaser.Scene {
       if (o && o.scene) o.destroy();
     }
     this.runasVis = [];
-    const losango = (p, cor, alfa, borda) => {
-      const pts = pontosHex(p.x, p.y, 3);
-      g.fillStyle(cor, alfa); g.fillPoints(pts, true);
-      if (borda) { g.lineStyle(1.5, borda, 0.9); g.strokePoints(pts, true); }
-    };
+    CHAO.mostrar(this, this.estado.chao);
     for (const [k, c] of Object.entries(this.estado.chao || {})) {
       const [x, y] = k.split(',').map(Number), p = this.tela(x, y);
-      if (c.agua) losango(p, 0x3a6aa8, 0.75, 0x9ac4f0);
-      if (c.bosque) { losango(p, 0x3c7a46, 0.45, 0x7ec88a); for (const [dx, dy] of [[-10, 2], [8, -2], [0, 5]]) { g.fillStyle(0x6fbf7a, 0.9); g.fillTriangle(p.x + dx - 3, p.y + dy, p.x + dx + 3, p.y + dy, p.x + dx, p.y + dy - 8); } }
-      if (c.espinho) { losango(p, 0x2e4a30, 0.5, 0x9ad0a0); g.lineStyle(1.5, 0xb8e0b0, 0.9); for (const dx of [-12, -4, 4, 12]) g.lineBetween(p.x + dx, p.y + 3, p.x + dx + 2, p.y - 6); }
-      if (c.poca) { losango(p, 0x2f6fb8, 0.4, 0x8fd4ff); g.lineStyle(1.2, 0xcdeeff, 0.8); g.strokeEllipse(p.x - 4, p.y + 1, 14, 5); g.strokeEllipse(p.x + 8, p.y - 3, 8, 3); }
-      if (c.gelo) losango(p, 0xbfe4ff, 0.45, 0xe8f6ff);
-      if (c.fonte) { losango(p, 0x8fd4ff, 0.28, 0xd8f4ff); g.fillStyle(0xe8fbff, 0.9); for (const [dx, dy] of [[-9, 1], [0, -4], [8, 2]]) g.fillCircle(p.x + dx, p.y + dy, 2); }
-      if (c.santuario) { losango(p, 0xffe070, 0.3, 0xfff3b0); g.fillStyle(0xfffbe0, 0.9); g.fillRect(p.x - 1, p.y - 7, 2, 10); g.fillRect(p.x - 5, p.y - 3, 10, 2); }
-      if (c.nevoa) { losango(p, 0x8a9be0, 0.34, 0xc8d0ff); g.fillStyle(0xdfe4ff, 0.35); for (const [dx, dy, l] of [[-7, 2, 20], [6, -3, 18], [0, -8, 14]]) g.fillEllipse(p.x + dx, p.y + dy, l, 6); }
-      if (c.nuvem) { losango(p, 0x6a3aa0, 0.32, 0xc084ff); g.fillStyle(0x9be85a, 0.85); for (const [dx, dy] of [[-10, 2], [-2, -6], [7, 0], [2, 5]]) g.fillCircle(p.x + dx, p.y + dy, 2); }
-      if (c.fogoFatuo) { losango(p, 0x6a2a90, 0.42, 0xff8ad0); for (const [dx, dy] of [[-8, 2], [6, 0], [0, -4]]) { g.fillStyle(0xb050ff, 0.95); g.fillTriangle(p.x + dx - 4, p.y + dy + 3, p.x + dx + 4, p.y + dy + 3, p.x + dx, p.y + dy - 10); g.fillStyle(0xffb0e8, 0.95); g.fillTriangle(p.x + dx - 2, p.y + dy + 3, p.x + dx + 2, p.y + dy + 3, p.x + dx, p.y + dy - 4); } }
-      if (c.muro) { losango(p, 0x8fd4ff, 0.5, 0xf2fcff); for (const [dx, alt, l] of [[-9, 22, 6], [0, 32, 7], [9, 18, 6]]) { g.fillStyle(0x3d8fdc, 1); g.fillTriangle(p.x + dx - l, p.y + 4, p.x + dx + l, p.y + 4, p.x + dx, p.y - alt); g.fillStyle(0xd8f4ff, 0.95); g.fillTriangle(p.x + dx - l, p.y + 4, p.x + dx, p.y + 4, p.x + dx, p.y - alt); } }
-      if (c.chamas) { losango(p, 0xd0601e, 0.45, 0xffb060); for (const [dx, dy] of [[-8, 2], [6, 0], [0, -3]]) { g.fillStyle(0xffa040, 0.95); g.fillTriangle(p.x + dx - 4, p.y + dy + 3, p.x + dx + 4, p.y + dy + 3, p.x + dx, p.y + dy - 9); g.fillStyle(0xffe08a, 0.95); g.fillTriangle(p.x + dx - 2, p.y + dy + 3, p.x + dx + 2, p.y + dy + 3, p.x + dx, p.y + dy - 4); } }
-      if (c.armadilha && c.armadilha.lado === 'jogador') { g.lineStyle(2, 0xc0e8a0, 0.95); g.strokeCircle(p.x, p.y, 7); g.lineBetween(p.x - 5, p.y - 5, p.x + 5, p.y + 5); g.lineBetween(p.x + 5, p.y - 5, p.x - 5, p.y + 5); }
-      if (c.mina && c.mina.lado === 'jogador') { g.fillStyle(0x2a2420, 1); g.fillCircle(p.x, p.y, 6); g.fillStyle(0xffa040, 1); g.fillCircle(p.x, p.y - 2, 2); }
-      if (c.estandarte) { g.lineStyle(3, 0x6a4a30, 1); g.lineBetween(p.x, p.y + 2, p.x, p.y - 44); g.fillStyle(0xf2dc96, 1); g.fillTriangle(p.x, p.y - 44, p.x + 18, p.y - 38, p.x, p.y - 30); }
-      if (c.invocacao) {
-        const corI = c.invocacao.cor === 'rubro' ? 0xff6242 : c.invocacao.cor === 'violeta' ? 0x9a5ce0 : 0x64bfff;
-        const claroI = c.invocacao.cor === 'rubro' ? 0xffd2a8 : c.invocacao.cor === 'violeta' ? 0xe2c8ff : 0xd8f4ff;
-        g.fillStyle(corI, 0.25); g.fillEllipse(p.x, p.y + 2, 34, 16);
-        g.lineStyle(1.5, claroI, 0.9); g.strokeEllipse(p.x, p.y + 2, 32, 15);
-        g.fillStyle(0x2a2434, 1); g.fillRoundedRect(p.x - 6, p.y - 26, 12, 26, 3);
-        g.lineStyle(1.4, claroI, 0.9); g.strokeRoundedRect(p.x - 6, p.y - 26, 12, 26, 3);
-        g.fillStyle(corI, 1);
-        g.fillPoints([
-          new Phaser.Geom.Point(p.x, p.y - 39), new Phaser.Geom.Point(p.x + 8, p.y - 29),
-          new Phaser.Geom.Point(p.x, p.y - 19), new Phaser.Geom.Point(p.x - 8, p.y - 29),
-        ], true);
-        g.fillStyle(0xffffff, 0.85); g.fillCircle(p.x, p.y - 29, 2.5);
-      }
       if (c.runa) {
         const estiloR = c.runa === 'poder'
           ? { cor: 0xff4e3a, claro: 0xffcfb0, meio: 0xff8a4c, tipo: 'poder' }

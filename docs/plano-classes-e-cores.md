@@ -121,28 +121,28 @@ Aguenta e abre caminho.
 | 1 | Égide | Áureo | Ganha escudo e sela o primeiro que te bater | 3 energia · 1 vez por turno · escudo 12 a 16 |
 | 1 | Ressaca | Anil | Puxa 2 casas e deixa 1 de frio | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 9 a 12 |
 | 1 | Passo do vazio | Violeta | Surge ao lado do alvo, até 5 casas, com 2 doses | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 8 a 11 |
-| 4 | Martelo de luz | Áureo | Golpe que sela o alvo e cura você um pouco | 3 energia · 1 vez por turno · alcance 1 · dano 10 a 14 |
+| 4 | Martelo de luz | Áureo | Golpe que sela o alvo e cura você um pouco. O Templário também cura um aliado | 3 energia · 1 vez por turno · alcance 1 · dano 10 a 14 |
 | 8 | Investida | Neutra | Corre em linha reta e bate | 3 energia · 1 vez por turno · alcance 2 a 4 · dano 12 a 16 |
 | 10 | Pisão em brasa | Rubro | Acerta todos em volta e deixa 1 brasa em cada um | 4 energia · 1 vez por turno · em volta · dano 13 a 17 |
 | 12 | Casco de gelo | Anil | Ganha escudo e congela o chão em volta | 3 energia · espera 2 turnos · escudo 16 a 22 |
 | 14 | Desafio | Neutra | O alvo bate 20% mais fraco no próximo turno e vem em você | 2 energia · 1 vez por turno · alcance 1 a 3 · dano 7 a 10 |
 | 16 | Grilhão sombrio | Violeta | O alvo não anda no próximo turno e leva 1 dose | 3 energia · espera 2 turnos · alcance 1 a 3 · dano 13 a 18 |
 
-### Baluarte, depois Colosso Prismático (Áureo + Anil)
-Segura a linha: ninguém passa e ninguém se mexe.
+### Templário, depois Paladino (Áureo + Anil)
+Luta na frente, protege o grupo e cura batendo.
 
 | Nível | Skill | Elemento | O que faz | Números |
 |---|---|---|---|---|
 | 20 | Onda | Anil | Empurra 2 casas, deixa 1 de frio e molha o chão | 3 energia · 1 vez por turno · alcance 1 a 2 · dano 25 a 33 |
 | 20 | Represália | Áureo | Quebra o selo e bate também com 60% do seu escudo | 3 energia · 1 vez por turno · alcance 1 · dano 33 a 43 |
-| 24 | Bastião | Áureo | Escudo que devolve 60% do dano de perto | 4 energia · espera 2 turnos · escudo 45 a 60 |
+| 24 | Juramento | Áureo | Por 3 turnos, você sofre 20% menos dano e leva 40% dos golpes de aliados a até 3 casas | 2 energia · espera 3 turnos |
 | 28 | Correnteza | Anil | Arrasta todos de uma linha 1 casa até você, com 1 de frio | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 34 a 44 |
 | 30 | Golpe glacial | Áureo + Anil | Sela o alvo e deixa 1 de frio | 3 energia · 1 vez por turno · alcance 1 · dano 41 a 55 |
-| 33 | Juramento | Áureo | Por 3 turnos, você sofre 20% menos dano e leva 40% dos golpes de aliados a até 3 casas | 2 energia · espera 3 turnos |
+| 33 | Bastião | Áureo | Escudo que devolve 60% do dano de perto | 4 energia · espera 2 turnos · escudo 58 a 77 |
 | 38 | Muro de gelo | Anil | Fecha 3 casas por 2 turnos. Inimigo encostado no muro leva 1 de frio | 2 energia · espera 4 turnos · alcance 1 a 4 |
-| 41 | Muralha viva | Áureo + Anil | Escudo. Quem te bater leva 1 de frio | 3 energia · espera 2 turnos · escudo 55 a 74 |
-| 44 | Estandarte | Áureo | Por 3 turnos, quem está a até 2 casas sofre 15% menos, bate 10% mais e recupera vida | 3 energia · espera 4 turnos · alcance 1 a 3 |
-| 50 | Vontade inabalável | Áureo | Limpa efeitos ruins e dá um escudo enorme | 4 energia · espera 3 turnos · escudo 105 a 140 |
+| 41 | Mão consagrada | Áureo + Anil | Cura o mais ferido, você ou aliado a até 2 casas. Quem bater nele leva 1 de frio | 3 energia · espera 3 turnos · cura 32 a 44 |
+| 44 | Estandarte | Áureo | Por 3 turnos, você e aliados a até 2 casas sofrem 15% menos, batem 10% mais e recuperam vida | 3 energia · espera 4 turnos · alcance 1 a 3 |
+| 50 | Absolvição | Áureo | Escudo enorme em você. Limpa os efeitos ruins seus e dos aliados a até 2 casas | 4 energia · espera 3 turnos · escudo 105 a 140 |
 | 50 | Congelar | Anil | Congela na hora quem já tem frio | 4 energia · espera 3 turnos · alcance 1 a 3 · dano 71 a 91 |
 | 54 | Geada | Anil | Acerta até 2 casas em volta com 1 de frio e congela o chão | 4 energia · espera 2 turnos · em volta, 2 casas · dano 71 a 93 |
 | 57 | Espelho d’água | Áureo + Anil | O próximo golpe vem pela metade, volta inteiro e deixa 2 de frio | 4 energia · espera 3 turnos |
@@ -153,20 +153,20 @@ Quanto mais apanha, mais perigoso fica.
 
 | Nível | Skill | Elemento | O que faz | Números |
 |---|---|---|---|---|
-| 20 | Rastro de brasas | Rubro | Investida que deixa 1 brasa e o caminho em chamas | 3 energia · 1 vez por turno · alcance 2 a 4 · dano 25 a 33 |
-| 20 | Golpe do eclipse | Violeta | Troca de lugar com o alvo e deixa 2 doses | 3 energia · 1 vez por turno · alcance 1 · dano 20 a 27 |
+| 20 | Rastro de brasas | Rubro | Investida que deixa 1 brasa e o caminho em chamas | 3 energia · 1 vez por turno · alcance 2 a 4 · dano 21 a 30 |
+| 20 | Golpe do eclipse | Violeta | Troca de lugar com o alvo e deixa 2 doses | 3 energia · 1 vez por turno · alcance 1 · dano 17 a 23 |
 | 24 | Escudo em chamas | Rubro | Escudo. Por 2 turnos, quem te bater de perto leva 2 brasas | 3 energia · espera 2 turnos · escudo 28 a 39 |
-| 28 | Sede | Violeta | Cura você por dose que o alvo tem | 3 energia · 1 vez por turno · alcance 1 · dano 33 a 42 |
-| 30 | Punho maldito | Rubro + Violeta | 1 brasa e 1 dose, em dobro se você estiver com menos de metade da vida | 3 energia · 1 vez por turno · alcance 1 · dano 44 a 58 |
-| 33 | Golpe sangrento | Rubro | Gasta 3% da vida para bater muito forte | 3 energia · 1 vez por turno · alcance 1 · dano 77 a 100 |
+| 28 | Sede | Violeta | Cura você por dose que o alvo tem | 3 energia · 1 vez por turno · alcance 1 · dano 30 a 38 |
+| 30 | Punho maldito | Rubro + Violeta | 1 brasa e 1 dose, em dobro se você estiver com menos de metade da vida | 3 energia · 1 vez por turno · alcance 1 · dano 39 a 49 |
+| 33 | Golpe sangrento | Rubro | Gasta 3% da vida para bater muito forte | 3 energia · 1 vez por turno · alcance 1 · dano 66 a 84 |
 | 38 | Véu | Violeta | Escudo. Por 2 turnos, quem te bater de perto leva 2 doses | 3 energia · espera 2 turnos · escudo 31 a 43 |
-| 41 | Sangue fervente | Rubro + Violeta | Gasta 3% da vida: 1 brasa e 1 dose em todos em volta | 4 energia · 1 vez por turno · em volta · dano 64 a 86 |
-| 44 | Corrente ardente | Rubro | Puxa o alvo pela corrente e deixa 2 brasas | 3 energia · 1 vez por turno · alcance 2 a 4 · dano 38 a 54 |
-| 50 | Terremoto | Rubro | Acerta até 2 casas em volta com 2 brasas | 5 energia · espera 2 turnos · em volta, 2 casas · dano 96 a 123 |
-| 50 | Ruína | Violeta | Cada 3 doses no alvo fazem ele sofrer 10% a mais, até 30% | 4 energia · espera 2 turnos · alcance 1 · dano 70 a 92 |
-| 54 | Sangue ruim | Violeta | Aplica 2 doses e passa para o alvo os efeitos ruins que estão em você | 3 energia · espera 2 turnos · alcance 1 a 3 · dano 46 a 60 |
-| 57 | Fogo-fátuo | Rubro + Violeta | Chamas em 7 casas que também envenenam, por 2 turnos | 5 energia · espera 2 turnos · alcance 3 · dano 105 a 136 |
-| 60 | Fim do cerco | Rubro + Violeta | Transforma doses em brasas e bate até 50% mais com pouca vida | 6 energia · espera 2 turnos · alcance 1 · dano 169 a 214 |
+| 41 | Sangue fervente | Rubro + Violeta | Gasta 3% da vida: 1 brasa e 1 dose em todos em volta | 4 energia · 1 vez por turno · em volta · dano 57 a 75 |
+| 44 | Corrente ardente | Rubro | Puxa o alvo pela corrente e deixa 2 brasas | 3 energia · 1 vez por turno · alcance 2 a 4 · dano 34 a 48 |
+| 50 | Terremoto | Rubro | Acerta até 2 casas em volta com 2 brasas | 5 energia · espera 2 turnos · em volta, 2 casas · dano 85 a 107 |
+| 50 | Ruína | Violeta | Cada 3 doses no alvo fazem ele sofrer 10% a mais, até 30% | 4 energia · espera 2 turnos · alcance 1 · dano 60 a 81 |
+| 54 | Sangue ruim | Violeta | Aplica 2 doses e passa para o alvo os efeitos ruins que estão em você | 3 energia · espera 2 turnos · alcance 1 a 3 · dano 41 a 54 |
+| 57 | Fogo-fátuo | Rubro + Violeta | Chamas em 7 casas que também envenenam, por 2 turnos | 5 energia · espera 2 turnos · alcance 3 · dano 91 a 121 |
+| 60 | Fim do cerco | Rubro + Violeta | Transforma doses em brasas e bate até 50% mais com pouca vida | 6 energia · espera 2 turnos · alcance 1 · dano 146 a 191 |
 
 ## Atirador
 Longe e com o terreno a favor.
@@ -192,20 +192,20 @@ Prepara o terreno e empurra a presa para dentro.
 
 | Nível | Skill | Elemento | O que faz | Números |
 |---|---|---|---|---|
-| 20 | Armadilha de gelo | Anil | Prende quem pisar e deixa 2 de frio | 2 energia · 1 vez por turno · alcance 1 a 4 · dano 50 |
-| 20 | Mina | Rubro | Explode quando pisam, com 2 brasas | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 41 |
+| 20 | Armadilha de gelo | Anil | Prende quem pisar e deixa 2 de frio | 2 energia · 1 vez por turno · alcance 1 a 4 · dano 61 |
+| 20 | Mina | Rubro | Explode quando pisam, com 2 brasas | 3 energia · 1 vez por turno · alcance 1 a 4 · dano 55 |
 | 24 | Poça | Anil | Molha 7 casas por 3 turnos. Nelas, o frio vale em dobro | 1 energia · espera 2 turnos · alcance 1 a 5 |
-| 28 | Isca de fogo | Rubro | Puxa os inimigos próximos para um ponto e explode | 4 energia · espera 2 turnos · alcance 1 a 5 · dano 38 a 49 |
-| 30 | Flecha térmica | Rubro + Anil | Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 40 a 50 |
-| 33 | Arpão | Anil | Puxa o alvo 3 casas, até sobre armadilhas, com 1 de frio | 3 energia · 1 vez por turno · alcance 2 a 5 · dano 41 a 54 |
-| 38 | Projétil explosivo | Rubro | Acerta o alvo com 1 brasa e fere quem está em volta | 4 energia · 1 vez por turno · alcance 1 a 6 · dano 46 a 61 |
+| 28 | Isca de fogo | Rubro | Puxa os inimigos próximos para um ponto e explode | 4 energia · espera 2 turnos · alcance 1 a 5 · dano 40 a 52 |
+| 30 | Flecha térmica | Rubro + Anil | Quem tem frio leva 2 brasas. Quem tem brasa leva 2 de frio | 3 energia · 1 vez por turno · alcance 1 a 5 · dano 41 a 52 |
+| 33 | Arpão | Anil | Puxa o alvo 3 casas, até sobre armadilhas, com 1 de frio | 3 energia · 1 vez por turno · alcance 2 a 5 · dano 43 a 56 |
+| 38 | Projétil explosivo | Rubro | Acerta o alvo com 1 brasa e fere quem está em volta | 4 energia · 1 vez por turno · alcance 1 a 6 · dano 48 a 63 |
 | 41 | Trilha de vapor | Rubro + Anil | Você some, quem está perto fica cego e o próximo tiro sai 40% mais forte | 2 energia · espera 2 turnos |
-| 44 | Rede | Anil | Segura o alvo no lugar por 1 turno, com 1 de frio | 3 energia · espera 2 turnos · alcance 1 a 5 · dano 57 a 72 |
-| 50 | Prisão de gelo | Anil | Congela o alvo e o chão em volta | 4 energia · espera 3 turnos · alcance 2 a 6 · dano 87 a 114 |
-| 50 | Chuva de fogo | Rubro | Acerta 7 casas com 1 brasa e deixa chamas | 6 energia · espera 2 turnos · alcance 2 a 7 · dano 83 a 105 |
+| 44 | Rede | Anil | Segura o alvo no lugar por 1 turno, com 1 de frio | 3 energia · espera 2 turnos · alcance 1 a 5 · dano 59 a 75 |
+| 50 | Prisão de gelo | Anil | Congela o alvo e o chão em volta | 4 energia · espera 3 turnos · alcance 2 a 6 · dano 89 a 118 |
+| 50 | Chuva de fogo | Rubro | Acerta 7 casas com 1 brasa e deixa chamas | 6 energia · espera 2 turnos · alcance 2 a 7 · dano 85 a 109 |
 | 54 | Pólvora | Rubro | Detona de longe todas as suas armadilhas e chamas | 3 energia · espera 2 turnos |
-| 57 | Gêiser | Rubro + Anil | Joga o alvo 2 casas longe, com 1 brasa e 1 de frio | 4 energia · 1 vez por turno · alcance 1 a 5 · dano 91 a 117 |
-| 60 | Campo minado | Rubro + Anil | Arma 3 armadilhas em volta do alvo, de fogo e de gelo | 5 energia · espera 2 turnos · alcance 1 a 5 · dano 129 |
+| 57 | Gêiser | Rubro + Anil | Joga o alvo 2 casas longe, com 1 brasa e 1 de frio | 4 energia · 1 vez por turno · alcance 1 a 5 · dano 93 a 120 |
+| 60 | Campo minado | Rubro + Anil | Arma 3 armadilhas em volta do alvo, de fogo e de gelo | 5 energia · espera 2 turnos · alcance 1 a 5 · dano 132 |
 
 ### Atirador de Elite, depois Olho de Falcão (Áureo + Violeta)
 Um alvo por vez, de muito longe, sem ser visto.

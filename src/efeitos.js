@@ -96,6 +96,9 @@ const EFEITOS = (() => {
       if (q < 2) { disco(12, 12, q ? 4 : 5, T[3]); disco(12, 12, q ? 2.4 : 3.6, T[4]); }
     });
     grava('fx_cruz', 7, 7, () => { P(2, 0, 3, 7, 0x1c6a3a); P(0, 2, 7, 3, 0x1c6a3a); P(3, 1, 1, 5, 0x9affb4); P(1, 3, 5, 1, 0x9affb4); P(3, 3, 1, 1, 0xffffff); });
+    grava('fx_cruz_luz', 7, 7, () => { P(2, 0, 3, 7, 0x8a5a10); P(0, 2, 7, 3, 0x8a5a10); P(3, 1, 1, 5, 0xffe070); P(1, 3, 5, 1, 0xffe070); P(3, 3, 1, 1, 0xffffff); });
+    // facho de luz: raios de alturas diferentes, que somem para cima e deixam ver quem está dentro
+    grava('fx_pilar', 20, 60, () => { for (let i = 0; i < 20; i++) { const d = Math.abs(i - 9.5) / 10, topo = 4 + d * 24 + ((i * 13) % 7) * 2.4, forte = [0.85, 0.45, 0.65, 0.32][(i * 5) % 4] * (1 - d * 0.55); for (let j = Math.round(topo); j < 60; j++) P(i, j, 1, 1, d < 0.3 ? 0xffffff : d < 0.65 ? 0xfff0a0 : 0xffd050, forte * Math.min(1, Math.ceil((j - topo + 1) / 6) / 5)); } });
     grava('fx_seta', 9, 7, () => { for (let i = 0; i < 5; i++) { P(4 - i, i, 1, 3, 0xffffff); P(4 + i, i, 1, 3, 0xffffff); } });
     // redoma de favos: clara, para receber a cor na hora
     grava('fx_redoma', 30, 38, () => {
@@ -231,10 +234,23 @@ const EFEITOS = (() => {
   }
 
   // ---------- no próprio corpo ----------
-  function cura(cena, s) {
+  // cura; a de habilidade áurea desce como luz
+  function cura(cena, s, luz = false) {
     if (!s?.scene) return;
-    for (let i = 0; i < 6; i++) { const o = cena.add.image(s.x + (i - 2.5) * 9, s.y - 6 - (i % 3) * 8, 'fx_cruz').setDepth(60001).setAlpha(0).setScale(i % 2 ? 1 : 0.7); some(cena, o, { y: o.y - 40, alpha: { from: 1, to: 0 }, delay: i * 45, duration: 420, ease: 'Sine.easeOut' }); }
-    cena.contorno?.(s, TONS.cura[2], 380);
+    if (luz) pilar(cena, s);
+    for (let i = 0; i < 6; i++) { const o = cena.add.image(s.x + (i - 2.5) * 9, s.y - 6 - (i % 3) * 8, luz ? 'fx_cruz_luz' : 'fx_cruz').setDepth(60001).setAlpha(0).setScale(i % 2 ? 1 : 0.7); some(cena, o, { y: o.y - 40, alpha: { from: 1, to: 0 }, delay: i * 45, duration: 420, ease: 'Sine.easeOut' }); }
+    cena.contorno?.(s, luz ? TONS.luz[2] : TONS.cura[2], 380);
+  }
+  function pilar(cena, s) {
+    const o = cena.add.image(s.x, s.y + 6, 'fx_pilar').setOrigin(0.5, 1).setDepth(s.depth - 0.02).setScale(1.7, 0);
+    vai(cena, { targets: o, scaleY: 1.15, duration: 120, ease: 'Quad.easeOut' }).then(() => some(cena, o, { scaleX: 0.4, alpha: 0, delay: 170, duration: 260, ease: 'Quad.easeIn' }));
+    lascas(cena, s.x, s.y, 'luz', 7, 26);
+  }
+  // onda no chão que mostra até onde a habilidade chega nos aliados
+  function anel(cena, x, y, casas, elem) {
+    const T = TONS[elem], p = cena.tela(x, y), rx = Math.abs(cena.tela(x + 1, y).x - p.x) * (casas + 0.4), ry = Math.abs(cena.tela(x, y + 2).y - p.y) / 2 * (casas + 0.4), g = cena.add.graphics().setDepth(59998), t = { k: 0 }, n = 26 + casas * 18;
+    const pinta = () => { g.clear(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = t.k - (i % 3) * 0.03, l = i % 3 ? 2 : 4; if (r > 0) { g.fillStyle(T[3 - i % 3], 1 - Math.max(0, t.k - 0.6) * 2.2); g.fillRect(Math.round((p.x + Math.cos(a) * rx * r) / 2) * 2, Math.round((p.y + Math.sin(a) * ry * r) / 2) * 2, l, l); } } };
+    vai(cena, { targets: t, k: 1, duration: 420, ease: 'Quad.easeOut', onUpdate: pinta }).then(() => g.destroy());
   }
   function redoma(cena, s, cor = 0x9fd3ff) {
     if (!s?.scene) return;
@@ -322,6 +338,9 @@ const EFEITOS = (() => {
   // efeito em si mesmo ou numa casa vazia, sem segurar a luta
   function emSi(cena, s, h, pl, casa) {
     if (!h) return;
+    // apoio ao grupo: a onda parte de quem usou (ou da casa) até onde alcança
+    const raio = h.grupo || h.purificarGrupo || (h.estandarte && 2) || (h.fonte && 2) || (h.buff?.juramento && 3);
+    if (raio) anel(cena, casa.x, casa.y, raio, h.fonte ? 'gelo' : pl.elem);
     if (h.alvo === 'casa') {
       if (h.teleporte || h.caminhoMax) return; // quem mostra é o próprio movimento
       const elem = h.invocar ? elemento(null, '', h.invocar.cor || 'anil') : pl.elem, p = cena.tela(casa.x, casa.y);
@@ -330,5 +349,8 @@ const EFEITOS = (() => {
     else if (!h.escudo && !h.cura && !h.curaPct) impulso(cena, s, pl.elem);
   }
 
-  return { TONS, texturas, elemento, monstroElem, alturaDe, lascas, plano, tiro, corrente, feixe, drenar, corte, batida, brotar, chuva, nevoa, cura, redoma, bolha, impulso, fumaca, desfazer, passo, jeitoDe, disparar, emSi };
+  // a cura desta habilidade desce como luz?
+  const deLuz = (h) => !!h && h.cor === 'aureo';
+
+  return { TONS, texturas, deLuz, anel, elemento, monstroElem, alturaDe, lascas, plano, tiro, corrente, feixe, drenar, corte, batida, brotar, chuva, nevoa, cura, redoma, bolha, impulso, fumaca, desfazer, passo, jeitoDe, disparar, emSi };
 })();
